@@ -46,7 +46,7 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7588")
     void getAtAGlance_successReturnsMappedResponseAndEtag() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
+        when(userStateService.getUserStateFromSecurityContext())
             .thenReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
 
         ResultActions resultActions = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
@@ -78,7 +78,7 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7590")
     void getAtAGlance_repeatedRequestReturnsConsistentResponse() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
+        when(userStateService.getUserStateFromSecurityContext())
             .thenReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
 
         ResultActions first = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
@@ -100,7 +100,7 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7591")
     void getAtAGlance_withoutPermissionReturns403() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionsUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(noPermissionsUser());
 
         mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
                 .accept(MediaType.APPLICATION_JSON)
@@ -115,7 +115,7 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7587")
     void getAtAGlance_permissionInDifferentBusinessUnitReturns200() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
+        when(userStateService.getUserStateFromSecurityContext())
             .thenReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
 
         mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
@@ -132,7 +132,7 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-7589")
     void getAtAGlance_missingTokenReturns401() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized"))
-            .when(userStateService).getUserStateV1FromSecurityContext();
+            .when(userStateService).getUserStateFromSecurityContext();
 
         mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isUnauthorized())
@@ -146,7 +146,7 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7586")
     void getAtAGlance_notFoundReturns404() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
+        when(userStateService.getUserStateFromSecurityContext())
             .thenReturn(permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
 
         mockMvc.perform(get(URL, 999999L)

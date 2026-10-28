@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectEntityNotFoundWithoutType;
 
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.hamcrest.Matchers;
 import org.hamcrest.core.IsNull;
@@ -19,10 +20,16 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import org.springframework.web.server.ResponseStatusException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.generated.model.ReportReferenceReports.SupportedFileTypesEnum;
 import uk.gov.hmcts.opal.generated.model.StatusReports.CodeEnum;
@@ -267,6 +274,21 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.status.display_name").value(CodeEnum.READY.getValue()))
             .andExpect(jsonPath("$.is_downloadable").value(false))
             .andExpect(jsonPath("$.report.supported_file_types").value(Matchers.empty()));
+    }
+
+    @Test
+    @JiraStory("PO-2254")
+    @JiraEpic("PO-2248")
+    @JiraTestKey("PO-8270")
+    void getReportInstance_401_noToken() throws Exception {
+        Mockito.doThrow(new ResponseStatusException(UNAUTHORIZED, "Unauthorized"))
+            .when(userStateService).getUserStateFromSecurityContext();
+
+        ResultActions result = mockMvc.perform(
+            get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_READY)
+                .contentType(MediaType.APPLICATION_JSON));
+
+        result.andExpect(status().isUnauthorized());
     }
 
     @Test

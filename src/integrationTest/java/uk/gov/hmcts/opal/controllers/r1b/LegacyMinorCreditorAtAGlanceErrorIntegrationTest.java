@@ -143,7 +143,7 @@ class LegacyMinorCreditorAtAGlanceErrorIntegrationTest extends AbstractWebMvcInt
     @BeforeEach
     void setUp() {
         when(dynamicConfigService.isLegacyMode()).thenReturn(true);
-        when(userStateService.getUserStateV1FromSecurityContext())
+        when(userStateService.getUserStateFromSecurityContext())
             .thenReturn(UserStateUtil.permissionUser((short) 77,
                 SEARCH_AND_VIEW_ACCOUNTS, VIEW_CREDITOR_BACS));
     }

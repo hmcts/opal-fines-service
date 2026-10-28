@@ -11,10 +11,23 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import uk.gov.hmcts.opal.common.user.authorisation.model.Permission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 
 class FinesPermissionTest {
 
+    @Test
+    void whenCommonPermissionRequested_returnsMappedPermission_happyPath() {
+        PermissionV2 permission = FinesPermission.VIEW_CREDITOR_BACS.toCommonPermission();
+
+        assertAll(
+            () -> assertEquals("VIEW_CREDITOR_BACS", permission.getPermissionCode()),
+            () -> assertEquals("View creditor BACS", permission.getPermissionName())
+        );
+    }
+
+    @Test
+    void whenMinorCreditorMaintenancePermissionRequested_returnsMappedPermission_happyPath() {
+        PermissionV2 permission = FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR.toCommonPermission();
     @ParameterizedTest
     @CsvSource({
         "VIEW_CREDITOR_BACS, 11, View Creditor BACS",
@@ -33,6 +46,8 @@ class FinesPermissionTest {
             () -> assertEquals(description, permission.getDescription()),
             () -> assertEquals(id, commonPermission.getPermissionId()),
             () -> assertEquals(description, commonPermission.getPermissionName()));
+            () -> assertEquals("ACCOUNT_MAINTENANCE_MINOR_CREDITOR", permission.getPermissionCode()),
+            () -> assertEquals("Account Maintenance Minor Creditor", permission.getPermissionName()));
     }
 
     @Test
@@ -47,6 +62,23 @@ class FinesPermissionTest {
     @EnumSource(FinesPermission.class)
     void fromString_resolvesNameAndDescription(FinesPermission permission) {
         assertAll(
+            () -> assertAll(
+                () -> assertEquals("OPERATIONAL_REPORT_BY_ENFORCEMENT",
+                    FinesPermission.OPERATIONAL_REPORT_BY_ENFORCEMENT.getPermissionCode()),
+                () -> assertEquals(
+                    "Operational report by enforcement",
+                    FinesPermission.OPERATIONAL_REPORT_BY_ENFORCEMENT.getPermissionName()
+                )
+            ),
+            () -> assertAll(
+                () -> assertEquals("OPERATIONAL_REPORT_BY_PAYMENTS",
+                    FinesPermission.OPERATIONAL_REPORT_BY_PAYMENTS.getPermissionCode()),
+                () -> assertEquals(
+                    "Operational report by payments",
+                    FinesPermission.OPERATIONAL_REPORT_BY_PAYMENTS.getPermissionName()
+                )
+            )
+        );
             () -> assertEquals(permission, FinesPermission.fromString(permission.name())),
             () -> assertEquals(permission, FinesPermission.fromString(permission.getDescription())));
     }

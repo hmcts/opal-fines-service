@@ -23,6 +23,7 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
+import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.ToJsonString;
@@ -88,7 +89,6 @@ class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private DynamicConfigService dynamicConfigService;
 
-    //TODO FeatureToggleApi more appropriate for an MVC Slice ot Unit test
     @MockitoBean
     private FeatureToggleApi featureToggleApi;
 
@@ -153,12 +153,17 @@ class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2233")
     @JiraTestKey("PO-6282")
     void testGetUserState() throws Exception {
-        UserStateV2 userStateV2 = UserStateUtil.permissionUserStateV2((short) 5, FinesPermission.ACCOUNT_ENQUIRY);
+        UserStateV2 userState = UserStateUtil.permissionUser((short) 5, FinesPermission.ACCOUNT_ENQUIRY);
+        UserStateV2 userStateV2 = mock(UserStateV2.class);
         when(userStateClientService.getUserStateByAuthenticatedUser()).thenReturn(Optional.of(userStateV2));
+        when(userStateMapper.toUserStateSpecific(userStateV2, Domain.FINES)).thenReturn(userState);
 
         mockMvc.perform(get("/testing-support/user-client/0"))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.username").value(userState.getUsername()))
+            .andExpect(jsonPath("$.name").value(userState.getName()))
+            .andExpect(jsonPath("$.user_id").value(userState.getUserId()))
             .andExpect(jsonPath("$.user_name").value(userStateV2.getUsername()))
             .andExpect(jsonPath("$.user_id").value(userStateV2.getUserId()));
     }
