@@ -29,7 +29,7 @@ public class PermissionUtil {
             .getBusinessUnitUserForBusinessUnit(businessUnitId)
             .orElseThrow(() -> new AccessDeniedException(
                 "User does not have assigned permissions in business unit: " + businessUnitId));
-}
+    }
 
     public static BusinessUnitUser getRequiredBusinessUnitUser(DomainBusinessUnitUsers businessUnitUsers,
         Short businessUnitId) {

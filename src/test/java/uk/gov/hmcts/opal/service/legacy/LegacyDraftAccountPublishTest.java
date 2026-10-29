@@ -36,6 +36,7 @@ import uk.gov.hmcts.opal.common.legacy.model.ErrorResponse;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.legacy.service.LegacyGatewayService;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.gov.hmcts.opal.dto.legacy.LegacyCreateDefendantAccountRequest;
@@ -46,6 +47,26 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.entity.draft.TimelineData;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.service.opal.jpa.DraftAccountTransactional;
+
+import java.lang.reflect.Field;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.opal.service.legacy.LegacyDraftAccountPublish.ERROR_MESSAGE_TEMPLATE;
 
 @ExtendWith(MockitoExtension.class)
 @ExtendWith(OutputCaptureExtension.class)
@@ -157,7 +178,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             String expectedMessage = String.format(ERROR_MESSAGE_TEMPLATE, opId);
             assertEquals(published.getStatusMessage(), expectedMessage);
             JsonNode root = mapper.readTree(published.getTimelineData());
-            String reasonText = root.get(0).path("reason_text").asText();
+            String reasonText = root.get(0).path("reason_text").asString();
             assertEquals(reasonText, expectedMessage);
         }
     }
@@ -382,7 +403,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
         );
 
         assertEquals("testUser", lcdar.getBusinessUnitUserId());
-        assertEquals(null, lcdar.getDefendantAccount());
+        assertNull(lcdar.getDefendantAccount());
     }
 
     @Test
@@ -400,7 +421,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
         );
 
         assertEquals("testUser", lcdar.getBusinessUnitUserId());
-        assertEquals(null, lcdar.getDefendantAccount());
+        assertNull(lcdar.getDefendantAccount());
     }
 
     @Test
