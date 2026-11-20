@@ -1395,7 +1395,7 @@ dependencyUpdates {
 dependencyManagement {
   imports {
     mavenBom 'com.azure.spring:spring-cloud-azure-dependencies:7.4.0'
-    mavenBom 'com.azure:azure-sdk-bom:1.3.9'
+    mavenBom 'com.azure:azure-sdk-bom:1.3.10'
     mavenBom 'org.springframework.cloud:spring-cloud-dependencies:2026.0.0'
     mavenBom "org.springframework.integration:spring-integration-bom:7.2.0"
     mavenBom "io.netty:netty-bom:4.2.21.Final"
