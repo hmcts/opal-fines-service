@@ -3,15 +3,14 @@ package uk.gov.hmcts.opal.service.opal.till;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.opal.service.opal.till.TillRequestTestData.payment;
+import static uk.gov.hmcts.opal.service.opal.till.TillRequestTestData.request;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -24,9 +23,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -42,18 +42,18 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
+import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.MiscellaneousAccountEntity;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
-import uk.gov.hmcts.opal.entity.PaymentReceivedFrom;
 import uk.gov.hmcts.opal.entity.TillEntity;
-import uk.gov.hmcts.opal.entity.TransferSource;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
+import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.generated.model.TillsCreateAdditionalInformation;
-import uk.gov.hmcts.opal.generated.model.TillsCreatePayerType;
-import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentDetails;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentIn;
 import uk.gov.hmcts.opal.generated.model.TillsCreateRequest;
 import uk.gov.hmcts.opal.mapper.till.CreateTillMapper;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
+import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
 import uk.gov.hmcts.opal.service.UserStateService;
@@ -62,48 +62,30 @@ import uk.gov.hmcts.opal.service.report.PreAllocatedCashTillService;
 @ExtendWith(MockitoExtension.class)
 class CreateTillServiceTest {
 
-    private static final short BUSINESS_UNIT_ID = 10;
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 9, 14, 10, 30);
-
-    @Mock
-    private TillRepository tillRepository;
-
-    @Mock
-    private PaymentInRepository paymentInRepository;
-
-    @Mock
-    private BusinessUnitRepository businessUnitRepository;
-
-    @Mock
-    private PreAllocatedCashTillService preAllocatedCashTillService;
-
-    @Mock
-    private UserStateService userStateService;
-
-    @Mock
-    private CreateTillMapper createTillMapper;
-
-    @Mock
-    private OpalJwtAuthenticationToken authToken;
-
-    @Mock
-    private UserStateV2 userState;
-
+    @Mock private TillRepository tillRepository;
+    @Mock private PaymentInRepository paymentInRepository;
+    @Mock private BusinessUnitRepository businessUnitRepository;
+    @Mock private DefendantAccountRepository defendantAccountRepository;
+    @Mock private PreAllocatedCashTillService reportService;
+    @Mock private UserStateService userStateService;
+    @Mock private CreateTillPayerService payerService;
+    @Mock private OpalJwtAuthenticationToken authToken;
+    @Mock private UserStateV2 userState;
     private MockedStatic<SecurityUtil> securityUtil;
     private CreateTillService service;
+    private final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId((short) 10).build();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void setUp() {
         securityUtil = mockStatic(SecurityUtil.class);
-        service = new CreateTillService(
-            tillRepository,
-            paymentInRepository,
-            businessUnitRepository,
-            preAllocatedCashTillService,
-            userStateService,
-            createTillMapper,
-            new ObjectMapper(),
-            Clock.fixed(Instant.parse("2026-09-14T10:30:00Z"), ZoneOffset.UTC));
+        securityUtil.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(authToken);
+        when(authToken.hasPermissionInBusinessUnit(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS, (short) 10))
+            .thenReturn(true);
+        service = new CreateTillService(tillRepository, paymentInRepository, businessUnitRepository, reportService,
+            userStateService, Mappers.getMapper(CreateTillMapper.class), objectMapper,
+            Clock.fixed(Instant.parse("2026-09-14T10:30:00Z"), ZoneOffset.UTC),
+            defendantAccountRepository, payerService);
     }
 
     @AfterEach
@@ -111,106 +93,127 @@ class CreateTillServiceTest {
         securityUtil.close();
     }
 
-    @Test
-    void createTill_persistsManualTillPaymentsAndPreAllocatedReport() {
-        // Arrange
-        final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
-        final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
-        final TillsCreateRequest request = request(
-            TillsCreateAdditionalInformation.builder()
-                .payerType(TillsCreatePayerType.INDIVIDUAL)
-                .paymentReference("reference-123")
-                .build(),
-            finesPayment(99L),
-            finesPayment(100L));
-        final ArgumentCaptor<List<PaymentInEntity>> paymentsCaptor = ArgumentCaptor.captor();
-        final ArgumentCaptor<String> additionalInformationCaptor = ArgumentCaptor.forClass(String.class);
+    @ParameterizedTest
+    @CsvSource({"F,", "C,", "S,OF", "S,FA", "S,MS", "S,UN"})
+    void persistsScenarioWithCorrectAssociation(String destination, String reason) {
+        TillsCreatePaymentIn payment = payment(destination, reason);
+        givenContext();
+        if (destination.equals("F")) {
+            givenAccount((short) 10);
+        } else {
+            when(payerService.createPayerAccount(payment.getAdditionalInformation(), businessUnit))
+                .thenReturn(reason != null && reason.equals("UN") ? null
+                    : MiscellaneousAccountEntity.builder().miscellaneousAccountId(500L).build());
+        }
 
-        givenPermission();
-        givenUserDetails();
-        when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(businessUnit));
-        when(tillRepository.getNextTillNumber(BUSINESS_UNIT_ID)).thenReturn(42L);
-        when(createTillMapper.toTillEntity(eq(businessUnit), eq("BU10USER"), eq("Test User"), eq((short) 42),
-            eq(new BigDecimal("25.00")), eq((short) 2), eq(NOW))).thenReturn(persistedTill);
-        when(tillRepository.save(persistedTill)).thenReturn(persistedTill);
-        when(createTillMapper.toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), any(), any()))
-            .thenReturn(PaymentInEntity.builder().build());
-        when(createTillMapper.toPaymentReceivedFrom(
-            TillsCreatePaymentDetails.AdditionalInformationEnum.DEFENDANT)).thenReturn(PaymentReceivedFrom.DEFENDANT);
+        service.createTill(request(payment));
 
-        // Act
-        service.createTill(request);
-
-        // Assert
-        verify(createTillMapper).toTillEntity(businessUnit, "BU10USER", "Test User", (short) 42,
-            new BigDecimal("25.00"), (short) 2, NOW);
-        verify(tillRepository).save(persistedTill);
-
-        verify(paymentInRepository).saveAll(paymentsCaptor.capture());
-        List<PaymentInEntity> payments = paymentsCaptor.getValue();
-        assertThat(payments).hasSize(2);
-        verify(createTillMapper, times(2)).toPaymentIn(any(), eq(persistedTill), eq(NOW),
-            additionalInformationCaptor.capture(), any(), any());
-        assertThat(additionalInformationCaptor.getAllValues().getFirst())
-            .contains("\"payment_received_from\":\"D\"")
-            .contains("\"additional_information\"")
-            .contains("\"payment_reference\":\"reference-123\"")
-            .doesNotContain("\"transfer_source\"");
-
-        verify(preAllocatedCashTillService).createPreAllocatedReportInstance(
-            persistedTill.getTillId(), 7L, "Test User");
+        PaymentInEntity stored = capturedPayment();
+        assertThat(stored.getPaymentAmount()).isEqualByComparingTo("12.50");
+        assertThat(stored.getDestinationType().name()).isEqualTo(destination);
+        assertThat(stored.getPaymentDate()).isEqualTo(LocalDateTime.of(2026, 9, 14, 10, 30));
+        assertThat(stored.getTillEntity().getOwnedBy()).isEqualTo("BU10USER");
+        assertThat(stored.getTillEntity().getOwnedByName()).isEqualTo("Test User");
+        if (destination.equals("F")) {
+            assertThat(stored.getAssociatedRecordType()).isEqualTo(AssociatedRecordType.DEFENDANT_ACCOUNTS);
+            assertThat(stored.getAssociatedRecordId()).isEqualTo("99");
+            verifyNoInteractions(payerService);
+        } else if ("UN".equals(reason)) {
+            assertThat(stored.getAssociatedRecordType()).isNull();
+            assertThat(stored.getAssociatedRecordId()).isNull();
+        } else {
+            assertThat(stored.getAssociatedRecordType()).isEqualTo(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS);
+            assertThat(stored.getAssociatedRecordId()).isEqualTo("500");
+        }
+        assertThat(stored.getAdditionalInformation()).doesNotContain("payer_type", "payer_details", "Smith");
+        verify(reportService).createPreAllocatedReportInstance(123L, 7L, "Test User");
     }
 
     @Test
-    void createTill_storesTransferSourceCodeWithoutChangingTheRequest() {
-        // Arrange
-        final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
-        final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
-        final TillsCreateAdditionalInformation additionalInformation = TillsCreateAdditionalInformation.builder()
-            .payerType(TillsCreatePayerType.INDIVIDUAL)
-            .transferSource(TillsCreateAdditionalInformation.TransferSourceEnum.NAT_WEST)
-            .build();
-        final ArgumentCaptor<String> additionalInformationCaptor = ArgumentCaptor.forClass(String.class);
+    void persistsThirdPartyAndOptionalMetadataWithoutInventingPayer() {
+        TillsCreatePaymentIn payment = payment("F", null);
+        TillsCreateAdditionalInformation information = payment.getAdditionalInformation();
+        information.setPaymentReceivedFrom(TillsCreateAdditionalInformation.PaymentReceivedFromEnum.T);
+        information.setThirdPartyPayerName("Third party");
+        information.setPaymentReference("");
+        information.setTransferSource(TillsCreateAdditionalInformation.TransferSourceEnum.NATWEST);
+        givenContext();
+        givenAccount((short) 10);
 
-        givenPermission();
-        givenUserDetails();
-        when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(businessUnit));
-        when(tillRepository.getNextTillNumber(BUSINESS_UNIT_ID)).thenReturn(42L);
-        when(createTillMapper.toTillEntity(any(), anyString(), anyString(), any(), any(), any(), any()))
-            .thenReturn(persistedTill);
-        when(tillRepository.save(persistedTill)).thenReturn(persistedTill);
-        when(createTillMapper.toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), any(), any()))
-            .thenReturn(PaymentInEntity.builder().build());
-        when(createTillMapper.toPaymentReceivedFrom(
-            TillsCreatePaymentDetails.AdditionalInformationEnum.DEFENDANT)).thenReturn(PaymentReceivedFrom.DEFENDANT);
-        when(createTillMapper.toTransferSource(TillsCreateAdditionalInformation.TransferSourceEnum.NAT_WEST))
-            .thenReturn(TransferSource.NAT_WEST);
+        service.createTill(request(payment));
 
-        // Act
-        service.createTill(request(additionalInformation, finesPayment(99L)));
+        PaymentInEntity stored = capturedPayment();
+        assertThat(stored.getThirdPartyPayerName()).isEqualTo("Third party");
+        assertThat(objectMapper.readTree(stored.getAdditionalInformation()))
+            .isEqualTo(objectMapper.readTree("""
+                {"payment_received_from":"T","payment_reference":"","transfer_source":"NATWEST"}
+                """));
+        verifyNoInteractions(payerService);
+    }
 
-        // Assert
-        verify(createTillMapper).toPaymentIn(any(), eq(persistedTill), eq(NOW),
-            additionalInformationCaptor.capture(), any(), any());
-        assertThat(additionalInformationCaptor.getValue())
-            .contains("\"transfer_source\":\"NATWEST\"")
-            .doesNotContain("\"transfer_source\":\"NatWest\"");
-        assertThat(additionalInformation.getTransferSource())
-            .isEqualTo(TillsCreateAdditionalInformation.TransferSourceEnum.NAT_WEST);
+    @ParameterizedTest
+    @CsvSource({"C,", "S,UN"})
+    void retainsAllocationMetadata(String destination, String reason) {
+        TillsCreatePaymentIn payment = payment(destination, reason);
+        payment.getAdditionalInformation().setPaymentReference("reference");
+        if ("UN".equals(reason)) {
+            payment.getAdditionalInformation().setSuspenseReasonDetail("Unidentified receipt");
+        }
+        givenContext();
+        when(payerService.createPayerAccount(payment.getAdditionalInformation(), businessUnit)).thenReturn(null);
+        service.createTill(request(payment));
+        String json = capturedPayment().getAdditionalInformation();
+        assertThat(json).contains("\"payment_reference\":\"reference\"", "\"suspense_note\":\"Payment note\"");
+        if (destination.equals("C")) {
+            assertThat(json).contains("\"court_fee_code\":\"FEE\"", "\"number_of_items\":2");
+        } else {
+            assertThat(json).contains("\"suspense_reason_code\":\"UN\"", "Unidentified receipt");
+        }
+    }
+
+    @Test
+    void rejectsInvalidBatchBeforePersistence() {
+        TillsCreatePaymentIn invalid = payment("F", null);
+        invalid.setDefendantAccountId(null);
+        assertThatThrownBy(() -> service.createTill(request(payment("C", null), invalid)))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("defendant_account_id");
+        verifyNoPersistence();
+    }
+
+    @Test
+    void rejectsMissingDefendantBeforePersistence() {
+        givenBusinessUnitAndUser("Test User");
+        when(defendantAccountRepository.findAllById(any())).thenReturn(List.of());
+        assertThatThrownBy(() -> service.createTill(request(payment("F", null))))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("existing account");
+        verifyNoPersistence();
+    }
+
+    @Test
+    void rejectsDefendantInAnotherBusinessUnit() {
+        givenBusinessUnitAndUser("Test User");
+        givenAccount((short) 11);
+        assertThatThrownBy(() -> service.createTill(request(payment("F", null))))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("business_unit_id 10");
+        verifyNoPersistence();
+    }
+
+    @Test
+    void rejectsPaymentCountOverflow() {
+        TillsCreateRequest request = TillsCreateRequest.builder().businessUnitId((short) 10)
+            .paymentsIn(Collections.nCopies(Short.MAX_VALUE + 1, payment("F", null))).build();
+        assertThatThrownBy(() -> service.createTill(request)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("cannot contain more than");
+        verifyNoPersistence();
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
-    void createTill_rejectsMissingUserName(String name) {
-        givenPermission();
-        when(businessUnitRepository.findById(BUSINESS_UNIT_ID))
-            .thenReturn(Optional.of(BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build()));
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.getName()).thenReturn(name);
-        TillsCreateRequest request = request(finesPayment(99L));
+    void rejectsMissingUserName(String name) {
+        givenBusinessUnitAndUser(name);
 
-        assertThatThrownBy(() -> service.createTill(request))
+        assertThatThrownBy(() -> service.createTill(request(payment("F", null))))
             .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
                 assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
                 assertThat(exception.getReason()).isEqualTo("Authenticated user name is missing or blank");
@@ -220,121 +223,59 @@ class CreateTillServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = TillsCreatePaymentDetails.DestinationTypeEnum.class, names = {"SUSPENSE", "COURT_FEE"})
-    void createTill_rejectsOutOfScopePaymentDestination(
-        TillsCreatePaymentDetails.DestinationTypeEnum destinationType) {
-        final TillsCreateRequest request = request(payment(destinationType, null));
-
-        givenPermission();
-
-        assertThatThrownBy(() -> service.createTill(request))
-            .isInstanceOf(ResponseStatusException.class)
-            .hasMessageContaining("Only fines payments are supported");
-
-        verifyNoPersistence();
-    }
-
-    @Test
-    void createTill_rejectsFinesPaymentWithoutDefendantAccount() {
-        final TillsCreateRequest request = request(finesPayment(null));
-
-        givenPermission();
-
-        assertThatThrownBy(() -> service.createTill(request))
-            .isInstanceOf(ResponseStatusException.class)
-            .hasMessageContaining("defendant_account_id is required");
-
-        verifyNoPersistence();
-    }
-
-    @Test
-    void createTill_rejectsMorePaymentsThanCanBeStoredInTillCount() {
-        TillsCreatePaymentIn payment = finesPayment(99L);
-        TillsCreateRequest request = TillsCreateRequest.builder()
-            .businessUnitId(BUSINESS_UNIT_ID)
-            .paymentsIn(Collections.nCopies(Short.MAX_VALUE + 1, payment))
-            .build();
-
-        givenPermission();
-
-        assertThatThrownBy(() -> service.createTill(request))
-            .isInstanceOf(ResponseStatusException.class)
-            .hasMessageContaining("A till cannot contain more than " + Short.MAX_VALUE + " payments");
-
-        verifyNoPersistence();
-    }
-
-    @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
-    void createTill_rejectsMissingOrBlankBusinessUnitUserId(String identifier) {
-        givenPermission();
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.getName()).thenReturn("Test User");
-        when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(
-            BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build()));
-        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(
-            DomainBusinessUnitUsers.builder().businessUnitUsers(List.of(
-                new BusinessUnitUser(identifier, BUSINESS_UNIT_ID, Collections.emptySet()))).build());
+    void rejectsMissingOrBlankBusinessUnitUserId(String identifier) {
+        givenBusinessUnitAndUser("Test User");
+        givenAccount((short) 10);
+        givenBusinessUnitUserId(identifier);
 
-        assertThatThrownBy(() -> service.createTill(request(finesPayment(99L))))
+        assertThatThrownBy(() -> service.createTill(request(payment("F", null))))
             .isInstanceOf(AccessDeniedException.class);
 
         verifyNoPersistence();
     }
 
-    private void verifyNoPersistence() {
-        verify(tillRepository, never()).getNextTillNumber(any());
-        verify(tillRepository, never()).save(any());
-        verify(paymentInRepository, never()).saveAll(any());
-        verify(preAllocatedCashTillService, never()).createPreAllocatedReportInstance(any(), any(), any());
+    private PaymentInEntity capturedPayment() {
+        ArgumentCaptor<List<PaymentInEntity>> payments = ArgumentCaptor.captor();
+        verify(paymentInRepository).saveAll(payments.capture());
+        return payments.getValue().getFirst();
     }
 
-    private void givenPermission() {
-        securityUtil.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(authToken);
-        when(authToken.hasPermissionInBusinessUnit(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS, BUSINESS_UNIT_ID))
-            .thenReturn(true);
-    }
-
-    private void givenUserDetails() {
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+    private void givenContext() {
+        givenBusinessUnitAndUser("Test User");
+        givenBusinessUnitUserId("BU10USER");
         when(userState.getUserId()).thenReturn(7L);
-        when(userState.getName()).thenReturn("Test User");
+        when(tillRepository.getNextTillNumber((short) 10)).thenReturn(42L);
+        when(tillRepository.save(any())).thenAnswer(invocation -> {
+            TillEntity till = invocation.getArgument(0);
+            till.setTillId(123L);
+            return till;
+        });
+    }
+
+    private void givenBusinessUnitAndUser(String name) {
+        when(businessUnitRepository.findById((short) 10)).thenReturn(Optional.of(businessUnit));
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        when(userState.getName()).thenReturn(name);
+    }
+
+    private void givenBusinessUnitUserId(String identifier) {
         when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(
             DomainBusinessUnitUsers.builder().businessUnitUsers(List.of(
                 new BusinessUnitUser("OTHERBU", (short) 20, Collections.emptySet()),
-                new BusinessUnitUser("BU10USER", BUSINESS_UNIT_ID, Collections.emptySet()))).build());
+                new BusinessUnitUser(identifier, (short) 10, Collections.emptySet()))).build());
     }
 
-    private static TillsCreateRequest request(TillsCreatePaymentIn... payments) {
-        return request(null, payments);
+    private void givenAccount(short businessUnitId) {
+        when(defendantAccountRepository.findAllById(any())).thenReturn(List.of(DefendantAccountEntity.builder()
+            .defendantAccountId(99L).businessUnit(BusinessUnitEntity.builder().businessUnitId(businessUnitId).build())
+            .build()));
     }
 
-    private static TillsCreateRequest request(TillsCreateAdditionalInformation additionalInformation,
-        TillsCreatePaymentIn... payments) {
-        return TillsCreateRequest.builder()
-            .businessUnitId(BUSINESS_UNIT_ID)
-            .paymentsIn(List.of(payments))
-            .additionalInformation(additionalInformation)
-            .build();
+    private void verifyNoPersistence() {
+        verify(tillRepository, never()).getNextTillNumber(any());
+        verify(tillRepository, never()).save(any());
+        verifyNoInteractions(paymentInRepository, payerService, reportService);
     }
-
-    private static TillsCreatePaymentIn finesPayment(Long defendantAccountId) {
-        return payment(TillsCreatePaymentDetails.DestinationTypeEnum.FINES, defendantAccountId);
-    }
-
-    private static TillsCreatePaymentIn payment(TillsCreatePaymentDetails.DestinationTypeEnum destinationType,
-        Long defendantAccountId) {
-        return TillsCreatePaymentIn.builder()
-            .defendantAccountId(defendantAccountId)
-            .paymentDetails(TillsCreatePaymentDetails.builder()
-                .amount(new BigDecimal("12.50"))
-                .method(TillsCreatePaymentDetails.MethodEnum.NOTES_COINS)
-                .destinationType(destinationType)
-                .allocationType("FULL")
-                .additionalInformation(TillsCreatePaymentDetails.AdditionalInformationEnum.DEFENDANT)
-                .build())
-            .build();
-    }
-
 }
