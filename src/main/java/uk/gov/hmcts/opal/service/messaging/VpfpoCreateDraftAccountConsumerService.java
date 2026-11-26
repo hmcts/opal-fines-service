@@ -13,7 +13,7 @@ import uk.gov.hmcts.opal.service.DraftAccountService;
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "opal.VpfopCreateDraftAccountConsumer")
-public class VpfpoCreateDraftAccountConsumerService implements QueueConsumerInterface{
+public class VpfpoCreateDraftAccountConsumerService implements QueueConsumerInterface {
 
     private ObjectMapper objectMapper;
     private DraftAccountService draftAccountService;
