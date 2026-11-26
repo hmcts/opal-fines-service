@@ -12,8 +12,8 @@ import uk.gov.hmcts.opal.util.QueueUtil;
 @Component
 @RequiredArgsConstructor
 @Slf4j(topic = "opal.VpfpoCreateDraftAccountQueueListener")
-@ConditionalOnExpression("${opal.create-draft-account.service-bus.consumer-enabled} == true" +
-    "'${opal.automated-task:}' == ''")
+@ConditionalOnExpression("${opal.create-draft-account.service-bus.consumer-enabled} == true "
+    + "and '${opal.automated-task:}' == ''")
 public class VpfpoCreateDraftAccountQueueListener {
 
     private final VpfpoCreateDraftAccountConsumerService consumer;
