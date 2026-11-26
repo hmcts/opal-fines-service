@@ -37,6 +37,7 @@ import uk.gov.hmcts.opal.dto.search.MajorCreditorSearchDto;
 import uk.gov.hmcts.opal.entity.LocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorEntity;
+import uk.gov.hmcts.opal.generated.http.api.TestSupportApi;
 import uk.gov.hmcts.opal.service.DraftAccountService;
 import uk.gov.hmcts.opal.service.opal.BusinessUnitService;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountDeletionService;
@@ -47,6 +48,7 @@ import uk.gov.hmcts.opal.service.opal.MajorCreditorService;
 import uk.gov.hmcts.opal.service.opal.OpalCreditorAccountService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
+import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 
 /**
  * Endpoints used for testing purposes. I've moved single endpoints from other controller here (and kept all paths the
@@ -59,9 +61,11 @@ import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
 @Tag(name = "Testing Support Controller")
 @ConditionalOnProperty(prefix = "opal.testing-support-endpoints", name = "enabled", havingValue = "true")
 @SuppressWarnings("java:S1874")
-public class TestingSupportController {
+public class TestingSupportController implements TestSupportApi {
+
     private static final long CURRENT_USER_ID = 0L;
 
+    private final TaskRunnerUtil taskRunnerUtil;
     private final DynamicConfigService dynamicConfigService;
     private final FeatureToggleApi featureToggleApi;
     private final AccessTokenService accessTokenService;
@@ -284,5 +288,12 @@ public class TestingSupportController {
         List<LocalJusticeAreaEntity> response = opalLocalJusticeAreaService.searchLocalJusticeAreas(criteria);
 
         return buildResponse(response);
+    }
+
+    @Override
+    public ResponseEntity<Void> testingSupportAutomatedJobsNamePost(String name) {
+        taskRunnerUtil.runAutomatedTask("automated" + name);
+
+        return ResponseEntity.accepted().build();
     }
 }
