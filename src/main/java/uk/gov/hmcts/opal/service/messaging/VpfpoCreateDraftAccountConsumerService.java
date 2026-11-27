@@ -7,6 +7,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
+import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.service.DraftAccountService;
 
@@ -15,17 +16,23 @@ import uk.gov.hmcts.opal.service.DraftAccountService;
 @Slf4j(topic = "opal.VpfopCreateDraftAccountConsumer")
 public class VpfpoCreateDraftAccountConsumerService implements QueueConsumerInterface {
 
-    private ObjectMapper objectMapper;
-    private DraftAccountService draftAccountService;
-    private LocalJusticeAreaRepository localJusticeAreaRepository;
+    private final ObjectMapper objectMapper;
+    private final DraftAccountService draftAccountService;
+    private final DraftAccountRepository draftAccountRepository;
+    private final LocalJusticeAreaRepository localJusticeAreaRepository;
 
     @Override
     public void consume(String payload) {
-        log.info("VPFPO draft account message received: {}", payload);
-
         VpfpoCreateDraftAccountMessage request = parse(payload);
-        AddDraftAccountRequestDto converted = convertRequest(request);
 
+        if (draftAccountRepository.existsBySourceAndSourceReference(request.source(), request.sourceReference())) {
+            log.info("This message was not processed: duplicate source={}, source_reference={}",
+                request.source(), request.sourceReference());
+
+            return;
+        }
+
+        AddDraftAccountRequestDto converted = convertRequest(request);
         draftAccountService.submitDraftAccount(converted);
 
         log.info("Draft account submitted: {}", converted.getDraftAccountId());
