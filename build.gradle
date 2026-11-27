@@ -1421,7 +1421,7 @@ ext['postgresql.version'] = '42.7.13'
 dependencies {
 
   implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
-  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.3'
+  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.5'
   implementation 'com.azure:azure-identity:1.17.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'
 
@@ -1471,7 +1471,7 @@ dependencies {
   implementation 'org.apache.qpid:qpid-jms-client:2.11.0'
   implementation 'com.google.guava:guava:33.7.2-jre'
 
-  implementation 'com.networknt:json-schema-validator:1.5.9'
+  implementation 'com.networknt:json-schema-validator:3.0.9'
   implementation 'com.jayway.jsonpath:json-path:3.0.0'
 
   implementation 'org.openapitools:jackson-databind-nullable:0.2.13'
