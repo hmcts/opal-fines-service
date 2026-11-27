@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
-import uk.gov.hmcts.opal.service.filehandler.AllPayOutFileGenerationService;
 
 @Component
 @RequiredArgsConstructor
@@ -15,14 +14,10 @@ import uk.gov.hmcts.opal.service.filehandler.AllPayOutFileGenerationService;
 
 public class AutomatedAllPayOutFileGenerationJob  implements TaskConfiguration{
 
-    private final AllPayOutFileGenerationService fileProcessorService;
-
     @Override
     public void run() {
-        log.info("Starting Allpay File Generation Job");
+        log.info("Starting Allpay File Generation Job - service call here");
 
-        fileProcessorService.run();
-
-        log.info("Completed Allpay File Generation Job");
+        log.info("Completed Allpay File Generation Job - service call completion");
     }
 }

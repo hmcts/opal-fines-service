@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
@@ -36,9 +37,11 @@ import uk.gov.hmcts.opal.service.opal.MajorCreditorService;
 import uk.gov.hmcts.opal.service.opal.OpalCreditorAccountService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
+import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -61,6 +64,9 @@ class TestingSupportControllerTest {
 
     @Autowired
     private TestingSupportController controller;
+
+    @Mock
+    private TaskRunnerUtil taskRunnerUtil;
 
     @MockitoBean
     private DynamicConfigService configService;
@@ -103,6 +109,14 @@ class TestingSupportControllerTest {
 
     @MockitoBean
     private TestingSupportTillService testingSupportTillService;
+
+
+    @Test
+    void testSupportAutomatedJobsNamePost_returns200() {
+        ResponseEntity<Void> response = controller.testingSupportAutomatedJobsNamePost("AllPayOutFileGenerationJob");
+        verify(taskRunnerUtil).runAutomatedTask(eq("automatedAllPayOutFileGenerationJob"));
+        assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
+    }
 
     @Test
     void isLegacyMode() {
