@@ -30,3 +30,8 @@ dependencies:
     version: 1.0.0
     repository: "oci://hmctsprod.azurecr.io/helm"
     condition: hmcts-redis.enabled
+  - name: job
+    alias: allpay-file-generation
+    version: 2.2.2
+    repository: 'oci://hmctsprod.azurecr.io/helm'
+    condition: allpay-file-generation.enabled

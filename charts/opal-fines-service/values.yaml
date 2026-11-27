@@ -97,6 +97,24 @@ redis:
     registry: hmctsprod.azurecr.io
     repository: imported/bitnami/redis
   enabled: false
+
+allpay-file-generation:
+  image: ${IMAGE_NAME}
+  environment:
+    REDIS_CONNECTION_STRING: redis://${SERVICE_NAME}-hmcts-redis-master:6379
+    OPAL_FILE_HANDLER_DB_HOST: "{{ .Release.Name }}-postgresql"
+    OPAL_FILE_HANDLER_DB_NAME: "{{ .Values.global.postgresDatabase}}"
+    OPAL_FILE_HANDLER_DB_USERNAME: "{{ .Values.global.postgresUsername}}"
+    OPAL_FILE_HANDLER_DB_PASSWORD: "{{ .Values.global.postgresPassword}}"
+    OPAL_FILE_HANDLER_DB_OPTIONS: "{{ .Values.global.postgresOptions}}"
+    RUN_DB_MIGRATION_ON_STARTUP: false
+    OPAL_FRONTEND_URL: https://opal-frontend.staging.apps.hmcts.net
+    TESTING_SUPPORT_ENDPOINTS_ENABLED: false
+    LAUNCH_DARKLY_ENABLED: false
+    OPAL_COMMON_CONTENT_DIGEST_RESPONSE_ENFORCE: false
+    FLYWAY_LOCATIONS: classpath:db/migration/ddl, classpath:db/migration/data/allEnvs, classpath:db/migration/data/nle, classpath:db/migration/data/dev
+    RELEASE_1A_ENABLED: true
+    RELEASE_1C_BANKING_INTERFACES_ENABLED: true
 global:
   security:
     allowInsecureImages: true
