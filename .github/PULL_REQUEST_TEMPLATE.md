@@ -1,26 +1,56 @@
-**Before creating a pull request make sure that:**
+### Jira link
 
-- [ ] commit messages are meaningful and follow good commit message guidelines
-- [ ] README and other documentation has been updated / added (if needed)
-- [ ] tests have been updated / new tests has been added (if needed)
+<!-- Provide the Jira key and link, or explain why this work has no Jira ticket. -->
 
-**Before merging this pull request, the Definition of Done must be met**
-https://tools.hmcts.net/confluence/spaces/PO/pages/1904121384/Definition+of+Done+%E2%80%93+Backend+BE+Tickets
+### Change description
 
-Please remove this line and everything above and fill the following sections:
+<!--
+Describe the change and map each applicable Acceptance Criterion to its
+implementation and verification evidence.
+-->
 
+### Testing done
 
-### JIRA link (if applicable) ###
+<!--
+List exact commands and results, manual scenarios, the environment used, and
+checks not run with reasons.
+-->
 
+### Human verification and limitations
 
+<!--
+For each check requiring a human or unavailable environment, account,
+permission, or specialist tool, list:
+- the scenario
+- the required setup
+- the expected result
 
-### Change description ###
+Disclose known limitations, assumptions, and non-blocking follow-up work.
+-->
 
+### Breaking change
 
+<!--
+Describe breaking, migration, configuration, compatibility, deployment-order,
+rollout, rollback, or operational impact.
+-->
 
-**Does this PR introduce a breaking change?** (check one with "x")
+### Security Vulnerability Assessment
 
-```
-[ ] Yes
-[ ] No
-```
+<!-- Describe the security assessment. List any CVE suppressions, their rationale, and mitigating controls. -->
+
+### Checklist
+
+- [ ] Acceptance Criteria are addressed and mapped to evidence.
+- [ ] Commits follow the contribution convention.
+- [ ] Documentation is updated where needed.
+- [ ] Tests cover the affected behaviour where needed.
+- [ ] Applicable database changes identify the SQL or integration coverage used,
+  the fresh or upgrade checks run, and any unresolved verification gaps.
+- [ ] Testing evidence is complete, including relevant checks not run.
+- [ ] Human-only verification, limitations, assumptions, and follow-up work are disclosed.
+- [ ] Agent review is complete, blocking findings are resolved, and affected checks were repeated.
+- [ ] A security assessment is included.
+- [ ] Breaking changes are described.
+- [ ] Flyway, configuration, deployment, or operational impact is described.
+- [ ] Sensitive-data handling has been reviewed.

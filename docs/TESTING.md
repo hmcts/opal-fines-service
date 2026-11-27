@@ -1,0 +1,426 @@
+# Testing
+
+## Test levels
+
+| Level | Location and command | Evidence |
+| --- | --- | --- |
+| Unit | `src/test/java`, `./gradlew test` | Isolated behaviour without Docker, a database, or external services. |
+| Integration | `src/integrationTest/java`, `./gradlew integration` | Spring context, HTTP contracts, PostgreSQL, persistence and client boundaries. The shared setup uses Testcontainers for PostgreSQL, Redis and Azurite, and can start or reuse the legacy stub. |
+| Functional | `src/functionalTest`, `./gradlew functional` or `./gradlew functionalLegacy` | HTTP journeys against a suitable running Fines service with matching dependencies and feature flags. |
+| Smoke | `src/functionalTest/resources/features/smoke`, `./gradlew smoke` | The smoke scenarios selected by `SmokeTestRunner` against the intended target. |
+| Database | `src/dbUnitTest`, individual SQL scripts | Database-owned routine assertions on a disposable target. See [Database migration validation](#database-migration-validation). |
+
+Functional and smoke suites use `TEST_URL`, defaulting to
+`http://localhost:4550`. Supply the relevant service URLs and approved test
+identity for the selected scenarios. See [Local Development](LOCAL_DEVELOPMENT.md)
+for local startup and dependencies.
+
+## Baseline and focused commands
+
+`./gradlew build` is the baseline for source, build and runtime configuration
+changes. `check` includes integration, Jira metadata and configured style
+checks. `build` also compiles and packages the service. Java changes need the
+relevant tests and `./gradlew checkstyleMain`, subject to the explicit user
+exception in [AGENTS.md](../AGENTS.md).
+
+```bash
+./gradlew test --tests 'fully.qualified.AffectedTest'
+./gradlew integration --tests 'fully.qualified.AffectedIntegrationTest'
+./gradlew checkstyleMain
+./gradlew runAllStyleChecks
+./gradlew jacocoTestReport
+```
+
+`runAllStyleChecks` runs the configured checks across main, test, integration,
+functional and OpenAPI Java source sets. Functional and smoke require a
+running service. For documentation-only work, check links, examples and
+referenced configuration, and record the checks appropriate to the impact.
+See the [Common Definition of Done](COMMON_DEFINITION_OF_DONE.md) for handoff.
+
+The default test lane includes core and extended tests. Use
+`./gradlew -PextendedTests=false integration` or set `EXTENDED_TESTS=false`
+to run the core lane. Explicit JUnit selections via `--tests` can still
+include extended tests. Use `integrationR1A`, `integrationR1B`, or
+`integrationR1C` to focus on the corresponding release's controller package.
+
+## Jira story and epic metadata
+
+`./gradlew checkTestJiraAnnotations` validates ownership without calling Jira
+or Zephyr. It runs under `check` and `build`.
+
+- Runnable integration test methods declare at least one `@JiraStory` and
+  exactly one `@JiraEpic`.
+- Runnable Cucumber scenarios and scenario outline examples, including smoke,
+  inherit at least one `@JIRA-STORY:<key>` and exactly one `@JIRA-EPIC:<key>`
+  through their applicable feature, scenario and examples scopes.
+  Scenarios tagged `@Ignore` are excluded.
+- Use the real owning story and epic. Unit tests are outside the check.
+  Zephyr test-case keys and uploads are separate from ownership validation.
+
+## Test design
+
+Mirror the production packages, use descriptive `*Test` class names and
+assert observable outcomes. Use unit tests for branching, validation, mapping,
+security and error handling. Prefer focused integration tests for database,
+framework and external boundary behaviour. Use real DTOs and value objects.
+Reserve mocks for collaborators and external boundaries. Assert actual field
+values, state and effects where those are the contract.
+
+For data-changing integration tests, assert the resulting state as well as the
+HTTP response. Prefer typed repositories, projections or other compiler-checked
+collaborators for assertions. Keep unavoidable static setup and teardown in
+focused SQL fixtures, for example with `@Sql`. Use direct SQL in Java tests
+when the SQL, migration, view or stored procedure is itself under test.
+Resolve the isolated Testcontainers datasource before running setup or cleanup.
+
+For functional, end-to-end and smoke tests, create, change and remove test
+data through supported UI or application APIs, including existing Test Support
+APIs intended for the environment. This applies to steps, hooks, helpers,
+fixtures, setup and teardown. Keep data-changing SQL out of these paths and
+report any required coverage that lacks a supported interface. Keep contributions
+for test-only requests in test code and test-only support. See the
+[review rules](CODE_REVIEW_GUIDELINES.md#mixed-application-and-test-changes)
+for changes spanning tests and application code.
+
+The existing [report-template fixture](../src/functionalTest/java/uk/gov/hmcts/opal/steps/report/ReportTemplateDatabaseHooks.java)
+uses SQL in setup and teardown for `@ReportTemplateDbFixture`. Before running
+these scenarios, verify that the service at `TEST_URL` and the fixture use
+the same isolated test database. The fixture resolves its own connection from
+`FUNCTIONAL_TEST_DB_*`, with fallbacks to `OPAL_FINES_DB_*` and local defaults.
+
+## Database migration validation
+
+Fines has standalone SQL suites under `src/dbUnitTest`. The Gradle build
+currently has no `dbUnitTest` task or pgTAP runner. Keep existing files and
+fixture requirements with the database object they cover. For a change to a
+database contract, identify the owning cases, update them where needed and
+record any unchanged suite demonstrated sufficient for that contract.
+
+- Use an isolated, disposable PostgreSQL database. Resolve its identity and
+  active migration locations before applying migrations or executing test
+  scripts. Use synthetic fixtures and scope cleanup to test-owned records.
+- For a fresh run, apply the intended migrations to an empty database. For an
+  upgrade run, establish the exact predecessor with its locations, add the
+  synthetic state the scenario needs, then apply the candidate. Verify the
+  resulting objects, preserved data and changed behaviour.
+- Read the existing SQL before executing it. For example, the
+  [allocate-till SQL suite](../src/dbUnitTest/allocateTillTest/p_allocate_till_unit_tests.sql)
+  has scripted fixture cleanup and rethrows caught assertion failures. When
+  running an existing script with `psql`, enable `ON_ERROR_STOP` and verify
+  `plpgsql.check_asserts` for suites that use `ASSERT`. Inspect the outcome
+  of each case independently when a legacy script reports failures only in
+  its diagnostic output.
+- For required concurrency coverage, identify independent sessions, bounded
+  coordination, expected results and cleanup. A scenario that cannot run with
+  the available tooling remains unverified. Record the enabling work,
+  owner or assignment status, and expected evidence. Keep the required check
+  open in the [Database Definition of Done](DATABASE_DEFINITION_OF_DONE.md).
+
+See [Database Migrations](DATABASE_MIGRATIONS.md) for connection safety,
+release evidence and recovery.
+
+## Build and CI verification
+
+The [GitHub Actions build](../.github/workflows/ci.yml) runs unit tests.
+The CNP and nightly Jenkins hooks below describe verification against their
+configured environments. Local `check` and `build` exercise the suites in
+their Gradle task graph. Use the actual executed stage and test lane when
+recording evidence.
+
+`jacocoTestReport` uses unit and integration data, and Gradle Sonar analysis
+depends on that report. [build.gradle](../build.gradle) owns the project key
+and exclusions. The Gradle project key ends in `opal-fines-service-v2`;
+the README badges use `opal-fines-service`. Verify the active project and the
+task output when investigating results or updating the badges.
+
+For a red build, identify the first failing stage and reproduce the smallest
+relevant check against the same revision and configuration. Distinguish
+compilation, tests, dependency scanning, Sonar quality-gate findings, image
+and publish failures, and external infrastructure. Check the failing
+dependency path before changing versions. Document any CVE suppression with
+its rationale, scope, expiry and mitigating controls. Record exact results
+and unresolved environment or compatibility checks in the handoff.
+
+## Shared-library upgrades
+
+For an upgrade such as `opal-common-lib`, record the old and new versions and
+trace the consumer's use of changed beans, component and Feign scans, and
+conditional configuration. Use a Fines build and context or integration
+checks to exercise wiring. For newly optional components, exercise enabled
+and disabled configurations, including the disabled case without credentials
+or a URL. Exercise an affected remote call when the behaviour crosses a
+service boundary.
+
+When releasing a changed shared library, check each direct service consumer
+and record its version, verification and any gaps. Distinguish verification
+against a local candidate from a consumer build with the published artifact.
+
+## Functional test tasks
+
+Use the standard functional suite for normal backend functional coverage:
+
+```bash
+  ./gradlew functional
+```
+
+This runs the default Opal functional suite and publishes the Serenity report
+under `functional-output/report/`. Run `./gradlew functionalLegacy` separately
+for `LegacyTestRunner` against a suitable Legacy target. Its Cucumber JSON is
+packaged under `functional-output-legacy/zephyr/`. Use `./gradlew smoke` for
+`SmokeTestRunner` and inspect `smoke-output/report/`.
+
+Use the tagged Opal functional suite when you need to run only scenarios for a specific
+feature-flag or business-area configuration:
+
+```bash
+  TAGS='@R1BOff and not @Ignore' ./gradlew functionalOpalTags
+```
+
+You can also pass the tags as a Gradle property instead of an environment variable:
+
+```bash
+  ./gradlew functionalOpalTags -Ptags='@R1BDrop1 and @R1C and not @Ignore'
+```
+
+Use the combined tagged wrapper when you want the default Opal suite and the tagged Opal
+scenarios in one run, with the same Serenity report and merged JUnit summary flow used by
+the standard `functional` task:
+
+```bash
+  TAGS='@R1BOff and not @Ignore' ./gradlew functionalWithTags
+```
+
+Use the named demo tasks and the matching stage selector under
+[Zephyr tasks](#zephyr-tasks) when uploading a tagged result.
+
+Common examples:
+
+```bash
+  ./gradlew functionalOpalTagsR1AOnly
+  ./gradlew functionalOpalTagsR1AAndR1BDrop1Only
+  ./gradlew functionalOpalTagsR1AAndR1BOnly
+  ./gradlew functionalOpalTagsR1BOffOnly
+  ./gradlew functionalOpalTagsAllFlagsOff
+  TAGS='(@R1AOff or @R1BOff or @R1CWriteOffOff or @R1CEnforcementOperationalReportingOff or @R1CAdministrationOff or @R1CFinancialMovementsOff) and not @Ignore' ./gradlew functionalOpalTags
+  TAGS='@R1BOff and not @Ignore' ./gradlew functionalOpalTags
+  TAGS='@R1BDrop1 and @R1C and not @Ignore' ./gradlew functionalWithTags
+  TAGS='@JIRA-LABEL:manual-account-creation and not @Ignore' ./gradlew functionalOpalTags
+```
+
+## Nightly Jenkins pipeline
+
+`Jenkinsfile_nightly` runs on weekdays using `H 08 * * 1-5`. It uses the HMCTS
+nightly pipeline wrapper for `opal/fines-service` and loads the Jira auth token from
+the Opal Key Vault for optional Zephyr reporting.
+
+Nightly parameters:
+
+| Parameter | Default | Purpose |
+|-----------|---------|---------|
+| `Integration` | `true` | Runs the container-backed integration stage. |
+| `Functional` | `true` | Runs the staging functional-test stage. |
+| `Smoke` | `true` | Runs the staging smoke-test stage. |
+| `DemoTaggedFunctionalMode` | `RunR1AAndR1BDropsOnly` | Selects exactly one demo tagged functional stage: `RunR1AOnly`, `RunR1AAndR1BDrop1Only`, `RunR1AAndR1BDropsOnly`, `RunR1BOffOnly`, or `RunAllFlagsOff`. |
+| `ZephyrExecution` | `false` | Creates Zephyr executions; this also runs automatically on Fridays. |
+
+Nightly environments:
+
+| Environment | Fines service | User service | Logging service |
+|-------------|---------------|--------------|-----------------|
+| `staging` | `https://opal-fines-service.staging.platform.hmcts.net` | `https://opal-user-service.staging.platform.hmcts.net` | `https://opal-logging-service.staging.platform.hmcts.net` |
+| `demo` | `https://opal-fines-service.demo.platform.hmcts.net` | `https://opal-user-service.demo.platform.hmcts.net` | `https://opal-logging-service.demo.platform.hmcts.net` |
+
+Nightly stages:
+
+| Stage | Environment | Controlled by | Gradle task flow |
+|-------|-------------|---------------|------------------|
+| `Integration Tests` | Testcontainers | `Integration` | `integration`, then `createJiraExecutionFromIntegrationReport` if Zephyr is enabled |
+| `Functional Tests` | `staging` | `Functional` | `clearReports functionalOpal`, then `createJiraExecutionFromFunctionalReport -PzephyrFunctionalStage=functional` if Zephyr is enabled |
+| `Smoke Tests` | `staging` | `Smoke` | `clearReports smokeOpal`, then `createJiraExecutionFromFunctionalReport -PzephyrFunctionalStage=smoke` if Zephyr is enabled |
+| `Demo R1A Functional Tests` | `demo` | `DemoTaggedFunctionalMode=RunR1AOnly` | `clearReports functionalOpalTagsR1AOnly`, then `createJiraExecutionFromFunctionalReport -PzephyrFunctionalStage=runR1AOnly` if Zephyr is enabled |
+| `Demo R1A and R1B Drop 1 Functional Tests` | `demo` | `DemoTaggedFunctionalMode=RunR1AAndR1BDrop1Only` | `clearReports functionalOpalTagsR1AAndR1BDrop1Only`, then `createJiraExecutionFromFunctionalReport -PzephyrFunctionalStage=runR1AAndR1BDrop1Only` if Zephyr is enabled |
+| `Demo R1A and R1B Drop Functional Tests` | `demo` | `DemoTaggedFunctionalMode=RunR1AAndR1BDropsOnly` | `clearReports functionalOpalTagsR1AAndR1BOnly`, then `createJiraExecutionFromFunctionalReport -PzephyrFunctionalStage=runR1AAndR1BOnly` if Zephyr is enabled |
+| `Demo R1B Off Functional Tests` | `demo` | `DemoTaggedFunctionalMode=RunR1BOffOnly` | `clearReports functionalOpalTagsR1BOffOnly`, then `createJiraExecutionFromFunctionalReport -PzephyrFunctionalStage=runR1BOffOnly` if Zephyr is enabled |
+| `All Flags Off Demo Functional Tests` | `demo` | `DemoTaggedFunctionalMode=RunAllFlagsOff` | `clearReports functionalOpalTagsAllFlagsOff`, then `createJiraExecutionFromFunctionalReport -PzephyrFunctionalStage=runAllFlagsOff` if Zephyr is enabled |
+
+The demo tagged stages are intentionally limited to their selected tags. They do not run the
+full backend functional suite. `RunR1AAndR1BDrop1Only` runs `@R1A` and `@R1BDrop1`;
+`RunR1AAndR1BDropsOnly` runs `@R1A`, `@R1BDrop1`, and `@R1BDrop2`; `RunR1BOffOnly`
+runs only `@R1BOff`.
+
+Nightly reports and artifacts:
+
+- Integration publishes the JUnit HTML `Integration Tests Report`.
+- Staging functional publishes `Serenity Functional Test Report`.
+- Staging smoke publishes `Serenity Smoke Test Report`.
+- Demo R1A publishes `Serenity Functional Test Report (Demo R1AOn Only)`.
+- Demo R1A and R1B Drop 1 publishes `Serenity Functional Test Report (Demo R1A and R1B Drop 1)`.
+- Demo R1A and R1B Drops publishes `Serenity Functional Test Report (Demo R1A and R1B Drops)`.
+- Demo R1B Off publishes `Serenity Functional Test Report (Demo R1B Off)`.
+- Demo all-flags-off publishes `Serenity Functional Test Report (Demo All Flags Off)`.
+- Generic local tagged demo Gradle runs package to `functional-output-demo`; the generic local demo Serenity HTML report is under `functional-output-demo/report`.
+- Local `functionalOpalTagsR1AOnly` packages to `functional-output-r1a-only-demo`; the local demo Serenity HTML report is under `functional-output-r1a-only-demo/report`.
+- Local `functionalOpalTagsR1AAndR1BDrop1Only` packages to `functional-output-r1a-r1b-drop1-only-demo`; the local demo Serenity HTML report is under `functional-output-r1a-r1b-drop1-only-demo/report`.
+- Local `functionalOpalTagsR1AAndR1BOnly` packages to `functional-output-r1a-r1b-only-demo`; the local demo Serenity HTML report is under `functional-output-r1a-r1b-only-demo/report`.
+- Local `functionalOpalTagsR1BOffOnly` packages to `functional-output-r1b-off-only-demo`; the local demo Serenity HTML report is under `functional-output-r1b-off-only-demo/report`.
+- Local `functionalOpalTagsAllFlagsOff` packages to `functional-output-all-flags-off-demo`; the local demo Serenity HTML report is under `functional-output-all-flags-off-demo/report`.
+- Nightly `DemoTaggedFunctionalMode=RunR1AOnly` archives to `functional-output-r1a-only-demo`; the nightly demo Serenity HTML report is under `functional-output-r1a-only-demo/report`.
+- Nightly `DemoTaggedFunctionalMode=RunR1AAndR1BDrop1Only` archives to `functional-output-r1a-r1b-drop1-only-demo`; the nightly demo Serenity HTML report is under `functional-output-r1a-r1b-drop1-only-demo/report`.
+- Nightly `DemoTaggedFunctionalMode=RunR1AAndR1BDropsOnly` archives to `functional-output-r1a-r1b-only-demo`; the nightly demo Serenity HTML report is under `functional-output-r1a-r1b-only-demo/report`.
+- Nightly `DemoTaggedFunctionalMode=RunR1BOffOnly` archives to `functional-output-r1b-off-only-demo`; the nightly demo Serenity HTML report is under `functional-output-r1b-off-only-demo/report`.
+- Nightly `DemoTaggedFunctionalMode=RunAllFlagsOff` archives to `functional-output-all-flags-off-demo`; the nightly demo Serenity HTML report is under `functional-output-all-flags-off-demo/report`.
+- Functional archives to `functional-output`, integration to `integration-output`, and smoke to `smoke-output`.
+- Functional and smoke outputs are published from `*/report` with Zephyr payloads under `*/zephyr`. Integration publishes `integration-output/report` and archives `integration-output/zephyr` when the integration Zephyr JSON is generated.
+- When `ZephyrExecution=true` or the nightly run is on Friday, the nightly pipeline runs the selected test stage first, publishes its artifacts, then invokes the matching generic Zephyr execution task.
+
+Failure handling:
+
+- A Gradle stage failure marks the nightly build `FAILURE`.
+- JUnit-reported test failures for integration, functional, smoke, demo R1A, demo R1A-and-R1B-drop-1, demo R1A-and-R1B-drops, demo R1B-off, and demo all-flags-off are promoted from `UNSTABLE` to `FAILURE`.
+- The demo R1A, demo R1A-and-R1B-drop-1, demo R1A-and-R1B-drops, R1B-off, and all-flags-off stages publish to separate artifact directories so later demo-tagged runs cannot overwrite earlier ones.
+
+## CNP Jenkins pipeline
+
+`Jenkinsfile_CNP` uses the standard HMCTS pipeline wrapper for PR and branch builds.
+This repo-local Jenkinsfile does not declare its own job parameters.
+
+CNP outputs:
+
+- Integration publishes JUnit XML from `build/test-results/integration`, archives `integration-output/**/*`, and publishes the JUnit HTML `Integration Tests Report` from `integration-output/report`.
+- Functional archives `functional-output/**/*` and publishes `Serenity Functional Test Report` from `functional-output/report`.
+- Smoke archives `smoke-output/**/*` and publishes `Serenity Smoke Test Report` from `smoke-output/report`.
+
+CNP failure handling:
+
+- JUnit-reported failures for integration, functional, and smoke are promoted from `UNSTABLE` to `FAILURE`.
+- Functional and smoke publication rebuild `functional-output/report` and `smoke-output/report` from the raw Serenity output if the packaged report directory is missing.
+
+## Zephyr tasks
+
+Before running an upload task, supply the approved credentials for that task.
+The [Gradle Zephyr configuration](../gradle/zephyr.gradle) reads
+`JIRA_ACCOUNT_ID`, `JIRA_ACCOUNT_EMAIL`, and `JIRA_AUTH_TOKEN` for Jira, and
+`ZEPHYR_ACCESS_KEY`, `ZEPHYR_SECRET_KEY`, and `ZEPHYR_ACCOUNT_ID` for Zephyr.
+
+Generic create, update and execution tasks process an existing report.
+Run the matching suite first. Release-specific integration upload tasks run
+their named release suite before processing its report. These tasks write to
+Jira or Zephyr. Use only an approved account and target.
+Before a local tagged run, configure the service for the intended feature
+flags. Set `LAUNCH_DARKLY_ENABLED=false` when driving flags from local
+configuration.
+
+When reusing reports copied from Jenkins artifacts, place the raw Zephyr JSON in the source location that the
+Gradle sync task rebuilds from before the Jira task runs. Do not rely on copying only into the archived
+`*-output*/zephyr` folder, because the sync task will recreate that folder from the raw source path.
+
+Local report paths:
+
+| Flow | Gradle task | Raw JSON source path to populate locally | Rebuilt packaged path used by the Zephyr task |
+| --- | --- | --- | --- |
+| `integration` | `createJiraExecutionFromIntegrationReport` | `target/zephyr-reports/Junit5Report-IntegrationTest.json` | `integration-output/zephyr/Junit5Report-IntegrationTest.json` |
+| `integrationR1A` | `createJiraExecutionFromR1AIntegrationReport` | `target/zephyr-reports/Junit5Report-IntegrationR1A.json` | `integration-output-r1a/zephyr/Junit5Report-IntegrationR1A.json` |
+| `integrationR1B` | `createJiraExecutionFromR1BIntegrationReport` | `target/zephyr-reports/Junit5Report-IntegrationR1B.json` | `integration-output-r1b/zephyr/Junit5Report-IntegrationR1B.json` |
+| `integrationR1C` | `createJiraExecutionFromR1CIntegrationReport` | `target/zephyr-reports/Junit5Report-IntegrationR1C.json` | `integration-output-r1c/zephyr/Junit5Report-IntegrationR1C.json` |
+| `functional` | `-PzephyrFunctionalStage=functional createJiraExecutionFromFunctionalReport` | `target/zephyr-reports/cucumber-opal.json` | `functional-output/zephyr/cucumber-opal.json` |
+| `smoke` | `-PzephyrFunctionalStage=smoke createJiraExecutionFromFunctionalReport` | `target/zephyr-reports/cucumber-smoke.json` | `smoke-output/zephyr/cucumber-smoke.json` |
+| `runR1AOnly` | `./gradlew functionalOpalTagsR1AOnly` then `-PzephyrFunctionalStage=runR1AOnly createJiraExecutionFromFunctionalReport` | `target/zephyr-reports/cucumber-opal-tags.json` | `functional-output-r1a-only-demo/zephyr/cucumber-opal-tags.json` |
+| `runR1AAndR1BDrop1Only` | `./gradlew functionalOpalTagsR1AAndR1BDrop1Only` then `-PzephyrFunctionalStage=runR1AAndR1BDrop1Only createJiraExecutionFromFunctionalReport` | `target/zephyr-reports/cucumber-opal-tags.json` | `functional-output-r1a-r1b-drop1-only-demo/zephyr/cucumber-opal-tags.json` |
+| `runR1AAndR1BOnly` | `./gradlew functionalOpalTagsR1AAndR1BOnly` then `-PzephyrFunctionalStage=runR1AAndR1BOnly createJiraExecutionFromFunctionalReport` | `target/zephyr-reports/cucumber-opal-tags.json` | `functional-output-r1a-r1b-only-demo/zephyr/cucumber-opal-tags.json` |
+| `runR1BOffOnly` | `./gradlew functionalOpalTagsR1BOffOnly` then `-PzephyrFunctionalStage=runR1BOffOnly createJiraExecutionFromFunctionalReport` | `target/zephyr-reports/cucumber-opal-tags.json` | `functional-output-r1b-off-only-demo/zephyr/cucumber-opal-tags.json` |
+| `runAllFlagsOff` | `./gradlew functionalOpalTagsAllFlagsOff` then `-PzephyrFunctionalStage=runAllFlagsOff createJiraExecutionFromFunctionalReport` | `target/zephyr-reports/cucumber-opal-tags.json` | `functional-output-all-flags-off-demo/zephyr/cucumber-opal-tags.json` |
+
+Examples:
+
+```bash
+./gradlew integration
+./gradlew integrationR1A
+./gradlew integrationR1B
+./gradlew integrationR1C
+# Or select a release package from the full integration task:
+./gradlew integration --tests 'uk.gov.hmcts.opal.controllers.r1a.*'
+./gradlew integration --tests 'uk.gov.hmcts.opal.controllers.r1b.*'
+./gradlew integration --tests 'uk.gov.hmcts.opal.controllers.r1c.*'
+./gradlew createJiraTicketsFromIntegrationReport
+./gradlew updateJiraTicketsFromIntegrationReport
+./gradlew createJiraExecutionFromIntegrationReport
+
+# Each command runs the named release suite and then sends only that report to Zephyr.
+./gradlew createJiraTicketsFromR1AIntegrationReport
+./gradlew updateJiraTicketsFromR1AIntegrationReport
+./gradlew createJiraExecutionFromR1AIntegrationReport
+
+./gradlew createJiraTicketsFromR1BIntegrationReport
+./gradlew updateJiraTicketsFromR1BIntegrationReport
+./gradlew createJiraExecutionFromR1BIntegrationReport
+
+./gradlew createJiraTicketsFromR1CIntegrationReport
+./gradlew updateJiraTicketsFromR1CIntegrationReport
+./gradlew createJiraExecutionFromR1CIntegrationReport
+
+./gradlew functional
+./gradlew -PzephyrFunctionalStage=functional createJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=functional updateJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=functional createJiraExecutionFromFunctionalReport
+
+./gradlew smoke
+./gradlew -PzephyrFunctionalStage=smoke createJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=smoke updateJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=smoke createJiraExecutionFromFunctionalReport
+
+```
+
+For an approved demo run, connect to the HMCTS VPN and configure the target
+URLs in the terminal or IntelliJ run configuration:
+
+```bash
+export TEST_URL=https://opal-fines-service.demo.platform.hmcts.net
+export OPAL_USER_SERVICE_API_URL=https://opal-user-service.demo.platform.hmcts.net
+export OPAL_LOGGING_SERVICE_API_URL=https://opal-logging-service.demo.platform.hmcts.net
+```
+
+In IntelliJ, add the variables under **Run > Edit Configurations** before
+running the selected scenario from the feature file.
+
+For the named demo Gradle tasks and their Zephyr uploads:
+
+```bash
+./gradlew functionalOpalTagsR1AOnly
+./gradlew -PzephyrFunctionalStage=runR1AOnly createJiraExecutionFromFunctionalReport
+
+./gradlew functionalOpalTagsR1AAndR1BDrop1Only
+./gradlew -PzephyrFunctionalStage=runR1AAndR1BDrop1Only createJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runR1AAndR1BDrop1Only updateJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runR1AAndR1BDrop1Only createJiraExecutionFromFunctionalReport
+
+./gradlew functionalOpalTagsR1AAndR1BOnly
+./gradlew -PzephyrFunctionalStage=runR1AAndR1BOnly createJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runR1AAndR1BOnly updateJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runR1AAndR1BOnly createJiraExecutionFromFunctionalReport
+
+./gradlew functionalOpalTagsR1BOffOnly
+./gradlew -PzephyrFunctionalStage=runR1BOffOnly createJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runR1BOffOnly updateJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runR1BOffOnly createJiraExecutionFromFunctionalReport
+
+./gradlew functionalOpalTagsAllFlagsOff
+./gradlew -PzephyrFunctionalStage=runAllFlagsOff createJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runAllFlagsOff updateJiraTicketsFromFunctionalReport
+./gradlew -PzephyrFunctionalStage=runAllFlagsOff createJiraExecutionFromFunctionalReport
+```
+
+Available Zephyr tasks:
+
+Use the task that matches the populated raw JSON source above.
+
+| Task | Purpose |
+| --- | --- |
+| `createJiraTicketsFromFunctionalReport` | Creates and links Jira test tickets from the selected functional-family Zephyr report. Requires `-PzephyrFunctionalStage=<stage>` from the table above. |
+| `updateJiraTicketsFromFunctionalReport` | Updates Jira test tickets from the selected functional-family Zephyr report. Requires `-PzephyrFunctionalStage=<stage>` from the table above. |
+| `createJiraExecutionFromFunctionalReport` | Creates a Zephyr execution from the selected functional-family Zephyr report. Requires `-PzephyrFunctionalStage=<stage>` from the table above. |
+| `createJiraTicketsFromIntegrationReport` | Creates and links Jira test tickets from `integration-output/zephyr/Junit5Report-IntegrationTest.json`. |
+| `updateJiraTicketsFromIntegrationReport` | Updates Jira test tickets from `integration-output/zephyr/Junit5Report-IntegrationTest.json`. |
+| `createJiraExecutionFromIntegrationReport` | Creates a Zephyr execution from `integration-output/zephyr/Junit5Report-IntegrationTest.json`. |
+| `createJiraTicketsFromR1AIntegrationReport` / `updateJiraTicketsFromR1AIntegrationReport` / `createJiraExecutionFromR1AIntegrationReport` | Runs R1A integration tests and uses `integration-output-r1a/zephyr/Junit5Report-IntegrationR1A.json`. |
+| `createJiraTicketsFromR1BIntegrationReport` / `updateJiraTicketsFromR1BIntegrationReport` / `createJiraExecutionFromR1BIntegrationReport` | Runs R1B integration tests and uses `integration-output-r1b/zephyr/Junit5Report-IntegrationR1B.json`. |
+| `createJiraTicketsFromR1CIntegrationReport` / `updateJiraTicketsFromR1CIntegrationReport` / `createJiraExecutionFromR1CIntegrationReport` | Runs R1C integration tests and uses `integration-output-r1c/zephyr/Junit5Report-IntegrationR1C.json`. |
