@@ -34,7 +34,8 @@ class ResultRefDataHandlerValidationTest {
 
     private ResultsRecord result(String category, int priority) {
         return mapper.readValue("""
-            {"result_code":"ABC","result_title":"Fine","result_type":"RESULT", "publishing_status":"Active", "active":true,
+            {"result_code":"ABC","result_title":"Fine","result_type":"RESULT",
+             "publishing_status":"Active", "active":true,
              "imposition":true,"imposition_category":"%s","imposition_allocation_priority":%d,
              "imposition_creditor":"DPP","imposition_accruing":false,"enforcement":false,
              "enforcement_override":false,"further_enforcement_warning_required":false,
@@ -102,6 +103,7 @@ class ResultRefDataHandlerValidationTest {
         // When
         handler.validateDto(dto);
     }
+
     @Test
     void rejectsInvalidFieldValuesAndOverlongCode() {
         // Given
@@ -213,15 +215,18 @@ class ResultRefDataHandlerValidationTest {
             Arguments.of("imposition_accruing", (Consumer<ResultsRecord>) dto -> dto.setImpositionAccruing(null)),
             Arguments.of("enforcement", (Consumer<ResultsRecord>) dto -> dto.setEnforcement(null)),
             Arguments.of("enforcement_override", (Consumer<ResultsRecord>) dto -> dto.setEnforcementOverride(null)),
-            Arguments.of("further_enforcement_warning_required", (Consumer<ResultsRecord>) dto -> dto.setFurtherEnforcementWarningRequired(null)),
-            Arguments.of("further_enforcement_disallowed", (Consumer<ResultsRecord>) dto -> dto.setFurtherEnforcementDisallowed(null)),
+            Arguments.of("further_enforcement_warning_required",
+                (Consumer<ResultsRecord>) dto -> dto.setFurtherEnforcementWarningRequired(null)),
+            Arguments.of("further_enforcement_disallowed",
+                (Consumer<ResultsRecord>) dto -> dto.setFurtherEnforcementDisallowed(null)),
             Arguments.of("enforcement_on_hold", (Consumer<ResultsRecord>) dto -> dto.setEnforcementOnHold(null)),
             Arguments.of("requires_enforcer", (Consumer<ResultsRecord>) dto -> dto.setRequiresEnforcer(null)),
             Arguments.of("generates_a_hearing", (Consumer<ResultsRecord>) dto -> dto.setGeneratesAHearing(null)),
             Arguments.of("generates_a_warrant", (Consumer<ResultsRecord>) dto -> dto.setGeneratesAWarrant(null)),
             Arguments.of("collection_order", (Consumer<ResultsRecord>) dto -> dto.setCollectionOrder(null)),
             Arguments.of("disallow_ttp_extension", (Consumer<ResultsRecord>) dto -> dto.setDisallowTtpExtension(null)),
-            Arguments.of("preserve_last_enforcement_on_ttp_extension", (Consumer<ResultsRecord>) dto -> dto.setPreserveLastEnforcementOnTtpExtension(null)),
+            Arguments.of("preserve_last_enforcement_on_ttp_extension",
+                (Consumer<ResultsRecord>) dto -> dto.setPreserveLastEnforcementOnTtpExtension(null)),
             Arguments.of("prevent_payment_card", (Consumer<ResultsRecord>) dto -> dto.setPreventPaymentCard(null)),
             Arguments.of("lists_monies", (Consumer<ResultsRecord>) dto -> dto.setListsMonies(null))
         );
