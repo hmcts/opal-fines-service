@@ -83,7 +83,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
               "account_type": "Fine",
               "defendant_type": "Adult",
               "originator_name": "%s",
-              "originator_id": %d,
+              "originator_id": "%d",
               "originator_type": "NEW",
               "enforcement_court_id": 260000000048,
               "payment_card_request": true,
@@ -116,7 +116,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
               "account_type": "Fine",
               "defendant_type": "Adult",
               "originator_name": "%s",
-              "originator_id": %d,
+              "originator_id": "%d",
               "originator_type": "NEW",
               "enforcement_court_id": 260000000048,
               "payment_card_request": true,
@@ -1058,7 +1058,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1138,7 +1138,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
 
     private static String invalidReferenceCreateRequestBody() {
         return validCreateRequestBody()
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": 999995")
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"", "\"originator_id\": \"999995\"")
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999")
             .replace("\"offence_id\": 35014", "\"offence_id\": 999998")
             .replace("\"imposing_court_id\": 260000000048", "\"imposing_court_id\": 999997")
@@ -1247,7 +1247,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "prosecutor_case_reference": null,
                 "enforcement_court_id": 260000000048,
@@ -1354,7 +1354,8 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"" + originatorType + "\"")
             .replace("\"originator_name\": \"" + VALID_FINE_ORIGINATOR_NAME + "\"",
                 "\"originator_name\": \"" + originatorName + "\"")
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": " + originatorId);
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"",
+                "\"originator_id\": \"" + originatorId + "\"");
     }
 
     private String fixedPenaltyCreateRequestBody(String originatorType, long originatorId, String originatorName) {
@@ -1362,7 +1363,8 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .replace("\"originator_type\":\"FP\"", "\"originator_type\":\"" + originatorType + "\"")
             .replace("\"originator_name\":\"" + VALID_PROSECUTOR_ORIGINATOR_NAME + "\"",
                 "\"originator_name\":\"" + originatorName + "\"")
-            .replace("\"originator_id\":" + VALID_PROSECUTOR_ORIGINATOR_ID, "\"originator_id\":" + originatorId);
+            .replace("\"originator_id\":\"" + VALID_PROSECUTOR_ORIGINATOR_ID + "\"",
+                "\"originator_id\":\"" + originatorId + "\"");
     }
 
     private String validFPPostRequestBody() {
@@ -1374,7 +1376,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                   "account_type":"Fixed Penalty",
                   "defendant_type":"adultOrYouthOnly",
                   "originator_name":"%s",
-                  "originator_id":%d,
+                  "originator_id":"%d",
                   "originator_type":"FP",
                   "prosecutor_case_reference":null,
                   "enforcement_court_id":770000000021,
