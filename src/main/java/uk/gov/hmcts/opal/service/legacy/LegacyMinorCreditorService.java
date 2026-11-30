@@ -167,8 +167,7 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             Optional<CreditorAccountEntity> creditorAccount =
                 creditorAccountRepository.findById(minorCreditorAccountId);
 
-            Short businessUnitId = isRelease1B11Enabled() ? resolveLegacyBusinessUnitId(minorCreditorAccountId)
-                : creditorAccount.map(CreditorAccountEntity::getBusinessUnitId).orElse(null);
+            Short businessUnitId = resolveLegacyBusinessUnitId(minorCreditorAccountId);
             mappedResponse.setBusinessUnitId(businessUnitId);
 
             mappedResponse.setRepayment(
@@ -183,10 +182,8 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
     public GetMinorCreditorHistoryResponse getMinorCreditorHistory(
         Long minorCreditorAccountId,
         MinorCreditorHistoryFilters filters) {
-        boolean release1b11Enabled = isRelease1B11Enabled();
-
         LegacyGetMinorCreditorAccountHistoryRequest request =
-            minorCreditorHistoryMapper.toLegacyRequest(minorCreditorAccountId, filters, release1b11Enabled);
+            minorCreditorHistoryMapper.toLegacyRequest(minorCreditorAccountId, filters);
 
         Response<MinorCreditorHistoryLegacyResponse> response =
             gatewayService.postToGateway(
@@ -317,16 +314,6 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
         byte[] body = responseBody == null ? null : responseBody.getBytes(StandardCharsets.UTF_8);
 
         return HttpServerErrorException.create(statusCode, statusText, HttpHeaders.EMPTY, body, StandardCharsets.UTF_8);
-    }
-
-    private boolean isRelease1B11Enabled() {
-        boolean enabled = featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_1,
-            FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY, false);
-        if (!enabled) {
-            log.debug(":isRelease1B11Enabled: {} is disabled; existing legacy behaviour is being used",
-                FeatureFlags.RELEASE_1B_1_1);
-        }
-        return enabled;
     }
 
     private Short resolveLegacyBusinessUnitId(Long minorCreditorAccountId) {
