@@ -142,10 +142,13 @@ public class MinorCreditorService {
 
         if (request == null
             || request.getPayment() == null
-            || request.getPayment().getHoldPayment() == null
             || request.getPartyDetails() == null
             || request.getAddress() == null) {
             throw new IllegalArgumentException("Payment, party_details and address groups must be provided");
+        }
+
+        if (request.getPaymentHold() != null && request.getPaymentHold().getHoldPayment() == null) {
+            throw new IllegalArgumentException("Where payment_hold is present, hold_payment must be provided");
         }
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();

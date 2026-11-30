@@ -36,7 +36,7 @@ public interface UpdateMinorCreditorAccountRequestMapper {
         @Mapping(target = "accountVersion", source = "accountVersion"),
         @Mapping(target = "partyDetails", source = "request.partyDetails"),
         @Mapping(target = "address", source = "request.address"),
-        @Mapping(target = "payment", source = "request.payment")
+        @Mapping(target = "payment", source = "request", qualifiedByName = "buildPaymentDetails")
     })
     LegacyUpdateMinorCreditorAccountRequest toLegacyUpdateMinorCreditorAccountRequest(
         Long creditorAccountId,
@@ -61,6 +61,17 @@ public interface UpdateMinorCreditorAccountRequestMapper {
     AddressDetailsLegacy map(AddressDetailsCommon source);
 
     LegacyCreditorAccountPaymentDetails map(CreditorAccountPaymentDetailsCommon source);
+
+    @Named("buildPaymentDetails")
+    default LegacyCreditorAccountPaymentDetails buildPaymentDetails(PatchMinorCreditorAccountRequest request) {
+        return LegacyCreditorAccountPaymentDetails.builder()
+            .accountName(request.getPayment().getAccountName())
+            .sortCode(request.getPayment().getSortCode())
+            .accountNumber(request.getPayment().getAccountNumber())
+            .accountReference(request.getPayment().getAccountReference())
+            .payByBacs(request.getPayment().getPayByBacs())
+            .holdPayment(request.getPaymentHold() == null ? null : request.getPaymentHold().getHoldPayment()).build();
+    }
 
     @Named("numberToString")
     default String numberToString(Number value) {

@@ -115,6 +115,8 @@ paths:
                   $ref: './common.yaml#/components/schemas/addressDetails'
                 payment:
                   $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
+                payment_hold:
+                  $ref: './common.yaml#/components/schemas/paymentHold'
       responses:
         '200':
           description: OK
