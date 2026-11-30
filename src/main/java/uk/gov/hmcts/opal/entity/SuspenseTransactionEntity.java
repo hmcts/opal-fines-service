@@ -40,7 +40,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-@JsonIdentityInfo(generator = ObjectIdGenerators.PropertyGenerator.class, property = "suspense_transactionId")
+@JsonIdentityInfo(generator = ObjectIdGenerators.PropertyGenerator.class, property = "suspenseTransactionId")
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
 public class SuspenseTransactionEntity {

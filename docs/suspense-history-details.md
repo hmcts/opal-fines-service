@@ -126,11 +126,28 @@ or nonnumeric values are rejected before lookup using the shared Opal
   `payments_in.payment_in_id` in `associated_record_id`. This fallback is limited
   to transaction types `UN`, `CF`, `OC`, `OF`, `FA` and `MS`. Other null-type references,
   cheque references, suspense-item references and unsupported types remain unmatched.
-- Payment additional information may be an unwrapped object or wrapped inside
-  `additional_information`. Manual payment source uses `transfer_source`, falling
-  back to `tills.source`. Automatic payments always obtain their source from
-  `tills.source`, even if payment JSON also contains a manual transfer source;
-  `interface_name` is not used as a source.
+- History JSON metadata comes exclusively from
+  `suspense_transactions.additional_information`, added by migration `V1_387`.
+  Each transaction holds its own snapshot, even when several transactions refer
+  to the same payment. Changes to `payments_in.additional_information` do not
+  replace the snapshot, and a null transaction snapshot does not fall back to
+  live payment JSON.
+- The transaction snapshot may be an unwrapped object or wrapped inside
+  `additional_information`. Received-from metadata is read from the transaction's
+  root first, then from the unwrapped snapshot. References, originator references,
+  reasons, transfer sources and JSON payer information use the snapshot. An
+  associated miscellaneous account still supplies its current party data under
+  the existing payer rules.
+- This change only moves JSON sourcing. Payment IDs, payment methods,
+  automatic/manual flags, account associations and tills still use the existing
+  joins and business-unit guards. Manual payment source uses snapshot
+  `transfer_source`, falling back to `tills.source`. Automatic payments always
+  obtain their source from `tills.source`, even when the transaction snapshot
+  contains a manual transfer source; `interface_name` is not used as a source.
+- The history fixtures put JSON directly on each suspense transaction. Regression
+  cases deliberately retain conflicting payment JSON to prove snapshot
+  precedence, no live-JSON fallback, and independent wrapped/unwrapped snapshots
+  for transactions sharing one payment.
 - Received-from codes `D`, `A` and `T` become `Defendant`, `Applicant` and
   `Third Party`. Missing optional information stays null. Unknown received-from
   codes map to null without discarding otherwise matched payment/payer details.
@@ -139,7 +156,7 @@ or nonnumeric values are rejected before lookup using the shared Opal
   whose `court_fee_id` is null yields the fallback code `OC`. Missing or ambiguous
   received rows, or a non-null fee ID that cannot resolve within the business unit,
   leave details null. The fallback never uses a potentially stale `court_fee_code`
-  in payment JSON; rows outside the suspense account's business unit are excluded.
+  in transaction JSON; rows outside the suspense account's business unit are excluded.
 
 ## Party and creditor assumptions
 
@@ -149,8 +166,8 @@ or nonnumeric values are rejected before lookup using the shared Opal
 - Identified manual payers require `Individual` or `Organisation` and a nonblank
   name. A miscellaneous-account association uses its durable party; if that
   association cannot be resolved, do not fall back to stale JSON. Without such
-  an association, use payment JSON. Individual names join title, forenames and
-  surname with spaces; addresses join the available lines/postcode with commas.
+  an association, use transaction snapshot JSON. Individual names join title,
+  forenames and surname with spaces; addresses join the available lines/postcode with commas.
 - Payer `defendant_details`, defendant aliases and other identity fields are not
   inferred from payer name/address text. Individual defendant names emit explicit
   nulls for the required-but-nullable `date_of_birth`, `age`,
@@ -163,7 +180,10 @@ or nonnumeric values are rejected before lookup using the shared Opal
   `CENTRAL_FUND_ACCOUNT` configuration item. Creditor, repayment and adjustment details require a creditor address;
   a missing address or required minor/major creditor identity leaves details null. Multiple
   Central Fund configuration rows are ambiguous and leave its details null.
-- These are current linked records, not immutable historical name/address snapshots.
+- Defendant and creditor names/addresses, and miscellaneous-account payer data,
+  are current linked records rather than immutable historical snapshots. JSON
+  payer data without a miscellaneous-account association comes from the stored
+  transaction snapshot.
 - The database stores defendant account numbers as strings, while these generated
   API detail models require int64. Conversion happens at mapping time. A number
   that is nonnumeric or outside int64 leaves defendant/adjustment details null;

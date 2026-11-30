@@ -28,7 +28,7 @@ public interface SuspenseTransactionRepository extends JpaRepository<SuspenseTra
                p.associated_record_type AS "paymentAssociatedRecordType",
                p.auto_payment,
                p.payment_method::text AS payment_method,
-               COALESCE(p.additional_information::jsonb ->> 'payment_received_from',
+               COALESCE(st.additional_information::jsonb ->> 'payment_received_from',
                         info.value ->> 'payment_received_from') AS payment_received_from,
                info.value ->> 'payment_reference' AS payment_reference,
                info.value ->> 'originator_reference' AS originator_reference,
@@ -112,8 +112,8 @@ public interface SuspenseTransactionRepository extends JpaRepository<SuspenseTra
                     THEN p.associated_record_id::bigint END END AS record_id
         ) payment_reference ON TRUE
         LEFT JOIN LATERAL (
-            SELECT COALESCE(p.additional_information::jsonb -> 'additional_information',
-                            p.additional_information::jsonb) AS value
+            SELECT COALESCE(st.additional_information::jsonb -> 'additional_information',
+                            st.additional_information::jsonb) AS value
         ) info ON TRUE
         LEFT JOIN public.miscellaneous_accounts ma
           ON p.associated_record_type = 'miscellaneous_accounts'

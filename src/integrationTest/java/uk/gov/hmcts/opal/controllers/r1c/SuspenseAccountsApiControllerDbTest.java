@@ -279,11 +279,72 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
             .andExpect(jsonPath(payment + ".details", everyItem(nullValue())));
     }
 
+    @Test
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("Automatic payment history uses the transaction originator reference instead of live payment JSON")
+    void getHistory_usesTransactionOriginatorReference() throws Exception {
+        String payment = transactionPath(99000000979716L);
+        getPaymentHistory()
+            .andExpect(jsonPath(payment, hasSize(1)))
+            .andExpect(jsonPath(payment + ".details.originator_reference", contains("TRANSACTION-ORIGIN")))
+            .andExpect(jsonPath(payment + ".details.payment_source", contains("NATWEST")))
+            .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist());
+    }
+
+    @Test
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("Manual payer history uses transaction metadata instead of conflicting live payment JSON")
+    void getHistory_usesTransactionPayerMetadata() throws Exception {
+        String payment = transactionPath(99000000979717L);
+        getPaymentHistory()
+            .andExpect(jsonPath(payment, hasSize(1)))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_reference", contains("TRANSACTION-REF")))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("CQ")))
+            .andExpect(jsonPath(payment + ".details.payment_details.received_from", contains("Third Party")))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_source.payment_source", contains("ALLPAY")))
+            .andExpect(jsonPath(payment + ".details.payer_details.payer_name", contains("Transaction Payer")));
+    }
+
+    @Test
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("Transactions sharing a payment retain their own wrapped and unwrapped metadata")
+    void getHistory_usesEachTransactionSnapshot() throws Exception {
+        String unwrapped = transactionPath(99000000979717L) + ".details.payment_details";
+        String wrapped = transactionPath(99000000979719L) + ".details";
+        getPaymentHistory()
+            .andExpect(jsonPath(unwrapped + ".payment_reference", contains("TRANSACTION-REF")))
+            .andExpect(jsonPath(unwrapped + ".received_from", contains("Third Party")))
+            .andExpect(jsonPath(wrapped + ".payment_details.payment_reference", contains("TRANSACTION-WRAPPED")))
+            .andExpect(jsonPath(wrapped + ".payment_details.received_from", contains("Applicant")))
+            .andExpect(jsonPath(wrapped + ".payment_details.payment_source.payment_source", contains("DWP")))
+            .andExpect(jsonPath(wrapped + ".relevant_details", contains("Transaction reason")));
+    }
+
+    @Test
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("A null transaction snapshot does not fall back to live payment JSON")
+    void getHistory_doesNotFallbackToPaymentMetadata() throws Exception {
+        String payment = transactionPath(99000000979718L);
+        getPaymentHistory()
+            .andExpect(jsonPath(payment, hasSize(1)))
+            .andExpect(jsonPath(payment + ".details.originator_reference").doesNotExist())
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("CT")))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_reference", everyItem(nullValue())))
+            .andExpect(jsonPath(payment + ".details.payment_details.received_from", everyItem(nullValue())))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_source.payment_source",
+                contains("NATWEST")))
+            .andExpect(jsonPath(payment + ".details.relevant_details", everyItem(nullValue())));
+    }
+
     private ResultActions getPaymentHistory() throws Exception {
         return getHistoryAndTransactions((short) 29101, 99000000979700L, VIEW_SUSPENSE_ITEMS)
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.suspense_transactions", hasSize(14)))
+            .andExpect(jsonPath("$.suspense_transactions", hasSize(18)))
             .andExpect(result -> assertGet200JsonResponseMatchesBundledSpec(
                 objectMapper.readTree(result.getResponse().getContentAsString()), HISTORY_URL));
     }

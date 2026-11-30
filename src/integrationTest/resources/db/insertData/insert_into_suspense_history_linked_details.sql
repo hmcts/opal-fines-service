@@ -79,72 +79,77 @@ INSERT INTO tills (till_id, business_unit_id, till_number, owned_by, source) VAL
     (99000000979801, 29101, 1, 'HISTORY', NULL),
     (99000000979802, 29101, 2, 'HISTORY', 'NATWEST');
 INSERT INTO payments_in (
-    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type,
-    receipt, allocated, auto_payment, associated_record_type, associated_record_id, additional_information
+    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type, receipt, allocated,
+    auto_payment, associated_record_type, associated_record_id
 ) VALUES
-    (99000000979801, 99000000979801, 10, '2026-11-03', 'CQ', 'S', FALSE, TRUE, FALSE, NULL, NULL,
-     '{"payment_received_from":"T","additional_information":{"payment_reference":"PAYER-001","payer_type":"Individual","payer_details":{"individual":{"title":"Dr","forenames":"Jo","surname":"Payer"},"address_line_1":"8 Payer Road","postcode":"KL1 2MN"}}}'),
-    (99000000979802, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, NULL, NULL,
-     '{"payment_received_from":"A","payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Payer Ltd"},"address_line_1":"9 Payer Road"}}'),
-    (99000000979803, 99000000979801, 10, '2026-11-03', 'PO', 'C', FALSE, TRUE, FALSE, NULL, NULL,
-     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
-    (99000000979805, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, NULL, NULL, NULL),
-    (99000000979806, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, 'defendant_accounts', '99000000979801',
-     '{"additional_information":{"originator_reference":"AUTO-REF","transfer_source":"OTHER"}}'),
-    (99000000979807, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, 'miscellaneous_accounts', '99000000979801',
-     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Stale Payer Ltd"}}}'),
-    (99000000979808, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, 'miscellaneous_accounts', '99000000979802',
-     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Must not fall back"}}}'),
-    (99000000979809, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, NULL, NULL, NULL, NULL),
-    (99000000979810, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, NULL, NULL,
-     '{"payment_received_from":"X","payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Invalid received-from code"}}}');
+    (99000000979801, 99000000979801, 10, '2026-11-03', 'CQ', 'S', FALSE, TRUE, FALSE, NULL, NULL),
+    (99000000979802, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, NULL, NULL),
+    (99000000979803, 99000000979801, 10, '2026-11-03', 'PO', 'C', FALSE, TRUE, FALSE, NULL, NULL),
+    (99000000979805, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, NULL, NULL),
+    (99000000979806, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, 'defendant_accounts', '99000000979801'),
+    (99000000979807, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, 'miscellaneous_accounts', '99000000979801'),
+    (99000000979808, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, 'miscellaneous_accounts', '99000000979802'),
+    (99000000979809, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, NULL, NULL, NULL),
+    (99000000979810, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, NULL, NULL);
 
 INSERT INTO suspense_transactions (
-    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount,
-    associated_record_type, associated_record_id, text
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, text, additional_information
 ) VALUES
-    (99000000979801, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979801', NULL),
-    (99000000979802, 99000000979800, '2026-11-03', 'FA', 10, NULL, '99000000979802', NULL),
-    (99000000979803, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL),
-    (99000000979804, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803', NULL),
-    (99000000979805, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979801', NULL),
-    (99000000979806, 99000000979800, '2026-11-03', 'XP', 10, 'defendant_transactions', '99000000979801', NULL),
-    (99000000979807, 99000000979800, '2026-11-03', 'FA', 10, 'defendant_accounts', '99000000979802', NULL),
-    (99000000979808, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979801', NULL),
-    (99000000979809, 99000000979800, '2026-11-03', 'FB', 10, 'creditor_transactions', '99000000979801', NULL),
-    (99000000979810, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979803', NULL),
-    (99000000979811, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_accounts', '99000000979804', NULL),
-    (99000000979812, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_transactions', '99000000979804', NULL),
-    (99000000979813, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979801', NULL),
-    (99000000979814, 99000000979800, '2026-11-03', 'RV', -10, NULL, NULL, 'Duplicate allocation reversed'),
-    (99000000979815, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_accounts', '99000000979801', NULL),
-    (99000000979816, 99000000979800, '2026-11-03', 'IN', 10, 'creditor_accounts', '99000000979801', NULL),
-    (99000000979817, 99000000979800, '2026-11-03', 'RV', -10, 'creditor_accounts', '99000000979801', '  '),
-    (99000000979818, 99000000979800, '2026-11-03', 'XF', 10, 'suspense_items', '99000000979800', NULL),
-    (99000000979819, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979999', NULL),
-    (99000000979820, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979803', NULL),
-    (99000000979821, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_transactions', '99000000979803', NULL),
-    (99000000979822, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979802', NULL),
-    (99000000979823, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979804', NULL),
-    (99000000979824, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979805', NULL),
-    (99000000979825, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979806', NULL),
-    (99000000979826, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979801', NULL),
-    (99000000979827, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL),
-    (99000000979828, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979805', NULL),
-    (99000000979829, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979807', NULL),
-    (99000000979830, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979806', NULL),
-    (99000000979831, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL),
-    (99000000979832, 99000000979800, '2026-11-03', 'DQ', 10, NULL, NULL, NULL),
-    (99000000979833, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979803', NULL),
-    (99000000979834, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979808', NULL),
-    (99000000979835, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979807', NULL),
-    (99000000979836, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979808', NULL),
-    (99000000979837, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL),
-    (99000000979838, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_transactions', '99000000979803', NULL),
-    (99000000979839, 99000000979800, '2026-11-03', 'OF', 10, 'impositions', '99000000979801', NULL),
-    (99000000979840, 99000000979801, '2026-11-03', 'UN', 10, NULL, '99000000979801', NULL),
-    (99000000979841, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979809', NULL),
-    (99000000979842, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979810', NULL);
+    (99000000979801, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979801', NULL,
+     '{"payment_received_from":"T","additional_information":{"payment_reference":"PAYER-001","payer_type":"Individual","payer_details":{"individual":{"title":"Dr","forenames":"Jo","surname":"Payer"},"address_line_1":"8 Payer Road","postcode":"KL1 2MN"}}}'),
+    (99000000979802, 99000000979800, '2026-11-03', 'FA', 10, NULL, '99000000979802', NULL,
+     '{"payment_received_from":"A","payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Payer Ltd"},"address_line_1":"9 Payer Road"}}'),
+    (99000000979803, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL,
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979804, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803', NULL,
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979805, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979801', NULL, NULL),
+    (99000000979806, 99000000979800, '2026-11-03', 'XP', 10, 'defendant_transactions', '99000000979801', NULL, NULL),
+    (99000000979807, 99000000979800, '2026-11-03', 'FA', 10, 'defendant_accounts', '99000000979802', NULL, NULL),
+    (99000000979808, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979801', NULL, NULL),
+    (99000000979809, 99000000979800, '2026-11-03', 'FB', 10, 'creditor_transactions', '99000000979801', NULL, NULL),
+    (99000000979810, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979803', NULL, NULL),
+    (99000000979811, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_accounts', '99000000979804', NULL, NULL),
+    (99000000979812, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_transactions', '99000000979804', NULL, NULL),
+    (99000000979813, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979801', NULL, NULL),
+    (99000000979814, 99000000979800, '2026-11-03', 'RV', -10, NULL, NULL, 'Duplicate allocation reversed', NULL),
+    (99000000979815, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_accounts', '99000000979801', NULL, NULL),
+    (99000000979816, 99000000979800, '2026-11-03', 'IN', 10, 'creditor_accounts', '99000000979801', NULL, NULL),
+    (99000000979817, 99000000979800, '2026-11-03', 'RV', -10, 'creditor_accounts', '99000000979801', '  ', NULL),
+    (99000000979818, 99000000979800, '2026-11-03', 'XF', 10, 'suspense_items', '99000000979800', NULL, NULL),
+    (99000000979819, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979999', NULL, NULL),
+    (99000000979820, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979803', NULL, NULL),
+    (99000000979821, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_transactions', '99000000979803', NULL, NULL),
+    (99000000979822, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979802', NULL, NULL),
+    (99000000979823, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979804', NULL, NULL),
+    (99000000979824, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979805', NULL, NULL),
+    (99000000979825, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979806', NULL, NULL),
+    (99000000979826, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979801', NULL, NULL),
+    (99000000979827, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL,
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979828, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979805', NULL, NULL),
+    (99000000979829, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979807', NULL, NULL),
+    (99000000979830, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979806', NULL,
+     '{"additional_information":{"originator_reference":"AUTO-REF","transfer_source":"OTHER"}}'),
+    (99000000979831, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL,
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979832, 99000000979800, '2026-11-03', 'DQ', 10, NULL, NULL, NULL, NULL),
+    (99000000979833, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979803', NULL, NULL),
+    (99000000979834, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979808', NULL, NULL),
+    (99000000979835, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979807', NULL,
+     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Stale Payer Ltd"}}}'),
+    (99000000979836, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979808', NULL,
+     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Must not fall back"}}}'),
+    (99000000979837, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL,
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979838, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_transactions', '99000000979803', NULL, NULL),
+    (99000000979839, 99000000979800, '2026-11-03', 'OF', 10, 'impositions', '99000000979801', NULL, NULL),
+    (99000000979840, 99000000979801, '2026-11-03', 'UN', 10, NULL, '99000000979801', NULL,
+     '{"payment_received_from":"T","additional_information":{"payment_reference":"PAYER-001","payer_type":"Individual","payer_details":{"individual":{"title":"Dr","forenames":"Jo","surname":"Payer"},"address_line_1":"8 Payer Road","postcode":"KL1 2MN"}}}'),
+    (99000000979841, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979809', NULL, NULL),
+    (99000000979842, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979810', NULL,
+     '{"payment_received_from":"X","payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Invalid received-from code"}}}');
 
 INSERT INTO court_fees (court_fee_id, business_unit_id, court_fee_code, description, amount, stats_code) VALUES
     (99000000979801, 29101, 'HISTORY', 'History court fee', 10, 'HISTORY'),
@@ -171,54 +176,58 @@ INSERT INTO defendant_account_parties (
     defendant_account_party_id, defendant_account_id, party_id, association_type, debtor
 ) VALUES (99000000979809, 9000000000000000001, 99000000979801, 'Defendant', TRUE);
 INSERT INTO payments_in (
-    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type,
-    receipt, allocated, auto_payment, associated_record_type, associated_record_id, additional_information
+    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type, receipt, allocated,
+    auto_payment, associated_record_type, associated_record_id
 ) VALUES
-    (99000000979811, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE,
-     'miscellaneous_accounts', '9223372036854775808',
-     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"No fallback"}}}'),
-    (99000000979812, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE,
-     'defendant_accounts', '9223372036854775808', '{"originator_reference":"OVERFLOW-ACCOUNT"}');
+    (99000000979811, 99000000979801, 10, '2026-11-03', 'NC', 'S', FALSE, TRUE, FALSE, 'miscellaneous_accounts', '9223372036854775808'),
+    (99000000979812, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, 'defendant_accounts', '9223372036854775808');
 INSERT INTO suspense_transactions (
-    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount,
-    associated_record_type, associated_record_id
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, additional_information
 ) VALUES
-    (99000000979843, 99000000979800, '2026-11-03', 'RP', 10, 'impositions', '99000000979804'),
-    (99000000979844, 99000000979800, '2026-11-03', 'UN', 10, NULL, '9223372036854775808'),
-    (99000000979845, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '-9223372036854775809'),
-    (99000000979846, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979811'),
-    (99000000979847, 99000000979800, '2026-11-03', 'UN', 10, NULL, '099000000979806'),
-    (99000000979848, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '099000000979801'),
-    (99000000979849, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '9000000000000000001'),
-    (99000000979850, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979812'),
-    (99000000979851, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_transactions', '99000000979801'),
-    (99000000979852, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979802'),
-    (99000000979853, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979803'),
-    (99000000979854, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979999'),
-    (99000000979855, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979804'),
-    (99000000979856, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979805'),
-    (99000000979857, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_transactions', '99000000979801'),
-    (99000000979858, 99000000979801, '2026-11-03', 'MS', 10, NULL, '99000000979801');
+    (99000000979843, 99000000979800, '2026-11-03', 'RP', 10, 'impositions', '99000000979804', NULL),
+    (99000000979844, 99000000979800, '2026-11-03', 'UN', 10, NULL, '9223372036854775808', NULL),
+    (99000000979845, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '-9223372036854775809', NULL),
+    (99000000979846, 99000000979800, '2026-11-03', 'OF', 10, NULL, '99000000979811',
+     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"No fallback"}}}'),
+    (99000000979847, 99000000979800, '2026-11-03', 'UN', 10, NULL, '099000000979806', NULL),
+    (99000000979848, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '099000000979801', NULL),
+    (99000000979849, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '9000000000000000001', NULL),
+    (99000000979850, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979812',
+     '{"originator_reference":"OVERFLOW-ACCOUNT"}'),
+    (99000000979851, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_transactions', '99000000979801', NULL),
+    (99000000979852, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979802', NULL),
+    (99000000979853, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979803', NULL),
+    (99000000979854, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979999', NULL),
+    (99000000979855, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979804', NULL),
+    (99000000979856, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979805', NULL),
+    (99000000979857, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_transactions', '99000000979801', NULL),
+    (99000000979858, 99000000979801, '2026-11-03', 'MS', 10, NULL, '99000000979801',
+     '{"payment_received_from":"T","additional_information":{"payment_reference":"PAYER-001","payer_type":"Individual","payer_details":{"individual":{"title":"Dr","forenames":"Jo","surname":"Payer"},"address_line_1":"8 Payer Road","postcode":"KL1 2MN"}}}');
 
 INSERT INTO suspense_items (
     suspense_item_id, suspense_account_id, suspense_item_number, suspense_item_type, created_date, version_number
 ) VALUES (99000000979802, 99000000979601, 100005, 'OF', '2026-11-03', 1);
 INSERT INTO suspense_transactions (
-    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount,
-    associated_record_type, associated_record_id, text
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, text, additional_information
 ) VALUES
-    (99000000979859, 99000000979800, '2026-11-03', 'DQ', -10, NULL, NULL, 'Dishonoured payment'),
-    (99000000979860, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979805', NULL);
+    (99000000979859, 99000000979800, '2026-11-03', 'DQ', -10, NULL, NULL, 'Dishonoured payment', NULL),
+    (99000000979860, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979805', NULL, NULL);
 
 -- OC fallback requires exactly one received row in this business unit.
 INSERT INTO suspense_transactions (
-    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount,
-    associated_record_type, associated_record_id
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, additional_information
 ) VALUES
-    (99000000979861, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803'),
-    (99000000979862, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803'),
-    (99000000979863, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803'),
-    (99000000979864, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803');
+    (99000000979861, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803',
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979862, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803',
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979863, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803',
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
+    (99000000979864, 99000000979800, '2026-11-03', 'OC', 10, NULL, '99000000979803',
+     '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}');
 INSERT INTO court_fees_received (
     court_fee_received_id, business_unit_id, court_fee_id, overpayment, suspense_transaction_id, number_of_items
 ) VALUES
@@ -239,64 +248,74 @@ INSERT INTO impositions (imposition_id, defendant_account_id, posted_date, resul
                          imposed_amount, paid_amount, creditor_account_id) VALUES
     (99000000979805, 99000000979801, '2026-11-03', 'FO', 100, 0, 99000000979809);
 INSERT INTO payments_in (
-    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type,
-    receipt, allocated, auto_payment, additional_information
-) VALUES (99000000979813, 99000000979801, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, FALSE,
-    '{"transfer_source":"VARIANT_BANKING"}');
-INSERT INTO suspense_transactions (
-    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount,
-    associated_record_type, associated_record_id
+    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type, receipt, allocated,
+    auto_payment
 ) VALUES
-    (99000000979865, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979805'),
-    (99000000979866, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979809'),
-    (99000000979867, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_accounts', '99000000979809'),
-    (99000000979868, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979805'),
-    (99000000979869, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979813');
+    (99000000979813, 99000000979801, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, FALSE);
+INSERT INTO suspense_transactions (
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, additional_information
+) VALUES
+    (99000000979865, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979805', NULL),
+    (99000000979866, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_accounts', '99000000979809', NULL),
+    (99000000979867, 99000000979800, '2026-11-03', 'RP', 10, 'creditor_accounts', '99000000979809', NULL),
+    (99000000979868, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979805', NULL),
+    (99000000979869, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979813',
+     '{"transfer_source":"VARIANT_BANKING"}');
 INSERT INTO court_fees_received (
     court_fee_received_id, business_unit_id, court_fee_id, overpayment, suspense_transaction_id, number_of_items
 ) VALUES (99000000979811, 29101, 99000000979801, FALSE, 99000000979865, 1);
 
 -- A nonempty UN originator reference selects automatic details; OF also checks the payment association.
 INSERT INTO payments_in (
-    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type,
-    receipt, allocated, auto_payment, associated_record_type, associated_record_id, additional_information
+    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type, receipt, allocated,
+    auto_payment, associated_record_type, associated_record_id
 ) VALUES
-    (99000000979814, 99000000979801, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, FALSE, NULL, NULL,
-     '{"originator_reference":"MANUAL-REF","transfer_source":"VARIANT_BANKING","suspense_reason_detail":"Unknown payer"}'),
-    (99000000979815, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, NULL, NULL,
-     '{"originator_reference":""}'),
-    (99000000979816, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, NULL, NULL,
-     '{"originator_reference":" "}'),
-    (99000000979817, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE,
-     'defendant_accounts', '99000000979804', '{"originator_reference":"NONNUMERIC-ACCOUNT"}'),
-    (99000000979818, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE,
-     'defendant_accounts', '99000000979806', '{"originator_reference":"OVERFLOW-ACCOUNT-NUMBER"}');
+    (99000000979814, 99000000979801, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, FALSE, NULL, NULL),
+    (99000000979815, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, NULL, NULL),
+    (99000000979816, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, NULL, NULL),
+    (99000000979817, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, 'defendant_accounts', '99000000979804'),
+    (99000000979818, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, TRUE, 'defendant_accounts', '99000000979806');
 INSERT INTO suspense_transactions (
-    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount,
-    associated_record_type, associated_record_id
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, additional_information
 ) VALUES
-    (99000000979870, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979814'),
-    (99000000979871, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979801'),
-    (99000000979872, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979815'),
-    (99000000979873, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979816'),
-    (99000000979874, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979806'),
-    (99000000979875, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979812'),
-    (99000000979876, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979814'),
-    (99000000979877, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979817'),
-    (99000000979878, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979818'),
-    (99000000979879, 99000000979802, '2026-11-03', 'UN', 10, NULL, '99000000979806'),
-    (99000000979880, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979813');
+    (99000000979870, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979814',
+     '{"originator_reference":"MANUAL-REF","transfer_source":"VARIANT_BANKING","suspense_reason_detail":"Unknown payer"}'),
+    (99000000979871, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979801',
+     '{"payment_received_from":"T","additional_information":{"payment_reference":"PAYER-001","payer_type":"Individual","payer_details":{"individual":{"title":"Dr","forenames":"Jo","surname":"Payer"},"address_line_1":"8 Payer Road","postcode":"KL1 2MN"}}}'),
+    (99000000979872, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979815',
+     '{"originator_reference":""}'),
+    (99000000979873, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979816',
+     '{"originator_reference":" "}'),
+    (99000000979874, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979806',
+     '{"additional_information":{"originator_reference":"AUTO-REF","transfer_source":"OTHER"}}'),
+    (99000000979875, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979812',
+     '{"originator_reference":"OVERFLOW-ACCOUNT"}'),
+    (99000000979876, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979814',
+     '{"originator_reference":"MANUAL-REF","transfer_source":"VARIANT_BANKING","suspense_reason_detail":"Unknown payer"}'),
+    (99000000979877, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979817',
+     '{"originator_reference":"NONNUMERIC-ACCOUNT"}'),
+    (99000000979878, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979818',
+     '{"originator_reference":"OVERFLOW-ACCOUNT-NUMBER"}'),
+    (99000000979879, 99000000979802, '2026-11-03', 'UN', 10, NULL, '99000000979806',
+     '{"additional_information":{"originator_reference":"AUTO-REF","transfer_source":"OTHER"}}'),
+    (99000000979880, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979813',
+     '{"transfer_source":"VARIANT_BANKING"}');
 
 -- Contrast miscellaneous-account payments with defendant-account payments on the same OF item.
 INSERT INTO payments_in (
-    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type,
-    receipt, allocated, auto_payment, associated_record_type, associated_record_id, additional_information
-) VALUES (99000000979819, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, FALSE,
-    'defendant_accounts', '99000000979801', '{"originator_reference":"DEFENDANT-MANUAL"}');
-INSERT INTO suspense_transactions (
-    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount,
-    associated_record_type, associated_record_id
+    payment_in_id, till_id, payment_amount, payment_date, payment_method, destination_type, receipt, allocated,
+    auto_payment, associated_record_type, associated_record_id
 ) VALUES
-    (99000000979881, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979807'),
-    (99000000979882, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979808'),
-    (99000000979883, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979819');
+    (99000000979819, 99000000979802, 10, '2026-11-03', 'CT', 'S', FALSE, TRUE, FALSE, 'defendant_accounts', '99000000979801');
+INSERT INTO suspense_transactions (
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, additional_information
+) VALUES
+    (99000000979881, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979807',
+     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Stale Payer Ltd"}}}'),
+    (99000000979882, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979808',
+     '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Must not fall back"}}}'),
+    (99000000979883, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979819',
+     '{"originator_reference":"DEFENDANT-MANUAL"}');

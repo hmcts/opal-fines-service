@@ -749,6 +749,8 @@ components:
       x-versioned: true
       x-implements:
         - uk.gov.hmcts.opal.util.Versioned
+      required:
+        - suspense_transactions
       properties:
         business_unit_id:
           type:
