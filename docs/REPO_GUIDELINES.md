@@ -23,7 +23,8 @@ the same change.
   Keep their features under `src/functionalTest/resources/features`.
 - Keep database-owned SQL tests under `src/dbUnitTest`. Follow
   [Database migration validation](TESTING.md#database-migration-validation)
-  for suite placement, disposable execution, and coverage evidence.
+  for current disposable execution and coverage evidence. Adopt the
+  [pgTAP suite layout](TESTING.md#pgtap-suite-layout) with the Fines runner.
 - Keep Helm deployment configuration under `charts/`, quality and security-tool
   configuration under `config/`, supporting assets under `lib/`, and local or
   container helpers under `bin/`.
@@ -52,8 +53,7 @@ smoke tests require a suitable running service. Follow [Testing](TESTING.md) and
 
 ## Formatting and naming
 
-- Follow `.editorconfig`, the IntelliJ scheme in `.idea/codeStyles/Project.xml`,
-  and the Checkstyle rules configured by the Gradle build.
+- Follow `.editorconfig` and the configured Checkstyle rules under `config/`.
 - Use four-space Java indentation and the configured 120-character line limit.
 - Do not use wildcard imports. Keep imports in the configured third-party,
   standard Java, and static groups.

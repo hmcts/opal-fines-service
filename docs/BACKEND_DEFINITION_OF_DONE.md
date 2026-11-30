@@ -16,15 +16,17 @@ also affects database concerns must also satisfy the
 ## Verification
 
 - [ ] Applicable integration, functional, and smoke scenarios have automated or
-  manual verification evidence. Cover Opal and Legacy modes when both are affected.
+  manual verification evidence.
+
 - [ ] Relevant tests and `./gradlew checkstyleMain` pass for Java changes,
   subject to the explicit user exception in [AGENTS.md](../AGENTS.md).
+- [ ] Verify Opal and Legacy modes where both are affected.
 
 ## HTTP, configuration, and operations
 
 - [ ] Applicable request, response, validation, error, authentication,
   authorisation, and OpenAPI behaviour is verified.
-- [ ] Applicable `/health`, `/prometheus`, and API documentation behaviour is preserved and
+- [ ] Applicable `/`, `/health`, and `/prometheus` behaviour is preserved and
   verified.
 - [ ] Logging is useful and does not expose secrets, credentials, tokens,
   personal data, or sensitive payloads.

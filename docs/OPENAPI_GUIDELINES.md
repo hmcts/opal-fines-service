@@ -1,7 +1,8 @@
 # OpenAPI Guidelines
 
-Follow this guide before adding, moving, or renaming a Fines endpoint or
-schema. Treat the existing public contract as the compatibility baseline.
+This document defines how OpenAPI source files and component names are organised
+in `opal-fines-service`. Follow it before adding, moving, or renaming an
+endpoint or schema.
 
 ## Source and generated artefacts
 
@@ -57,10 +58,18 @@ part of the generation baseline.
 
 ## Request and response ownership
 
-Keep server-generated identifiers, timestamps and authenticated-user
-metadata in the response unless the request contract needs them. Use
-operation-specific schemas for distinct validation or required fields.
-Keep canonical shared types neutral across their callers.
+Referencing a component from a response is sufficient for OpenAPI Generator to
+create its Java model. A component does not need to appear in a request.
+
+Do not expose server-generated identifiers, timestamps, snapshots, timelines,
+status history, or authenticated-user data in a request merely to reuse a
+response schema. For an isolated response-only property, consider `readOnly`.
+Create separate request and response schemas when their shapes or validation
+rules become materially different.
+
+Operation-specific requiredness or conditional rules belong in the operation
+contract or an explicitly named operation-specific schema. Keep the canonical
+common object neutral enough for every API that legitimately shares it.
 
 Use kebab-case for API-defined HTTP headers and snake_case for JSON
 request/response properties. Preserve existing standard and downstream names.

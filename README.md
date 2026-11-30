@@ -31,12 +31,39 @@ API checks.
 ./gradlew build
 ```
 
-[Testing](docs/TESTING.md) covers focused and release-specific integration
-commands, integration context groups, functional and smoke runners, database
-verification, Jenkins reports and Zephyr. See [Database Migrations](docs/DATABASE_MIGRATIONS.md) and
-[OpenAPI Guidelines](docs/OPENAPI_GUIDELINES.md) before changing those contracts.
+Run individual suites for focused feedback.
 
-## Engineering guidance
+```bash
+./gradlew test
+./gradlew integration
+./gradlew functional
+./gradlew functionalLegacy
+./gradlew smoke
+```
+
+Functional and smoke tests use `TEST_URL`, which defaults to
+`http://localhost:4550`. See [Testing](docs/TESTING.md) for suite requirements,
+database verification, integration context groups, Jenkins reports, and Zephyr.
+
+See [Build alerts](docs/BUILD_ALERTS.md) for Jenkins notifications and delivery checks.
+
+## Database migrations
+
+Schema migrations live in `src/main/resources/db/migration/ddl`. Environment
+data migrations live under `src/main/resources/db/migration/data`.
+`RUN_DB_MIGRATION_ON_STARTUP` controls Flyway application on startup, and
+`FLYWAY_LOCATIONS` selects the active migration locations. See
+[Database Migrations](docs/DATABASE_MIGRATIONS.md) for naming, PR version
+allocation, validation, and recovery.
+
+## OpenAPI
+
+Contracts live under `src/main/resources/openapi`. The build bundles Fines
+contracts and generates Spring interfaces and models before compilation. It
+also generates the external Feign clients. See [OpenAPI Guidelines](docs/OPENAPI_GUIDELINES.md)
+for component naming, source ownership, and verification.
+
+## Development guidance
 
 Use [AGENTS.md](AGENTS.md) for repository safeguards and task routing. The
 guides cover [implementation](docs/REPO_GUIDELINES.md),

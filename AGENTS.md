@@ -28,7 +28,7 @@ include `/health` and `/prometheus`.
 - When branch creation is part of the workflow, use a dedicated branch as described in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 - Read the applicable guidance before proposing a design or producing an implementation plan, as well as before implementation: [docs/REPO_GUIDELINES.md](docs/REPO_GUIDELINES.md) for implementation standards, [docs/TESTING.md](docs/TESTING.md) for testing, [docs/DATABASE_MIGRATIONS.md](docs/DATABASE_MIGRATIONS.md) for database and Flyway work, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for contribution and planning evidence, and [docs/CODE_REVIEW_GUIDELINES.md](docs/CODE_REVIEW_GUIDELINES.md) for review.
 - Follow [Design and planning evidence](docs/CONTRIBUTING.md#design-and-planning-evidence). Check designs and plans against current ticket evidence, the intended implementation baseline, repository standards, and the applicable Definitions of Done; matching a previous spec alone is insufficient. Preserve unresolved conflicts rather than inventing an exception or silently expanding scope.
-- For routine LLD work, follow [Routine design documentation](docs/DATABASE_MIGRATIONS.md#routine-design-documentation), including the distinction between a local draft and verified publication.
+- For routine LLD work, follow [Routine LLD documentation](docs/DATABASE_MIGRATIONS.md#routine-lld-documentation), including the distinction between a local draft and verified publication.
 - For OpenAPI work, read [docs/OPENAPI_GUIDELINES.md](docs/OPENAPI_GUIDELINES.md) before adding or moving schemas. Preserve its ownership and generated-name conventions, and verify both bundled and generated output.
 
 ## Always
@@ -88,13 +88,13 @@ Use both [docs/CODE_REVIEW_GUIDELINES.md](docs/CODE_REVIEW_GUIDELINES.md) and [d
 
 ## Task-specific workflows
 
-Follow the [Fines database verification guidance](docs/TESTING.md#database-migration-validation)
-for isolated SQL tests, required upgrade and concurrency evidence, and framework gaps.
+Follow [Database migration validation](docs/TESTING.md#database-migration-validation)
+for the current Fines workflow and the
+[pgTAP suite layout](docs/TESTING.md#pgtap-suite-layout) for runner adoption.
 
-For stored procedures, follow the [exception contract](docs/DATABASE_MIGRATIONS.md#exception-messages-and-defaults)
-and [validation ownership guidance](docs/DATABASE_MIGRATIONS.md#validation-ownership-and-integrity).
+For stored procedures, follow the canonical [exception contract](docs/DATABASE_MIGRATIONS.md#exception-messages-and-defaults) and [validation ownership guidance](docs/DATABASE_MIGRATIONS.md#validation-ownership-and-integrity).
 
-Use other available task-specific skills when they match the requested work.
+Use an available task-specific skill when its description matches the requested work.
 
 Repository standards apply whether or not a relevant skill is available,
 including during skill-based brainstorming, design, planning, execution, and

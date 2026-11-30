@@ -31,7 +31,7 @@ requirements explicitly before implementing the affected work.
 For each Acceptance Criterion and material repository requirement, identify
 the design decision, implementation task, planned verification, and delivery
 evidence. Confirm that the maintained framework can execute the proposed
-checks. Follow [database testing and framework-gap handling](TESTING.md#database-migration-validation)
+checks. Follow [routine testing and framework-gap handling](TESTING.md#routine-suites-and-framework-gaps)
 for database coverage; unsupported required checks remain explicit unmet
 requirements.
 
@@ -94,19 +94,20 @@ workflow without copying secrets into tracked files or review evidence.
 
 ## Branches
 
-Include the Jira key in a short branch name for ticketed work, for example
-`PO-1234-allocate-till`. An execution environment may require a namespace, such
-as `codex/PO-1234-allocate-till`. Use short kebab-case names for non-ticket
-maintenance. Follow the [branch safety rules](../AGENTS.md#critical-master-protection-and-branch-upstream-safety)
+Use the Jira key as the branch identifier for ticketed work, for example
+`PO-1234`. An execution environment may require a namespace, such as
+`codex/PO-1234`. Use short kebab-case names for non-ticket maintenance.
+Follow the [branch safety rules](../AGENTS.md#critical-master-protection-and-branch-upstream-safety)
 when creating, pulling, or pushing branches.
 
 ## Commits
 
-Follow the existing Fines history. Use a Jira key or concise imperative
-prefix, such as `PO-1234 Add till reconciliation`, `fix(deps): update dependency`,
-or `refactor: simplify till mapping`. Aim for a subject of around 72 characters
-and keep each commit focused. Group exploratory fixes into logical commits
-before requesting review. Keep sensitive information out of commit messages.
+Use Conventional Commits with the format
+`<type>(<optional-scope>): <imperative summary>`.
+
+Accepted types are `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, and
+`ci`. Keep the subject to a maximum of 72 characters and never include
+sensitive information in a commit message.
 
 ## Pull requests
 
@@ -127,9 +128,12 @@ operational evidence where it is relevant to the change.
 
 Complete the repository-required agent review before handoff. Technically
 validate agent and human feedback, resolve validated blocking findings, and
-repeat verification affected by review changes. Obtain the approvals required
-by the repository and QA sign-off where the ticket or release process requires it. For mixed application and test changes,
-record the [manual QA ownership check](CODE_REVIEW_GUIDELINES.md#mixed-application-and-test-changes).
+repeat verification affected by review changes. At least two reviewers must
+approve before merge. Obtain QA sign-off where the ticket or release process
+requires it.
+
+For mixed application and test changes, record the
+[manual QA ownership check](CODE_REVIEW_GUIDELINES.md#mixed-application-and-test-changes).
 
 For programme-level backend delivery requirements, see the
 [Opal Backend Definition of Done](https://tools.hmcts.net/confluence/spaces/PO/pages/1904121384/Definition+of+Done+%E2%80%93+Backend+BE+Tickets).
@@ -176,8 +180,10 @@ Describe the security assessment and any CVE suppressions with their rationale.
 - [ ] Commits follow the contribution convention.
 - [ ] Documentation is updated where needed.
 - [ ] Tests cover the affected behaviour where needed.
-- [ ] Applicable database changes identify the SQL or integration coverage used,
-  the fresh or upgrade checks run, and any unresolved verification gaps.
+- [ ] Applicable database changes identify new, updated, or sufficient unchanged
+  database-owned SQL coverage, or a justified DB-04 no-assertion decision. Record
+  fresh and upgrade evidence and any unresolved tooling prerequisite. Include
+  `dbUnitTest` evidence when the Fines pgTAP runner applies.
 - [ ] Testing evidence is complete, including relevant checks not run.
 - [ ] Human-only verification, limitations, assumptions, and follow-up work are disclosed.
 - [ ] Agent review is complete, blocking findings are resolved, and affected checks were repeated.
