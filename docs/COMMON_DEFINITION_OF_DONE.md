@@ -2,7 +2,8 @@
 
 ## Authority and applicability
 
-This Definition of Done applies to every change in this repository.
+This Definition of Done applies to every change covered by the
+[guidance adoption cutoff](../AGENTS.md#guidance-adoption-cutoff).
 
 Apply the relevant supplement as well when a change affects
 [backend/application concerns](BACKEND_DEFINITION_OF_DONE.md),
@@ -20,14 +21,15 @@ and in every applicable supplement is satisfied.
 ## Scope and correctness
 
 - [ ] Every applicable ticket Acceptance Criterion is implemented.
-- [ ] Every Acceptance Criterion is mapped to its implementation and
-  verification evidence.
-- [ ] The implemented behaviour matches the approved ticket scope.
+- [ ] For authorised work without a ticket, the agreed outcomes are delivered.
+- [ ] Each applicable Acceptance Criterion or agreed outcome is mapped to its
+  implementation and verification evidence.
+- [ ] The implemented behaviour matches the agreed scope.
 - [ ] No known blocking functional or operational defect remains.
 
 ## Code and supporting artefacts
 
-- [ ] The final change contains only intended, ticket-related modifications.
+- [ ] The final change contains only intended modifications within the agreed scope.
 - [ ] Unrelated pre-existing work has been preserved.
 - [ ] Required automated tests are present and updated for the changed
   behaviour.
@@ -42,7 +44,7 @@ and in every applicable supplement is satisfied.
 
 - [ ] All agent-executable checks required by [Testing](TESTING.md) and the
   changed area pass against the final change.
-- [ ] Focused tests prove the changed behaviour, and the repository baseline
+- [ ] Focused checks prove the changed behaviour, and the repository baseline
   validation has been run when proportionate to the change.
 - [ ] Verification evidence records the exact commands, environment, and
   results.
@@ -83,7 +85,7 @@ and in every applicable supplement is satisfied.
 
 - [ ] A concise change summary is provided.
 - [ ] Materially changed files and their purposes are identified.
-- [ ] Acceptance Criteria-to-evidence mapping is provided.
+- [ ] Evidence is mapped to applicable Acceptance Criteria or agreed outcomes.
 - [ ] Verification commands, environments, and results are provided.
 - [ ] Checks not run are listed with their reasons and expected results.
 - [ ] Configuration, migration, compatibility, security, deployment, and

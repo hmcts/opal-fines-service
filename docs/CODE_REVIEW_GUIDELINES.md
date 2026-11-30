@@ -36,8 +36,9 @@ Optional improvements are not findings unless advisory feedback was requested.
 
 Use [Design and planning evidence](CONTRIBUTING.md#design-and-planning-evidence)
 and [Required prerequisite delivery](CONTRIBUTING.md#required-prerequisite-delivery)
-to check every Acceptance Criterion and mandatory repository requirement has
-a concrete route to completion, separately from assessing the proposed code.
+to check every applicable Acceptance Criterion, agreed outcome and mandatory
+repository requirement has a concrete route to completion, separately from
+assessing the proposed code.
 
 - Verification uses a currently supported mechanism, or an enabling task or
   linked work package defines the missing capability, ownership, sequencing,
@@ -96,7 +97,7 @@ Use the [routine responsibility contract](DATABASE_MIGRATIONS.md#planned-db-06-s
 [Testing](TESTING.md#routine-suites-and-tooling-gaps) to check the following
 against the changed contract and its delivery evidence:
 
-- The routine implements its ticketed database responsibility, with any
+- The routine implements its agreed database responsibility, with any
   backend/API or UI work separately identified and owned. Detailed request
   validation has an evidenced owner; moving a rule out of SQL requires verified
   coverage before the relevant database call. A rule in design collateral or a
@@ -123,9 +124,9 @@ against the changed contract and its delivery evidence:
   database-owned orchestration. Require explicit agreement and targeted tests
   for changes to ownership or established failure handling. Additional guards,
   locks, or cross-layer changes need evidence of the supported scenario and owner.
-- Each changed database contract maps to applicable
-  [standalone SQL assertions](TESTING.md#db-04-sql-test-placement) with
-  independent expected results, or a justified DB-04 no-assertion decision.
+- Each changed database contract has applicable
+  [DB-04 evidence](DATABASE_MIGRATIONS.md#db-04-migration-specific-boundary-contract)
+  with independent expected results, or a justified no-assertion decision.
   Identify the affected objects and the data and behaviour that must survive
   an upgrade.
 - Evidence identifies the migration locations and revisions used for each

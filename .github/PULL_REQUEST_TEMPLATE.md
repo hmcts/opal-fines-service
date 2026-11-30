@@ -5,8 +5,8 @@
 ### Change description
 
 <!--
-Describe the change and map each applicable Acceptance Criterion to its
-implementation and verification evidence.
+Describe the change and map each applicable Acceptance Criterion or agreed
+outcome to its implementation and verification evidence.
 -->
 
 ### Testing done
@@ -41,13 +41,14 @@ rollout, rollback, or operational impact.
 
 ### Checklist
 
-- [ ] Acceptance Criteria are addressed and mapped to evidence.
+- [ ] Applicable Acceptance Criteria or agreed outcomes are addressed and mapped to evidence.
 - [ ] Commits follow the contribution convention.
 - [ ] Documentation is updated where needed.
 - [ ] Tests cover the affected behaviour where needed.
-- [ ] Applicable database changes identify new, updated, or sufficient unchanged
-  database-owned SQL coverage, or a justified DB-04 no-assertion decision. Record
-  applicable fresh and upgrade results and any unverified scenarios.
+- [ ] For applicable database changes, record DB-04 evidence from a SQL suite
+  or a repeatable direct PostgreSQL check for a small migration, or justify
+  a no-assertion decision. Include applicable fresh and upgrade results and
+  any unverified scenarios.
 - [ ] Testing evidence is complete, including relevant checks not run.
 - [ ] Human-only verification, limitations, assumptions, and follow-up work are disclosed.
 - [ ] Agent review is complete, blocking findings are resolved, and affected checks were repeated.

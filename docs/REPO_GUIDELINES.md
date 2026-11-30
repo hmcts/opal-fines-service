@@ -172,15 +172,16 @@ smoke tests require a suitable running service. Follow [Testing](TESTING.md) and
 ## Testing
 
 - Add or update tests for changed logic, validation, configuration, error paths,
-  migration behaviour, and regression-prone boundaries.
+  and regression-prone boundaries. For changed migration behaviour, use the
+  applicable [DB-04 evidence](DATABASE_MIGRATIONS.md#db-04-migration-specific-boundary-contract).
 - Use the most focused level that proves the behaviour: unit, integration,
   functional, or smoke. Do not replace focused coverage with a broader test that
   cannot isolate the expected outcome.
 - Keep unit tests independent of Docker, PostgreSQL, and external services.
 - Use the existing PostgreSQL 17 Testcontainers setup for database-backed
   integration behaviour; do not assume a developer-owned database state.
-- For database contract changes, identify the owning SQL coverage and verify
-  the applicable fresh, upgrade, and concurrency scenarios. See
+- For database contract changes, verify the applicable fresh, upgrade, and
+  concurrency scenarios. See
   [Database migration validation](TESTING.md#database-migration-validation)
   for the current Fines mechanisms and how to report coverage gaps.
 - Functional and smoke tests use `TEST_URL`, defaulting to
@@ -213,8 +214,8 @@ smoke tests require a suitable running service. Follow [Testing](TESTING.md) and
 
 ## Maintainability
 
-- Keep changes focused on the ticket and its Acceptance Criteria. Preserve
-  existing behaviour unless the ticket requires a change.
+- Keep changes focused on the agreed scope. Preserve existing behaviour unless
+  the agreed scope requires a change.
 - Follow nearby maintained patterns before introducing a new abstraction.
 - Avoid unrelated refactoring, speculative generalisation, duplicated logic,
   broad shared state, and unnecessary dependencies.

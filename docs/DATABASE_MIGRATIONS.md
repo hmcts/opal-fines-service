@@ -8,6 +8,9 @@ infrastructure. Local development and integration tests use their own
 databases. Treat the checked-in migration tree, application configuration and
 Helm values as authoritative for effective locations.
 
+Check the [guidance adoption cutoff](../AGENTS.md#guidance-adoption-cutoff) for
+the standards that apply to an open pull request.
+
 ## Migration locations
 
 | Location | Scope |
@@ -395,9 +398,19 @@ any required scenarios or locations that remain unverified.
 ### DB-04 migration-specific boundary contract
 
 Every migration must declare the database contract it affects and the direct
-PostgreSQL assertions needed to prove that contract. The declaration belongs
-with the migration-focused test or specification described in
-[Testing](TESTING.md#db-04-sql-test-placement).
+PostgreSQL assertions needed to prove that contract.
+
+- Use a new or updated database-owned SQL suite when the contract warrants
+  reusable regression coverage. If an unchanged suite is sufficient, identify
+  the relevant cases and show that they cover the changed contract.
+- For a small migration, a scoped, repeatable direct PostgreSQL check satisfies
+  DB-04 when it proves the changed contract on a disposable database. Record
+  the exact SQL or command, the expected result, the applicable fresh or
+  upgrade target, and the actual result in the PR or ticket. Record both
+  targets and results when both paths apply.
+
+Keep the declaration with the suite or the recorded check.
+[DB-04 SQL evidence](TESTING.md#db-04-sql-evidence)
 
 Select only the categories relevant to the actual migration:
 
@@ -463,8 +476,8 @@ The contract for each introduced or changed procedure must document:
 - Locking and concurrency expectations.
 - Retry and idempotency expectations.
 
-The migration ticket must identify the impact on each relevant part of this
-contract and map it to the applicable DB-04 migration-specific assertions.
+The migration PR or ticket must identify the impact on each relevant part of
+this contract and map it to the applicable DB-04 migration-specific assertions.
 Planned direct PostgreSQL checks for the procedure-side outcomes are described
 in [Testing](TESTING.md#planned-db-06-procedure-side-testing). Follow DB-01 for
 fresh database checks and DB-03 for applicable predecessor and row-dependent
@@ -642,9 +655,9 @@ Distinguish rolling back application code from recovering database state. After 
 - Confirm required predecessor evidence records the actual
   selected boundaries; disclose pending backend validation and response/log
   dependencies without claiming those checks have moved successfully.
-- Confirm each changed database contract maps to a created or updated
-  database-owned SQL suite, an unchanged suite with sufficient coverage, or a
-  justified DB-04 no-assertion exception.
+- Confirm each changed database contract has applicable
+  [DB-04 evidence](#db-04-migration-specific-boundary-contract) or a justified
+  no-assertion exception.
 - Verify applicable tests through the current [Fines SQL workflow](TESTING.md#current-fines-sql-verification).
   Record any required scenarios that remain unverified.
 - Confirm exact evidence, skipped checks, and recovery implications were recorded.

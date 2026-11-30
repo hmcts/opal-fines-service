@@ -92,12 +92,14 @@ and [Testing](TESTING.md#infrastructure-and-evidence).
   never a shared environment, and the disposable environment is destroyed
   afterwards.
 - [ ] Every migration or SQL change that creates or changes an observable
-  database contract maps to a created or updated database-owned SQL suite, an
-  identified unchanged suite demonstrated to remain sufficient, or a reviewed
-  DB-04 no-assertion exception with its reason recorded.
-- [ ] SQL tests cover applicable success, empty, validation, failure, boundary,
+  database contract has [DB-04 evidence](DATABASE_MIGRATIONS.md#db-04-migration-specific-boundary-contract)
+  or a reviewed no-assertion exception with the reason recorded. Use a new or
+  updated database-owned SQL suite, an unchanged suite shown to cover the
+  contract, or a scoped, repeatable direct PostgreSQL check for a small
+  migration.
+- [ ] SQL checks cover applicable success, empty, validation, failure, boundary,
   repeat, concurrency, and row-scope outcomes.
-- [ ] Record the scripts and results for applicable fresh and upgrade checks,
+- [ ] Record the SQL or commands and results for applicable fresh and upgrade checks,
   including any required locations that were unverified. Check individual
   outcomes when a script can report failures without a failing exit status.
 - [ ] Test setup and cleanup are deterministic, order-independent, and limited

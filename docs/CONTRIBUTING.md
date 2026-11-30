@@ -4,7 +4,8 @@ This document is the canonical contribution workflow for this repository. Use
 the [Common Definition of Done](COMMON_DEFINITION_OF_DONE.md) before handing
 work over for human review, together with each applicable
 [Backend](BACKEND_DEFINITION_OF_DONE.md) and
-[Database](DATABASE_DEFINITION_OF_DONE.md) supplement.
+[Database](DATABASE_DEFINITION_OF_DONE.md) supplement. See the
+[guidance adoption cutoff](../AGENTS.md#guidance-adoption-cutoff) for applicability.
 
 ## Design and planning evidence
 
@@ -13,13 +14,14 @@ and again before execution. Read the applicable implementation, testing,
 database, OpenAPI, review, and Definition of Done guidance for the affected
 scope. Generic skill templates do not replace these requirements.
 
-Reconcile the selected ticket and Acceptance Criteria, confirmed decisions,
-context source revisions, and intended implementation baseline. Record the
-inspected revisions and relevant dirty state, distinguish the current checkout
-from any separately inspected foundation, and identify material changes since
-the preceding context, design, or plan. Read-only context collection retains
-its own evidence boundaries; current application-code drift is assessed during
-design and planning.
+Reconcile the ticket and applicable Acceptance Criteria, or the agreed
+outcomes for authorised work without a ticket. Confirm decisions, source
+revisions, and the intended implementation baseline. Record the inspected
+revisions and relevant dirty state, distinguish the current checkout from any
+separately inspected foundation, and identify material changes since the
+preceding context, design, or plan. Read-only context collection retains its
+own evidence boundaries. Assess current application-code drift during design
+and planning.
 
 Carry requirements and unresolved conflicts into each subsequent artifact.
 Record the old and current requirement, its source, and the agreed resolution
@@ -28,9 +30,10 @@ test suffix, or maintained example does not establish current compliance or
 authorize an exception to repository standards. Reconcile conflicting ticket
 requirements explicitly before implementing the affected work.
 
-For each Acceptance Criterion and material repository requirement, identify
-the design decision, implementation task, planned verification, and delivery
-evidence. Confirm that the available tools can execute the proposed checks.
+For each applicable Acceptance Criterion, agreed outcome and material
+repository requirement, identify the design decision, implementation task,
+planned verification, and delivery evidence. Confirm that the available
+tools can execute the proposed checks.
 Follow [routine testing and tooling gaps](TESTING.md#routine-suites-and-tooling-gaps)
 for database coverage; unsupported required checks remain explicit unmet
 requirements.
@@ -113,6 +116,8 @@ sensitive information in a commit message.
 
 Keep pull requests focused on the agreed scope. For ticketed work, include a
 Jira link and map each delivered Acceptance Criterion to its implementation and
+verification evidence. For authorised work without a ticket, explain why
+there is no ticket and map each agreed outcome to its implementation and
 verification evidence. Include testing evidence and a security assessment,
 along with any breaking, migration, configuration, compatibility, deployment,
 or operational impact.
@@ -146,12 +151,12 @@ match [the GitHub pull request template](../.github/PULL_REQUEST_TEMPLATE.md).
 
 ### Jira link
 
-Provide the Jira key and link.
+Provide the Jira key and link, or explain why this work has no Jira ticket.
 
 ### Change description
 
-Describe the change and map each applicable Acceptance Criterion to its
-implementation and verification evidence.
+Describe the change and map each applicable Acceptance Criterion or agreed
+outcome to its implementation and verification evidence.
 
 ### Testing done
 
@@ -176,13 +181,14 @@ Describe the security assessment and any CVE suppressions with their rationale.
 
 ### Checklist
 
-- [ ] Acceptance Criteria are addressed and mapped to evidence.
+- [ ] Applicable Acceptance Criteria or agreed outcomes are addressed and mapped to evidence.
 - [ ] Commits follow the contribution convention.
 - [ ] Documentation is updated where needed.
 - [ ] Tests cover the affected behaviour where needed.
-- [ ] Applicable database changes identify new, updated, or sufficient unchanged
-  database-owned SQL coverage, or a justified DB-04 no-assertion decision. Record
-  applicable fresh and upgrade results and any unverified scenarios.
+- [ ] For applicable database changes, record DB-04 evidence from a SQL suite
+  or a repeatable direct PostgreSQL check for a small migration, or justify
+  a no-assertion decision. Include applicable fresh and upgrade results and
+  any unverified scenarios.
 - [ ] Testing evidence is complete, including relevant checks not run.
 - [ ] Human-only verification, limitations, assumptions, and follow-up work are disclosed.
 - [ ] Agent review is complete, blocking findings are resolved, and affected checks were repeated.

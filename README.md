@@ -68,8 +68,9 @@ for component naming, source ownership, and verification.
 Use [AGENTS.md](AGENTS.md) for repository safeguards and task routing. The
 guides cover [implementation](docs/REPO_GUIDELINES.md),
 [contribution](docs/CONTRIBUTING.md) and [review](docs/CODE_REVIEW_GUIDELINES.md).
-Apply the [Common Definition of Done](docs/COMMON_DEFINITION_OF_DONE.md) to
-every change, together with the applicable
+For changes covered by the [guidance adoption cutoff](AGENTS.md#guidance-adoption-cutoff),
+apply the [Common Definition of Done](docs/COMMON_DEFINITION_OF_DONE.md)
+together with the applicable
 [Backend](docs/BACKEND_DEFINITION_OF_DONE.md) and
 [Database](docs/DATABASE_DEFINITION_OF_DONE.md) supplements.
 

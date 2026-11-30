@@ -92,9 +92,8 @@ the same isolated test database. The fixture resolves its own connection from
 ## Database migration validation
 
 Fines has standalone SQL suites under `src/dbUnitTest`. Keep existing files
-and fixture requirements with the database object they cover. For a change to a
-database contract, identify the owning cases, update them where needed and
-record any unchanged suite demonstrated sufficient for that contract.
+and fixture requirements with the database object they cover. Use
+[DB-04 SQL evidence](#db-04-sql-evidence) to verify a changed database contract.
 
 ### Current Fines SQL verification
 
@@ -129,15 +128,15 @@ PGOPTIONS='-c plpgsql.check_asserts=on' psql -X --set=ON_ERROR_STOP=1 \
 See [Database Migrations](DATABASE_MIGRATIONS.md) for connection safety,
 release evidence and recovery.
 
-### DB-04 SQL test placement
+### DB-04 SQL evidence
 
-Keep migration-specific SQL tests under `src/dbUnitTest` with tests for the
-affected database object. Record the migration and ticket in the test metadata
-or handoff. Use direct PostgreSQL boundary assertions. When an existing suite
-is sufficient, identify it and explain why.
-If no direct assertion applies, use the exception wording in the
-[DB-04 contract](DATABASE_MIGRATIONS.md#db-04-migration-specific-boundary-contract)
-and record the reason.
+Keep reusable SQL suites under `src/dbUnitTest` with tests for the affected
+database object. Identify the migration and related ticket when present.
+For a small migration, run a repeatable direct check on a disposable
+PostgreSQL target when it is enough to prove the changed contract. Record the
+SQL or command, expected result, target and actual result in the PR or ticket.
+Use the [DB-04 contract](DATABASE_MIGRATIONS.md#db-04-migration-specific-boundary-contract)
+to assess sufficiency and document any no-assertion decision.
 
 State whether each assertion applies to the fresh or upgrade path, or both.
 Record required upgrade cases the current tooling cannot run as unmet and
@@ -146,10 +145,11 @@ identify the enabling work.
 ### Planned DB-06 procedure-side testing
 
 Use the [standalone SQL workflow](#current-fines-sql-verification) for
-stored-procedure tests. Keep the migration and ticket association in the test
-metadata or handoff. Call the procedure directly through PostgreSQL. Use the
-DB-03 path for applicable predecessor state and approved row-dependent
-scenarios, and align the checks with the migration's DB-04 assertion declaration.
+stored-procedure tests. Identify the migration and related ticket, if present,
+in the test metadata or handoff. Call the procedure directly through
+PostgreSQL. Use the DB-03 path for applicable predecessor state and approved
+row-dependent scenarios, and align the checks with the migration's DB-04
+assertion declaration.
 
 For each applicable procedure contract, prove the relevant procedure-side
 outcomes:
@@ -189,9 +189,9 @@ server logging and pre-entry binding failures are separate concerns.
 
 ## Routine suites and tooling gaps
 
-For routine changes, identify the owning SQL suite, direct assertions,
-independent sessions and bounded coordination for required concurrency cases,
-failure propagation and verified cleanup. Record which scenarios ran.
+For routine changes, identify the applicable DB-04 assertions and how they ran.
+Verify failure propagation and cleanup. For required concurrency cases, verify
+that the check uses independent sessions and bounded coordination.
 
 If mandatory coverage requires an unavailable mechanism, include a concrete
 enabling task or linked, independently reviewable work package under

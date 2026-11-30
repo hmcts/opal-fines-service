@@ -6,6 +6,15 @@ accounts, enforcement, and financial operations in Opal and Legacy modes.
 The default local port is `4550`. The configured management endpoints
 include `/health` and `/prometheus`.
 
+## Guidance adoption cutoff
+
+The repository guidance and Definitions of Done introduced by PR #2705 take
+effect when it merges. Apply them to pull requests opened after the merge,
+including the new migration-header format and DB-04 evidence rules. Pull
+requests already open at that point continue under their previously agreed
+standards and scope.
+[Guidance PR #2705](https://github.com/hmcts/opal-fines-service/pull/2705)
+
 ## CRITICAL: Master protection and branch upstream safety
 
 - Never push, merge, or commit directly to `master`.
@@ -37,7 +46,9 @@ include `/health` and `/prometheus`.
 - Never add secrets, credentials, tokens, or PII to code, configuration, logs, comments, fixtures, evidence, or tests.
 - Treat applied and base-branch Flyway migrations as immutable. Follow the
   [Fines PR version-allocation workflow](docs/DATABASE_MIGRATIONS.md#naming-and-version-allocation).
-- Add or update relevant tests and documentation.
+- Add or update relevant tests and documentation. Follow the
+  [DB-04 evidence rules](docs/DATABASE_MIGRATIONS.md#db-04-migration-specific-boundary-contract)
+  for migration boundary checks.
 - Do not change dependencies unless required.
 - Do not force-add ignored files with `git add -f` or `git add --force` unless the user explicitly approves adding that specific file.
 - Keep new Superpowers working drafts local. Use a location outside the
@@ -114,7 +125,8 @@ scope, and unresolved conflicts in their task context.
 
 ## Definition of Done
 
-Before handoff, every change must satisfy the repository's authoritative
+Before handoff, work covered by the [adoption cutoff](#guidance-adoption-cutoff)
+must satisfy the repository's authoritative
 [Common Definition of Done](docs/COMMON_DEFINITION_OF_DONE.md). A change that
 affects backend or application concerns must also satisfy the
 [Backend Definition of Done](docs/BACKEND_DEFINITION_OF_DONE.md), and a change
