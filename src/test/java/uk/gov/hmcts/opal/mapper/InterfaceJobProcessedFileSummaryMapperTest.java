@@ -33,6 +33,7 @@ class InterfaceJobProcessedFileSummaryMapperTest {
         when(summary.getInterfaceFileName()).thenReturn("completed-payments.dat");
         when(summary.getSource()).thenReturn("NATWEST");
         when(summary.getTotalAmount()).thenReturn(pence);
+        when(summary.getTillNumber()).thenReturn((short) 901);
         when(summary.getTotalRecords()).thenReturn((short) 4);
         when(summary.getTotalErrors()).thenReturn(2L);
         InterfaceJobsMessageGroup messageGroup = new InterfaceJobsMessageGroup()
@@ -45,6 +46,7 @@ class InterfaceJobProcessedFileSummaryMapperTest {
         assertEquals("completed-payments.dat", response.getFileName());
         assertEquals("NATWEST", response.getSource());
         assertEquals("Luton", response.getBusinessUnitName());
+        assertEquals((short) 901, response.getTillNumber().orElse(null));
         assertEquals(0, pounds.compareTo(response.getTotalAmount()));
         assertEquals(pence, summary.getTotalAmount());
         assertEquals((short) 4, response.getTotalRecords());
@@ -81,6 +83,7 @@ class InterfaceJobProcessedFileSummaryMapperTest {
         assertEquals("payments.dat", response.getFileName());
         assertEquals("NATWEST", response.getSource());
         assertEquals("Luton", response.getBusinessUnitName());
+        assertNull(response.getTillNumber().orElse(null));
         assertEquals(0, pounds.compareTo(response.getTotalAmount()));
         assertEquals(pence, file.getTotalAmount());
         assertEquals((short) 2, response.getTotalRecords());
