@@ -1,4 +1,4 @@
-135server:
+server:
   port: 4550
 
 management:
