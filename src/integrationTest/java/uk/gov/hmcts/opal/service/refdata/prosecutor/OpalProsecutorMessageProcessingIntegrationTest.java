@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -37,9 +38,14 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
     private static final String UPDATE_CODE = "9972";
     private static final String ROLLBACK_VALID_CODE = "9973";
     private static final String ROLLBACK_INVALID_CODE = "9974";
+    private static final String DELETE_CODE = "9975";
+    private static final String CACHE_INVALIDATION_CODE = "9976";
+    private static final String CACHE_TEST_KEY = "prosecutor-cache-invalidation-test";
 
     private final RefDataMessageProcessor processor;
     private final OpalProsecutorRepository repository;
+    private final OpalProsecutorRefDataHandler handler;
+    private final CacheManager cacheManager;
 
     @TestConfiguration
     static class TestRefDataConfiguration {
@@ -157,6 +163,46 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
         } finally {
             repository.deleteById(ROLLBACK_VALID_CODE);
             repository.deleteById(ROLLBACK_INVALID_CODE);
+        }
+    }
+
+    @Test
+    @JiraStory("PO-11021")
+    @JiraEpic("PO-9031")
+    @JiraTestKey("PO-11021")
+    void deletesExistingProsecutorUsingBusinessKey() {
+        repository.saveAndFlush(ProsecutorOpalEntity.builder()
+            .prosecutorCode(DELETE_CODE)
+            .name("Prosecutor to delete")
+            .build());
+
+        try {
+            handler.deleteEntity(DELETE_CODE);
+
+            assertThat(repository.findById(DELETE_CODE)).isEmpty();
+        } finally {
+            repository.deleteById(DELETE_CODE);
+        }
+    }
+
+    @Test
+    @JiraStory("PO-11021")
+    @JiraEpic("PO-9031")
+    @JiraTestKey("PO-11021")
+    void clearsProsecutorReferenceDataCacheAfterMessageIsProcessed() {
+        Cache cache = cacheManager.getCache(handler.cachesToClear().getFirst());
+        assertThat(cache).isNotNull();
+        cache.put(CACHE_TEST_KEY, "cached value");
+        assertThat(cache.get(CACHE_TEST_KEY)).isNotNull();
+
+        try {
+            processor.processMessage(
+                OpalProsecutorMessageBuilder.validMessage(Integer.parseInt(CACHE_INVALIDATION_CODE)));
+
+            assertThat(cache.get(CACHE_TEST_KEY)).isNull();
+        } finally {
+            repository.deleteById(CACHE_INVALIDATION_CODE);
+            cache.clear();
         }
     }
 }

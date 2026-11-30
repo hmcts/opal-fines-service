@@ -17,7 +17,7 @@ class OpalProsecutorRefDataMapperTest {
     void updateEntityFromDto_mapsNameAndProsecutorAddress() {
         // Given
         OpalProsecutorRecord record = OpalProsecutorRecord.builder()
-            .prosecutorCode(1234)
+            .prosecutorCode("1234")
             .name("Test Prosecutor")
             .addresses(List.of(
                 Address.builder().addressType("Court Address").addressLine1("Court line").build(),

@@ -21,7 +21,7 @@ public class OpalProsecutorRecord implements ToJsonString {
     public static final String PROSECUTOR_ADDRESS_TYPE = "Prosecutor";
 
     @JsonProperty("prosecutor_code")
-    private Integer prosecutorCode;
+    private String prosecutorCode;
 
     @JsonProperty("name")
     private String name;
