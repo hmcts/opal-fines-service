@@ -54,6 +54,7 @@ import uk.gov.hmcts.opal.util.TaskRunnerUtil;
  * Endpoints used for testing purposes. I've moved single endpoints from other controller here (and kept all paths the
  * same) where the methods were annotated with ConditionalOnProperty. This annotation unfortunately only works at class
  * level. I have also included the controllers where they came from.
+ * New test added for Automated jobs
  */
 @RestController
 @RequiredArgsConstructor
