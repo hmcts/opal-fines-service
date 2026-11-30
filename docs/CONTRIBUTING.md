@@ -30,8 +30,8 @@ requirements explicitly before implementing the affected work.
 
 For each Acceptance Criterion and material repository requirement, identify
 the design decision, implementation task, planned verification, and delivery
-evidence. Confirm that the maintained framework can execute the proposed
-checks. Follow [routine testing and framework-gap handling](TESTING.md#routine-suites-and-framework-gaps)
+evidence. Confirm that the available tools can execute the proposed checks.
+Follow [routine testing and tooling gaps](TESTING.md#routine-suites-and-tooling-gaps)
 for database coverage; unsupported required checks remain explicit unmet
 requirements.
 
@@ -182,8 +182,7 @@ Describe the security assessment and any CVE suppressions with their rationale.
 - [ ] Tests cover the affected behaviour where needed.
 - [ ] Applicable database changes identify new, updated, or sufficient unchanged
   database-owned SQL coverage, or a justified DB-04 no-assertion decision. Record
-  fresh and upgrade evidence and any unresolved tooling prerequisite. Include
-  `dbUnitTest` evidence when the Fines pgTAP runner applies.
+  applicable fresh and upgrade results and any unverified scenarios.
 - [ ] Testing evidence is complete, including relevant checks not run.
 - [ ] Human-only verification, limitations, assumptions, and follow-up work are disclosed.
 - [ ] Agent review is complete, blocking findings are resolved, and affected checks were repeated.

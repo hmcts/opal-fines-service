@@ -247,8 +247,7 @@ them to both functions and procedures; do not reformat applied migrations.
   before an `EXCEPTION` handler, and after `GET STACKED DIAGNOSTICS` before
   composing or processing the captured error details.
 - Preserve the [routine header template](#stored-procedure-and-function-template)
-  and its section spacing. These body-comment conventions supplement the
-  required headers and [pgTAP scenario introductions](TESTING.md#pgtap-scenario-introductions).
+  and its section spacing.
 
 ### Exception messages and defaults
 
@@ -383,23 +382,20 @@ local development target.
 Derive the predecessor from the intended comparison revision and active
 migration locations in Flyway's numeric version order. A predecessor can differ
 by environment. Verify committed migration paths and contents, globally unique
-versions, and append-only selected history before relying on replay. Apply the
+versions, and append-only selected history before testing the upgrade. Apply the
 candidate on the same disposable target as the predecessor and verify changed
 behaviour and preservation of relevant pre-existing state.
 
-Maintenance automates registered predecessor and comparison-parent replay. Fines
-uses the current procedure in [Testing](TESTING.md#database-migration-validation).
+Follow the [Fines SQL workflow](TESTING.md#current-fines-sql-verification).
 Record the actual predecessor, candidate, locations, selected assertions, and
-unverified locations. Where automated replay is required, record the
-[tooling prerequisite](CONTRIBUTING.md#required-prerequisite-delivery) until the
-corresponding test has executed successfully.
+any required scenarios or locations that remain unverified.
 
 ### DB-04 migration-specific boundary contract
 
 Every migration must declare the database contract it affects and the direct
 PostgreSQL assertions needed to prove that contract. The declaration belongs
 with the migration-focused test or specification described in
-[Testing](TESTING.md#db-04-pgtap-test-placement).
+[Testing](TESTING.md#db-04-sql-test-placement).
 
 Select only the categories relevant to the actual migration:
 
@@ -424,10 +420,6 @@ For each selected assertion, state whether it applies to the fresh DB-01 path,
 the DB-03 upgrade path, or both. A non-applicable path requires a documented
 reason. Execute assertions directly against PostgreSQL rather than through
 Spring, backend repositories, or backend integration-test fixtures.
-
-Follow [Fines database testing](TESTING.md#routine-suites-and-framework-gaps)
-for current mechanics and the [pgTAP suite layout](TESTING.md#pgtap-suite-layout)
-for new suites as the runner is adopted.
 
 ### Planned DB-06 stored-procedure responsibility contract
 
@@ -468,9 +460,9 @@ The contract for each introduced or changed procedure must document:
 The migration ticket must identify the impact on each relevant part of this
 contract and map it to the applicable DB-04 migration-specific assertions.
 Planned direct PostgreSQL checks for the procedure-side outcomes are described
-in [Testing](TESTING.md#planned-db-06-procedure-side-testing). DB-01 owns that
-suite's lifecycle, DB-03 owns approved predecessor and row-dependent scenarios,
-and DB-10 owns reusable assertion mechanics and evidence formatting.
+in [Testing](TESTING.md#planned-db-06-procedure-side-testing). Follow DB-01 for
+fresh database checks and DB-03 for applicable predecessor and row-dependent
+scenarios.
 
 Collect evidence proportionate to the change:
 
@@ -522,8 +514,8 @@ protection that those constraints do not provide, including:
 Justify each explicit lock using the caller's actual transaction lifetime,
 isolation assumptions, and a supported concurrent deletion, key-change, or
 other competing operation. State the interval and outcome it protects and map
-that scenario to verification evidence or an explicit framework gap under
-[Routine suites and framework gaps](TESTING.md#routine-suites-and-framework-gaps).
+that scenario to verification evidence or an explicit tooling gap under
+[Routine suites and tooling gaps](TESTING.md#routine-suites-and-tooling-gaps).
 A lookup or insertion-window lock does not establish permanent referential
 integrity. Apply this validation and locking guidance to functions where
 applicable.
@@ -583,9 +575,8 @@ conflicting design and implementation evidence in the handoff.
 Check that the documented common handler, SQLSTATE, diagnostic exposure and
 validation owner match the delivered implementation. Distinguish original
 error codes from codes appearing only in message text and evidenced backend
-validation from a planned dependency. Record the applicable affected/full
-predecessor evidence in the handoff rather than treating fresh installation as
-proof of every boundary.
+validation from a planned dependency. Record applicable predecessor evidence
+in the handoff, including the state and database boundaries exercised.
 
 Use a workflow diagram when branches, loops/retries, multi-step database work,
 or orchestration benefit from it. Keep labels and paths readable and show
@@ -635,13 +626,12 @@ Distinguish rolling back application code from recovering database state. After 
   and validation ownership agree with the implementation and caller evidence.
   A code appearing only in replacement message text is not preserved SQLSTATE.
 - Confirm fresh-database and upgrade-path validation were considered.
-- Confirm required affected/full predecessor evidence records the actual
+- Confirm required predecessor evidence records the actual
   selected boundaries; disclose pending backend validation and response/log
   dependencies without claiming those checks have moved successfully.
 - Confirm each changed database contract maps to a created or updated
   database-owned SQL suite, an unchanged suite with sufficient coverage, or a
-  justified DB-04 no-assertion exception. Follow the
-  [pgTAP suite layout](TESTING.md#pgtap-suite-layout) for new pgTAP suites.
-- Verify applicable tests through the current [Fines SQL workflow](TESTING.md#current-fines-sql-verification)
-  or the Fines pgTAP runner when delivered. Record any missing prerequisite.
+  justified DB-04 no-assertion exception.
+- Verify applicable tests through the current [Fines SQL workflow](TESTING.md#current-fines-sql-verification).
+  Record any required scenarios that remain unverified.
 - Confirm exact evidence, skipped checks, and recovery implications were recorded.

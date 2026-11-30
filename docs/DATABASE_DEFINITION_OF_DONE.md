@@ -92,40 +92,11 @@ and [Testing](TESTING.md#infrastructure-and-evidence).
   database contract maps to a created or updated database-owned SQL suite, an
   identified unchanged suite demonstrated to remain sufficient, or a reviewed
   DB-04 no-assertion exception with its reason recorded.
-- [ ] Once the Fines runner is available, pgTAP suites explain their scenarios,
-  are stored under `src/dbUnitTest`, and are discoverable by `dbUnitTest`.
-- [ ] For pgTAP adoption and migrated suites, each changed routine follows
-  [Routine suites and framework gaps](TESTING.md#routine-suites-and-framework-gaps),
-  and the authoritative [pgTAP suite layout](TESTING.md#pgtap-suite-layout), with
-  one owning `*_pgtap_tests.sql` suite containing its fixtures, temporary SQL
-  helpers, functional assertions and real-session coordination. Every new suite
-  is directly under `src/dbUnitTest`; existing paths remain unless relocation is
-  explicitly in scope.
-  Required database coverage and coordination stay in the owning SQL/pgTAP
-  suite and existing framework, including supported in-suite concurrency
-  mechanisms. Compact declarations link migrations to relevant preservation
-  scope, changed objects and compatible assertion groups. The fixed support
-  manifest owns helper loading/fingerprints; shared SQL owns capture, comparison,
-  dispatch, committed observations and independently checked cleanup. Optional
-  risk-specific `upgradeCases/` SQL and fixed `framework/` regressions are loaded
-  explicitly, never discovered as fresh suites. New suites do not duplicate
-  lifecycle phases; legacy consumer interfaces retain coverage until separately
-  reviewed adaptation is verified. Required affected/full replay evidence
-  identifies comparison provenance, fallback, selected/excluded status and each
-  consumer's actual execution. Immutable committed HEAD/comparison migration
-  paths and bytes, unique versions and append-only selected history are verified
-  before target creation. Full fallback cannot excuse history-policy errors;
-  outside-location migrations remain Unverified until their applicable
-  configuration is tested. Shared changes execute the native framework matrix
-  and full replay, with actual results recorded.
-  Framework gaps are recorded and resolved before
-  claiming the affected verification complete.
 - [ ] SQL tests cover applicable success, empty, validation, failure, boundary,
   repeat, concurrency, and row-scope outcomes.
-- [ ] Where the verified Fines pgTAP runner applies, `./gradlew dbUnitTest`
-  passes, timings and non-sensitive evidence from `build/reports/dbUnitTest`
-  are recorded, and a failed pgTAP assertion makes the command fail; printed
-  `Passed` or `Failed` messages alone are not accepted as evidence.
+- [ ] Record the scripts and results for applicable fresh and upgrade checks,
+  including any required locations that were unverified. Check individual
+  outcomes when a script can report failures without a failing exit status.
 - [ ] Test setup and cleanup are deterministic, order-independent, and limited
   to the test-owned records.
 - [ ] Follow [Database migration validation](TESTING.md#database-migration-validation)
@@ -159,7 +130,7 @@ and [Testing](TESTING.md#infrastructure-and-evidence).
 
 ## Review readiness
 
-- [ ] The review covers every changed migration and database-owned pgTAP suite,
+- [ ] The review covers every changed migration and database-owned SQL suite,
   including Flyway ordering, environment scope, data integrity, transaction
   ownership, locking, performance, and failure behaviour.
 - [ ] Required human SQL peer review and QA review are identified as pending

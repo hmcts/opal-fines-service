@@ -47,8 +47,7 @@ rollout, rollback, or operational impact.
 - [ ] Tests cover the affected behaviour where needed.
 - [ ] Applicable database changes identify new, updated, or sufficient unchanged
   database-owned SQL coverage, or a justified DB-04 no-assertion decision. Record
-  fresh and upgrade evidence and any unresolved tooling prerequisite. Include
-  `dbUnitTest` evidence when the Fines pgTAP runner applies.
+  applicable fresh and upgrade results and any unverified scenarios.
 - [ ] Testing evidence is complete, including relevant checks not run.
 - [ ] Human-only verification, limitations, assumptions, and follow-up work are disclosed.
 - [ ] Agent review is complete, blocking findings are resolved, and affected checks were repeated.

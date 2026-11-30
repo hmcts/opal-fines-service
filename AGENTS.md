@@ -89,8 +89,7 @@ Use both [docs/CODE_REVIEW_GUIDELINES.md](docs/CODE_REVIEW_GUIDELINES.md) and [d
 ## Task-specific workflows
 
 Follow [Database migration validation](docs/TESTING.md#database-migration-validation)
-for the current Fines workflow and the
-[pgTAP suite layout](docs/TESTING.md#pgtap-suite-layout) for runner adoption.
+for standalone SQL tests and migration checks.
 
 For stored procedures, follow the canonical [exception contract](docs/DATABASE_MIGRATIONS.md#exception-messages-and-defaults) and [validation ownership guidance](docs/DATABASE_MIGRATIONS.md#validation-ownership-and-integrity).
 

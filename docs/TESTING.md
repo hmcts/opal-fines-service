@@ -91,9 +91,8 @@ the same isolated test database. The fixture resolves its own connection from
 
 ## Database migration validation
 
-Fines has standalone SQL suites under `src/dbUnitTest`. The Gradle build
-currently has no `dbUnitTest` task or pgTAP runner. Keep existing files and
-fixture requirements with the database object they cover. For a change to a
+Fines has standalone SQL suites under `src/dbUnitTest`. Keep existing files
+and fixture requirements with the database object they cover. For a change to a
 database contract, identify the owning cases, update them where needed and
 record any unchanged suite demonstrated sufficient for that contract.
 
@@ -106,57 +105,51 @@ record any unchanged suite demonstrated sufficient for that contract.
   upgrade run, establish the exact predecessor with its locations, add the
   synthetic state the scenario needs, then apply the candidate. Verify the
   resulting objects, preserved data and changed behaviour.
-- Read the existing SQL before executing it. For example, the
-  [allocate-till SQL suite](../src/dbUnitTest/allocateTillTest/p_allocate_till_unit_tests.sql)
-  has scripted fixture cleanup and rethrows caught assertion failures. When
-  running an existing script with `psql`, enable `ON_ERROR_STOP` and verify
-  `plpgsql.check_asserts` for suites that use `ASSERT`. Inspect the outcome
-  of each case independently when a legacy script reports failures only in
-  its diagnostic output.
+- Read the SQL for fixture requirements and cleanup before executing it. Run
+  the script with `psql` and enable `ON_ERROR_STOP`. Enable
+  `plpgsql.check_asserts` for suites that use `ASSERT`. Inspect each case
+  when a legacy script reports failures only in its diagnostic output.
 - For required concurrency coverage, identify independent sessions, bounded
   coordination, expected results and cleanup. A scenario that cannot run with
   the available tooling remains unverified. Record the enabling work,
   owner or assignment status, and expected evidence. Keep the required check
   open in the [Database Definition of Done](DATABASE_DEFINITION_OF_DONE.md).
 
+The [allocate-till SQL suite](../src/dbUnitTest/allocateTillTest/p_allocate_till_unit_tests.sql)
+sets up and cleans up its fixtures and rethrows caught assertion failures.
+From the repository root, run it after migrating the verified disposable
+database. Set `FINES_SQL_TEST_DATABASE` to that database's connection string.
+
+```bash
+PGOPTIONS='-c plpgsql.check_asserts=on' psql -X --set=ON_ERROR_STOP=1 \
+  --dbname="${FINES_SQL_TEST_DATABASE:?Set a disposable PostgreSQL target}" \
+  --file=src/dbUnitTest/allocateTillTest/p_allocate_till_unit_tests.sql
+```
+
 See [Database Migrations](DATABASE_MIGRATIONS.md) for connection safety,
 release evidence and recovery.
 
-### DB-01 suite semantics
+### DB-04 SQL test placement
 
-The Fines runner is a tooling prerequisite. Port Maintenance's Gradle-owned
-`dbUnitTest` workflow with disposable PostgreSQL, the application's Flyway
-version, synthetic fixtures, and independent cleanup. Keep it independent of
-Spring, JUnit, and application integration fixtures. Derive supported migration
-profiles from Fines configuration and report unexercised locations. Follow
-[DB-01](DATABASE_MIGRATIONS.md#db-01-fresh-database-contract) for the database
-safety and evidence contract.
-
-### DB-04 pgTAP test placement
-
-Place new migration-specific pgTAP suites directly under `src/dbUnitTest`,
-named for the maintained database object. Keep the migration and ticket
-association in the test metadata or handoff. Use direct PostgreSQL boundary
-assertions. When an existing suite is sufficient, identify it and explain why.
+Keep migration-specific SQL tests under `src/dbUnitTest` with tests for the
+affected database object. Record the migration and ticket in the test metadata
+or handoff. Use direct PostgreSQL boundary assertions. When an existing suite
+is sufficient, identify it and explain why.
 If no direct assertion applies, use the exception wording in the
 [DB-04 contract](DATABASE_MIGRATIONS.md#db-04-migration-specific-boundary-contract)
 and record the reason.
 
 State whether each assertion applies to the fresh or upgrade path, or both.
 Record required upgrade cases the current tooling cannot run as unmet and
-identify the enabling work. The [pgTAP suite layout](#pgtap-suite-layout)
-and [runner execution contract](#db-10-pgtap-execution) apply to the port.
+identify the enabling work.
 
 ### Planned DB-06 procedure-side testing
 
-New stored-procedure suites live directly under `src/dbUnitTest`, named for
-the maintained procedure and run by the
-[DB-01 database-owned suite](#db-01-suite-semantics) once it is available. Keep the
-migration and ticket association in the test metadata or handoff. Call the
-procedure directly through PostgreSQL rather than through Spring, a backend
-repository, or a backend integration-test fixture. Use the DB-03 path for
-applicable predecessor state and approved row-dependent scenarios, and align
-the checks with the migration's DB-04 assertion declaration.
+Use the [standalone SQL workflow](#current-fines-sql-verification) for
+stored-procedure tests. Keep the migration and ticket association in the test
+metadata or handoff. Call the procedure directly through PostgreSQL. Use the
+DB-03 path for applicable predecessor state and approved row-dependent
+scenarios, and align the checks with the migration's DB-04 assertion declaration.
 
 For each applicable procedure contract, prove the relevant procedure-side
 outcomes:
@@ -179,9 +172,8 @@ outcomes:
 
 The database procedure/backend ownership contract is defined in
 [Database Migrations](DATABASE_MIGRATIONS.md#planned-db-06-stored-procedure-responsibility-contract).
-Backend transaction and run-status orchestration tests remain outside
-`dbUnitTest` and must be tracked separately when required; backend test
-ownership is unchanged. Identify the actual backend validation and its tests
+Track required backend transaction and run-status orchestration tests in the
+backend suites. Identify the actual backend validation and its tests
 before moving a database assertion to another layer.
 
 Unchanged rethrow preserves original messages, details, hints, and context; it
@@ -191,199 +183,18 @@ The common handler emits no additional routine-level log. Any backend context
 must use only agreed non-sensitive fields and have its own assertions; native
 server logging and pre-entry binding failures are separate concerns.
 
-DB-10 owns reusable assertion mechanics,
-command-failing output, and evidence formatting rather than DB-06 duplicating
-them here.
+## Routine suites and tooling gaps
 
-## Routine suites and framework gaps
-
-Use the current [Fines SQL workflow](#current-fines-sql-verification) for
-supported checks. For pgTAP, follow the [suite layout](#pgtap-suite-layout).
-Identify the owning suite, direct assertions, independent sessions for any
-required concurrency case, bounded coordination, failure propagation and
-verified cleanup. Check coverage from actual execution.
+For routine changes, identify the owning SQL suite, direct assertions,
+independent sessions and bounded coordination for required concurrency cases,
+failure propagation and verified cleanup. Record which scenarios ran.
 
 If mandatory coverage requires an unavailable mechanism, include a concrete
 enabling task or linked, independently reviewable work package under
 [Required prerequisite delivery](CONTRIBUTING.md#required-prerequisite-delivery).
-Record the scenario and tooling gap, and make the package's owner or assignment
-status, deliverable and current versus proposed interface, consuming-suite
-integration, sequence and acceptance evidence explicit. An owner or future
-framework reference alone is insufficient. The full delivery plan is blocked
-while that package or a required decision is absent; bounded routine work that
-does not depend on it can still progress. Keep the required coverage visible
-and unmet until the supported SQL/pgTAP mechanism can execute it through the
-Fines framework and execution evidence proves it. Do not omit coverage or
-claim availability based on a proposed hook. The existing
-[DB-03 unmet upgrade requirement policy](#db-04-pgtap-test-placement) still
-applies.
-
-## DB-10 pgTAP execution
-
-This section describes the runner contract to adopt from Maintenance. Fines
-currently runs individual SQL suites on disposable PostgreSQL. The commands,
-profiles, and report paths for the Fines runner must be documented and verified
-when that runner is delivered.
-
-- Use a single Gradle-owned runner with disposable PostgreSQL and test-only
-  pgTAP. Resolve a matching Flyway version from the application runtime
-  dependencies. Record the PostgreSQL and Flyway versions and the migration
-  locations used. Fail closed if external database target settings are present.
-- Discover new `*_pgtap_tests.sql` suites explicitly. Maintenance also discovers
-  legacy suffixes. Preserve Fines' standalone scripts until each migrated
-  suite is proven compatible with pgTAP discovery and failure handling.
-- Execute each applicable fresh suite in an empty disposable target, with
-  native Flyway validation and a no-op repeat check. Use transaction-scoped
-  SQL assertions with a positive exact `plan`, `finish()`, and `ROLLBACK`.
-  Committed test observations needed across connections must be test-owned
-  and explicitly cleaned up. Prove a deliberately failing assertion fails
-  Gradle and confirm cleanup even after failure.
-- Retain non-sensitive TAP diagnostics, migration and comparison provenance,
-  suite results, and cleanup evidence. Report an unexercised profile or
-  location as unverified.
-
-### Predecessor upgrade contract
-
-Follow the [DB-03 migration contract](DATABASE_MIGRATIONS.md#db-03-upgrade-path-validation).
-Maintenance runs fresh suites and affected registered upgrades per fixed
-profile. An explicit full replay covers all registrations eligible for that
-profile. Keep each replay target disposable and choose its immediate
-predecessor from the profile's numeric Flyway version order.
-
-For automatic replay, validate the complete version inventory, stable
-committed migration paths and bytes, and append-only selected history before
-creating targets. Use the exact reviewed PR base for comparisons. An uncertain
-comparison requires a conservative full replay. History violations remain
-failures. Shared runner or lifecycle changes require full replay and the native
-framework regression matrix.
-
-Keep the migration's declaration with its owning suite. It identifies the
-candidate, affected objects, preservation scope, and compatible assertion
-group. Shared dispatch manages preparation, capture, comparison and cleanup.
-Record the tested revision and comparison base, selected and excluded
-registrations, migration locations, and observed results. Framework acceptance
-and each consumer's passing execution are separate evidence.
-
-### Comparison-parent verification
-
-Maintenance also verifies the complete incoming migration batch from the actual
-comparison parent on one disposable target per profile. When adopting that
-capability, validate the parent's exact profile inventory, apply the batch in
-native order, and verify relevant preserved objects and data alongside the new
-assertions. Record actual parent, candidate, profiles and skipped locations.
-Keep this replay separate from the one-registration predecessor scenario.
-
-### pgTAP file headers
-
-Every new or amended pgTAP suite must start with a file-level header containing
-`OPAL Program`, `MODULE`, `DESCRIPTION`, and `CHANGE HISTORY`. Use the filename
-for `MODULE` and describe the suite's purpose and scope in `DESCRIPTION`.
-Change history must record the date, responsible human contributor, Jira ticket,
-and change summary. Never use `Codex` or another agent name as the author; ask
-if the responsible contributor is unknown. Preserve trustworthy existing history
-and append the current change; do not invent historical entries or add a manual
-version number.
-
-For a new suite, the initial entry describes its introduction (for example,
-`Initial pgTAP test suite.`) and uses the evidenced creation date. Later entries
-describe the test coverage added or changed for the relevant table or routine;
-an existing suite receives an update entry, not a new initial-suite entry.
-
-When an existing suite lacks a header, recover its initial entry and relevant
-subsequent coverage changes from verified Git or ticket evidence, then append
-the current change. Report missing historical details rather than guessing
-them. Adding the header must not change executable SQL, fixtures, assertions,
-or the pgTAP plan count.
-
-```sql
-/**
- * OPAL Program
- *
- * MODULE      : <test_filename.sql>
- *
- * DESCRIPTION : <suite purpose and scope>
- *
- * CHANGE HISTORY:
- *
- * Date        Author        Ticket        Nature of Change
- * ----------  ------------  ------------  ----------------------------------------
- * DD/MM/YYYY  <contributor> <JIRA-KEY>    <change summary>
- */
-```
-
-These conventions apply to new and amended suites; do not modify unrelated
-legacy tests solely to add headers.
-
-### pgTAP suite layout
-
-- Give each function or procedure one owning `<routine_name>_pgtap_tests.sql`
-  suite. Keep its functional assertions, independent expected results, fixtures
-  and real-session coordination together. Catalogue and behaviour checks for a
-  database object also share one suite; established schema/reference ownership
-  remains intact.
-- Place new owning suites directly under `src/dbUnitTest`. Existing suites and
-  authoritative data fixtures retain their paths unless relocation is in scope.
-  Do not create a directory or phase implementation for every migration.
-- Shared support lives under `support/`, loaded only through the fixed framework
-  manifest; it owns lifecycle, scoped capture/preservation and cleanup. Optional
-  `upgradeCases/` SQL is reserved for declared risk-specific transitions or
-  approved synthetic preparation. Fixed regressions live under `framework/`.
-  None of these paths is independently discovered as a fresh owning suite.
-- Supply a small declaration linking each migration to its owning assertions.
-  Keep compatible fresh and historical assertion groups explicit. Reuse shared
-  dispatch rather than copying phase guards, observations, commits and cleanup.
-  Routine fixtures and concurrency remain SQL-owned; close independent sessions
-  and remove only owned records. Custom cases must not include another suite or
-  take ownership of shared observation machinery.
-- Run assertions and coordination through the Gradle-owned
-  `dbUnitTest` pipeline once the Fines runner exists. Do not add Python or shell database test runners,
-  including ignored/generated/temporary scripts or executable runbook recipes.
-  SQL suites must not use `\!`, `COPY ... PROGRAM` or equivalent shell execution.
-  Unrelated metadata/documentation tooling and existing Gradle orchestration
-  remain permitted. Report an unavailable required mechanism as a tooling gap.
-- README documentation may sit alongside suites. Preserve existing coverage
-  when adapting a consumer; framework acceptance alone does not prove it.
-
-```text
-src/dbUnitTest/
-├── object_pgtap_tests.sql
-├── support/manifest.json
-├── support/upgrade_contract.sql
-├── support/upgrade_dispatch.sql
-├── support/parent_transition.sql
-├── upgradeCases/                 # optional declared cases only
-├── framework/                    # fixed framework regressions
-└── README.md
-```
-
-### pgTAP scenario introductions
-
-Keep a single object-focused suite and retain its existing assertion
-descriptions. Every new or amended suite must introduce each meaningful
-behavioural scenario with a SQL comment block explaining `Scenario`, `Setup`,
-and `Expected`, enclosed by matching separator lines above and below the block.
-Related schema assertions may share a header; do not add manually
-maintained test numbering. The required pgTAP `plan` remains unchanged for
-comment-only edits.
-
-For example, a missing-parent scenario can be introduced with:
-
-```sql
--- -----------------------------------------------------------------------------
--- Scenario: A Business Unit refers to a parent that does not exist.
--- Setup: Insert a child with parent_business_unit_id = 31999, which is absent.
--- Expected: The foreign key rejects the insert with SQLSTATE 23503.
--- -----------------------------------------------------------------------------
-```
-
-Keep headers accurate about fixture dependencies and outcomes, rather than
-merely repeating the SQL. This example requires parent `31999` to be absent
-and all other insert requirements to be satisfied so that the foreign key is
-the reason for rejection. Describe the actual setup when a scenario relies on
-earlier fixtures. Choose scenario boundaries from the behaviour being tested,
-not a target number of headers or assertions. Adding these introductions must
-not change coverage or executable SQL, split the suite, or introduce a new
-framework.
+Record the scenario, capability gap, owner or assignment status, expected
+result and evidence needed. Keep the required scenario marked unverified until
+it has been executed successfully.
 
 ## Infrastructure and evidence
 

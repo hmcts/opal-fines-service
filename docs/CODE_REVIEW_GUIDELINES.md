@@ -77,12 +77,9 @@ the implementation has not yet run it.
 - Test coverage for likely regressions and evidence for required checks.
   Check functional and smoke writes through supported interfaces as described
   in [Testing](TESTING.md#test-design).
-- Check [SQL layout](DATABASE_MIGRATIONS.md#sql-readability),
-  [pgTAP file headers](TESTING.md#pgtap-file-headers), and
-  [pgTAP scenario introductions](TESTING.md#pgtap-scenario-introductions),
-  including responsible human authors, matching scenario separators,
-  unchanged definitions, authoritative comment wording, assertion
-  descriptions, and accurate fixture dependencies and expected outcomes.
+- Check [SQL layout](DATABASE_MIGRATIONS.md#sql-readability) and verify that
+  changed SQL tests describe their fixture dependencies and expected outcomes
+  accurately.
   Formatting alone remains outside defect findings under the review objective.
 
 ## Database review checks
@@ -95,7 +92,7 @@ checks.
 
 Use the [routine responsibility contract](DATABASE_MIGRATIONS.md#planned-db-06-stored-procedure-responsibility-contract),
 [routine LLD guidance](DATABASE_MIGRATIONS.md#routine-lld-documentation), and
-[Testing](TESTING.md#routine-suites-and-framework-gaps) to check the following
+[Testing](TESTING.md#routine-suites-and-tooling-gaps) to check the following
 against the changed contract and its delivery evidence:
 
 - The routine implements its ticketed database responsibility, with any
@@ -119,41 +116,16 @@ against the changed contract and its delivery evidence:
   ownership, locks, retry behaviour, and compatibility match the agreed routine
   scope. Additional guards, locks, or cross-layer changes need evidence of the
   supported scenario and owner, rather than a speculative requirement.
-- Each routine has one owning suite under the authoritative
-  [pgTAP suite layout](TESTING.md#pgtap-suite-layout), with catalogue and
-  behavioural assertions, independent expectations, fixtures and real-session
-  coordination. Migration declarations identify created/replaced objects,
-  relevant preservation scope and compatible fresh/candidate assertion groups.
-  Database assertions and test coordination stay in SQL/pgTAP and run through
-  the Gradle-owned `dbUnitTest` framework once it is available in Fines. Place
-  new pgTAP suites directly under `src/dbUnitTest`. Preserve existing paths
-  unless relocation is in scope.
-  The fixed support manifest controls shared lifecycle/capture/comparison and
-  helper fingerprints. Optional `upgradeCases/` scripts are explicitly declared
-  for approved synthetic preparation or risk-specific transitions; fixed
-  regressions remain under `framework/`. None is discovered as a fresh owning
-  suite. New suites reuse shared dispatch rather than copying observation,
-  transaction and cleanup phases. Existing legacy registrations retain their
-  covered interface until separately reviewed adaptation is verified.
-  Consolidation retains all applicable coverage and uses existing discovery.
-  Do not introduce separate Python or shell database test runners, including
-  temporary, ignored, or generated scripts and executable runbook recipes.
-- When automated replay is available, selection validates committed HEAD and
-  comparison migration paths and bytes, and append-only selected history,
-  before creating targets. Full fallback must not
-  conceal immutable-history or duplicate-version errors. Evidence records the
-  actual PR base/tested revision, selected/excluded outcomes and Unverified
-  locations. Shared infrastructure changes require full replay and the automatic
-  native framework matrix; framework acceptance is separate from each consumer's
-  passing fresh and affected/full boundary execution.
-- Required upgrade or multiple-session concurrency coverage identifies an
-  actual supported mechanism and execution evidence. Concurrency may be
-  coordinated inside the owning SQL/pgTAP suite, including test-only `dblink`,
-  through a verified `dbUnitTest` runner. A separate Gradle hook is unnecessary
-  when the owning suite can coordinate the scenario. Record a missing
-  predecessor or SQL session-coordination capability as a tooling gap
-  with its owner and agreed separately scoped remediation; required coverage
-  remains unmet until verified.
+- Each changed database contract maps to applicable
+  [standalone SQL assertions](TESTING.md#db-04-sql-test-placement) with
+  independent expected results, or a justified DB-04 no-assertion decision.
+  Identify the affected objects and the data and behaviour that must survive
+  an upgrade.
+- Evidence identifies the migration locations and revisions used for each
+  applicable [fresh or upgrade check](TESTING.md#current-fines-sql-verification).
+  For required concurrency coverage, verify that the scenario uses independent
+  sessions and bounded coordination. Record required scenarios that remain
+  unverified, the reason, and the enabling work and its owner.
 - Required database LLD, object, interaction, and ownership evidence reflects
   the delivered implementation and points to the actual reviewed source and revision.
   Report completed external publication or approval only with direct evidence.

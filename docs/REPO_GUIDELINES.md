@@ -23,8 +23,7 @@ the same change.
   Keep their features under `src/functionalTest/resources/features`.
 - Keep database-owned SQL tests under `src/dbUnitTest`. Follow
   [Database migration validation](TESTING.md#database-migration-validation)
-  for current disposable execution and coverage evidence. Adopt the
-  [pgTAP suite layout](TESTING.md#pgtap-suite-layout) with the Fines runner.
+  for disposable execution and coverage evidence.
 - Keep Helm deployment configuration under `charts/`, quality and security-tool
   configuration under `config/`, supporting assets under `lib/`, and local or
   container helpers under `bin/`.
