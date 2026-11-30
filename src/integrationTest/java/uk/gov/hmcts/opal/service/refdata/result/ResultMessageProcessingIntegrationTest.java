@@ -33,6 +33,9 @@ import uk.gov.hmcts.opal.refdata.RefDataRefDataMessageProcessorImpl;
 import uk.gov.hmcts.opal.refdata.RefDataUpdateHandler;
 import uk.gov.hmcts.opal.refdata.schemavalidation.SchemaValidationService;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @SpringBootTest(properties = "opal.ref-data.service-bus.consumer-enabled=false")
 @Import(ResultMessageProcessingIntegrationTest.TestRefDataConfiguration.class)
@@ -84,6 +87,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     @ValueSource(booleans = {false, true})
     void insertsImpositionResultWithCategoryCreditorAndPriority(boolean accruing) {
         // Given
@@ -108,6 +114,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void persistsAllMappedFieldsFromMessage() {
         // Given
         ObjectNode result = result(RESULT_ID, "Complete result", "Costs", "!DPP");
@@ -180,6 +189,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void persistsResultParametersWithRenamedLanguageDependentAttribute() {
         // Given
         ObjectNode result = result(RESULT_ID, "Parameters", "Fines", "CF");
@@ -203,6 +215,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void updatesExistingResultAndClearsNullableFields() {
         // Given
         repository.saveAndFlush(ResultOpalEntity.builder().resultId(RESULT_ID).resultTitle("Old title")
@@ -226,6 +241,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void updatesFlagsAndClearsPreviouslyPopulatedFields() {
         // Given
         repository.saveAndFlush(ResultOpalEntity.builder()
@@ -275,6 +293,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     @CsvSource({"DPP,CPS", "!DPP,NOT_CPS", "CF,CF", "Any,ANY"})
     void persistsEverySchemaCreditor(String source, ImpositionCreditor expected) {
         // Given
@@ -289,6 +310,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     @CsvSource({"Compensation,COMPENSATION", "Costs,COSTS", "Court Charge,COURT_CHARGE",
         "Crown Prosecution Costs,CROWN_PROSECUTION_COSTS", "Fines,FINES", "Legal Aid,LEGAL_AID",
         "Victim Surcharge,VICTIM_SURCHARGE", "Witness Expenses & Central Fund,WITNESS_EXPENSES_AND_CENTRAL_FUND"})
@@ -305,6 +329,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void rejectsSchemaInvalidMessageWithoutWriting() {
         // Given
         ObjectNode result = result(RESULT_ID, "Invalid", "Fines", "CF");
@@ -316,6 +343,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void rejectsMessageWithoutActiveWithoutWriting() {
         ObjectNode result = result(RESULT_ID, "Invalid", "Fines", "CF");
         result.remove("active");
@@ -325,6 +355,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void rollsBackEntireMessageWhenSecondRecordExceedsDatabaseRange() {
         // Given
         ObjectNode first = result(RESULT_ID, "First", "Fines", "CF");
@@ -339,6 +372,9 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11023")
+    @JiraEpic("PO-10769")
+    @JiraTestKey("PO-11023")
     void deletesResultByBusinessKey() {
         // Given
         processor.processMessage(message(result(RESULT_ID, "Delete", "Fines", "CF")));
