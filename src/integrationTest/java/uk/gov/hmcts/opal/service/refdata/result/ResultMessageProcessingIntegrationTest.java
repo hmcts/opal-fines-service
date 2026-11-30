@@ -209,7 +209,7 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
             .resultTitleCy("Old Welsh").resultType(ResultType.ACTION).impositionCategory(ImpositionCategory.COSTS)
             .build());
         ObjectNode result = result(RESULT_ID, "Updated title", "Compensation", "Any");
-        result.put("publishing_status", "Inactive");
+        result.put("active", false);
 
         // When
         processor.processMessage(message(result));
@@ -239,6 +239,7 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
             .enfNextPermittedActions("REW,WDN").build());
         ObjectNode result = result(RESULT_ID, "Updated result", "Fines", "CF");
         result.put("publishing_status", "Inactive");
+        result.put("active", false);
         result.putNull("result_title_welsh");
         result.putNull("result_parameters");
 
@@ -304,24 +305,21 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void storesNullForFundUntilDatabaseSupportsIt() {
-        // Given
-        ObjectNode result = result(RESULT_ID, "Fund", "Fund", "CF");
-
-        // When
-        processor.processMessage(message(result));
-
-        // Then
-        assertThat(repository.findById(RESULT_ID)).get().extracting(ResultOpalEntity::getImpositionCategory).isNull();
-    }
-
-    @Test
     void rejectsSchemaInvalidMessageWithoutWriting() {
         // Given
         ObjectNode result = result(RESULT_ID, "Invalid", "Fines", "CF");
         result.put("result_type", "OTHER");
 
         // When / Then
+        assertThatThrownBy(() -> processor.processMessage(message(result))).isInstanceOf(RuntimeException.class);
+        assertThat(repository.findById(RESULT_ID)).isEmpty();
+    }
+
+    @Test
+    void rejectsMessageWithoutActiveWithoutWriting() {
+        ObjectNode result = result(RESULT_ID, "Invalid", "Fines", "CF");
+        result.remove("active");
+
         assertThatThrownBy(() -> processor.processMessage(message(result))).isInstanceOf(RuntimeException.class);
         assertThat(repository.findById(RESULT_ID)).isEmpty();
     }
@@ -358,6 +356,7 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
         result.put("result_title", title);
         result.put("result_type", "RESULT");
         result.put("publishing_status", "Active");
+        result.put("active", true);
         result.put("imposition", true);
         result.put("imposition_category", category);
         result.put("imposition_allocation_priority", 2);
