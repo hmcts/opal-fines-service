@@ -163,6 +163,7 @@ public class DraftAccountEntity implements Versioned {
     }
 
     public void changeStatus(DraftAccountStatus newStatus, Clock clock) {
+        // TODO - might need to add a null check here. Waiting to hear back from Tony
         if (!accountStatus.canUpdateTo(newStatus)) {
             throw new IllegalArgumentException("Cannot update from " + accountStatus + " to " + newStatus);
         }
