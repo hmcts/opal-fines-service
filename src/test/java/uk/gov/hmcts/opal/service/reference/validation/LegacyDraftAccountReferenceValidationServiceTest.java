@@ -1,24 +1,18 @@
 package uk.gov.hmcts.opal.service.reference.validation;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.opal.util.JsonPathUtil.createDocContext;
 
-import java.util.ArrayList;
 import java.util.Optional;
-import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -77,7 +71,6 @@ public class LegacyDraftAccountReferenceValidationServiceTest {
 
             // Assert
             verify(delegateService, times(1)).validateEnforcementCourt(eq(docContext), anyList());
-            verify(delegateService, times(1)).validateOriginator(eq(docContext), anyList(), any(), any());
         }
     }
 
@@ -104,9 +97,8 @@ public class LegacyDraftAccountReferenceValidationServiceTest {
         verify(resultRepository).findById("ENF");
     }
 
-    @SuppressWarnings("unchecked")
     @Test
-    void validateOriginator_looksUpNumericKeyInLegacyRepositories() {
+    void validateReferences_looksUpNumericKeyInLegacyRepositories() {
         LocalJusticeAreaLegacyEntity localJusticeArea = LocalJusticeAreaLegacyEntity.builder()
             .localJusticeAreaId((short) 9210)
             .name("Legacy Local Justice Area")
@@ -115,44 +107,32 @@ public class LegacyDraftAccountReferenceValidationServiceTest {
             .prosecutorId((short) 9210)
             .name("Legacy Prosecutor")
             .build();
-        when(delegateService.toShort("9210")).thenReturn((short) 9210);
         when(localJusticeAreaLegacyRepository.findById((short) 9210)).thenReturn(Optional.of(localJusticeArea));
         when(prosecutorLegacyRepository.findById((short) 9210)).thenReturn(Optional.of(prosecutor));
-        ArgumentCaptor<Function<String, Optional<String>>> localJusticeAreaLookupCaptor = ArgumentCaptor.forClass(
-            Function.class);
-        ArgumentCaptor<Function<String, Optional<String>>> prosecutorLookupCaptor = ArgumentCaptor.forClass(
-            Function.class);
-        DocContext docContext = mock(DocContext.class);
 
-        validationService.validateOriginator(docContext, new ArrayList<>());
+        assertDoesNotThrow(() -> validationService.validateReferences(BUSINESS_UNIT_ID, """
+            {
+              "account_type": "Fine",
+              "originator_type": "TFO",
+              "originator_id": "9210",
+              "originator_name": "Legacy Local Justice Area"
+            }
+            """));
+        assertDoesNotThrow(() -> validationService.validateReferences(BUSINESS_UNIT_ID, """
+            {
+              "account_type": "Fixed Penalty",
+              "originator_type": "FP",
+              "originator_id": "9210",
+              "originator_name": "Legacy Prosecutor"
+            }
+            """));
 
-        verify(delegateService).validateOriginator(eq(docContext), anyList(), localJusticeAreaLookupCaptor.capture(),
-            prosecutorLookupCaptor.capture());
-        assertEquals(Optional.of("Legacy Local Justice Area"), localJusticeAreaLookupCaptor.getValue().apply("9210"));
-        assertEquals(Optional.of("Legacy Prosecutor"), prosecutorLookupCaptor.getValue().apply("9210"));
-        verify(delegateService, times(2)).toShort("9210");
         verify(localJusticeAreaLegacyRepository).findById((short) 9210);
         verify(prosecutorLegacyRepository).findById((short) 9210);
     }
 
-    @SuppressWarnings("unchecked")
     @Test
-    void validateOriginator_doesNotQueryLegacyRepositoryForNonNumericKey() {
-        DocContext docContext = mock(DocContext.class);
-        ArgumentCaptor<Function<String, Optional<String>>> localJusticeAreaLookupCaptor = ArgumentCaptor.forClass(
-            Function.class);
-        ArgumentCaptor<Function<String, Optional<String>>> prosecutorLookupCaptor = ArgumentCaptor.forClass(
-            Function.class);
-        when(delegateService.toShort("001X")).thenReturn(null);
-
-        validationService.validateOriginator(docContext, new ArrayList<>());
-
-        verify(delegateService).validateOriginator(eq(docContext), anyList(), localJusticeAreaLookupCaptor.capture(),
-            prosecutorLookupCaptor.capture());
-        assertEquals(Optional.empty(), localJusticeAreaLookupCaptor.getValue().apply("001X"));
-        assertEquals(Optional.empty(), prosecutorLookupCaptor.getValue().apply("001X"));
-        verify(delegateService, times(2)).toShort("001X");
-        verifyNoInteractions(localJusticeAreaLegacyRepository);
-        verifyNoInteractions(prosecutorLegacyRepository);
+    void findProsecutorName_returnsEmptyWhenKeyIsNotNumeric() {
+        org.junit.jupiter.api.Assertions.assertTrue(validationService.findProsecutorName("001X").isEmpty());
     }
 }

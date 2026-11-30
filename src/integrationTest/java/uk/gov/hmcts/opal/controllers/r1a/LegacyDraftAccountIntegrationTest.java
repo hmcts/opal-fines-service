@@ -2,15 +2,20 @@ package uk.gov.hmcts.opal.controllers.r1a;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectBadRequestWithoutStatus;
 
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONObject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
@@ -78,6 +83,37 @@ public class LegacyDraftAccountIntegrationTest extends CommonDraftAccountControl
                 expectedSingleReferenceValidationError("$.originator_id: local justice area id 9210 does not exist"),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void createDraftAccount_usesLegacyProsecutorForStringAndNumericOriginatorIds(boolean numericOriginatorId)
+        throws Exception {
+        String request = createRequestBody("Conditional Caution", "NEW", VALID_PROSECUTOR_ORIGINATOR_ID,
+            VALID_PROSECUTOR_ORIGINATOR_NAME);
+        if (numericOriginatorId) {
+            request = request.replace("\"originator_id\": \"" + VALID_PROSECUTOR_ORIGINATOR_ID + "\"",
+                "\"originator_id\": " + VALID_PROSECUTOR_ORIGINATOR_ID);
+        }
+
+        ResultActions create = mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isCreated());
+
+        long draftAccountId = new JSONObject(create.andReturn().getResponse().getContentAsString())
+            .getLong("draft_account_id");
+        mockMvc.perform(get(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(numericOriginatorId
+                ? jsonPath("$.account.originator_id").value(VALID_PROSECUTOR_ORIGINATOR_ID)
+                : jsonPath("$.account.originator_id").value(Long.toString(VALID_PROSECUTOR_ORIGINATOR_ID)));
     }
 
     @Autowired
