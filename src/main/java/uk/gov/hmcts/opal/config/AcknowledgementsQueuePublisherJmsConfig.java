@@ -45,6 +45,7 @@ public class AcknowledgementsQueuePublisherJmsConfig {
         JmsTemplate jmsTemplate = new JmsTemplate(connectionFactory);
         jmsTemplate.setDeliveryPersistent(true);
         jmsTemplate.setExplicitQosEnabled(true);
+        jmsTemplate.setSessionTransacted(true);
         return jmsTemplate;
     }
 }
