@@ -126,7 +126,8 @@ public class LegacyDraftAccountIntegrationTest extends CommonDraftAccountControl
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"" + originatorType + "\"")
             .replace("\"originator_name\": \"" + VALID_FINE_ORIGINATOR_NAME + "\"",
                 "\"originator_name\": \"" + originatorName + "\"")
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": " + originatorId);
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"",
+                "\"originator_id\": \"" + originatorId + "\"");
     }
 
     private static String createValidCreateRequestBody() {
@@ -138,7 +139,7 @@ public class LegacyDraftAccountIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,

@@ -110,7 +110,7 @@ class DraftAccountPublishTransactionTest extends AbstractIntegrationTest {
             {
                   "account_type": "Fixed Penalty",
                   "defendant_type": "adultOrYouthOnly",
-                  "originator_id": 409,
+                  "originator_id": "409",
                   "originator_name": "Burnley Crown Court",
                   "originator_type": "FP",
                   "account_sentence_date": "2023-02-15",
