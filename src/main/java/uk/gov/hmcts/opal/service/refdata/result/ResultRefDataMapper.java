@@ -25,7 +25,6 @@ public interface ResultRefDataMapper {
     @Mapping(target = "resultId", ignore = true)
     @Mapping(target = "enforcements", ignore = true)
     @Mapping(target = "resultTitleCy", source = "resultTitleWelsh")
-    @Mapping(target = "active", expression = "java(isActive(dto.getPublishingStatus()))")
     @Mapping(target = "impositionCategory", expression = "java(category(dto.getImpositionCategory()))")
     @Mapping(target = "impositionCreditor", expression = "java(creditor(dto.getImpositionCreditor()))")
     @Mapping(target = "furtherEnforcementWarn", source = "furtherEnforcementWarningRequired")
@@ -39,15 +38,9 @@ public interface ResultRefDataMapper {
     @Mapping(target = "enfNextPermittedActions", expression = "java(actions(dto))")
     void updateEntityFromDto(ResultsRecord dto, @MappingTarget ResultOpalEntity entity);
 
-    default boolean isActive(String status) {
-        return "Active".equals(status);
-    }
-
     @Named("category")
     default ImpositionCategory category(String category) {
-        // Fund is valid in the reference schema but absent from the database enum. Store null
-        // until the database supports it, rather than assigning a misleading category.
-        return category == null || "Fund".equals(category) ? null : ImpositionCategory.getByLabel(category);
+        return category == null ? null : ImpositionCategory.getByLabel(category);
     }
 
     default ImpositionCreditor creditor(String creditor) {
