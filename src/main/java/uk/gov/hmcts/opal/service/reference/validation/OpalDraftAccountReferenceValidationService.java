@@ -81,10 +81,11 @@ public class OpalDraftAccountReferenceValidationService extends AbstractDraftAcc
 
     @Override
     void validateOriginator(JsonPathUtil.DocContext docContext, List<String> failures) {
-        validateOriginator(docContext, failures, this::findProsecutorName);
+        validateOriginator(docContext, failures, this::findLocalJusticeAreaName, this::findProsecutorName);
     }
 
     void validateOriginator(JsonPathUtil.DocContext docContext, List<String> failures,
+                            Function<String, Optional<String>> localJusticeAreaNameLookup,
                             Function<String, Optional<String>> prosecutorNameLookup) {
 
         String originatorId = safeReadString(docContext, ORIGINATOR_ID_PATH, null);
@@ -104,43 +105,33 @@ public class OpalDraftAccountReferenceValidationService extends AbstractDraftAcc
         }
 
         if (source == OriginatorReferenceSource.LOCAL_JUSTICE_AREA) {
-            validateLocalJusticeAreaOriginator(originatorId, originatorName, failures);
+            validateLocalJusticeAreaOriginator(originatorId, originatorName, failures, localJusticeAreaNameLookup);
             return;
         }
 
         validateProsecutorOriginator(originatorId, originatorName, failures, prosecutorNameLookup);
     }
 
-    private void validateLocalJusticeAreaOriginator(Long originatorId, String originatorName, List<String> failures) {
-        Short localJusticeAreaId = toShort(originatorId);
-        if (localJusticeAreaId == null) {
+    private void validateLocalJusticeAreaOriginator(String originatorId, String originatorName, List<String> failures,
+                                                    Function<String, Optional<String>> localJusticeAreaNameLookup) {
+        String localJusticeAreaName = localJusticeAreaNameLookup.apply(originatorId).orElse(null);
+        if (localJusticeAreaName == null) {
             failures.add(ORIGINATOR_ID_PATH + ": local justice area id " + originatorId + DOES_NOT_EXIST);
             return;
         }
 
-        OpalLocalJusticeAreaEntity localJusticeArea = opalLocalJusticeAreaRepository.findById(localJusticeAreaId)
-            .filter(entity -> VALID_ORIGINATOR_LJA_TYPES.contains(entity.getLjaType()))
-            .orElse(null);
-
-        if (localJusticeArea == null) {
-            failures.add(ORIGINATOR_ID_PATH + ": local justice area id " + originatorId + DOES_NOT_EXIST);
-            return;
-        }
-
-        if (!originatorName.equals(localJusticeArea.getName())) {
+        if (!originatorName.equals(localJusticeAreaName)) {
             failures.add(ORIGINATOR_NAME_PATH + ": originator name '" + originatorName
-                + "' does not match local justice area name '" + localJusticeArea.getName()
+                + "' does not match local justice area name '" + localJusticeAreaName
                 + "' for id " + originatorId);
         }
     }
 
-    private void validateLocalJusticeAreaOriginator(String originatorId, String originatorName, List<String> failures) {
-        Long localJusticeAreaKey = parseLong(originatorId);
-        if (localJusticeAreaKey == null) {
-            failures.add(ORIGINATOR_ID_PATH + ": local justice area id " + originatorId + DOES_NOT_EXIST);
-            return;
-        }
-        validateLocalJusticeAreaOriginator(localJusticeAreaKey, originatorName, failures);
+    private Optional<String> findLocalJusticeAreaName(String localJusticeAreaKey) {
+        return Optional.ofNullable(toShort(localJusticeAreaKey))
+            .flatMap(opalLocalJusticeAreaRepository::findById)
+            .filter(entity -> VALID_ORIGINATOR_LJA_TYPES.contains(entity.getLjaType()))
+            .map(OpalLocalJusticeAreaEntity::getName);
     }
 
     private void validateProsecutorOriginator(String originatorId, String originatorName, List<String> failures,
