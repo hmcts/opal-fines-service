@@ -317,7 +317,7 @@ public class DraftAccountService {
         BigInteger updateVersion = extractBigInteger(ifMatch);
         // TODO get rid of passing draftAccountTransactional to itself
         DraftAccountEntity updatedEntity = draftAccountTransactional.updateDraftAccount(draftAccountId, dto,
-            draftAccountTransactional, updateVersion, userState, businessUnitUser.getBusinessUnitUserId(),
+            updateVersion, userState, businessUnitUser.getBusinessUnitUserId(),
             userState.getDisplayName());
         verifyUpdated(updatedEntity, updateVersion, draftAccountId, "updateDraftAccount");
 

@@ -744,7 +744,7 @@ class DraftAccountServiceTest {
             .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 3).build())
             .versionNumber(0L)
             .build();
-        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any(), any()))
+        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(existingAccount);
         when(userStateService.getUserStateV1FromSecurityContext())
             .thenReturn(UserStateUtil.permissionUser((short) 2, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS));
@@ -781,7 +781,7 @@ class DraftAccountServiceTest {
             .timelineData(createTimelineDataString())
             .versionNumber(1L)
             .build();
-        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any(), any()))
+        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(updatedAccount);
         var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
@@ -792,7 +792,7 @@ class DraftAccountServiceTest {
         ArgumentCaptor<UpdateDraftAccountRequestDto> captor =
             ArgumentCaptor.forClass(UpdateDraftAccountRequestDto.class);
         verify(draftAccountTransactional).updateDraftAccount(
-            any(), captor.capture(), any(), any(), any(), eq("USER01"), eq("Normal User"));
+            any(), captor.capture(), any(), any(), eq("USER01"), eq("Normal User"));
 
         verify(jsonSchemaValidationService).validateOrError(any(), any());
         verify(securityEventLoggingService, times(1)).logEvent(
@@ -836,7 +836,7 @@ class DraftAccountServiceTest {
             .build();
         var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
-        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any(), any()))
+        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(updatedAccount);
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
         when(draftAccountMapper.toResponseDto(updatedAccount)).thenReturn(
@@ -859,7 +859,7 @@ class DraftAccountServiceTest {
         ArgumentCaptor<UpdateDraftAccountRequestDto> captor =
             ArgumentCaptor.forClass(UpdateDraftAccountRequestDto.class);
         verify(draftAccountTransactional).updateDraftAccount(
-            any(), captor.capture(), any(), any(), any(), eq("USER01"), eq("Normal User"));
+            any(), captor.capture(), any(), any(), eq("USER01"), eq("Normal User"));
 
         verify(draftAccountPublishProxy, never()).publishDefendantAccount(any(), any());
         verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.RESUBMIT, userState);

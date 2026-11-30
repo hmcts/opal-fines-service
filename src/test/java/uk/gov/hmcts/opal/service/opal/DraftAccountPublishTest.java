@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -135,15 +136,13 @@ class DraftAccountPublishTest {
             null
         );
 
-        DraftAccountEntity entity = new DraftAccountEntity();
-        entity.setDraftAccountId(9_999_901L);
-        entity.setVersionNumber(0L);
-        entity.setTimelineData(timelineData.toJson());
-        entity.changeStatus(DraftAccountStatus.PUBLISHING_PENDING, clock);
-        entity.setStatusMessage(null);
-        entity.setAccountId(null);
-        entity.setAccountNumber(null);
-        return entity;
+        return DraftAccountEntity.builder()
+            .draftAccountId(9_999_901L)
+            .versionNumber(0L)
+            .timelineData(timelineData.toJson())
+            .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
+            .accountStatusDate(LocalDateTime.now(clock))
+            .build();
     }
 
     private DraftAccountEntity createPublishedDraft() {

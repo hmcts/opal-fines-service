@@ -29,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -271,6 +272,7 @@ class DraftAccountTransactionalTest {
         DraftAccountEntity existingAccount = DraftAccountEntity.builder()
             .draftAccountId(draftAccountId)
             .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 2).build())
+            .accountStatus(DraftAccountStatus.SUBMITTED)
             .createdDate(LocalDateTime.now())
             .versionNumber(0L)
             .build();
@@ -323,6 +325,7 @@ class DraftAccountTransactionalTest {
         DraftAccountEntity existingAccount = DraftAccountEntity.builder()
             .draftAccountId(draftAccountId)
             .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 2).build())
+            .accountStatus(DraftAccountStatus.SUBMITTED)
             .createdDate(LocalDateTime.now())
             .timelineData(existingTimeline)
             .versionNumber(0L)
@@ -507,7 +510,7 @@ class DraftAccountTransactionalTest {
 
         // Act & Assert
         assertThrows(ResourceConflictException.class, () ->
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
                 BigInteger.ZERO, userState, "Validator", "Validator Name")
         );
     }
@@ -537,7 +540,7 @@ class DraftAccountTransactionalTest {
 
         // Act
         DraftAccountEntity result = draftAccountTransactional
-            .updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional, BigInteger.ZERO, userState,
+            .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, userState,
                                 "TestValidator", "Test Validator");
 
         // Assert
@@ -584,7 +587,7 @@ class DraftAccountTransactionalTest {
 
         // Act
         DraftAccountEntity result = draftAccountTransactional
-            .updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional, BigInteger.ZERO, mock(UserState.class),
+            .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, mock(UserState.class),
                 "", "");
 
         // Assert
@@ -616,7 +619,7 @@ class DraftAccountTransactionalTest {
         UserState userState = UserState.builder().userName("USER_NAME_1").build();
 
         RuntimeException exception = assertThrows(RuntimeException.class, () ->
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
                 BigInteger.ZERO, userState, "TestValidator", "Test Validator")
         );
 
@@ -648,7 +651,7 @@ class DraftAccountTransactionalTest {
         UserState userState = UserState.builder().userName("USER_NAME_1").build();
 
         DraftAccountEntity result = draftAccountTransactional
-            .updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional, BigInteger.ZERO, userState,
+            .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, userState,
                                 "normal@users.com", "Normal User");
 
         assertThat(result.getTimelineData()).contains("original-user", "normal@users.com");
@@ -682,7 +685,7 @@ class DraftAccountTransactionalTest {
 
         // Act & Assert
         SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () -> {
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
                 BigInteger.ZERO, userState, "BUUID1", "User One");
         });
         assertThat(ex.getUpdateType()).isEqualTo("validate");
@@ -727,7 +730,7 @@ class DraftAccountTransactionalTest {
 
         // Act & Assert
         SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () -> {
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
                 BigInteger.ZERO, userState, "BUUID1", "User One");
         });
         assertThat(ex.getUpdateType()).isEqualTo("delete");
@@ -771,7 +774,7 @@ class DraftAccountTransactionalTest {
         UserState userState = UserState.builder().userName("DifferentUser").build();
 
         DraftAccountEntity result = draftAccountTransactional.updateDraftAccount(
-            draftAccountId, updateDto, draftAccountTransactional, BigInteger.ZERO, userState, "Validator",
+            draftAccountId, updateDto, BigInteger.ZERO, userState, "Validator",
             "Validator Name");
 
         assertEquals(DraftAccountStatus.DELETED, result.getAccountStatus());
@@ -802,7 +805,7 @@ class DraftAccountTransactionalTest {
 
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
                 BigInteger.ZERO, userState, "Validator", "Validator Name")
         );
         assertEquals("Invalid account status for update: SUBMITTED", exception.getMessage());
@@ -833,7 +836,7 @@ class DraftAccountTransactionalTest {
 
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
                 BigInteger.ZERO, mock(UserState.class), "", "")
         );
         assertEquals("Invalid account status for update: PUBLISHING_FAILURE_RESOLVED", exception.getMessage());
@@ -841,6 +844,7 @@ class DraftAccountTransactionalTest {
     }
 
     @Test
+    @Disabled("This test is testing nothing. See comment at bottom (sonar was correct)")
     void testUpdateState() {
         // Arrange
         DraftAccountEntity entity = DraftAccountEntity.builder()
@@ -868,6 +872,7 @@ class DraftAccountTransactionalTest {
             .businessUnit(BusinessUnitEntity.builder()
                 .businessUnitId((short) 78)
                 .build())
+            .accountStatus(DraftAccountStatus.SUBMITTED)
             .submittedBy("BU001")
             .submittedByName("Malcolm Mclaren")
             .build();

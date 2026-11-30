@@ -200,7 +200,7 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
 
     @Transactional
     public DraftAccountEntity updateDraftAccount(Long draftAccountId, UpdateDraftAccountRequestDto dto,
-                                                 DraftAccountTransactionalProxy proxy, BigInteger updateVersion,
+                                                 BigInteger updateVersion,
                                                  UserState userState, String validatedBy, String validatedByName) {
         DraftAccountEntity existingAccount = getDraftAccount(draftAccountId);
         verifyIfMatch(existingAccount, updateVersion, draftAccountId, "updateDraftAccount");
