@@ -315,7 +315,6 @@ public class DraftAccountService {
         BusinessUnitUser businessUnitUser = getBusinessUnitUserAndCheckPermission(draftAccountId, userState);
         jsonSchemaValidationService.validateOrError(dto.toJson(), UPDATE_DRAFT_ACCOUNT_REQUEST_JSON);
         BigInteger updateVersion = extractBigInteger(ifMatch);
-        // TODO get rid of passing draftAccountTransactional to itself
         DraftAccountEntity updatedEntity = draftAccountTransactional.updateDraftAccount(draftAccountId, dto,
             updateVersion, userState, businessUnitUser.getBusinessUnitUserId(),
             userState.getDisplayName());
