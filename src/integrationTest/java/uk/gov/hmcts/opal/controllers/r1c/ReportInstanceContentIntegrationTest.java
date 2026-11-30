@@ -83,7 +83,8 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
     private static final String EXPECTED_CSV_CONTENT =
         "HEADER1,report_type,till_number,source,report_amount,cashier,report_created,time_created,business_unit,"
             + "no_of_records,created_by\n"
-            + "REPORT,Pre-allocated,9011,BARCLAYCARD,125.00,opal-test,,,Cash Till Business Unit,1,opal-test\n"
+            + "REPORT,Pre-allocated,9011,BARCLAYCARD,125.00,opal-test,27/05/2026,09:15,"
+            + "Cash Till Business Unit,1,Some Body\n"
             + "\n"
             + "HEADER2,date,transaction_type,details,method_of_payment,transaction_amount\n"
             + "DETAIL,26/05/2026,Fines Account,ACC456,Notes and coins,125.50\n"
@@ -280,6 +281,11 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
                         "created_by", "Some Body",
                         "number_of_records", 1,
                         "report_data", Map.of(
+                            "cashier", "opal-test",
+                            "cash_till_number", "9011",
+                            "business_unit", "Cash Till Business Unit",
+                            "source", "BARCLAYCARD",
+                            "total_amount", 125.00,
                             "allocated_report", false,
                             "rows", objectMapper.readTree(cashTillStoredReportBytes)
                                 .path("reportData").path("rows")))));
