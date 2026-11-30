@@ -108,6 +108,9 @@ public class ResultsRecord {
     @JsonProperty("publishing_status")
     private String publishingStatus;
 
+    @JsonProperty("active")
+    private Boolean active;
+
     @JsonProperty("result_parameters")
     private JsonNode resultParameters;
 

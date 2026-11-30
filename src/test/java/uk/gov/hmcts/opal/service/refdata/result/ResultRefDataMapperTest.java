@@ -30,8 +30,8 @@ class ResultRefDataMapperTest {
     @Test
     void mapsAndClearsFieldsOnExistingEntity() {
         // Given
-        ResultsRecord dto = ResultsRecord.builder().resultTitle("Fund").resultTitleWelsh("Welsh")
-            .resultType("ACTION").publishingStatus("Active").impositionCategory("Fines")
+        ResultsRecord dto = ResultsRecord.builder().resultTitle("Fine").resultTitleWelsh("Welsh")
+            .resultType("ACTION").publishingStatus("Inactive").active(true).impositionCategory("Fines")
             .furtherEnforcementWarningRequired(true).generatesAWarrant(true).build();
         ResultOpalEntity entity = ResultOpalEntity.builder().resultId("ABC").resultTitleCy("Old")
             .impositionCategory(ImpositionCategory.COMPENSATION).build();
@@ -41,7 +41,7 @@ class ResultRefDataMapperTest {
 
         // Then
         assertThat(entity.getResultId()).isEqualTo("ABC");
-        assertThat(entity.getResultTitle()).isEqualTo("Fund");
+        assertThat(entity.getResultTitle()).isEqualTo("Fine");
         assertThat(entity.getResultTitleCy()).isEqualTo("Welsh");
         assertThat(entity.getResultType()).isEqualTo(ResultType.ACTION);
         assertThat(entity.isActive()).isTrue();
@@ -51,8 +51,9 @@ class ResultRefDataMapperTest {
 
         // Given
         dto.setResultTitleWelsh(null);
-        dto.setImpositionCategory("Fund");
-        dto.setPublishingStatus("Inactive");
+        dto.setImpositionCategory(null);
+        dto.setPublishingStatus("Active");
+        dto.setActive(false);
 
         // When
         mapper.updateEntityFromDto(dto, entity);
