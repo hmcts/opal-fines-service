@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.provider.Arguments;
@@ -402,25 +401,6 @@ class CashTillReportServiceTest {
         assertThat(reportData.getNumberOfRecords()).isEqualTo(1);
         assertThat(reportData.getRows().getFirst().getDestinationType()).isEqualTo(CashTillDestinationType.FA);
         assertThat(reportData.getRows().getFirst().getPaymentMethod()).isEqualTo(CashTillPaymentMethod.CQ);
-    }
-
-    private static Stream<Arguments> missingFieldCases() {
-        return Stream.of(
-            missingFieldCase("business unit", row -> row.setBusinessUnit(null), "Business Unit"),
-            missingFieldCase("cash till number", row -> row.setCashTillNumber(""), "Cash Till Number"),
-            missingFieldCase("cashier", row -> row.setCashier(" "), "Cashier"),
-            missingFieldCase("date", row -> row.setPaymentDateTime(null), "Date"),
-            missingFieldCase("details", row -> row.setDetails(null), "Details"),
-            missingFieldCase("auto payment", row -> row.setAutoPayment(null), "auto_payment"),
-            missingFieldCase("receipt", row -> row.setReceipt(null), "Receipt"),
-            missingFieldCase("amount", row -> row.setAmount(null), "Amount"),
-            missingFieldCase("balance", row -> row.setBalance(null), "Balance"));
-    }
-
-    private static Stream<Arguments> invalidMoneyCases() {
-        return Stream.of(
-            invalidMoneyCase("amount", row -> row.setAmount(money("1.234")), "Amount"),
-            invalidMoneyCase("balance", row -> row.setBalance(money("2.345")), "Balance"));
     }
 
     private static Arguments missingFieldCase(String description, Consumer<CashTillReportRow> change,
