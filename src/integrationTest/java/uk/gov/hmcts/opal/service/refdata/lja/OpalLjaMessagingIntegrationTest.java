@@ -3,8 +3,6 @@ package uk.gov.hmcts.opal.service.refdata.lja;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
-import static uk.gov.hmcts.opal.service.refdata.EmulatorUtil.SUBSCRIPTION;
-import static uk.gov.hmcts.opal.service.refdata.EmulatorUtil.TOPIC;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -31,14 +29,10 @@ import uk.gov.hmcts.opal.refdata.RefDataServiceBusSessionPuller;
 import uk.gov.hmcts.opal.refdata.schemavalidation.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.service.refdata.EmulatorUtil;
+import uk.gov.hmcts.opal.service.refdata.RefDataServiceBusEmulator;
 
 /**
- * Requires the Service Bus emulator supplied by the shared infrastructure project.
- *
- * <p>
- * Run explicitly with {@code REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED=true} after the
- * shared infrastructure emulator is running. The test is disabled by default because it
- * connects to the externally managed emulator rather than starting its own broker.
+ * The nightly enables these tests. Run locally with {@code -PrefDataServiceBusEmulatorTests=true}.
  */
 @DisplayName("LJA Ref Data Messaging Integration Tests")
 @EnabledIfEnvironmentVariable(named = "REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED", matches = "true")
@@ -47,9 +41,6 @@ import uk.gov.hmcts.opal.service.refdata.EmulatorUtil;
 class OpalLjaMessagingIntegrationTest extends AbstractIntegrationTest {
 
     public static final String SESSION_ID = "ref-data-session-id";
-    private static final String CONNECTION_STRING =
-        "Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;"
-            + "SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
     private final OpalLocalJusticeAreaRepository localJusticeAreaRepository;
 
     private EmulatorUtil emulatorUtil;
@@ -59,18 +50,7 @@ class OpalLjaMessagingIntegrationTest extends AbstractIntegrationTest {
 
     @DynamicPropertySource
     static void refDataServiceBusProperties(DynamicPropertyRegistry registry) {
-
-        registry.add("opal.ref-data.service-bus.consumer-enabled", () -> true);
-        registry.add("opal.report.service-bus.consumer-enabled", () -> false);
-
-        registry.add("opal.common.service-bus.connection-string",() -> CONNECTION_STRING);
-
-        registry.add("opal.ref-data.service-bus.topic-name",() -> TOPIC);
-        registry.add("opal.ref-data.service-bus.subscription-name",() -> SUBSCRIPTION);
-        registry.add("opal.ref-data.service-bus.initialDelaySeconds",() -> 300);
-        registry.add("opal.ref-data.service-bus.fixedDelaySeconds",() -> 300);
-        registry.add("opal.ref-data.service-bus.receiveTimeoutSeconds",() -> 3);
-        registry.add("opal.ref-data.service-bus.maxMessagesPerSession",() -> 50);
+        RefDataServiceBusEmulator.configure(registry);
     }
 
     @PersistenceContext
@@ -81,7 +61,7 @@ class OpalLjaMessagingIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        emulatorUtil = new EmulatorUtil(CONNECTION_STRING);
+        emulatorUtil = new EmulatorUtil(RefDataServiceBusEmulator.connectionString());
     }
 
     @AfterEach

@@ -5,8 +5,6 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static uk.gov.hmcts.opal.service.refdata.EmulatorUtil.SUBSCRIPTION;
-import static uk.gov.hmcts.opal.service.refdata.EmulatorUtil.TOPIC;
 
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +24,7 @@ import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.refdata.RefDataServiceBusSessionPuller;
 import uk.gov.hmcts.opal.service.refdata.EmulatorUtil;
+import uk.gov.hmcts.opal.service.refdata.RefDataServiceBusEmulator;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -34,9 +33,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 class OpalTestingSupportReferenceDataMessagingIntegrationTest extends AbstractIntegrationTest {
 
-    private static final String CONNECTION_STRING =
-        "Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;"
-            + "SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
     private static final short LJA_ID = 9982;
     private static final String SESSION_ID = "ref-data-session-id";
     private static final String URL_BASE = "/testing-support/ref-data";
@@ -85,20 +81,12 @@ class OpalTestingSupportReferenceDataMessagingIntegrationTest extends AbstractIn
 
     @DynamicPropertySource
     static void serviceBusProperties(DynamicPropertyRegistry registry) {
-        registry.add("opal.common.service-bus.connection-string", () -> CONNECTION_STRING);
-        registry.add("opal.ref-data.service-bus.consumer-enabled", () -> true);
-        registry.add("opal.report.service-bus.consumer-enabled", () -> false);
-        registry.add("opal.ref-data.service-bus.topic-name", () -> TOPIC);
-        registry.add("opal.ref-data.service-bus.subscription-name", () -> SUBSCRIPTION);
-        registry.add("opal.ref-data.service-bus.initialDelaySeconds", () -> 300);
-        registry.add("opal.ref-data.service-bus.fixedDelaySeconds", () -> 300);
-        registry.add("opal.ref-data.service-bus.receiveTimeoutSeconds", () -> 3);
-        registry.add("opal.ref-data.service-bus.maxMessagesPerSession", () -> 50);
+        RefDataServiceBusEmulator.configure(registry);
     }
 
     @BeforeEach
     void setUp() {
-        emulatorUtil = new EmulatorUtil(CONNECTION_STRING);
+        emulatorUtil = new EmulatorUtil(RefDataServiceBusEmulator.connectionString());
         opalLocalJusticeAreaRepository.deleteById(LJA_ID);
         opalLocalJusticeAreaRepository.flush();
     }
