@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 )
 @Slf4j
 
-public class AutomatedAllPayOutFileGenerationJob  implements TaskConfiguration{
+public class AutomatedAllPayOutFileGenerationJob  implements TaskConfiguration {
 
     @Override
     public void run() {
