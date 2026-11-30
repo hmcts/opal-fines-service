@@ -165,6 +165,9 @@ public class DraftAccountEntity implements Versioned {
     }
 
     public void changeStatus(DraftAccountStatus newStatus, Clock clock) {
+        if (!accountStatus.canUpdateTo(newStatus)) {
+            throw new IllegalArgumentException("Cannot update from " + accountStatus + " to " + newStatus);
+        }
         accountStatus = newStatus;
         accountStatusDate = LocalDateTime.now(clock);
     }
