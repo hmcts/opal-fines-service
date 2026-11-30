@@ -34,7 +34,7 @@ class ResultRefDataHandlerValidationTest {
 
     private ResultsRecord result(String category, int priority) {
         return mapper.readValue("""
-            {"result_code":"ABC","result_title":"Fine","result_type":"RESULT", "publishing_status":"Active",
+            {"result_code":"ABC","result_title":"Fine","result_type":"RESULT", "publishing_status":"Active", "active":true,
              "imposition":true,"imposition_category":"%s","imposition_allocation_priority":%d,
              "imposition_creditor":"DPP","imposition_accruing":false,"enforcement":false,
              "enforcement_override":false,"further_enforcement_warning_required":false,
@@ -178,13 +178,13 @@ class ResultRefDataHandlerValidationTest {
 
         // Given
         dto.setEnforcement(false);
-        dto.setPublishingStatus(null);
+        dto.setActive(null);
 
         // When / Then
-        assertThatThrownBy(() -> handler.validateDto(dto)).hasMessageContaining("publishing_status is required");
+        assertThatThrownBy(() -> handler.validateDto(dto)).hasMessageContaining("active is required");
 
         // Given
-        dto.setPublishingStatus("Active");
+        dto.setActive(true);
         dto.setRequiresLja(null);
         dto.setManualEnforcement(null);
 
@@ -208,7 +208,7 @@ class ResultRefDataHandlerValidationTest {
             Arguments.of("result_code", (Consumer<ResultsRecord>) dto -> dto.setResultCode(null)),
             Arguments.of("result_title", (Consumer<ResultsRecord>) dto -> dto.setResultTitle(null)),
             Arguments.of("result_type", (Consumer<ResultsRecord>) dto -> dto.setResultType(null)),
-            Arguments.of("publishing_status", (Consumer<ResultsRecord>) dto -> dto.setPublishingStatus(null)),
+            Arguments.of("active", (Consumer<ResultsRecord>) dto -> dto.setActive(null)),
             Arguments.of("imposition", (Consumer<ResultsRecord>) dto -> dto.setImposition(null)),
             Arguments.of("imposition_accruing", (Consumer<ResultsRecord>) dto -> dto.setImpositionAccruing(null)),
             Arguments.of("enforcement", (Consumer<ResultsRecord>) dto -> dto.setEnforcement(null)),
