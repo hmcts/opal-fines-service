@@ -39,7 +39,7 @@ public class ResultRefDataHandler implements RefDataUpdateHandler<ResultsRecord,
         validateRequired(dto.getResultCode(), "result_code");
         validateRequired(dto.getResultTitle(), "result_title");
         validateRequired(dto.getResultType(), "result_type");
-        validateRequired(dto.getPublishingStatus(), "publishing_status");
+        validateRequired(dto.getActive(), "active");
         validateRequired(dto.getImposition(), "imposition");
         validateRequired(dto.getImpositionAccruing(), "imposition_accruing");
         validateRequired(dto.getEnforcement(), "enforcement");
@@ -59,8 +59,7 @@ public class ResultRefDataHandler implements RefDataUpdateHandler<ResultsRecord,
         validateLength(dto.getResultTitle(), "result_title", 60);
         validateLength(dto.getResultTitleWelsh(), "result_title_welsh", 60);
         validateValue(dto.getResultType(), "result_type", ResultType::valueOf);
-        validateValue(dto.getImpositionCategory(), "imposition_category",
-            value -> "Fund".equals(value) ? null : ImpositionCategory.getByLabel(value));
+        validateValue(dto.getImpositionCategory(), "imposition_category", ImpositionCategory::getByLabel);
         String creditor = dto.getImpositionCreditor();
         if (creditor != null && !Set.of("DPP", "!DPP", "CF", "Any").contains(creditor)) {
             throw invalid("imposition_creditor", "has an invalid value: " + creditor);
