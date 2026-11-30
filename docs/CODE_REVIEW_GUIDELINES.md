@@ -67,9 +67,10 @@ the implementation has not yet run it.
   identify the confirmed responsible human contributor rather than an agent.
 - Secret handling, log safety, configuration defaults, operational endpoints,
   and dependency suppressions.
-- For procedure changes, verify the
-  [common explicit error handler](DATABASE_MIGRATIONS.md#exception-messages-and-defaults),
-  preserved SQLSTATE and applicable diagnostics, and the
+- For procedure changes, verify SQLSTATE, caller-visible messages and applicable
+  diagnostics against the
+  [error contract](DATABASE_MIGRATIONS.md#native-errors-and-deliberate-exceptions).
+  Check the
   [declared validation owner](DATABASE_MIGRATIONS.md#validation-ownership-and-integrity).
   An unchanged rethrow does not sanitise native errors; changed exposure requires
   separate caller response/log evidence. Keep database and backend coverage
@@ -104,18 +105,24 @@ against the changed contract and its delivery evidence:
   that an existing constraint cannot express. Any explicit check that duplicates
   a constraint or native PostgreSQL failure has a concrete contract reason;
   simplification preserves the required SQLSTATE, diagnostic context, atomicity,
-  and caller behaviour. Failures propagate rather than becoming successful
-  results.
-- New Fines procedures have the common explicit catch/rethrow block; this
-  does not impose constraint-duplicating prechecks or replacement messages for
-  native failures. A SQLSTATE appearing only in error text is not preserved code.
-  Any agreed translation or removal of a sanitising wrapper has a documented
-  contract and applicable diagnostics/response/log checks. Preserve immutable
-  migrations and do not treat INSERT formatting as a runtime defect.
+  and caller behaviour. Verify the documented failure outcome, including
+  persisted failure status and error evidence for database-owned jobs where
+  applicable.
+- New Fines procedures use the
+  [common outer exception block](DATABASE_MIGRATIONS.md#exception-messages-and-defaults)
+  where it fits the transaction boundary and error contract. Scoped forward
+  changes preserve intentional error translations, tested caller-visible
+  messages and applicable diagnostics. An incompatible change needs explicit
+  agreement, caller evidence and regression tests, including applicable
+  response and log checks. A SQLSTATE appearing only in error text is not
+  preserved code. Preserve immutable migrations and do not treat INSERT
+  formatting as a runtime defect.
 - Parameters, outputs, affected rows, transaction ownership, run-status
   ownership, locks, retry behaviour, and compatibility match the agreed routine
-  scope. Additional guards, locks, or cross-layer changes need evidence of the
-  supported scenario and owner, rather than a speculative requirement.
+  scope. Check both backend-owned boundaries and existing documented
+  database-owned orchestration. Require explicit agreement and targeted tests
+  for changes to ownership or established failure handling. Additional guards,
+  locks, or cross-layer changes need evidence of the supported scenario and owner.
 - Each changed database contract maps to applicable
   [standalone SQL assertions](TESTING.md#db-04-sql-test-placement) with
   independent expected results, or a justified DB-04 no-assertion decision.

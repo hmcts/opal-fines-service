@@ -56,8 +56,11 @@ of that environment and use check-only mode while resolving it.
 Every new Flyway migration, other than a generated baseline migration, must use the applicable header:
 
 - An ordinary schema or data migration uses one file-level header at the start of the migration.
-- A routine-only migration uses an embedded header immediately after `AS $$` for each stored procedure or function.
-- A mixed migration uses one file-level header and an embedded header immediately after `AS $$` for each stored procedure or function.
+- A routine-only migration uses an embedded header for each stored procedure or function.
+- A mixed migration uses one file-level header and an embedded header for each stored procedure or function.
+
+Place each embedded header immediately after the opening dollar-quote delimiter
+of the routine body.
 
 Historical view migrations use inconsistent header formats and history. The rules in this section apply prospectively; do not edit earlier migrations solely to align them.
 
@@ -107,7 +110,8 @@ For a replaced or recreated view, place any trustworthy carried-forward rows abo
 
 ### Stored procedure and function template
 
-Place this embedded header immediately after the routine's `AS $$`:
+The example uses `AS $$`. A tagged delimiter such as `AS $procedure$` is also
+valid.
 
 ```sql
 AS $$
@@ -137,9 +141,9 @@ Retain the blank comment lines shown in the template between `OPAL Program`,
 change-history column headings. Keep continuation lines within each section
 together.
 
-New Fines stored procedures use the common explicit outer exception
-block. Preserve the embedded header above; the following separate body example
-uses `NULL` only as a placeholder for the routine's declared database work:
+Use the common explicit outer exception block for new Fines stored procedures
+where it fits the routine's transaction boundary and error contract. The
+example shows `NULL` as a placeholder for the routine's declared database work.
 
 ```sql
 BEGIN
@@ -152,11 +156,9 @@ EXCEPTION
 END;
 ```
 
-Use this shape when amending an existing procedure under an agreed contract,
-through a forward migration where its current definition is immutable. This
-does not require retrofitting every historical procedure or function. See
-[Exception messages and defaults](#exception-messages-and-defaults) for the
-error and diagnostic contract.
+On a scoped forward change, preserve the existing procedure's failure
+handling. See [Exception messages and defaults](#exception-messages-and-defaults)
+and the [DB-06 contract](#planned-db-06-stored-procedure-responsibility-contract).
 
 ## Safe schema changes
 
@@ -251,12 +253,13 @@ them to both functions and procedures; do not reformat applied migrations.
 
 ### Exception messages and defaults
 
-- New Fines stored procedures include the explicit outer
-  `EXCEPTION WHEN OTHERS THEN RAISE;` block shown in the
-  [body example](#stored-procedure-and-function-template). Preserve and rethrow
-  existing failures unless a documented routine contract requires a deliberate
-  translation. The standard block emits no additional routine-level log and
-  does not reconstruct errors or maintain diagnostic-field allowlists.
+- Use the [common outer exception block](#stored-procedure-and-function-template)
+  for new stored procedures where it fits the transaction boundary and error
+  contract. A PL/pgSQL block with an exception handler creates a subtransaction.
+  Keep transaction-ending statements outside any such enclosing block.
+  With the common block, the bare rethrow leaves diagnostics intact and adds
+  no routine-level log.
+  [PostgreSQL transaction management](https://www.postgresql.org/docs/17/plpgsql-transactions.html)
 - A bare `RAISE;` preserves the original SQLSTATE, message and diagnostic fields.
   Including a caught SQLSTATE only in replacement message text does not preserve
   its code: a new `RAISE EXCEPTION` defaults to `P0001`. For an agreed translation
@@ -269,16 +272,15 @@ them to both functions and procedures; do not reformat applied migrations.
   change and verify caller response/log handling separately; do not claim that
   raw diagnostics have been stripped. Native database/server logging and errors
   during pre-entry parameter binding remain separate concerns.
-- Backend services own safe contextual logging, transaction boundaries and
-  run-status outcomes. Where context is needed, use only an agreed fixed routine
-  name, operation label and SQLSTATE; never interpolate payloads, author values,
-  free text, `SQLERRM`, details or hints into new contextual logs. Required caller
-  response and logging coverage must be evidenced rather than assumed.
+- Backend services own application-level contextual logging. Where context is
+  needed, use only an agreed fixed routine name, operation label and SQLSTATE.
+  Never interpolate payloads, author values, free text, `SQLERRM`, details or
+  hints into new contextual logs. Verify required caller response and logging
+  coverage.
 - `WHEN OTHERS` excludes cancellation and assertion failures, which propagate
-  naturally. Do not replace them with a generic business error. A caught failure
-  rolls back database writes within the exception block; this does not transfer
-  ownership of the caller's transaction to the procedure. Sequence consumption
-  can still leave gaps.
+  naturally. Preserve those failures. A caught failure rolls back writes in the
+  protected statements before the handler runs. Sequence consumption can still
+  leave gaps.
 - Build deliberately new business-error messages with `FORMAT()`, using the
   routine name and failed operation plus only contractually required safe
   identifiers. Never turn a failure into a successful return. For a new business
@@ -423,37 +425,41 @@ Spring, backend repositories, or backend integration-test fixtures.
 
 ### Planned DB-06 stored-procedure responsibility contract
 
-DB-06 owns the responsibility boundary for stored procedures introduced or
-changed by migrations. A stored procedure performs its declared database work
-and propagates a PostgreSQL exception when that work cannot complete, whether
-native or deliberately raised under the error contract below. It must not
-commit, roll back, or otherwise own a transaction boundary, and it must not
-create or update run-status records. The calling backend service owns the
-transaction boundary and the run-status lifecycle; this guide does not
-prescribe the backend implementation mechanics. Record any required backend or
-status-persistence change as separate work outside this database workstream.
+For backend-owned procedures, including new procedures by default, the calling
+backend service owns the transaction boundary and run-status updates. The
+procedure performs its declared database work and propagates native or
+deliberate exceptions according to its error contract. Leave commits,
+rollbacks and run-status writes to the backend service. Record required backend
+changes as separately owned work.
 
-New Fines procedures include the
-[common explicit exception block](#exception-messages-and-defaults). Existing
-procedures adopt it when their contract is amended through the appropriate
-forward migration; do not retrofit immutable history. The handler propagates
-failure and retains original error codes without taking ownership of backend
-transaction or publication outcomes.
+Preserve existing documented database-owned orchestration on scoped forward
+changes. When `p_run_interface_job` catches an exception in its inner block,
+PostgreSQL rolls back the failed interface work. The handler records the
+failed job status and an error message, and the procedure commits them after
+that block.
+[Interface job migration](../src/main/resources/db/migration/ddl/V1_248__alter_interface_job_status_processing.sql#L87-L140)
+
+Changes to transaction or run-status ownership or established failure handling
+require explicit agreement and targeted regression tests for applicable
+transaction outcomes, persisted job status and error evidence. Check
+compatibility with the [common exception block](#exception-messages-and-defaults)
+before adopting it in a forward migration.
 
 Keep a lightweight record-at-a-time insertion helper focused on its declared
 mapping, allocation, integrity, insertion, and output contract. Collection
 iteration, optional-element selection, and publication-wide orchestration or
 completeness checks belong to an identified caller or a separately scoped
 orchestration routine. Document that boundary before adding those
-responsibilities to a helper. A database orchestration routine still does not
-own the backend transaction or run-status lifecycle.
+responsibilities to a helper.
 
 The contract for each introduced or changed procedure must document:
 
 - Inputs and input validation, including the ownership evidence below.
 - Outputs or result shape.
 - Affected-row scope and other database side effects.
-- SQLSTATE and error behaviour.
+- SQLSTATE, caller-visible messages and applicable diagnostics.
+- Transaction and run-status ownership, including failure persistence where
+  applicable.
 - Locking and concurrency expectations.
 - Retry and idempotency expectations.
 
@@ -523,22 +529,27 @@ applicable.
 #### Native errors and deliberate exceptions
 
 Native PostgreSQL constraint, type, or conversion failures may satisfy the
-expected error contract without an additional precheck or replacement error;
-the common outer procedure handler rethrows those failures unchanged. For every
-deliberate precheck, newly raised exception, or SQLSTATE translation, explain what
-required semantic protection, diagnostic, or compatible caller behaviour it
-adds beyond existing constraints and native propagation. Consider concurrent
-changes when assessing a precheck; it does not replace the constraint.
+expected error contract directly. Use a bare `RAISE;` where rethrowing the
+original error fits the routine's contract. For every deliberate precheck,
+newly raised exception, or SQLSTATE translation, explain the semantic
+protection, diagnostic, or compatible caller behaviour it adds beyond
+existing constraints and native propagation. Consider concurrent changes when
+assessing a precheck and retain the underlying constraint.
 
-Record the failure condition, evidenced SQLSTATE and relevant diagnostic
-context, including constraint identity where callers rely on it. Preserve
-compatible errors and useful diagnostics; do not swallow failures or turn them
-into successful results. The mandatory common handler does not require
-duplicating table constraints or translating each native failure. Do not
-invent a universal error-code scheme. An intentional incompatible error change
-needs an explicit contract and delivery sequence, together with direct
-PostgreSQL evidence for the
+On a scoped forward change, preserve intentional error translations, tested
+caller-visible messages and applicable diagnostics. Record the failure
+condition, SQLSTATE, expected message and diagnostic fields that form part of
+the contract, including constraint identity where callers rely on it. Require
+explicit agreement on the scope and delivery sequence for an incompatible
+change, with caller evidence and direct PostgreSQL regression tests for the
 affected outcomes.
+
+For example, `p_create_defendant_account` translates a violation of
+`da_enforcing_court_id_fk` to `P2007`, reports that the enforcement court was
+not found and includes the caught exception detail. Its SQL test checks the
+SQLSTATE and expected message pattern.
+[Defendant-account migration](../src/main/resources/db/migration/ddl/V1_56__alter_p_create_defendant_account_validate_originator.sql#L527-L537)
+[Defendant-account SQL test](../src/dbUnitTest/createDefendantAccountTest/p_create_defendant_account_unit_tests_v7.sql#L2955-L2970)
 
 ## Routine LLD documentation
 
@@ -564,19 +575,20 @@ For each routine, include:
 | Input / Output Parameters | Schema-qualified signature in parameter order, defaults, IN/OUT/INOUT modes, and effective PostgreSQL types where declared syntax differs. State accepted inputs, required/optional and null behaviour, and exact outputs or return shape. Describe a procedure's CALL/OUT/INOUT contract without inventing a function RETURNS clause. |
 | Database Dependencies | Tables, sequences, types, and called routines, with direct reads/inserts/updates/deletes, affected-row scope and counts where known, and helper/caller relationships. Distinguish indirect constraint/default effects; state explicitly when a pure calculation helper affects no records. |
 | Logic and Workflow | Ordered work, calculations, decisions, loops, retry bounds and restart points. A simple calculation helper may use clear logic and an implementation-derived worked example. Record diagram applicability and its reason for every routine in the handoff. |
-| Error Handling | Conditions and their results or evidenced SQLSTATEs, distinguishing null results, deliberate exceptions, retries/exhaustion, and unchanged native propagation. Do not invent catches, codes, or retries. |
+| Error Handling | Conditions and outcomes, including null results, native propagation, deliberate translations, retries and recorded failures. Document evidenced SQLSTATEs, tested caller-visible messages and applicable diagnostics. |
 | Performance Considerations | Evidenced work, record access, scans, locks, and contention. Separate code-based implications from measurements; do not claim latency, index use, scalability, or guarantees without evidence. |
 
-Document backend ownership of transaction boundaries and run-status updates
-where relevant. Explain implemented exception-block rollback or retry behaviour
-without presenting it as ownership of the caller's transaction. Surface
-conflicting design and implementation evidence in the handoff.
+Document who owns transaction boundaries and run-status updates. Explain
+exception-block rollback, transaction control and retry behaviour at their
+respective boundaries. Surface conflicting design and implementation evidence
+in the handoff.
 
-Check that the documented common handler, SQLSTATE, diagnostic exposure and
-validation owner match the delivered implementation. Distinguish original
-error codes from codes appearing only in message text and evidenced backend
-validation from a planned dependency. Record applicable predecessor evidence
-in the handoff, including the state and database boundaries exercised.
+Check that the documented failure handling, SQLSTATE, caller-visible messages,
+diagnostic exposure and validation owner match the delivered implementation.
+Distinguish original error codes from codes appearing only in message text and
+evidenced backend validation from a planned dependency. Record applicable
+predecessor evidence in the handoff, including the state and database boundaries
+exercised.
 
 Use a workflow diagram when branches, loops/retries, multi-step database work,
 or orchestration benefit from it. Keep labels and paths readable and show
@@ -622,8 +634,9 @@ Distinguish rolling back application code from recovering database state. After 
 - Confirm the version is unique across the complete tree and has been rechecked against the target branch.
 - Confirm no applied migration was modified.
 - Confirm compatibility, locking, duration, data volume, and sensitive-data concerns were assessed.
-- Confirm the common procedure handler, preserved SQLSTATE, diagnostic exposure
-  and validation ownership agree with the implementation and caller evidence.
+- Confirm the procedure's failure handling, SQLSTATE, caller-visible messages,
+  diagnostics, and transaction, run-status and validation ownership agree with
+  the implementation and caller evidence.
   A code appearing only in replacement message text is not preserved SQLSTATE.
 - Confirm fresh-database and upgrade-path validation were considered.
 - Confirm required predecessor evidence records the actual

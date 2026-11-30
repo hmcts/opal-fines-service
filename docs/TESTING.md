@@ -155,20 +155,24 @@ For each applicable procedure contract, prove the relevant procedure-side
 outcomes:
 
 - Successful results and declared database side effects.
-- The [common explicit procedure handler](DATABASE_MIGRATIONS.md#exception-messages-and-defaults),
-  including deliberate integrity errors and native failures retaining their
-  original SQLSTATE and applicable diagnostic fields. Neither may become a
-  successful return. An agreed translation has its own explicit expectations.
+- The [routine's error contract](DATABASE_MIGRATIONS.md#native-errors-and-deliberate-exceptions).
+  Test the expected SQLSTATE, caller-visible message and applicable diagnostics
+  for native errors, deliberate errors and intentional translations. Cover
+  changed outcomes with regression tests for any agreed incompatible change.
 - The declared affected-row scope.
 - Repeat-call and idempotency behaviour where applicable.
-- Participation in caller-controlled rollback and atomicity at the declared
-  boundary.
+- For backend-owned procedures, participation in caller-controlled rollback
+  and atomicity at the declared boundary. When run status is relevant, verify
+  that writes remain with the backend.
+- For existing database-owned orchestration, use the supported invocation
+  context. If the routine commits, exercise that path outside a caller-managed
+  transaction. Verify the applicable transaction outcomes, persisted job status
+  and error evidence. For a handled failure, check from a separate session that
+  failed work was rolled back and the intended failure records were committed.
 - Cancellation and assertion-failure propagation where applicable. The common
   `WHEN OTHERS` handler does not intercept either condition. Distinguish rollback
   of writes in the exception block from ownership of the caller's transaction;
   sequence consumption can still leave gaps.
-- When run-status behaviour is relevant, that the procedure does not
-  independently create or update run-status records.
 
 The database procedure/backend ownership contract is defined in
 [Database Migrations](DATABASE_MIGRATIONS.md#planned-db-06-stored-procedure-responsibility-contract).

@@ -60,22 +60,25 @@ Detailed requirements are defined in [Migration locations],
   justified caller transaction and concurrent scenario under the DB-06 guidance.
 - [ ] Repeat invocation is idempotent or otherwise safe where the business
   contract, retry behaviour, or recovery process requires it.
-- [ ] Expected failures propagate native PostgreSQL or justified deliberate
-  exceptions under
+- [ ] Expected failures produce the routine's documented failure outcome. For
+  propagated exceptions, verify native or deliberate exceptions under
   [Native errors and deliberate exceptions](DATABASE_MIGRATIONS.md#native-errors-and-deliberate-exceptions).
-  Prechecks and SQLSTATE translations add a documented requirement beyond
-  existing constraints; compatible errors and useful diagnostics are preserved,
-  and failures are not swallowed or converted into successful outcomes.
-- [ ] New Fines procedures include the
-  [common explicit exception handler](DATABASE_MIGRATIONS.md#exception-messages-and-defaults).
-  Original SQLSTATE and applicable diagnostics are retained; agreed translations
-  have a documented contract and tests. Unchanged rethrow is not presented as
-  sanitisation. A changed diagnostic exposure or moved request-validation rule
-  identifies the actual backend owner and its response/log or validation
-  evidence; any separately owned unmet dependency remains explicit.
-- [ ] Stored procedures perform database work and raise exceptions; backend
-  services own transaction boundaries and run-status updates. Procedures do
-  preserve backend-owned transaction boundaries and run-status ownership.
+  Prechecks and SQLSTATE translations have a documented purpose. Scoped forward
+  changes preserve intentional translations, tested caller-visible messages
+  and applicable diagnostics. Incompatible changes have explicit agreement,
+  caller evidence and regression tests.
+- [ ] New Fines procedures use the
+  [common explicit exception handler](DATABASE_MIGRATIONS.md#exception-messages-and-defaults)
+  where it fits the transaction boundary and error contract. A changed
+  diagnostic exposure or moved request-validation rule identifies the actual
+  backend owner and its response/log or validation evidence. Record any
+  separately owned unmet dependency.
+- [ ] Verify transaction boundaries and run-status ownership against the
+  [DB-06 contract](DATABASE_MIGRATIONS.md#planned-db-06-stored-procedure-responsibility-contract).
+  Scoped forward changes preserve the existing ownership, including documented
+  database-owned orchestration. A change to ownership or established failure
+  handling has explicit agreement and targeted tests for applicable transaction
+  outcomes, persisted job status and error evidence.
 
 ## Validation and SQL testing
 
