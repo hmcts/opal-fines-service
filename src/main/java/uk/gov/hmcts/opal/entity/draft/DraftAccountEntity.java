@@ -126,7 +126,7 @@ public class DraftAccountEntity implements Versioned {
     @ColumnTransformer(write = "?::t_dra_account_status_enum")
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private DraftAccountStatus accountStatus;
+    private DraftAccountStatus accountStatus; // change via changeStatus() (do not add setter method)
 
     @Column(name = "account_status_date", nullable = false)
     private LocalDateTime accountStatusDate;
