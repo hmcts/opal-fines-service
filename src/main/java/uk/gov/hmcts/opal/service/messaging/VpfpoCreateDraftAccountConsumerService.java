@@ -8,7 +8,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
-import uk.gov.hmcts.opal.repository.LocalJusticeAreaRepository;
+import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.service.DraftAccountService;
 
 @Component
@@ -19,7 +19,7 @@ public class VpfpoCreateDraftAccountConsumerService implements QueueConsumerInte
     private final ObjectMapper objectMapper;
     private final DraftAccountService draftAccountService;
     private final DraftAccountRepository draftAccountRepository;
-    private final LocalJusticeAreaRepository localJusticeAreaRepository;
+    private final OpalLocalJusticeAreaRepository localJusticeAreaRepository;
 
     @Override
     public void consume(String payload) {
