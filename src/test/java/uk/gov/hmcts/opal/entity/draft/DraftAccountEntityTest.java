@@ -19,11 +19,11 @@ class DraftAccountEntityTest {
 
     @ParameterizedTest
     @CsvSource({"SUBMITTED, APPROVED", "PUBLISHING_FAILED, PUBLISHING_FAILURE_RESOLVED"})
-    void changeStatus_valid(DraftAccountStatus status, DraftAccountStatus newStatus) {
+    void changeStatus_valid(DraftAccountStatus oldStatus, DraftAccountStatus newStatus) {
         // Arrange
         Clock clock = Clock.fixed(Instant.parse("2026-07-20T00:00:00Z"), ZoneOffset.UTC);
         DraftAccountEntity draftAccount = DraftAccountEntity.builder()
-            .accountStatus(status)
+            .accountStatus(oldStatus)
             .accountStatusDate(LocalDateTime.of(2026, Month.JANUARY, 1, 0, 0))
             .build();
 
