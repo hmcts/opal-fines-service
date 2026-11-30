@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
-import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
@@ -22,26 +21,25 @@ import uk.gov.hmcts.opal.controllers.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.dto.search.BusinessUnitSearchDto;
 import uk.gov.hmcts.opal.dto.search.DraftAccountSearchDto;
-import uk.gov.hmcts.opal.dto.search.LocalJusticeAreaSearchDto;
+import uk.gov.hmcts.opal.dto.search.LegacyLocalJusticeAreaSearchDto;
 import uk.gov.hmcts.opal.dto.search.MajorCreditorSearchDto;
-import uk.gov.hmcts.opal.entity.LocalJusticeAreaEntity;
+import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
-import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorEntity;
+import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
 import uk.gov.hmcts.opal.service.DraftAccountService;
 import uk.gov.hmcts.opal.service.opal.BusinessUnitService;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountDeletionService;
 import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobService;
-import uk.gov.hmcts.opal.service.opal.LocalJusticeAreaService;
+import uk.gov.hmcts.opal.service.legacy.LegacyLocalJusticeAreaService;
 import uk.gov.hmcts.opal.service.opal.MajorCreditorService;
 import uk.gov.hmcts.opal.service.opal.OpalCreditorAccountService;
+import uk.gov.hmcts.opal.service.opal.SuspenseItemDeletionService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
 import uk.gov.hmcts.opal.util.TaskRunnerUtil;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -65,7 +63,7 @@ class TestingSupportControllerTest {
     @Autowired
     private TestingSupportController controller;
 
-    @Mock
+    @MockitoBean
     private TaskRunnerUtil taskRunnerUtil;
 
     @MockitoBean
@@ -102,7 +100,7 @@ class TestingSupportControllerTest {
     private DraftAccountService draftAccountService;
 
     @MockitoBean
-    private LocalJusticeAreaService localJusticeAreaService;
+    private LegacyLocalJusticeAreaService legacyLocalJusticeAreaService;
 
     @MockitoBean
     private ReportInstanceDeletionService reportInstanceDeletionService;
@@ -110,13 +108,8 @@ class TestingSupportControllerTest {
     @MockitoBean
     private TestingSupportTillService testingSupportTillService;
 
-
-    @Test
-    void testSupportAutomatedJobsNamePost_returns200() {
-        ResponseEntity<Void> response = controller.testingSupportAutomatedJobsNamePost("AllPayOutFileGenerationJob");
-        verify(taskRunnerUtil).runAutomatedTask(eq("automatedAllPayOutFileGenerationJob"));
-        assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
-    }
+    @MockitoBean
+    private SuspenseItemDeletionService suspenseItemDeletionService;
 
     @Test
     void isLegacyMode() {
@@ -126,6 +119,13 @@ class TestingSupportControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertFalse(response.getBody().booleanValue());
+    }
+
+    @Test
+    void testSupportAutomatedJobsNamePost_returns202() {
+        ResponseEntity<Void> response = controller.testingSupportAutomatedJobsNamePost("AllPayOutFileGenerationJob");
+        verify(taskRunnerUtil).runAutomatedTask("automatedAllPayOutFileGenerationJob");
+        assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
     }
 
     @Test
@@ -232,11 +232,11 @@ class TestingSupportControllerTest {
 
     @Test
     void postMajorCreditorsSearch() {
-        List<MajorCreditorEntity> majorCreditors = List.of(MajorCreditorEntity.builder().build());
+        List<MajorCreditorLegacyEntity> majorCreditors = List.of(MajorCreditorLegacyEntity.builder().build());
         MajorCreditorSearchDto criteria = MajorCreditorSearchDto.builder().build();
         when(majorCreditorService.searchMajorCreditors(criteria)).thenReturn(majorCreditors);
 
-        ResponseEntity<List<MajorCreditorEntity>> response = controller.postMajorCreditorsSearch(criteria);
+        ResponseEntity<List<MajorCreditorLegacyEntity>> response = controller.postMajorCreditorsSearch(criteria);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(majorCreditors, response.getBody());
@@ -294,14 +294,22 @@ class TestingSupportControllerTest {
 
     @Test
     void postLocalJusticeAreasSearch() {
-        List<LocalJusticeAreaEntity> localJusticeAreas = List.of(LocalJusticeAreaEntity.builder().build());
-        LocalJusticeAreaSearchDto criteria = LocalJusticeAreaSearchDto.builder().build();
-        when(localJusticeAreaService.searchLocalJusticeAreas(criteria)).thenReturn(localJusticeAreas);
+        List<LocalJusticeAreaLegacyEntity> localJusticeAreas = List.of(LocalJusticeAreaLegacyEntity.builder().build());
+        LegacyLocalJusticeAreaSearchDto criteria = LegacyLocalJusticeAreaSearchDto.builder().build();
+        when(legacyLocalJusticeAreaService.searchLocalJusticeAreas(criteria)).thenReturn(localJusticeAreas);
 
-        ResponseEntity<List<LocalJusticeAreaEntity>> response = controller.postLocalJusticeAreasSearch(criteria);
+        ResponseEntity<List<LocalJusticeAreaLegacyEntity>> response = controller.postLocalJusticeAreasSearch(criteria);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(localJusticeAreas, response.getBody());
-        verify(localJusticeAreaService).searchLocalJusticeAreas(criteria);
+        verify(legacyLocalJusticeAreaService).searchLocalJusticeAreas(criteria);
+    }
+
+    @Test
+    void deleteSuspenseItem() {
+        ResponseEntity<Void> response = controller.deleteSuspenseItem(123L);
+
+        assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+        verify(suspenseItemDeletionService).deleteSuspenseItem(123L);
     }
 }

@@ -32,29 +32,28 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.dto.search.BusinessUnitSearchDto;
 import uk.gov.hmcts.opal.dto.search.DraftAccountSearchDto;
-import uk.gov.hmcts.opal.dto.search.LocalJusticeAreaSearchDto;
+import uk.gov.hmcts.opal.dto.search.LegacyLocalJusticeAreaSearchDto;
 import uk.gov.hmcts.opal.dto.search.MajorCreditorSearchDto;
-import uk.gov.hmcts.opal.entity.LocalJusticeAreaEntity;
+import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
-import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorEntity;
+import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
 import uk.gov.hmcts.opal.generated.http.api.TestSupportApi;
 import uk.gov.hmcts.opal.service.DraftAccountService;
 import uk.gov.hmcts.opal.service.opal.BusinessUnitService;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountDeletionService;
 import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobService;
-import uk.gov.hmcts.opal.service.opal.LocalJusticeAreaService;
+import uk.gov.hmcts.opal.service.legacy.LegacyLocalJusticeAreaService;
 import uk.gov.hmcts.opal.service.opal.MajorCreditorService;
 import uk.gov.hmcts.opal.service.opal.OpalCreditorAccountService;
+import uk.gov.hmcts.opal.service.opal.SuspenseItemDeletionService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
 import uk.gov.hmcts.opal.util.TaskRunnerUtil;
-
 /**
  * Endpoints used for testing purposes. I've moved single endpoints from other controller here (and kept all paths the
  * same) where the methods were annotated with ConditionalOnProperty. This annotation unfortunately only works at class
  * level. I have also included the controllers where they came from.
- * Added in new mapping for automated jobs testing /testing-support/automated-jobs/{name}.
  */
 @RestController
 @RequiredArgsConstructor
@@ -63,10 +62,8 @@ import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 @ConditionalOnProperty(prefix = "opal.testing-support-endpoints", name = "enabled", havingValue = "true")
 @SuppressWarnings("java:S1874")
 public class TestingSupportController implements TestSupportApi {
-
     private static final long CURRENT_USER_ID = 0L;
 
-    private final TaskRunnerUtil taskRunnerUtil;
     private final DynamicConfigService dynamicConfigService;
     private final FeatureToggleApi featureToggleApi;
     private final AccessTokenService accessTokenService;
@@ -78,9 +75,11 @@ public class TestingSupportController implements TestSupportApi {
     private final BusinessUnitService businessUnitService;
     private final OpalCreditorAccountService opalCreditorAccountService;
     private final DraftAccountService draftAccountService;
-    private final LocalJusticeAreaService opalLocalJusticeAreaService;
+    private final LegacyLocalJusticeAreaService legacyLocalJusticeAreaService;
     private final ReportInstanceDeletionService reportInstanceDeletionService;
     private final TestingSupportTillService testingSupportTillService;
+    private final SuspenseItemDeletionService suspenseItemDeletionService;
+    private final TaskRunnerUtil taskRunnerUtil;
 
     @GetMapping("/testing-support/is-legacy-mode")
     @Operation(summary = "Retrieves whether legacy mode is enabled.")
@@ -178,6 +177,15 @@ public class TestingSupportController implements TestSupportApi {
         return ResponseEntity.ok().build();
     }
 
+    @Hidden
+    @DeleteMapping("/testing-support/suspense-items/{suspenseItemId}")
+    public ResponseEntity<Void> deleteSuspenseItem(@PathVariable Long suspenseItemId) {
+        log.warn("TEST ENDPOINT: Request to delete suspense item with id: {}", suspenseItemId);
+        suspenseItemDeletionService.deleteSuspenseItem(suspenseItemId);
+        return ResponseEntity.noContent().build();
+    }
+
+
     /**
      * From {@link MajorCreditorController}.
      * @param criteria search criteria
@@ -185,11 +193,11 @@ public class TestingSupportController implements TestSupportApi {
      */
     @PostMapping(value = "/major-creditors/search", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Searches MajorCreditors based upon criteria in request body")
-    public ResponseEntity<List<MajorCreditorEntity>> postMajorCreditorsSearch(
+    public ResponseEntity<List<MajorCreditorLegacyEntity>> postMajorCreditorsSearch(
         @RequestBody MajorCreditorSearchDto criteria) {
         log.debug(":POST:postMajorCreditorsSearch: query: \n{}", criteria);
 
-        List<MajorCreditorEntity> response = majorCreditorService.searchMajorCreditors(criteria);
+        List<MajorCreditorLegacyEntity> response = majorCreditorService.searchMajorCreditors(criteria);
 
         return buildResponse(response);
     }
@@ -282,11 +290,11 @@ public class TestingSupportController implements TestSupportApi {
      */
     @PostMapping(value = "/local-justice-areas/search", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Searches LocalJusticeAreas based upon criteria in request body")
-    public ResponseEntity<List<LocalJusticeAreaEntity>> postLocalJusticeAreasSearch(
-        @RequestBody LocalJusticeAreaSearchDto criteria) {
+    public ResponseEntity<List<LocalJusticeAreaLegacyEntity>> postLocalJusticeAreasSearch(
+        @RequestBody LegacyLocalJusticeAreaSearchDto criteria) {
         log.debug(":POST:postLocalJusticeAreasSearch: query: \n{}", criteria);
 
-        List<LocalJusticeAreaEntity> response = opalLocalJusticeAreaService.searchLocalJusticeAreas(criteria);
+        List<LocalJusticeAreaLegacyEntity> response = legacyLocalJusticeAreaService.searchLocalJusticeAreas(criteria);
 
         return buildResponse(response);
     }
