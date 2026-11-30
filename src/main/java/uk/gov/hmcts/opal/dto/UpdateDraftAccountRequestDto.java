@@ -1,6 +1,9 @@
 package uk.gov.hmcts.opal.dto;
 
+import com.fasterxml.jackson.annotation.JsonFilter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,7 +15,7 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonInclude(Include.USE_DEFAULTS)
 public class UpdateDraftAccountRequestDto implements ToJsonString {
 
     @JsonProperty("business_unit_id")
@@ -24,6 +27,6 @@ public class UpdateDraftAccountRequestDto implements ToJsonString {
     @JsonProperty("reason_text")
     private String reasonText;
 
-    @JsonProperty("timeline_data")
+    @JsonIgnore
     private Object timelineData;
 }

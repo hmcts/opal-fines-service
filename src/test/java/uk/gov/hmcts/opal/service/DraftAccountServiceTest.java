@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.TransactionException;
@@ -75,6 +77,7 @@ import uk.gov.hmcts.opal.service.opal.jpa.DraftAccountTransactional;
 import uk.gov.hmcts.opal.service.proxy.DraftAccountPublishProxy;
 import uk.gov.hmcts.opal.service.reference.validation.DraftAccountReferenceValidationService;
 import uk.gov.hmcts.opal.service.reference.validation.DraftAccountReferenceValidationServiceLocator;
+import uk.gov.hmcts.opal.util.VersionUtils;
 
 @ExtendWith(MockitoExtension.class)
 class DraftAccountServiceTest {
@@ -755,6 +758,49 @@ class DraftAccountServiceTest {
         );
 
         verify(securityEventLoggingService, never()).logEvent(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void testUpdateDraftAccount_orchestratesCallsCorrectly() {
+        // Arrange
+        Long draftAccountId = 2000L;
+        Short businessUnitId = 150;
+        BigInteger version = BigInteger.valueOf(1L);
+        UserState userState = UserStateUtil.permissionUser(businessUnitId, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+
+        BusinessUnitEntity businessUnit = mock(BusinessUnitEntity.class);
+        when(businessUnit.getBusinessUnitId()).thenReturn(businessUnitId);
+        DraftAccountEntity draftAccount = mock(DraftAccountEntity.class);
+        when(draftAccount.getBusinessUnit()).thenReturn(businessUnit);
+        when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(draftAccount));
+
+        UpdateDraftAccountRequestDto updateRequestDto = UpdateDraftAccountRequestDto.builder()
+            .accountStatus(DraftAccountStatus.APPROVED)
+            .reasonText("Its update time")
+            .build();
+
+        DraftAccountEntity updatedDraftAccount = mock(DraftAccountEntity.class);
+        when(updatedDraftAccount.getAccountStatus()).thenReturn(DraftAccountStatus.APPROVED);
+        when(draftAccountTransactional.updateDraftAccount(draftAccountId, updateRequestDto, version, userState,
+            "USER01", userState.getDisplayName())).thenReturn(updatedDraftAccount);
+
+        MockedStatic<VersionUtils> versionUtils = mockStatic(VersionUtils.class);
+        versionUtils.when(() -> VersionUtils.extractBigInteger("1")).thenReturn(version);
+
+        // Act
+        draftAccountService.updateDraftAccount(draftAccountId, updateRequestDto, "1");
+
+        // Assert
+        verify(draftAccountTransactional, times(1))
+            .updateDraftAccount(draftAccountId, updateRequestDto, version, userState,
+                "USER01", userState.getDisplayName());
+        versionUtils.verify(() ->
+            VersionUtils.verifyUpdated(updatedDraftAccount, version, draftAccountId, "updateDraftAccount"));
+        verify(pdplLoggingService, times(1)).pdplForDraftAccount(
+            updatedDraftAccount, Action.RESUBMIT, userState);
+        verify(draftAccountMapper, times(1)).toResponseDto(updatedDraftAccount);
+        versionUtils.close();
     }
 
     @Test
