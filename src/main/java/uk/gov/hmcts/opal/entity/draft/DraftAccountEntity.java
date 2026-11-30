@@ -1,5 +1,14 @@
 package uk.gov.hmcts.opal.entity.draft;
 
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.BUSINESS_UNIT_ID;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DB_PROC_NAME;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_ID;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_NO;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DRAFT_ACC_ID;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.JPA_PROC_NAME;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY_NAME;
+
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonRawValue;
@@ -22,10 +31,10 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigInteger;
 import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -35,17 +44,6 @@ import org.hibernate.type.SqlTypes;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.converter.DraftAccountTypeConverter;
 import uk.gov.hmcts.opal.util.Versioned;
-
-import java.time.LocalDateTime;
-
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.BUSINESS_UNIT_ID;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DB_PROC_NAME;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_ID;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_NO;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DRAFT_ACC_ID;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.JPA_PROC_NAME;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY_NAME;
 
 @Entity
 @Table(name = "draft_accounts")

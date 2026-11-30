@@ -255,8 +255,8 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
 
     private Set<DraftAccountStatus> getValidUpdateStatuses() {
         return VALID_UPDATE_STATUSES.stream()
-            .filter(status -> !status.isPublishingFailureResolved() ||
-                featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))
+            .filter(status -> !status.isPublishingFailureResolved()
+                || featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))
             .collect(Collectors.toUnmodifiableSet());
     }
 
