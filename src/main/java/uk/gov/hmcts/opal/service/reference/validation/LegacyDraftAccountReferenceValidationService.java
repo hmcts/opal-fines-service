@@ -4,9 +4,11 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
 import uk.gov.hmcts.opal.entity.ProsecutorLegacyEntity;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
+import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OffenceRepository;
 import uk.gov.hmcts.opal.repository.ProsecutorLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultRepository;
@@ -20,6 +22,7 @@ public class LegacyDraftAccountReferenceValidationService extends AbstractDraftA
     private final OffenceRepository offenceRepository;
     private final ResultRepository resultRepository;
     private final CreditorAccountRepository creditorAccountRepository;
+    private final LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;
     private final ProsecutorLegacyRepository prosecutorLegacyRepository;
 
     // Created in PO-10909 - Subsequent tickets will move each method over to use legacy repositories incrementally
@@ -52,7 +55,10 @@ public class LegacyDraftAccountReferenceValidationService extends AbstractDraftA
 
     @Override
     void validateOriginator(DocContext docContext, List<String> failures) {
-        opalService.validateOriginator(docContext, failures, prosecutorKey ->
+        opalService.validateOriginator(docContext, failures, localJusticeAreaKey ->
+            Optional.ofNullable(opalService.toShort(localJusticeAreaKey))
+                .flatMap(localJusticeAreaLegacyRepository::findById)
+                .map(LocalJusticeAreaLegacyEntity::getName), prosecutorKey ->
             Optional.ofNullable(opalService.toShort(prosecutorKey))
                 .flatMap(prosecutorLegacyRepository::findById)
                 .map(ProsecutorLegacyEntity::getName));
