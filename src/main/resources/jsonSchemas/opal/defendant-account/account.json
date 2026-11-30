@@ -32,8 +32,8 @@
             "description": "Name of the originator - LJS, Police Force or CTO"
         },
         "originator_id": {
-            "type": "string",
-            "description": "ID for a local justice area or prosecutor code"
+            "type": ["string", "integer"],
+            "description": "ID for a local justice area or prosecutor code; integers are supported for backwards compatibility"
         },
         "originator_type": {
             "type": "string",
