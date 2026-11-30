@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountHeaderViewEntity;
@@ -21,11 +22,16 @@ import uk.gov.hmcts.opal.generated.model.AccountStatusReferenceCommon.AccountSta
 import uk.gov.hmcts.opal.generated.model.GetDefendantAccountHeaderSummary200Response.AccountTypeEnum;
 import uk.gov.hmcts.opal.generated.model.GetDefendantAccountHeaderSummary200Response.DebtorTypeEnum;
 import uk.gov.hmcts.opal.generated.model.GetDefendantAccountHeaderSummary200Response.OriginatorTypeEnum;
+import uk.gov.hmcts.opal.mapper.common.BusinessUnitSummaryMapperImpl;
 
+@SpringJUnitConfig(classes = {
+    DefendantAccountHeaderSummaryMapperImpl.class,
+    BusinessUnitSummaryMapperImpl.class
+})
 class DefendantAccountHeaderSummaryMapperTest {
 
-    private final DefendantAccountHeaderSummaryMapper mapper =
-        Mappers.getMapper(DefendantAccountHeaderSummaryMapper.class);
+    @Autowired
+    private DefendantAccountHeaderSummaryMapper mapper;
 
     @Test
     void mapToDto_setsParentGuardianDebtorTypeAndYouthFlag() {
@@ -37,7 +43,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, false);
         assertEquals(DebtorTypeEnum.PARENT_GUARDIAN, dto.getResponse().getDebtorType());
         assertTrue(dto.getResponse().getIsYouth());
     }
