@@ -724,7 +724,9 @@ class DraftAccountServiceTest {
         verify(jsonSchemaValidationService).validateOrError(any(), any());
     }
 
-    // This test isn't testing what it claims it is - should we delete ?
+    // This test isn't testing what it claims it is - the check for business unit mismatch
+    // is done in DraftAccountTransactionalService, not here
+    // The ResourceConflictException is thrown because of the Version number check
     @Test
     void testUpdateDraftAccount_businessUnitMismatch() {
         // Arrange
