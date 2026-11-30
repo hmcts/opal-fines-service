@@ -22,6 +22,7 @@ import uk.gov.hmcts.opal.refdata.RefDataMessageDecoder;
 import uk.gov.hmcts.opal.refdata.RefDataMessageProcessor;
 import uk.gov.hmcts.opal.refdata.RefDataRefDataMessageProcessorImpl;
 import uk.gov.hmcts.opal.refdata.RefDataUpdateHandler;
+import uk.gov.hmcts.opal.refdata.schemavalidation.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.refdata.schemavalidation.SchemaValidationService;
 import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -34,12 +35,12 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegrationTest {
 
-    private static final String VALID_CODE = "9971";
-    private static final String UPDATE_CODE = "9972";
-    private static final String ROLLBACK_VALID_CODE = "9973";
-    private static final String ROLLBACK_INVALID_CODE = "9974";
-    private static final String DELETE_CODE = "9975";
-    private static final String CACHE_INVALIDATION_CODE = "9976";
+    private static final String VALID_CODE = "091";
+    private static final String UPDATE_CODE = "902";
+    private static final String ROLLBACK_VALID_CODE = "903";
+    private static final String ROLLBACK_INVALID_CODE = "904";
+    private static final String DELETE_CODE = "905";
+    private static final String CACHE_INVALIDATION_CODE = "906";
     private static final String CACHE_TEST_KEY = "prosecutor-cache-invalidation-test";
 
     private final RefDataMessageProcessor processor;
@@ -79,7 +80,7 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
     @JiraTestKey("PO-11021")
     void processesValidProsecutorMessageUsingProsecutorAddress() {
         try {
-            processor.processMessage(OpalProsecutorMessageBuilder.messageWithAddresses(Integer.parseInt(VALID_CODE)));
+            processor.processMessage(OpalProsecutorMessageBuilder.messageWithAddresses(VALID_CODE));
 
             assertThat(repository.findById(VALID_CODE))
                 .get()
@@ -116,7 +117,7 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
 
         try {
             processor.processMessage(OpalProsecutorMessageBuilder.messageWithEndDateAndNoAddresses(
-                Integer.parseInt(UPDATE_CODE), "2028-03-04"));
+                UPDATE_CODE, "2028-03-04"));
 
             assertThat(repository.findById(UPDATE_CODE))
                 .get()
@@ -135,13 +136,12 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
     @JiraStory("PO-11021")
     @JiraEpic("PO-9031")
     @JiraTestKey("PO-11021")
-    void rejectsProsecutorCodeThatExceedsDatabaseLength() {
+    void rejectsProsecutorCodeThatViolatesMessageSchema() {
         String invalidCode = "99715";
 
-        assertThatThrownBy(() -> processor.processMessage(
-            OpalProsecutorMessageBuilder.validMessage(Integer.parseInt(invalidCode))))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("prosecutor_code must not exceed 4 characters");
+        assertThatThrownBy(() -> processor.processMessage(OpalProsecutorMessageBuilder.validMessage(invalidCode)))
+            .isInstanceOf(JsonSchemaValidationException.class)
+            .hasMessageContaining("$.payload.records[0].prosecutor_code");
 
         assertThat(repository.findById(invalidCode)).isEmpty();
     }
@@ -154,7 +154,7 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
         try {
             assertThatThrownBy(() -> processor.processMessage(
                 OpalProsecutorMessageBuilder.messageWithProcessingFailure(
-                    Integer.parseInt(ROLLBACK_VALID_CODE), Integer.parseInt(ROLLBACK_INVALID_CODE))))
+                    ROLLBACK_VALID_CODE, ROLLBACK_INVALID_CODE)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("addresses must contain exactly one Prosecutor address");
 
@@ -196,8 +196,7 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
         assertThat(cache.get(CACHE_TEST_KEY)).isNotNull();
 
         try {
-            processor.processMessage(
-                OpalProsecutorMessageBuilder.validMessage(Integer.parseInt(CACHE_INVALIDATION_CODE)));
+            processor.processMessage(OpalProsecutorMessageBuilder.validMessage(CACHE_INVALIDATION_CODE));
 
             assertThat(cache.get(CACHE_TEST_KEY)).isNull();
         } finally {

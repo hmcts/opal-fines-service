@@ -76,7 +76,7 @@ public class OpalProsecutorRefDataHandler implements RefDataUpdateHandler<OpalPr
         if (dto == null || dto.getProsecutorCode() == null) {
             throw invalid("prosecutor_code", "must not be null");
         }
-        return dto.getProsecutorCode().toString();
+        return dto.getProsecutorCode();
     }
 
     @Override

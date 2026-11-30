@@ -14,25 +14,25 @@ final class OpalProsecutorMessageBuilder {
     private OpalProsecutorMessageBuilder() {
     }
 
-    static String messageWithAddresses(int prosecutorCode) {
+    static String messageWithAddresses(String prosecutorCode) {
         return buildMessage(List.of(buildRecord(prosecutorCode, "Test Prosecutor", null, List.of(
             address("Court Address", "Court line 1", null, null, null, null, "GIR 0AA"),
             address("Prosecutor", "Prosecutor line 1", "Prosecutor line 2", "Prosecutor line 3",
                 "Prosecutor line 4", "Prosecutor line 5", "PR1 1AA")))));
     }
 
-    static String messageWithEndDateAndNoAddresses(int prosecutorCode, String endDate) {
+    static String messageWithEndDateAndNoAddresses(String prosecutorCode, String endDate) {
         return buildMessage(List.of(buildRecord(prosecutorCode, "Updated Prosecutor", endDate, null)));
     }
 
-    static String messageWithProcessingFailure(int validCode, int failingCode) {
+    static String messageWithProcessingFailure(String validCode, String failingCode) {
         return buildMessage(List.of(
             buildRecord(validCode, "Valid Prosecutor", null,
                 List.of(address("Prosecutor", "Valid address", null, null, null, null, "PR1 1AA"))),
             buildRecord(failingCode, "Failing Prosecutor", null, List.of())));
     }
 
-    static String validMessage(int prosecutorCode) {
+    static String validMessage(String prosecutorCode) {
         return buildMessage(List.of(buildRecord(prosecutorCode, "Test Prosecutor", null,
             List.of(address("Prosecutor", "Prosecutor address", null, null, null, null, "PR1 1AA")))));
     }
@@ -57,7 +57,7 @@ final class OpalProsecutorMessageBuilder {
         }
     }
 
-    private static ObjectNode buildRecord(int prosecutorCode, String name, String endDate,
+    private static ObjectNode buildRecord(String prosecutorCode, String name, String endDate,
         List<Address> addresses) {
         ObjectNode record = OBJECT_MAPPER.createObjectNode();
         record.put("prosecutor_code", prosecutorCode);
