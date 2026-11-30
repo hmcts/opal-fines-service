@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -85,6 +86,33 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNT_RESPONSE);
 
+    }
+
+    @Test
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void replaceDraftAccount_acceptsAndPersistsNumericOriginatorId() throws Exception {
+        DraftAccountEntity draft = getDraftAccount(5L);
+        draft.setAccount(draft.getAccount().replace("\"originator_id\": \"32001\"", "\"originator_id\": 32001"));
+        draftAccountRepository.saveAndFlush(draft);
+
+        String request = validReplaceRequestBody(draft.getVersion().longValue())
+            .replace("\"originator_id\": \"32001\"", "\"originator_id\": 32001");
+
+        mockMvc.perform(put(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(5L))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.originator_id").value(32001));
+
+        mockMvc.perform(get(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.originator_id").value(32001));
     }
 
     @ParameterizedTest

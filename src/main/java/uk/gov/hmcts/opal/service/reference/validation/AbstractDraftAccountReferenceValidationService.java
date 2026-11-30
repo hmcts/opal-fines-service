@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
+import uk.gov.hmcts.opal.entity.defendantaccount.OriginatorType;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
 import uk.gov.hmcts.opal.entity.result.ImpositionCreditor;
 import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
@@ -60,7 +62,7 @@ abstract class AbstractDraftAccountReferenceValidationService implements DraftAc
         return message.toString();
     }
 
-    abstract void validateEnforcementCourt(JsonPathUtil.DocContext docContext, List<String> failuress);
+    abstract void validateEnforcementCourt(JsonPathUtil.DocContext docContext, List<String> failures);
 
     abstract CourtLiteRepository courtLiteRepository();
 
@@ -69,6 +71,10 @@ abstract class AbstractDraftAccountReferenceValidationService implements DraftAc
     abstract CreditorAccountRepository creditorAccountRepository();
 
     abstract Optional<ResultView> lookupResult(String resultId);
+
+    abstract Optional<String> findLocalJusticeAreaName(String localJusticeAreaKey);
+
+    abstract Optional<String> findProsecutorName(String prosecutorCode);
 
     record ResultView(boolean active, boolean imposition, boolean enforcement, ImpositionCreditor impositionCreditor) {
     }
@@ -225,5 +231,88 @@ abstract class AbstractDraftAccountReferenceValidationService implements DraftAc
         }
     }
 
-    abstract void validateOriginator(JsonPathUtil.DocContext docContext, List<String> failures);
+    void validateOriginator(JsonPathUtil.DocContext docContext, List<String> failures) {
+        String originatorId = safeReadString(docContext, "$.originator_id", null);
+        String originatorName = safeReadString(docContext, "$.originator_name", null);
+        DraftAccountType accountType = readDraftAccountType(docContext, failures);
+        OriginatorType originatorType = readOriginatorType(docContext, failures);
+
+        if (originatorId == null || originatorName == null || accountType == null || originatorType == null) {
+            return;
+        }
+
+        OriginatorReferenceSource source = resolveOriginatorReferenceSource(originatorType, accountType);
+        if (source == null) {
+            failures.add("$.originator_type: unsupported originator/account type combination: originator_type "
+                + originatorType.getLabel() + ", account_type " + accountType.getLabel());
+            return;
+        }
+
+        Optional<String> referenceName = source == OriginatorReferenceSource.LOCAL_JUSTICE_AREA
+            ? findLocalJusticeAreaName(originatorId)
+            : findProsecutorName(originatorId);
+        String referenceType = source == OriginatorReferenceSource.LOCAL_JUSTICE_AREA
+            ? "local justice area" : "prosecutor";
+
+        if (referenceName.isEmpty()) {
+            failures.add("$.originator_id: " + referenceType + " id " + originatorId + DOES_NOT_EXIST);
+            return;
+        }
+
+        if (!originatorName.equals(referenceName.get())) {
+            failures.add("$.originator_name: originator name '" + originatorName + "' does not match "
+                + referenceType + " name '" + referenceName.get() + "' for id " + originatorId);
+        }
+    }
+
+    private DraftAccountType readDraftAccountType(JsonPathUtil.DocContext docContext, List<String> failures) {
+        String accountTypeLabel = safeReadString(docContext, "$.account_type", null);
+        if (accountTypeLabel == null) {
+            return null;
+        }
+        try {
+            return DraftAccountType.getByLabel(accountTypeLabel);
+        } catch (IllegalArgumentException ignored) {
+            failures.add("$.account_type: unsupported account type '" + accountTypeLabel + "'");
+            return null;
+        }
+    }
+
+    private OriginatorType readOriginatorType(JsonPathUtil.DocContext docContext, List<String> failures) {
+        String originatorTypeLabel = safeReadString(docContext, "$.originator_type", null);
+        if (originatorTypeLabel == null) {
+            return null;
+        }
+        try {
+            return OriginatorType.getByLabel(originatorTypeLabel);
+        } catch (IllegalArgumentException ignored) {
+            failures.add("$.originator_type: unsupported originator type '" + originatorTypeLabel + "'");
+            return null;
+        }
+    }
+
+    private OriginatorReferenceSource resolveOriginatorReferenceSource(OriginatorType originatorType,
+                                                                       DraftAccountType accountType) {
+        if (originatorType == OriginatorType.MAC_NEW_ACCOUNT) {
+            if (accountType == DraftAccountType.FINE || accountType == DraftAccountType.CONFISCATION) {
+                return OriginatorReferenceSource.LOCAL_JUSTICE_AREA;
+            }
+            return accountType == DraftAccountType.CONDITIONAL_CAUTION ? OriginatorReferenceSource.PROSECUTOR : null;
+        }
+        if (originatorType == OriginatorType.TRANSFER_IN_ACCOUNT) {
+            if (accountType == DraftAccountType.FINE || accountType == DraftAccountType.CONFISCATION) {
+                return OriginatorReferenceSource.LOCAL_JUSTICE_AREA;
+            }
+            return accountType == DraftAccountType.FIXED_PENALTY ? OriginatorReferenceSource.PROSECUTOR : null;
+        }
+        if (originatorType == OriginatorType.FIXED_PENALTY && accountType == DraftAccountType.FIXED_PENALTY) {
+            return OriginatorReferenceSource.PROSECUTOR;
+        }
+        return null;
+    }
+
+    private enum OriginatorReferenceSource {
+        LOCAL_JUSTICE_AREA,
+        PROSECUTOR
+    }
 }

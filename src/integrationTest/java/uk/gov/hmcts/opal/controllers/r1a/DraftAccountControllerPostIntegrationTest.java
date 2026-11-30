@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -496,6 +497,36 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 expectedSingleReferenceValidationError("$.originator_id: prosecutor id 32001 does not exist"),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
+    }
+
+    @Test
+    @Sql(
+        scripts = "classpath:db/insertData/insert_into_prosecutors.sql",
+        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD
+    )
+    @Sql(
+        scripts = "classpath:db/deleteData/delete_from_prosecutors.sql",
+        executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD
+    )
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void createAndGetDraftAccount_preservesAlphanumericOpalProsecutorCode() throws Exception {
+        ResultActions create = mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(fixedPenaltyCreateRequestBody("FP", "001X", "Alphanumeric Prosecutor")))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.account.originator_id").value("001X"));
+
+        long draftAccountId = new JSONObject(create.andReturn().getResponse().getContentAsString())
+            .getLong("draft_account_id");
+
+        mockMvc.perform(get(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.originator_id").value("001X"));
     }
 
     @Test
@@ -1359,6 +1390,10 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
     }
 
     private String fixedPenaltyCreateRequestBody(String originatorType, long originatorId, String originatorName) {
+        return fixedPenaltyCreateRequestBody(originatorType, Long.toString(originatorId), originatorName);
+    }
+
+    private String fixedPenaltyCreateRequestBody(String originatorType, String originatorId, String originatorName) {
         return validFPPostRequestBody()
             .replace("\"originator_type\":\"FP\"", "\"originator_type\":\"" + originatorType + "\"")
             .replace("\"originator_name\":\"" + VALID_PROSECUTOR_ORIGINATOR_NAME + "\"",

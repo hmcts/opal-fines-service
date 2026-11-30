@@ -5,7 +5,6 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
-import uk.gov.hmcts.opal.entity.ProsecutorLegacyEntity;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
@@ -54,13 +53,23 @@ public class LegacyDraftAccountReferenceValidationService extends AbstractDraftA
     }
 
     @Override
-    void validateOriginator(DocContext docContext, List<String> failures) {
-        opalService.validateOriginator(docContext, failures, localJusticeAreaKey ->
-            Optional.ofNullable(opalService.toShort(localJusticeAreaKey))
-                .flatMap(localJusticeAreaLegacyRepository::findById)
-                .map(LocalJusticeAreaLegacyEntity::getName), prosecutorKey ->
-            Optional.ofNullable(opalService.toShort(prosecutorKey))
-                .flatMap(prosecutorLegacyRepository::findById)
-                .map(ProsecutorLegacyEntity::getName));
+    Optional<String> findLocalJusticeAreaName(String localJusticeAreaKey) {
+        return findName(localJusticeAreaKey, localJusticeAreaLegacyRepository::findById,
+            LocalJusticeAreaLegacyEntity::getName);
+    }
+
+    @Override
+    Optional<String> findProsecutorName(String prosecutorCode) {
+        return findName(prosecutorCode, prosecutorLegacyRepository::findById,
+            prosecutor -> prosecutor.getName());
+    }
+
+    private <T> Optional<String> findName(String key, java.util.function.Function<Short, Optional<T>> lookup,
+                                          java.util.function.Function<T, String> name) {
+        try {
+            return lookup.apply(Short.valueOf(key)).map(name);
+        } catch (NumberFormatException ignored) {
+            return Optional.empty();
+        }
     }
 }
