@@ -32,8 +32,8 @@ API checks.
 ```
 
 [Testing](docs/TESTING.md) covers focused and release-specific integration
-commands, functional and smoke runners, database verification, Jenkins
-reports and Zephyr. See [Database Migrations](docs/DATABASE_MIGRATIONS.md) and
+commands, integration context groups, functional and smoke runners, database
+verification, Jenkins reports and Zephyr. See [Database Migrations](docs/DATABASE_MIGRATIONS.md) and
 [OpenAPI Guidelines](docs/OPENAPI_GUIDELINES.md) before changing those contracts.
 
 ## Engineering guidance

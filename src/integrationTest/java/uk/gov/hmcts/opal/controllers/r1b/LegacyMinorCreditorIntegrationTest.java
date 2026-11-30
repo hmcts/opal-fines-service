@@ -108,11 +108,11 @@ public class LegacyMinorCreditorIntegrationTest extends MinorCreditorControllerI
 
     @Test
     @Sql(
-        scripts = "classpath:db/insertData/set_legacy_minor_creditor_repayment.sql",
+        statements = "UPDATE public.creditor_accounts SET repayment = true WHERE creditor_account_id = 99000000000802",
         executionPhase = BEFORE_TEST_METHOD
     )
     @Sql(
-        scripts = "classpath:db/deleteData/reset_legacy_minor_creditor_repayment.sql",
+        statements = "UPDATE public.creditor_accounts SET repayment = false WHERE creditor_account_id = 99000000000802",
         executionPhase = AFTER_TEST_METHOD
     )
     @JiraStory("PO-9786")

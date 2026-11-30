@@ -32,9 +32,9 @@ find src/main/resources/db/migration -type f -name 'V*__*.sql' -print
 ```
 
 The [Fines workflow](../.github/workflows/flyway-dupe-checker.yml) checks the
-migration tree for duplicate versions. For automatic renumbering it fetches
-`master` as `origin/master` and allocates versions above that ref, even when the
-PR targets a different branch. On same-repository PRs it can renumber
+migration tree for duplicate versions. It fetches the pull request's target
+branch as `origin/pr-base` and passes it to the checker as the comparison ref.
+On same-repository PRs it can allocate new versions above that base for
 migrations added by the PR and push the update to the PR branch. The
 `disable_migration_update` label selects check-only mode and is required for
 fork PRs. Run `./bin/ci/flyway-dupe-checker.sh --mode=check-only` locally to
