@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.Sort;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -66,7 +67,8 @@ class PrisonServiceTest {
         PrisonEntity alpha = prison("Alpha", 1L);
         PrisonsPrisonSummary zedSummary = PrisonsPrisonSummary.builder().prisonId(2L).name("Zed").build();
         PrisonsPrisonSummary alphaSummary = PrisonsPrisonSummary.builder().prisonId(1L).name("Alpha").build();
-        when(prisonRepository.findAll()).thenReturn(List.of(zed, alpha));
+        Sort sort = Sort.by(Sort.Order.asc("name").ignoreCase());
+        when(prisonRepository.findAll(sort)).thenReturn(List.of(alpha, zed));
         when(prisonMapper.toSummary(alpha)).thenReturn(alphaSummary);
         when(prisonMapper.toSummary(zed)).thenReturn(zedSummary);
 
