@@ -50,8 +50,7 @@ public class VpfpoCreateDraftAccountQueueListenerTest {
         void shouldCreateListener() {
             contextRunner
                 .withPropertyValues(
-                    "opal.create-draft-account.service-bus.consumer-enabled=true",
-                    "opal.automated-task=")
+                    "opal.create-draft-account.service-bus.consumer-enabled=true")
                 .run(context ->
                     assertThat(context).hasSingleBean(VpfpoCreateDraftAccountQueueListener.class));
         }
@@ -60,8 +59,7 @@ public class VpfpoCreateDraftAccountQueueListenerTest {
         void shouldNotCreateListener_consumerDisabled() {
             contextRunner
                 .withPropertyValues(
-                    "opal.create-draft-account.service-bus.consumer-enabled=false",
-                    "opal.automated-task=")
+                    "opal.create-draft-account.service-bus.consumer-enabled=false")
                 .run(context ->
                     assertThat(context).doesNotHaveBean(VpfpoCreateDraftAccountQueueListener.class));
         }
