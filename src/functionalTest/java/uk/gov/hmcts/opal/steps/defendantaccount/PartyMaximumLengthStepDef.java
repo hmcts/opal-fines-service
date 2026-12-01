@@ -119,7 +119,7 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
             JsonNode aliasId = persisted.at(aliases + "/0/alias_id");
             assertTrue(aliasId.isString() && !aliasId.asString().isBlank(), "Expected a persisted alias ID");
             JsonNode submittedAliasId = request.at(aliases + "/0/alias_id");
-            if (!submittedAliasId.isNull()) {
+            if (submittedAliasId.isString() && !submittedAliasId.asString().isBlank()) {
                 assertEquals(submittedAliasId, aliasId, "An amended alias must retain its ID");
             }
         }
@@ -150,9 +150,10 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
         ObjectNode details = party.putObject("party_details");
         details.set("party_id", current.at("/party_details/party_id"));
         details.put("organisation_flag", organisation);
+        // A blank alias ID requests a new alias. Reuse the existing ID below when retaining an alias.
         if (organisation) {
             details.putObject("organisation_details").putArray("organisation_aliases")
-                .addObject().putNull("alias_id").put("sequence_number", 1);
+                .addObject().put("alias_id", "").put("sequence_number", 1);
         } else {
             ObjectNode individual = details.putObject("individual_details");
             individual.put("title", "Ms");
@@ -162,7 +163,7 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
             if (reduced) {
                 individual.putNull("individual_aliases");
             } else {
-                individual.putArray("individual_aliases").addObject().putNull("alias_id").put("sequence_number", 1);
+                individual.putArray("individual_aliases").addObject().put("alias_id", "").put("sequence_number", 1);
             }
         }
         if (!reduced && organisation == current.at("/party_details/organisation_flag").asBoolean()) {
