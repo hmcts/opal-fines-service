@@ -3,6 +3,7 @@ package uk.gov.hmcts.opal.controllers.r1c;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.stream.Stream;
@@ -43,12 +44,15 @@ class Release1CPaymentFeatureToggleIntegrationTest extends AbstractFeatureToggle
           "business_unit_id": 3630,
           "payments_in": [
             {
+              "defendant_account_id": 1,
               "payment_details": {
                 "amount": 12.34,
-                "method": "Notes & Coins",
-                "destination_type": "Fines",
-                "allocation_type": "FULL",
-                "additional_information": "Defendant"
+                "method": "NC",
+                "destination_type": "F",
+                "allocation_type": "FULL"
+              },
+              "additional_information": {
+                "payment_received_from": "D"
               }
             }
           ]
@@ -81,6 +85,8 @@ class Release1CPaymentFeatureToggleIntegrationTest extends AbstractFeatureToggle
     void shouldReturn404When1cPaymentIsDisabled(String description, MockHttpServletRequestBuilder request)
         throws Exception {
         log.debug("Testing feature-disabled 404 for: {}", description);
-        mockMvc.perform(request).andExpect(status().isNotFound());
+        mockMvc.perform(request)
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.title").value("Feature Disabled"));
     }
 }
