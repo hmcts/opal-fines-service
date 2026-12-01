@@ -170,5 +170,10 @@ BEGIN
                         || 'court_fee_received_id ' || pi_court_fees_received_id;
         END IF;
     END IF;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'Error in p_insert_suspense_transaction: % - %', SQLSTATE, SQLERRM;
+        RAISE;
 END;
 $$;
