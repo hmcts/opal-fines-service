@@ -363,7 +363,7 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
     @JiraEpic("PO-2220")
     @JiraTestKey("PO-5851")
     void testUpdateDraftAccount_trap403Response_noPermission() throws Exception {
-        Long draftAccountId = 241L;
+        Long draftAccountId = 10L;
         String requestBody = "            {\n"
             + "                \"account_status\": \"Publishing Pending\",\n"
             + "                \"business_unit_id\": 5\n"
