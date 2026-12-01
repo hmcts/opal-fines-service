@@ -27,7 +27,7 @@ class PrisonRefDataMapperTest {
                 .postCode("IP1 1AA")
                 .build(),
             Address.builder().addressType("PRIS").addressLine1("Second prison address").build());
-        PrisonEntity entity = PrisonEntity.builder().build();
+        PrisonEntity entity = PrisonEntity.builder().name("Test Prison").build();
 
         // When
         mapper.updateEntityFromDto(record, entity);
@@ -47,8 +47,8 @@ class PrisonRefDataMapperTest {
         // Given
         PrisonRecord record = recordWithAddresses(
             Address.builder().addressType(null).addressLine1("Not selected").build());
-        PrisonEntity entity = PrisonEntity.builder().addressLine1("Old line").addressLine2("Old line 2")
-            .addressLine3("Old line 3").addressLine4("Old line 4").addressLine5("Old line 5")
+        PrisonEntity entity = PrisonEntity.builder().name("Test Prison").addressLine1("Old line")
+            .addressLine2("Old line 2").addressLine3("Old line 3").addressLine4("Old line 4").addressLine5("Old line 5")
             .postcode("OLD 1AA").build();
 
         // When
@@ -65,7 +65,7 @@ class PrisonRefDataMapperTest {
 
     @Test
     void shouldHandleMissingAndNullAddresses() {
-        PrisonEntity entity = PrisonEntity.builder().addressLine1("Old line").build();
+        PrisonEntity entity = PrisonEntity.builder().name("Test Prison").addressLine1("Old line").build();
         PrisonRecord record = PrisonRecord.builder().name("Integration Prison").build();
 
         mapper.updateEntityFromDto(record, entity);
