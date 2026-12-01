@@ -44,6 +44,8 @@ import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("VPFPO Create Draft Account Consumer Integration Test")
 @Isolated("Uses shared VPFPO fixture business units")
@@ -134,6 +136,8 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
 
     @Test
     @DisplayName("AC1/AC7: Persist a draft with the mapped business unit and enforcing court")
+    @JiraEpic("PO-7459")
+    @JiraStory("PO-10322")
     void consume_persistsMappedDraftAccount() throws JMSException {
         helper.assertDraftAccountMapping(LJA_CODE, BUSINESS_UNIT_ID, ENFORCING_COURT_ID);
 
@@ -149,6 +153,8 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
 
     @Test
     @DisplayName("AC2: Discard an existing source/reference duplicate without changing the draft")
+    @JiraEpic("PO-7459")
+    @JiraStory("PO-10322")
     void consume_discardsExistingDuplicate() throws JMSException {
         ObjectNode payload = validPayload(DUPLICATE_SOURCE_REFERENCE, LJA_CODE);
         ObjectNode defendant = (ObjectNode) payload.path("account").path("defendant");
@@ -177,6 +183,8 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @ParameterizedTest
     @ValueSource(longs = {NEW_SOURCE_REFERENCE, OTHER_SOURCE_REFERENCE})
     @DisplayName("AC2: Accept registrations when either part of the source/reference pair differs")
+    @JiraEpic("PO-7459")
+    @JiraStory("PO-10322")
     void consume_allowsDistinctSourceReferencePairs(long sourceReference) throws JMSException {
         consume(validPayload(sourceReference, LJA_CODE).toString());
 
@@ -186,6 +194,8 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidPayloads")
     @DisplayName("AC3: Discard invalid payloads without persisting a draft")
+    @JiraEpic("PO-7459")
+    @JiraStory("PO-10322")
     void consume_discardsInvalidAccountWithoutPersistence(String scenario, String payload) {
         Throwable failure = catchThrowable(() -> consume(payload));
 
@@ -196,6 +206,8 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @ParameterizedTest
     @ValueSource(shorts = {31803, 31804, 31805, 31899})
     @DisplayName("AC4/AC7: Discard registrations with an absent or incomplete mapping")
+    @JiraEpic("PO-7459")
+    @JiraStory("PO-10322")
     void consume_discardsIncompleteMapping(short ljaCode) {
         helper.assertNoDraftAccountMapping(ljaCode);
 
@@ -207,6 +219,8 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
 
     @Test
     @DisplayName("AC2: Concurrent registrations with the same source/reference create one draft")
+    @JiraEpic("PO-7459")
+    @JiraStory("PO-10322")
     void consume_concurrentDuplicatesCreateOneDraft() throws Exception {
         CountDownLatch readyToConsume = new CountDownLatch(2);
         CountDownLatch startConsuming = new CountDownLatch(1);
