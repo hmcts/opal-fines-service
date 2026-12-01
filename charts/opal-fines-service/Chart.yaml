@@ -11,7 +11,7 @@ dependencies:
     version: 6.1.2
     repository: 'oci://hmctsprod.azurecr.io/helm'
   - name: opal-user-service
-    version: 0.0.60
+    version: 0.0.62
     repository: 'oci://hmctsprod.azurecr.io/helm'
     condition: opal-user-service.enabled
   - name: opal-logging-service
