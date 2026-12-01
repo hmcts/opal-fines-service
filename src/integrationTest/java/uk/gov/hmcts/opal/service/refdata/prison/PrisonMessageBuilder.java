@@ -20,7 +20,7 @@ final class PrisonMessageBuilder {
     static String messageWithAddresses(String name) {
         ObjectNode record = record(name, "PRIS", "Prison line 1", "PR1 1AA");
         ArrayNode addresses = record.withArray("addresses");
-        addresses.insert(0, address("OTHER", "Ignored line", "ZZ1 1ZZ"));
+        addresses.insert(0, address("DVLA", "Ignored line", "ZZ1 1ZZ"));
         return buildMessage(List.of(record));
     }
 
