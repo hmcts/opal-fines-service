@@ -1050,15 +1050,37 @@ components:
       properties:
         payment_source:
           type: string
-          enum:
-            - NATWEST
-            - ALLPAY
-            - ALLPAY_DD
-            - BARCLAYCARD
-            - BTECKOH
-            - DWP
-            - CDER
-            - JACOBS
-            - MARSTON
-            - OTHER
-            - VARIANT_BANKING
+          oneOf:
+            - title: NATWEST
+              pattern: '^NATWEST$'
+              description: NatWest
+            - title: ALLPAY
+              pattern: '^ALLPAY$'
+              description: allpay
+            - title: ALLPAY_DD
+              pattern: '^ALLPAY_DD$'
+              description: allpay DD
+            - title: BARCLAYCARD
+              pattern: '^BARCLAYCARD$'
+              description: Barclaycard
+            - title: BTECKOH
+              pattern: '^BTECKOH$'
+              description: British Telecom
+            - title: OTHER
+              pattern: '^OTHER$'
+              description: Other
+            - title: DWP
+              pattern: '^DWP$'
+              description: DWP
+            - title: CDER
+              pattern: '^CDER$'
+              description: CDER
+            - title: JACOBS
+              pattern: '^JACOBS$'
+              description: Jacobs
+            - title: MARSTON
+              pattern: '^MARSTON$'
+              description: Marston
+            - title: VARIANT_BANKING
+              pattern: '^VARIANT_BANKING$'
+              description: Variant Banking

@@ -81,8 +81,8 @@ logging continues to exclude absent, null and blank user IDs.
 
 Nested manual `payment_details.received_from` accepts null as well as the existing
 `Defendant`, `Third Party` and `Applicant` codes. `payment_details.payment_source`
-may be a source object or null; a source object's code still uses the existing
-enum. Unidentified `relevant_details` and a payer's optional `defendant_details`
+may be a source object or null; a source object's code is restricted to the
+listed values by its `oneOf` constraints. Unidentified `relevant_details` and a payer's optional `defendant_details`
 link may also be null. These changes accommodate missing metadata without
 fabricating a received-from value, source or defendant link.
 
@@ -98,8 +98,12 @@ An existing account number that is nonnumeric or outside int64 becomes null;
 it does not discard automatic details. Originator references may also be null
 in OF automatic details.
 
-Nested manual payment source codes use the generated enum, including
-`VARIANT_BANKING`; automatic details expose the source string directly.
+Nested manual payment source codes are represented by a generated Java `String`,
+including `VARIANT_BANKING`. Each documented `oneOf` option has an anchored pattern
+that accepts only its listed code, so exactly one option matches a supported
+source. Titles and descriptions alone do not restrict values. The mapper passes
+the stored code directly to the generated model; the contract still rejects
+unknown codes. Automatic details continue to expose the source string directly.
 The history `Business-Unit-Id` header is int16 (`Short` in Java) throughout the
 controller, service and repository call chain. Values outside the smallint range
 or nonnumeric values are rejected before lookup using the shared Opal

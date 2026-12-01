@@ -153,8 +153,7 @@ public class SuspenseItemHistoryMapper {
             payment.paymentMethod(PaymentDetailsCommonStrict.PaymentMethodEnum.fromValue(method));
         }
         if (hasText(row.getPaymentSource())) {
-            payment.paymentSource(new PaymentSourceCommonStrict().paymentSource(
-                PaymentSourceCommonStrict.PaymentSourceEnum.fromValue(row.getPaymentSource())));
+            payment.paymentSource(new PaymentSourceCommonStrict().paymentSource(row.getPaymentSource()));
         }
         return payment;
     }

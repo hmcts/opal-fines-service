@@ -479,6 +479,18 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"NATWEST", "ALLPAY", "ALLPAY_DD", "BARCLAYCARD", "BTECKOH", "OTHER",
+        "DWP", "CDER", "JACOBS", "MARSTON", "VARIANT_BANKING"})
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("Every documented nested payment source matches exactly one schema option")
+    void historyContract_acceptsListedPaymentSources(String source) throws Exception {
+        assertDetailsContract("""
+            {"payment_details":{"payment_source":{"payment_source":"%s"}}}
+            """.formatted(source));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {
         "{}",
         "{\"payment_source\":123}",
