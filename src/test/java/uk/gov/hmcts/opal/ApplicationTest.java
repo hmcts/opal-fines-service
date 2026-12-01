@@ -39,7 +39,7 @@ public class ApplicationTest {
     @ValueSource(strings = { "AllPayOutFileGenerationJob" })
     void runAutomatedTaskShouldDisableWebLayerAndExit(final String task) {
         var context = mock(ConfigurableApplicationContext.class);
-        String[] args = new String[] { "AutomatedTask:" + task };
+        String[] args = { "AutomatedTask:" + task };
 
         try (MockedConstruction<SpringApplicationBuilder> construction =
             mockConstruction(SpringApplicationBuilder.class, (mock, mockContext) -> {
