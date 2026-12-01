@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertJsonRequestMatchesBundledSpec;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -31,6 +33,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -53,6 +56,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-payment=true")
 @Sql(scripts = "classpath:db/insertData/insert_into_create_till.sql",
     executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS)
+@Sql(scripts = "classpath:db/deleteData/delete_from_create_till.sql",
+    executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS)
 @DisplayName("POST /tills - PO-11365")
 @Tag("ExtendedTest")
 // Spring injection is provided by the inherited AbstractIntegrationTest context.
@@ -66,6 +71,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     @Autowired private MiscellaneousAccountRepository accountRepository;
     @Autowired private PartyRepository partyRepository;
     @Autowired private PlatformTransactionManager transactionManager;
+    @PersistenceContext private EntityManager entityManager;
 
     @BeforeEach
     void permitPayments() {
@@ -77,6 +83,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     @JiraStory("PO-11365")
     @JiraEpic("PO-2439")
     @MethodSource("scenarios")
+    @Transactional
     void persistsScenarioWithoutDuplicatedPayer(String destination, String receivedFrom, String reason, String payer)
         throws Exception {
         ObjectNode request = request(destination, receivedFrom, reason, payer);
@@ -125,6 +132,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     @Test
     @JiraStory("PO-11365")
     @JiraEpic("PO-2439")
+    @Transactional
     void acceptsCreditTransferAndOptionalAddress() throws Exception {
         ObjectNode request = request("C", "A", null, "Individual");
         ((ObjectNode) request.path("payments_in").get(0).path("payment_details")).put("method", "CT");
@@ -147,6 +155,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     @JiraStory("PO-11365")
     @JiraEpic("PO-2439")
     @CsvSource({"NC,false", "NC,true", "CQ,false", "CQ,true", "PO,false", "PO,true", "CT,true"})
+    @Transactional
     void preservesOptionalMetadataForEveryMethod(String method, boolean supplied) throws Exception {
         ObjectNode request = request("S", "D", "UN", null);
         ((ObjectNode) payment(request).path("payment_details")).put("method", method);
@@ -167,6 +176,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     @Test
     @JiraStory("PO-11365")
     @JiraEpic("PO-2439")
+    @Transactional
     void preservesDistinctPerPaymentMetadata() throws Exception {
         ObjectNode request = request("F", "D", null, null);
         ObjectNode second = (ObjectNode) request("S", "A", "UN", null).path("payments_in").get(0);
@@ -277,6 +287,9 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     private List<PaymentInEntity> storedPayments() {
         ArgumentCaptor<Long> id = ArgumentCaptor.forClass(Long.class);
         verify(reportService).createPreAllocatedReportInstance(id.capture(), anyLong(), anyString());
+        // Read the stored JSON and associations back from the database inside the test transaction.
+        entityManager.flush();
+        entityManager.clear();
         return paymentInRepository.findByTillEntity_TillIdOrderByPaymentDateAscPaymentInIdAsc(id.getValue());
     }
 
