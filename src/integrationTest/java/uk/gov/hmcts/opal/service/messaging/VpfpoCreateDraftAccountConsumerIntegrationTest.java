@@ -71,7 +71,6 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     }
 
     @Test
-    @DisplayName("AC1/AC7: Create a draft with the mapped business unit and enforcing court")
     @JiraEpic("PO-7459")
     @JiraStory("PO-10322")
     void consume_createsDraftAccountForValidPayload() {
