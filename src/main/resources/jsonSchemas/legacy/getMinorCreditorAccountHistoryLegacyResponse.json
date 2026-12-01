@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/opal-fines-service.history-items.schema.json",
   "title": "Get Minor Creditor Account History Legacy Response",
   "type": "object",
   "properties": {
@@ -26,7 +25,7 @@
           "enum": ["Amendment", "Financial", "Note"]
         },
         "details": {
-          "oneOf": [
+          "anyOf": [
             {
               "$ref": "./common-objects/amendmentTypeLegacy.json"
             },
@@ -35,6 +34,24 @@
             },
             {
               "$ref": "#/$defs/creditorTransactionDetails"
+            },
+            {
+              "type": "object",
+              "required": ["note_details"],
+              "properties": {
+                "note_details": {
+                  "$ref": "#/$defs/noteDetails"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["creditor_transaction_details"],
+              "properties": {
+                "creditor_transaction_details": {
+                  "$ref": "#/$defs/creditorTransactionDetails"
+                }
+              }
             }
           ],
           "description": "History item details"

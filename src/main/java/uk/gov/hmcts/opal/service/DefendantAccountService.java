@@ -34,8 +34,9 @@ import uk.gov.hmcts.opal.generated.model.UpdateDefendantAccountRequestPayload;
 import uk.gov.hmcts.opal.mapper.request.DefendantAccountSearchRequestMapper;
 import uk.gov.hmcts.opal.mapper.response.DefendantAccountSearchResponseMapper;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
-import uk.gov.hmcts.opal.service.opal.DefendantAccountSearchPdplLoggingService;
+import uk.gov.hmcts.opal.service.opal.ConsolidatedAccountPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountHistoryPdplLoggingService;
+import uk.gov.hmcts.opal.service.opal.DefendantAccountSearchPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountSummaryPdplLoggingService;
 import uk.gov.hmcts.opal.service.proxy.DefendantAccountServiceProxy;
 import uk.gov.hmcts.opal.util.VersionUtils;
@@ -58,6 +59,8 @@ public class DefendantAccountService {
     private final DefendantAccountRepository defendantAccountRepository;
 
     private final DefendantAccountHistoryPdplLoggingService defendantAccountHistoryPdplLoggingService;
+
+    private final ConsolidatedAccountPdplLoggingService consolidatedAccountPdplLoggingService;
 
     private final DefendantAccountSearchPdplLoggingService defendantAccountSearchPdplLoggingService;
 
@@ -85,7 +88,11 @@ public class DefendantAccountService {
             throw new RequiredPermissionException(SEARCH_AND_VIEW_ACCOUNTS);
         }
 
-        return defendantAccountServiceProxy.getConsolidatedAccounts(defendantAccountId);
+        GetDefendantAccountConsolidatedAccountsResult result =
+            defendantAccountServiceProxy.getConsolidatedAccounts(defendantAccountId);
+        consolidatedAccountPdplLoggingService.logIndividualChildAccounts(userState, result);
+
+        return result;
     }
 
     public DefendantAccountHistoryResponse getHistory(Long defendantAccountId,
@@ -130,7 +137,8 @@ public class DefendantAccountService {
         if (userState.anyBusinessUnitUserHasPermission(SEARCH_AND_VIEW_ACCOUNTS)) {
             DefendantAccountSearchResultsDto results =
                 defendantAccountServiceProxy.searchDefendantAccounts(accountSearchDto);
-            defendantAccountSearchPdplLoggingService.logSearchResults(userState, results);
+            defendantAccountSearchPdplLoggingService.logSearchResults(userState, results,
+                accountSearchDto.isConsolidationSearch());
             return results;
         } else {
             throw new PermissionNotAllowedException(SEARCH_AND_VIEW_ACCOUNTS);
