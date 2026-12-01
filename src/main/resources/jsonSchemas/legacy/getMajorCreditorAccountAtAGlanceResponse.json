@@ -15,7 +15,7 @@
       "properties": {
         "creditor_account_id": {
           "type": "integer",
-          "format": "int64",
+          "format": "int64"
         },
         "creditor_account_version": {
           "type": "integer",

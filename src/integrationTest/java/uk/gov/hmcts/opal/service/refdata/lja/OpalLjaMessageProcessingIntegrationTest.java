@@ -15,6 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -34,11 +36,13 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @SpringBootTest(properties = "opal.ref-data.service-bus.consumer-enabled=false")
 @Import(OpalLjaMessageProcessingIntegrationTest.TestRefDataConfiguration.class)
+@ActiveProfiles("lja-message-processing")
 @RequiredArgsConstructor
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 class OpalLjaMessageProcessingIntegrationTest extends AbstractIntegrationTest {
 
     @TestConfiguration
+    @Profile("lja-message-processing")
     static class TestRefDataConfiguration {
 
         @Bean
