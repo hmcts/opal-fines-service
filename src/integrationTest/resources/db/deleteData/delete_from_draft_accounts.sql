@@ -18,7 +18,7 @@ SET search_path TO public;
 
 -- Delete rows inserted by insert_into_draft_accounts.sql
 DELETE FROM public.draft_accounts
-WHERE draft_account_id IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+WHERE draft_account_id IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
 
 -- Delete rows created by tests using the mocked user (token-derived values)
 DELETE FROM public.draft_accounts

@@ -5,9 +5,9 @@
   "additionalProperties": true,
   "properties": {
     "business_unit_id": {
-      "type": ["integer", "null"],
+      "type": ["integer"],
       "format": "int32",
-      "description": "ID of the Business Unit the Draft Account belongs to (should be null if banking-interfaces feature flag is on)"
+      "description": "ID of the Business Unit the Draft Account belongs to (should be missing if banking-interfaces feature flag is on)"
     },
     "account_status": {
       "type": "string",
@@ -20,7 +20,6 @@
     "timeline_data": false
   },
   "required": [
-    "business_unit_id",
     "account_status"
   ]
 }

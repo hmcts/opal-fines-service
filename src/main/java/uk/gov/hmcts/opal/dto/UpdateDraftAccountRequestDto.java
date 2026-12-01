@@ -15,7 +15,7 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@JsonInclude(Include.USE_DEFAULTS)
+@JsonInclude(Include.NON_NULL)
 public class UpdateDraftAccountRequestDto implements ToJsonString {
 
     @JsonProperty("business_unit_id")
