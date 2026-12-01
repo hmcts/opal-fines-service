@@ -107,7 +107,6 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     void getSummary_rejectsMissingOrMismatchedValues(short businessUnitId, long itemNumber) throws Exception {
         SuspenseItemSummaryCommonStrict expected = SuspenseItemSummaryCommonStrict.builder().build();
         ObjectMapper mapper = new ObjectMapper();
-        //String expectedString = mapper.writeValueAsString(expected);
 
         ResultActions actions = getSummary(businessUnitId, itemNumber, VIEW_SUSPENSE_ITEMS)
             .andExpect(status().isOk());

@@ -3,6 +3,7 @@ package uk.gov.hmcts.opal.mapper;
 import static org.springframework.util.StringUtils.hasText;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
@@ -11,6 +12,7 @@ import uk.gov.hmcts.opal.entity.NoteEntity;
 import uk.gov.hmcts.opal.entity.SuspenseItemType;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
 import uk.gov.hmcts.opal.entity.projection.SuspenseTransactionHistoryProjection;
+import uk.gov.hmcts.opal.exception.UnsupportedMappingTypeException;
 import uk.gov.hmcts.opal.generated.model.AdjustmentDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.AutoPaymentDetailsCommonStrict;
@@ -296,8 +298,7 @@ public class SuspenseItemHistoryMapper {
         try {
             return Long.valueOf(number);
         } catch (NumberFormatException exception) {
-            // DB account numbers are strings; this API only accepts int64 values.
-            return null;
+            throw new UnsupportedMappingTypeException("Invalid account number", List.of("String"));
         }
     }
 

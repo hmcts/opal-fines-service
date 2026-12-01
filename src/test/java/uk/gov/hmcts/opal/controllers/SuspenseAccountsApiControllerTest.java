@@ -206,8 +206,6 @@ public class SuspenseAccountsApiControllerTest {
         assertEquals(NoteTypeEnum.AA, Objects.requireNonNull(
             response.getBody().getSuspenseNotes().get().getFirst().getNote()).getNoteType());
         assertEquals(1, response.getBody().getSuspenseTransactions().size());
-
-        //TEMP: Test transaction type
     }
 
     @Test

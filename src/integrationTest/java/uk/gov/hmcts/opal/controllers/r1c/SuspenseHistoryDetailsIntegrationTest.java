@@ -401,7 +401,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
         throws Exception {
         String payment = transaction(id);
         history(99000000979802L)
-            .andExpect(jsonPath("$.suspense_transactions", hasSize(11)))
+            .andExpect(jsonPath("$.suspense_transactions", hasSize(9)))
             .andExpect(jsonPath(payment, hasSize(1)))
             .andExpect(jsonPath(payment + ".details.defendant_account_number", contains((int) accountNumber)))
             .andExpect(jsonPath(payment + ".details.originator_reference", contains(reference)))
@@ -441,17 +441,22 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {99000000979877L, 99000000979878L})
+    @ValueSource(longs = {99000000979803L, 99000000979804L, 99000000979805L,
+        99000000979806L, 99000000979807L})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("OF automatic details retain a null account number when the linked number is invalid")
-    void getHistory_mapsInvalidAutomaticAccountNumber(long id) throws Exception {
-        String payment = transaction(id);
-        history(99000000979802L)
-            .andExpect(jsonPath(payment, hasSize(1)))
-            .andExpect(jsonPath(payment + ".details.defendant_account_number", everyItem(nullValue())))
-            .andExpect(jsonPath(payment + ".details.payment_source", contains("NATWEST")))
-            .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist());
+    @DisplayName("Invalid linked account numbers reject defendant, repayment and automatic payment history")
+    void getHistory_rejectsInvalidAccountNumber(long itemId) throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions((short) 29101, VIEW_SUSPENSE_ITEMS);
+        mockMvc.perform(get("/suspense-items/{suspenseItemId}/history", itemId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .accept(MediaType.APPLICATION_JSON)
+                .header("Business-Unit-Id", 29101)
+                .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken()))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.mapping_type").value("Invalid account number"));
     }
 
     @Test
@@ -518,11 +523,11 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(longs = {99000000979815L, 99000000979816L, 99000000979817L, 99000000979818L,
-        99000000979819L, 99000000979820L, 99000000979821L, 99000000979822L, 99000000979823L,
-        99000000979824L, 99000000979825L, 99000000979827L, 99000000979828L,
+        99000000979819L, 99000000979820L, 99000000979821L, 99000000979822L,
+        99000000979824L, 99000000979827L, 99000000979828L,
         99000000979829L, 99000000979831L, 99000000979833L, 99000000979836L,
         99000000979837L, 99000000979838L, 99000000979839L, 99000000979841L,
-        99000000979853L, 99000000979854L, 99000000979855L, 99000000979856L, 99000000979857L})
+        99000000979853L, 99000000979854L, 99000000979856L, 99000000979857L})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
     @DisplayName("Unmatched, incomplete, ambiguous and cross-business-unit combinations retain null details")
@@ -621,9 +626,9 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("History without posted-user information retains explicit null user fields")
     void getHistory_mapsMissingPostedUsers() throws Exception {
         history(99000000979802L)
-            .andExpect(jsonPath("$.suspense_transactions[*].posted_details.posted_by", hasSize(11)))
+            .andExpect(jsonPath("$.suspense_transactions[*].posted_details.posted_by", hasSize(9)))
             .andExpect(jsonPath("$.suspense_transactions[*].posted_details.posted_by", everyItem(nullValue())))
-            .andExpect(jsonPath("$.suspense_transactions[*].posted_details.posted_by_name", hasSize(11)))
+            .andExpect(jsonPath("$.suspense_transactions[*].posted_details.posted_by_name", hasSize(9)))
             .andExpect(jsonPath("$.suspense_transactions[*].posted_details.posted_by_name", everyItem(nullValue())));
     }
 
@@ -684,7 +689,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     }
 
     private ResultActions history() throws Exception {
-        return history(99000000979800L).andExpect(jsonPath("$.suspense_transactions", hasSize(70)));
+        return history(99000000979800L).andExpect(jsonPath("$.suspense_transactions", hasSize(67)));
     }
 
     private ResultActions history(long itemId) throws Exception {

@@ -94,8 +94,11 @@ when full-response validation was enabled, without changing the shared address
 model's Java getter types.
 
 Automatic details default a missing or empty defendant account number to `0`.
-An existing account number that is nonnumeric or outside int64 becomes null;
-it does not discard automatic details. Originator references may also be null
+An existing account number that is nonnumeric or outside int64 now throws
+`UnsupportedMappingTypeException` and returns the existing `400` problem response
+with `mapping_type` set to `Invalid account number`. Invalid-number fixture cases
+use separate items so one rejected transaction does not prevent successful
+history cases from being tested. Originator references may also be null
 in OF automatic details.
 
 Nested manual payment source codes are represented by a generated Java `String`,
@@ -124,7 +127,8 @@ or nonnumeric values are rejected before lookup using the shared Opal
   reference remains unmatched. `RP` with an ordinary non-repayment creditor also
   remains unmatched.
 - `RP` also supports a direct `defendant_accounts` reference. Missing, cross-unit,
-  ambiguous or nonnumeric defendant data leaves details null. A
+  ambiguous defendant data leaves details null. Nonnumeric account numbers are
+  rejected with the invalid-account-number error described above. A
   `defendant_transactions` reference is not inferred to be a supported repayment.
 - Existing till-allocation SQL writes a **null associated record type** and a
   `payments_in.payment_in_id` in `associated_record_id`. This fallback is limited
@@ -190,8 +194,8 @@ or nonnumeric values are rejected before lookup using the shared Opal
   transaction snapshot.
 - The database stores defendant account numbers as strings, while these generated
   API detail models require int64. Conversion happens at mapping time. A number
-  that is nonnumeric or outside int64 leaves defendant/adjustment details null;
-  automatic UN/OF details instead retain the object with a null account number.
+  that is nonnumeric or outside int64 rejects the request with the existing
+  invalid-account-number `400` response.
   A missing or empty number defaults to `0` in automatic details.
 - Every account, payment, fee, imposition and business-unit-scoped reference must
   belong to the suspense account's business unit. Cross-unit references do not

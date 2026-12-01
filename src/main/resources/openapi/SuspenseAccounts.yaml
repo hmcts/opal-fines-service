@@ -101,8 +101,7 @@ paths:
         - in: header
           name: Business-Unit-Id
           schema:
-            type: integer
-            format: int16
+            $ref: './types.yaml#/components/schemas/BusinessUnitId'
           required: true
         - in: path
           name: suspenseItemId

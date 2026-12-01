@@ -2,7 +2,13 @@ INSERT INTO suspense_items (
     suspense_item_id, suspense_account_id, suspense_item_number, suspense_item_type, created_date, version_number
 ) VALUES
     (99000000979800, 99000000979601, 100003, 'UN', '2026-11-03', 1),
-    (99000000979801, 99000000979601, 100004, 'MS', '2026-11-03', 1);
+    (99000000979801, 99000000979601, 100004, 'MS', '2026-11-03', 1),
+    -- Keep rejected account numbers separate so successful histories remain independently testable.
+    (99000000979803, 99000000979601, 100006, 'UN', '2026-11-03', 1),
+    (99000000979804, 99000000979601, 100007, 'UN', '2026-11-03', 1),
+    (99000000979805, 99000000979601, 100008, 'UN', '2026-11-03', 1),
+    (99000000979806, 99000000979601, 100009, 'OF', '2026-11-03', 1),
+    (99000000979807, 99000000979601, 100010, 'OF', '2026-11-03', 1);
 
 INSERT INTO parties (party_id, organisation, title, forenames, surname, organisation_name,
                      address_line_1, address_line_4, address_line_5, postcode) VALUES
@@ -122,9 +128,9 @@ INSERT INTO suspense_transactions (
     (99000000979820, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979803', NULL, NULL),
     (99000000979821, 99000000979800, '2026-11-03', 'CC', 10, 'creditor_transactions', '99000000979803', NULL, NULL),
     (99000000979822, 99000000979800, '2026-11-03', 'IN', 10, 'impositions', '99000000979802', NULL, NULL),
-    (99000000979823, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979804', NULL, NULL),
+    (99000000979823, 99000000979803, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979804', NULL, NULL),
     (99000000979824, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979805', NULL, NULL),
-    (99000000979825, 99000000979800, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979806', NULL, NULL),
+    (99000000979825, 99000000979804, '2026-11-03', 'OF', 10, 'defendant_accounts', '99000000979806', NULL, NULL),
     (99000000979826, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979801', NULL, NULL),
     (99000000979827, 99000000979800, '2026-11-03', 'CF', 10, NULL, '99000000979803', NULL,
      '{"payment_received_from":"A","additional_information":{"payer_type":"Organisation","court_fee_code":"STALE-CODE","payer_details":{"organisation":{"organisation_name":"Court Payer Ltd"}}}}'),
@@ -199,7 +205,7 @@ INSERT INTO suspense_transactions (
     (99000000979852, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979802', NULL),
     (99000000979853, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979803', NULL),
     (99000000979854, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979999', NULL),
-    (99000000979855, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979804', NULL),
+    (99000000979855, 99000000979805, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979804', NULL),
     (99000000979856, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_accounts', '99000000979805', NULL),
     (99000000979857, 99000000979800, '2026-11-03', 'RP', 10, 'defendant_transactions', '99000000979801', NULL),
     (99000000979858, 99000000979801, '2026-11-03', 'MS', 10, NULL, '99000000979801',
@@ -294,9 +300,9 @@ INSERT INTO suspense_transactions (
      '{"originator_reference":"OVERFLOW-ACCOUNT"}'),
     (99000000979876, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979814',
      '{"originator_reference":"MANUAL-REF","transfer_source":"VARIANT_BANKING","suspense_reason_detail":"Unknown payer"}'),
-    (99000000979877, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979817',
+    (99000000979877, 99000000979806, '2026-11-03', 'OF', 10, NULL, '99000000979817',
      '{"originator_reference":"NONNUMERIC-ACCOUNT"}'),
-    (99000000979878, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979818',
+    (99000000979878, 99000000979807, '2026-11-03', 'OF', 10, NULL, '99000000979818',
      '{"originator_reference":"OVERFLOW-ACCOUNT-NUMBER"}'),
     (99000000979879, 99000000979802, '2026-11-03', 'UN', 10, NULL, '99000000979806',
      '{"additional_information":{"originator_reference":"AUTO-REF","transfer_source":"OTHER"}}'),
