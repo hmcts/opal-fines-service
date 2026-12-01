@@ -1,7 +1,3 @@
--- PO-10322: reverse the VPFPO queue fixture and remove drafts created by its tests.
--- The BUs below are owned exclusively by insert_into_vpfpo_draft_account_queue.sql.
--- Remove dependent records first; do not reset shared sequences or delete shared BU data.
-
 DELETE FROM draft_accounts
 WHERE business_unit_id IN (31901, 31902, 31903, 31904, 31905);
 
