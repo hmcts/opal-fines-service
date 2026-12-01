@@ -86,7 +86,7 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
     }
 
     protected static String validUpdateRequestBody(Long businessUnitId, DraftAccountStatus status, String reasonText) {
-        return  validUpdateRequestBody(businessUnitId.toString(), status.getLabel(), reasonText);
+        return validUpdateRequestBody(businessUnitId.toString(), status.getLabel(), reasonText);
     }
 
     protected static String validUpdateRequestBody(String businessUnit, String status, String delta) {

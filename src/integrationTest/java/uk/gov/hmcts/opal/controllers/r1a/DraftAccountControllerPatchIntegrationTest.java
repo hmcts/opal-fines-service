@@ -35,7 +35,6 @@ import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
-import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -611,7 +610,7 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
     class BankingInterfacesFeatureOn {
 
         @Test
-        @DisplayName("Update draft account (id=11) - PO-10671 - AC4 - PUBLISHING_FAILURE_RESOLVED allowed")
+        @DisplayName("Update draft account (id=11) - AC4 - PUBLISHING_FAILED -> PUBLISHING_FAILURE_RESOLVED allowed")
         @JiraStory("PO-10671")
         @JiraEpic("PO-7462")
         void testUpdateDraftAccount_canUpdateToPublishingFailureResolved() throws Exception {
@@ -637,11 +636,23 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
         }
 
         @Test
-        @DisplayName("Update draft account (id=) - PO-10671 - AC4 - PUBLISHING_FAILURE_RESOLVED not allowed")
+        @DisplayName("Update draft account (id=1) - AC4 - SUBMITTED -> PUBLISHING_FAILURE_RESOLVED not allowed")
         @JiraStory("PO-10671")
         @JiraEpic("PO-7462")
-        void testUpdateDraftAccount_cannotUpdateToPublishingFailureResolved() {
-            // TODO
+        void testUpdateDraftAccount_cannotUpdateToPublishingFailureResolved_ifCurrentStatusNotPublishingFailure()
+            throws Exception {
+            // current status is SUBMITTED so cannot update to PUBLISHING_FAILURE_RESOLVED
+            Long draftAccountId = 1L;
+
+            ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", "0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validUpdateRequestBody(77L, PUBLISHING_FAILURE_RESOLVED, "reason")));
+
+            resultActions.andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
         }
     }
 
@@ -660,10 +671,11 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
             "classpath:db/insertData/insert_into_draft_accounts.sql"},
             executionPhase = AFTER_TEST_METHOD
         )
-        @DisplayName("Update draft account (id=11) - PO-10671 - ")
+        @DisplayName("Update draft account (id=11) - AC2 - ")
         @JiraStory("PO-10671")
         @JiraEpic("PO-7462")
         void testUpdateDraftAccount_cannotUpdateToPublishingFailureResolved() throws Exception {
+            // current status is PUBLISHING_FAILED so if the feature was enabled this change would be valid
             Long draftAccountId = 11L;
 
             ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
@@ -672,8 +684,6 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
                 .header("If-Match", "0")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(validUpdateRequestBody(77L, PUBLISHING_FAILURE_RESOLVED, "reason")));
-
-            String response = resultActions.andReturn().getResponse().getContentAsString();
 
             resultActions.andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
