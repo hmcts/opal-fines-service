@@ -16,11 +16,11 @@ public record VpfpoCreateDraftAccountMessage(
     @JsonProperty("validated_at") OffsetDateTime validatedDate,
 
     // PO-10317: incoming value is PSA/LJA; Fines resolves the actual BU ID.
-    @JsonProperty("business_unit_id") Short ljaCode,
+    @JsonProperty(value = "business_unit_id", required = true) Short ljaCode,
 
-    @JsonProperty("account") ObjectNode account,
+    @JsonProperty(value = "account", required = true) ObjectNode account,
     @JsonProperty("account_snapshot") Snapshot accountSnapshot,
-    @JsonProperty("account_type") DraftAccountType accountType,
+    @JsonProperty(value = "account_type", required = true) DraftAccountType accountType,
     @JsonProperty("account_status") DraftAccountStatus accountStatus,
     @JsonProperty("status_message") String statusMessage,
     @JsonProperty("timeline_data") Object timelineData,
