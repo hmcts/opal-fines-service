@@ -32,6 +32,12 @@ launchdarkly:
 
 logging:
   level:
+    com:
+      azure:
+        core:
+          amqp: OFF
+        messaging:
+          servicebus: OFF
     org:
       hibernate:
         SQL: INFO
@@ -57,6 +63,8 @@ legacy-gateway:
   url: http://localhost:4553/opal
 opal:
   common:
+    docmosis:
+      url: http://localhost:9999
     system-users:
       token-url: http://localhost
       users:
@@ -66,6 +74,9 @@ opal:
           scope: api://client-id/.default
           grant-type: client_credentials
   report:
+    service-bus:
+      consumer-enabled: false
+  ref-data:
     service-bus:
       consumer-enabled: false
   interface-jobs:
