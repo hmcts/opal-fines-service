@@ -43,7 +43,7 @@ class PrisonRefDataHandlerTest {
     void shouldFindEntityByName() {
         // Given
         PrisonRecord record = validRecord();
-        PrisonEntity entity = new PrisonEntity();
+        PrisonEntity entity = PrisonEntity.builder().build();
         when(repository.findByName(record.getName())).thenReturn(Optional.of(entity));
 
         // When
@@ -70,7 +70,7 @@ class PrisonRefDataHandlerTest {
     @Test
     void shouldSaveEntity() {
         // Given
-        PrisonEntity entity = new PrisonEntity();
+        PrisonEntity entity = PrisonEntity.builder().build();
         when(repository.save(entity)).thenReturn(entity);
 
         // When
@@ -97,7 +97,7 @@ class PrisonRefDataHandlerTest {
     void shouldUpdateEntityUsingMapper() {
         // Given
         PrisonRecord record = validRecord();
-        PrisonEntity entity = new PrisonEntity();
+        PrisonEntity entity = PrisonEntity.builder().build();
 
         // When
         handler.updateEntityFromDto(record, entity);
