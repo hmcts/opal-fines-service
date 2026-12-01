@@ -1,10 +1,10 @@
 package uk.gov.hmcts.opal.service.opal;
 
 import jakarta.persistence.EntityNotFoundException;
-import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.entity.PrisonEntity;
@@ -31,8 +31,9 @@ public class PrisonService {
     @Cacheable("prisonReferenceDataCache")
     @Transactional(readOnly = true)
     public PrisonsReferenceDataResponse getPrisonsRefData() {
-        List<PrisonsPrisonSummary> prisons = prisonRepository.findAll().stream()
-            .sorted(Comparator.comparing(PrisonEntity::getName, Comparator.nullsLast(String::compareToIgnoreCase)))
+        List<PrisonsPrisonSummary> prisons = prisonRepository.findAll(
+            Sort.by(Sort.Order.asc("name").ignoreCase())
+        ).stream()
             .map(prisonMapper::toSummary)
             .toList();
         return PrisonsReferenceDataResponse.builder().count(prisons.size()).prisons(prisons).build();
