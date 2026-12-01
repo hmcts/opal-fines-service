@@ -31,7 +31,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -55,10 +54,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration", "legacy"})
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1b=true"
-})
 @DisplayName("Legacy Minor Creditor History Integration Tests")
 @Tag("ExtendedTest")
 @Slf4j(topic = "opal.LegacyMinorCreditorHistoryIntegrationTest")
@@ -139,7 +134,8 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
         assertThat(requestCaptor.getValue().getCreditorAccountId()).isEqualTo("99264500000001");
         assertThat(requestCaptor.getValue().getFromDate()).isNull();
         assertThat(requestCaptor.getValue().getToDate()).isNull();
-        assertThat(requestCaptor.getValue().getItemTypes()).isNull();
+        assertThat(requestCaptor.getValue().getItemTypes())
+            .containsExactly("Amendment", "Financial", "Note");
     }
 
     @Test
@@ -285,7 +281,8 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
             String.valueOf(MINOR_CREDITOR_ACCOUNT_ID));
         assertThat(requestCaptor.getValue().getFromDate()).isEqualTo(LocalDate.of(2025, 1, 1));
         assertThat(requestCaptor.getValue().getToDate()).isEqualTo(LocalDate.of(2026, 11, 30));
-        assertThat(requestCaptor.getValue().getItemTypes()).isNull();
+        assertThat(requestCaptor.getValue().getItemTypes())
+            .containsExactly("Amendment", "Financial", "Note");
     }
 
     @Test

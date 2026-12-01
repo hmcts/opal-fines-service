@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
@@ -13,8 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
@@ -65,19 +66,22 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
     @MockitoBean
     SecurityEventLoggingService securityEventLoggingService;
 
-    @MockitoSpyBean
+    @Autowired
     JsonSchemaValidationService jsonSchemaValidationService;
 
-    @MockitoBean
+    @TestBean(name = "clock", methodName = "fixedClock", enforceOverride = true)
     Clock clock;
 
     @Autowired
     protected DraftAccountRepository draftAccountRepository;
 
+    static Clock fixedClock() {
+        return FIXED_CLOCK;
+    }
+
     @BeforeEach
-    void setupClock() {
-        lenient().when(clock.instant()).thenReturn(FIXED_CLOCK.instant());
-        lenient().when(clock.getZone()).thenReturn(FIXED_CLOCK.getZone());
+    void setupDefaults() {
+        lenient().when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     protected static String validUpdateRequestBody(String businessUnit, String status, String delta) {

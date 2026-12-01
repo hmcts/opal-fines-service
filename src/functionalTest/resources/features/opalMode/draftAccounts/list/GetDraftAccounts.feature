@@ -107,7 +107,7 @@ Feature: List Draft Accounts
       | status_filter | submitted_by_filter | expected_status | expected_submitted_by | excluded_submitted_by |
       | SUBMITTED     | BUUID_TWO           | Submitted       | BUUID_TWO             | BUUID                 |
 
-  @JIRA-STORY:PO-2361 @JIRA-EPIC:PO-2355 @cleanUpData @JIRA-TEST-KEY:PO-5659
+  @JIRA-STORY:PO-2361 @JIRA-EPIC:PO-2355 @cleanUpData @JIRA-TEST-KEY:PO-5659 @ExtendedTest
   Scenario: Retrieving all draft accounts produces defendant PDPO logs
 
     And the following draft accounts exist
@@ -119,14 +119,14 @@ Feature: List Draft Accounts
     When I request all draft accounts
     Then the request succeeds
 
-    # Assert that logging has PDPO entries for each created draft id
-    Then the logging service contains these PDPO logs:
-      | created_by_id | created_by_type | business_identifier              | individual_id                         | expected_count |
-      | 500000000     | OPAL_USER_ID    | Get Draft Account - Defendant    | <CREATED_DRAFT_ACCOUNT_IDS_ALL_IN_ONE>| 1              |
+    # Assert consultation records cover all created draft IDs; the response is attached to the report.
+    Then the logging service contains draft-account PDPO logs covering these operations:
+      | created_by_id | created_by_type | business_identifier           |
+      | 500000000     | OPAL_USER_ID    | Get Draft Account - Defendant |
 
     # Cleanup
 
-  @JIRA-STORY:PO-2361 @JIRA-EPIC:PO-2355 @cleanUpData @JIRA-TEST-KEY:PO-5660
+  @JIRA-STORY:PO-2361 @JIRA-EPIC:PO-2355 @cleanUpData @JIRA-TEST-KEY:PO-5660 @ExtendedTest
   Scenario: Retrieving all draft accounts with parent or guardian data produces two PDPO log categories
 
     And the following draft accounts exist
@@ -138,26 +138,19 @@ Feature: List Draft Accounts
     When I request all draft accounts
     Then the request succeeds
 
-    # Assert that logging has PDPO entries for each created draft id for both Business identifiers
-    Then the logging service contains these PDPO logs:
-      | created_by_id | created_by_type | business_identifier                       | individual_id                         | expected_count |
-      | 500000000     | OPAL_USER_ID    | Get Draft Account - Defendant             | <CREATED_DRAFT_ACCOUNT_IDS_ALL_IN_ONE>| 1              |
-      | 500000000     | OPAL_USER_ID    | Get Draft Account - Parent or Guardian    | <CREATED_DRAFT_ACCOUNT_IDS_ALL_IN_ONE>| 1              |
+    # Assert both consultations cover all created draft IDs across records; responses are attached to the report.
+    Then the logging service contains draft-account PDPO logs covering these operations:
+      | created_by_id | created_by_type | business_identifier                    |
+      | 500000000     | OPAL_USER_ID    | Get Draft Account - Defendant          |
+      | 500000000     | OPAL_USER_ID    | Get Draft Account - Parent or Guardian |
 
     # Cleanup
 
-  @JIRA-STORY:PO-2361 @JIRA-EPIC:PO-2355 @cleanUpData @JIRA-TEST-KEY:PO-5661
-  Scenario: Invalid token is blocked and no PDPO logs emitted
-    Given a draft account exists with the following details
-      | source            | MAC                                                    |
-      | business_unit_id  | 73                                                     |
-      | account           | draftAccounts/accountJson/parentOrGuardianAccount.json |
-      | account_type      | Fine                                                   |
-      | account_status    | Submitted                                              |
-      | submitted_by      | BUUID                                                  |
-      | submitted_by_name | Laura Clerk                                            |
+  @JIRA-STORY:PO-2361 @JIRA-EPIC:PO-2355 @JIRA-TEST-KEY:PO-5661
+  Scenario: Invalid token is blocked when listing draft accounts
     When I attempt to get draft accounts with an invalid token
     Then the request is rejected as unauthorized
 
-  # confirm no PDPO logs were emitted for this attempted GET (no side-effects)
-    Then no PDPO logs exist for the created draft account and business_identifier "Get Draft Account - Defendant"
+    # DraftAccountReadSecurityIT verifies no PDPO publisher calls for rejected requests.
+    # A valid list request elsewhere can log any draft on a shared environment, so even a
+    # newly created draft ID cannot isolate this request in the logging search API.
