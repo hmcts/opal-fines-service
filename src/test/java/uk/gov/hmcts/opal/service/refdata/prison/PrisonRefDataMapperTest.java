@@ -27,7 +27,7 @@ class PrisonRefDataMapperTest {
                 .postCode("IP1 1AA")
                 .build(),
             Address.builder().addressType("PRIS").addressLine1("Second prison address").build());
-        PrisonEntity entity = new PrisonEntity();
+        PrisonEntity entity = PrisonEntity.builder().build();
 
         // When
         mapper.updateEntityFromDto(record, entity);
