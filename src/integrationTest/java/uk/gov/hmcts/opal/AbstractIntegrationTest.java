@@ -31,7 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.extension.ZephyrAutomationExtension;
 @ActiveProfiles("integration")
 @ContextConfiguration(classes = {TestContainerConfig.class})
 @AutoConfigureMockMvc(htmlUnit = @AutoConfigureMockMvc.HtmlUnit(webClient = false, webDriver = false))
-@Import({IntegrationSecurityConfiguration.class, TestAuthConfig.class})
+@Import({IntegrationSecurityConfiguration.class, RedisIntegrationTestConfiguration.class, TestAuthConfig.class})
 @ExtendWith(ZephyrAutomationExtension.class)
 @SuppressWarnings({"java:S6813", "SpringJavaInjectionPointsAutowiringInspection"})
 public abstract class AbstractIntegrationTest {

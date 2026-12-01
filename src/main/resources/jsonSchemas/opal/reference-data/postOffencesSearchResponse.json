@@ -56,17 +56,14 @@
         "offence_oas_cy": {
           "type": "string",
           "description": "The Offence Act and Section for the offence (Welsh)"
-        },
-        "required": [
-          "offence_id",
-          "cjs_code",
-          "business_unit_id",
-          "offence_title",
-          "date_used_from",
-          "date_used_to",
-          "offence_oas"
-        ]
-      }
+        }
+      },
+      "required": [
+        "offence_id",
+        "cjs_code",
+        "offence_title",
+        "date_used_from"
+      ]
     }
   }
 }
