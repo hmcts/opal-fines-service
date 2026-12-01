@@ -58,7 +58,7 @@ public class PrisonRefDataHandler implements RefDataUpdateHandler<PrisonRecord, 
 
     @Override
     public PrisonEntity createEntityFromDto(PrisonRecord dto) {
-        PrisonEntity entity = PrisonEntity.builder().build();
+        PrisonEntity entity = PrisonEntity.builder().name(dto.getName()).build();
         updateEntityFromDto(dto, entity);
         return entity;
     }
