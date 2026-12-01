@@ -12,6 +12,7 @@ import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthentica
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.config.task.TaskConfiguration;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
+
 public class TaskRunnerUtilTest {
     @Test
     void isAutomatedTaskReturnsFalseWhenNoAutomatedTaskArguments() {
