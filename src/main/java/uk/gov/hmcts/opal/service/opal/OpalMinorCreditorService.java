@@ -269,17 +269,15 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
 
         updateMapper.updateParty(request.getPartyDetails(), request.getAddress(), party);
 
-        if (isPaymentHoldChangeOnly(request)){
-            creditorAccount.setHoldPayout(request.getPaymentHold()== null
-                ? creditorAccount.isHoldPayout() : request.getPaymentHold().getHoldPayment());
-        } else {
+        if (request.getPayment() != null) {
             creditorAccount.setBankAccountName(request.getPayment().getAccountName());
             creditorAccount.setBankSortCode(request.getPayment().getSortCode());
             creditorAccount.setBankAccountNumber(request.getPayment().getAccountNumber());
             creditorAccount.setBankAccountReference(request.getPayment().getAccountReference());
             creditorAccount.setPayByBacs(request.getPayment().getPayByBacs());
-            creditorAccount.setHoldPayout(request.getPaymentHold()== null
-                ? creditorAccount.isHoldPayout() : request.getPaymentHold().getHoldPayment());
+        }
+        if (request.getPaymentHold() != null) {
+            creditorAccount.setHoldPayout(request.getPaymentHold().getHoldPayment());
         }
 
         creditorAccount.setLastChangedDate(LocalDateTime.now());
@@ -351,13 +349,5 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Invalid party_details.party_id format", ex);
         }
-    }
-
-    private boolean isPaymentHoldChangeOnly(PatchMinorCreditorAccountRequest request) {
-        return request.getPaymentHold() != null
-            && request.getPayment().getAccountName() == null
-            && request.getPayment().getSortCode() == null
-            && request.getPayment().getAccountNumber() == null
-            && request.getPayment().getAccountReference() == null;
     }
 }

@@ -17,6 +17,7 @@ import uk.gov.hmcts.opal.generated.model.OrganisationAliasCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 
 class UpdateMinorCreditorAccountRequestMapperTest {
 
@@ -58,7 +59,8 @@ class UpdateMinorCreditorAccountRequestMapperTest {
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("Ref-01")
-                .payByBacs(true)
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon()
                 .holdPayment(true));
 
         LegacyUpdateMinorCreditorAccountRequest mapped = mapper.toLegacyUpdateMinorCreditorAccountRequest(
@@ -123,8 +125,9 @@ class UpdateMinorCreditorAccountRequestMapperTest {
                 .addressLine1("99 Updated Road")
                 .postcode("NW1 1AA"))
             .payment(new CreditorAccountPaymentDetailsCommon()
-                .payByBacs(false)
-                .holdPayment(false));
+                .payByBacs(false))
+            .paymentHold(new PaymentHoldCommon()
+                    .holdPayment(false));
 
         LegacyUpdateMinorCreditorAccountRequest mapped = mapper.toLegacyUpdateMinorCreditorAccountRequest(
             607L,

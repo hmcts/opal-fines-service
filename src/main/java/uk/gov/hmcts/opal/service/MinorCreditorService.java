@@ -141,10 +141,13 @@ public class MinorCreditorService {
         }
 
         if (request == null
-            || request.getPayment() == null
             || request.getPartyDetails() == null
             || request.getAddress() == null) {
             throw new IllegalArgumentException("Payment, party_details and address groups must be provided");
+        }
+
+        if (request.getPayment() != null && request.getPayment().getPayByBacs() == null) {
+            throw new IllegalArgumentException("Where payment is present, pay_by_bacs must be provided");
         }
 
         if (request.getPaymentHold() != null && request.getPaymentHold().getHoldPayment() == null) {

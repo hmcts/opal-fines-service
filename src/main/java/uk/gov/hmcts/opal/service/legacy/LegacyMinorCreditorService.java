@@ -215,16 +215,18 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
 
         MinorCreditorAccountResponse creditorAccount = getMinorCreditorAccount(minorCreditorAccountId);
 
-        if (isPaymentHoldChangeOnly(request)){
+        if (request.getPayment() == null) {
             request.setPayment(CreditorAccountPaymentDetailsCommon.builder().build()
                 .accountName(creditorAccount.getPayment().getAccountName())
                 .sortCode(creditorAccount.getPayment().getSortCode())
                 .accountNumber(creditorAccount.getPayment().getAccountNumber())
                 .accountReference(creditorAccount.getPayment().getAccountReference())
                 .payByBacs(creditorAccount.getPayment().getPayByBacs()));
-        } else {
-            request.setPaymentHold(PaymentHoldCommon.builder().build().holdPayment(request.getPaymentHold()== null
-                ? creditorAccount.getPayment().getHoldPayment() : request.getPaymentHold().getHoldPayment()));
+        }
+
+        if (request.getPaymentHold() == null) {
+            request.setPaymentHold(PaymentHoldCommon.builder().build().holdPayment(
+                creditorAccount.getPayment().getHoldPayment()));
         }
 
         LegacyUpdateMinorCreditorAccountRequest legacyRequest =
@@ -332,13 +334,5 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
         byte[] body = responseBody == null ? null : responseBody.getBytes(StandardCharsets.UTF_8);
 
         return HttpServerErrorException.create(statusCode, statusText, HttpHeaders.EMPTY, body, StandardCharsets.UTF_8);
-    }
-
-    private boolean isPaymentHoldChangeOnly(PatchMinorCreditorAccountRequest request) {
-        return request.getPaymentHold() != null
-            && request.getPayment().getAccountName() == null
-            && request.getPayment().getSortCode() == null
-            && request.getPayment().getAccountNumber() == null
-            && request.getPayment().getAccountReference() == null;
     }
 }
