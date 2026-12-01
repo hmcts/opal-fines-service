@@ -10,9 +10,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.opal.util.VersionUtils.extractBigInteger;
 
 import java.lang.reflect.Method;
@@ -27,6 +29,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,6 +39,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpServerErrorException;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
@@ -48,6 +52,7 @@ import uk.gov.hmcts.opal.dto.legacy.AddPaymentTermsLegacyResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetDefendantAccountPaymentTermsResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTerms;
 import uk.gov.hmcts.opal.dto.legacy.LegacyPostedDetails;
+import uk.gov.hmcts.opal.exception.UnprocessableException;
 import uk.gov.hmcts.opal.generated.model.AddPaymentTermsRequestDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.DefendantAccountPaymentTermsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.DefendantAccountPaymentTermsResponse;
@@ -61,12 +66,23 @@ import uk.gov.hmcts.opal.generated.model.PaymentTermsTypeCommonStrict;
 import uk.gov.hmcts.opal.generated.model.PaymentTermsTypeCommonStrict.PaymentTermsTypeCodeEnum;
 import uk.gov.hmcts.opal.mapper.legacy.DefendantAccountPaymentTermsLegacyResponseMapper;
 import uk.gov.hmcts.opal.mapper.legacy.LegacyPaymentTermsMapper;
+import uk.gov.hmcts.opal.service.opal.DefendantAccountControlValidator;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @ExtendWith(MockitoExtension.class)
 class LegacyDefendantAccountPaymentTermsServiceTest {
 
     @Mock
     private GatewayService gatewayService;
+
+    @Mock
+    private LegacyDefendantAccountService legacyDefendantAccountService;
+
+    @Spy
+    private DefendantAccountControlValidator defendantAccountControlValidator = new DefendantAccountControlValidator();
+
+    @Mock
+    private FeatureToggleApi featureToggleApi;
 
     @Spy
     private LegacyPaymentTermsMapper legacyPaymentTermsMapper = Mappers.getMapper(LegacyPaymentTermsMapper.class);
@@ -137,6 +153,86 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
         assertEquals("78", sent.getBusinessUnitId());
         assertEquals(BigInteger.valueOf(9), sent.getVersion());
         assertEquals("L080JG", sent.getBusinessUnitUserId());
+    }
+
+    @Test
+    void addPaymentCardRequest_whenBalanceCheckEnabledAndNegative_preservesVersionAndSubmitsRequest() {
+        GatewayService.Response<AddPaymentCardLegacyResponse> response = new GatewayService.Response<>(HttpStatus.OK,
+            AddPaymentCardLegacyResponse.builder().defendantAccountId("123").build(), null, null);
+        ArgumentCaptor<AddPaymentCardLegacyRequest> requestCaptor =
+            ArgumentCaptor.forClass(AddPaymentCardLegacyRequest.class);
+
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1B_1_1, FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY, false)).thenReturn(true);
+        when(legacyDefendantAccountService.getAccountBalanceForPaymentCardRequest(123L))
+            .thenReturn(new BigDecimal("-1.00"));
+        doReturn(response).when(gatewayService).postToGateway(
+            eq(LegacyDefendantAccountPaymentTermsService.ADD_PAYMENT_CARD_REQUEST),
+            eq(AddPaymentCardLegacyResponse.class), requestCaptor.capture(), isNull());
+
+        legacyDefendantAccountPaymentTermsService.addPaymentCardRequest(123L, (short) 78,
+            "L080JG", "Tester Name", "9");
+
+        InOrder ordered = inOrder(legacyDefendantAccountService, gatewayService);
+        ordered.verify(legacyDefendantAccountService).getAccountBalanceForPaymentCardRequest(123L);
+        ordered.verify(gatewayService).postToGateway(
+            eq(LegacyDefendantAccountPaymentTermsService.ADD_PAYMENT_CARD_REQUEST),
+            eq(AddPaymentCardLegacyResponse.class), any(AddPaymentCardLegacyRequest.class), isNull());
+        assertEquals(BigInteger.valueOf(9), requestCaptor.getValue().getVersion());
+        assertEquals("123", requestCaptor.getValue().getDefendantAccountId());
+        assertEquals("78", requestCaptor.getValue().getBusinessUnitId());
+        assertEquals("L080JG", requestCaptor.getValue().getBusinessUnitUserId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0.00", "0.01"})
+    void addPaymentCardRequest_whenBalanceCheckEnabledAndBalanceNotNegative_rejectsRequest(String value) {
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1B_1_1, FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY, false)).thenReturn(true);
+        when(legacyDefendantAccountService.getAccountBalanceForPaymentCardRequest(123L))
+            .thenReturn(new BigDecimal(value));
+
+        UnprocessableException exception = assertThrows(UnprocessableException.class,
+            () -> legacyDefendantAccountPaymentTermsService.addPaymentCardRequest(123L, (short) 78,
+                "L080JG", "Tester Name", "9"));
+        assertEquals("Defendant account update blocked: Zero balance check failed because account_balance is "
+            + value + ".", exception.getDetailedReason());
+
+        verify(gatewayService, never()).postToGateway(
+            eq(LegacyDefendantAccountPaymentTermsService.ADD_PAYMENT_CARD_REQUEST),
+            eq(AddPaymentCardLegacyResponse.class), any(), isNull());
+    }
+
+    @Test
+    void addPaymentCardRequest_whenBalanceLookupFails_doesNotSubmitRequest() {
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1B_1_1, FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY, false)).thenReturn(true);
+        when(legacyDefendantAccountService.getAccountBalanceForPaymentCardRequest(123L))
+            .thenThrow(new IllegalStateException("Invalid account balance"));
+
+        assertThrows(IllegalStateException.class,
+            () -> legacyDefendantAccountPaymentTermsService.addPaymentCardRequest(123L, (short) 78,
+                "L080JG", "Tester Name", "9"));
+
+        verify(gatewayService, never()).postToGateway(
+            eq(LegacyDefendantAccountPaymentTermsService.ADD_PAYMENT_CARD_REQUEST),
+            eq(AddPaymentCardLegacyResponse.class), any(), isNull());
+    }
+
+    @Test
+    void addPaymentCardRequest_whenBalanceCheckDisabled_doesNotRetrieveHeaderSummary() {
+        GatewayService.Response<AddPaymentCardLegacyResponse> response = new GatewayService.Response<>(HttpStatus.OK,
+            AddPaymentCardLegacyResponse.builder().defendantAccountId("123").build(), null, null);
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1B_1_1, FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY, false)).thenReturn(false);
+        doReturn(response).when(gatewayService).postToGateway(
+            eq(LegacyDefendantAccountPaymentTermsService.ADD_PAYMENT_CARD_REQUEST),
+            eq(AddPaymentCardLegacyResponse.class), any(), isNull());
+
+        legacyDefendantAccountPaymentTermsService.addPaymentCardRequest(123L, (short) 78,
+            "L080JG", "Tester Name", "9");
+
+        verify(legacyDefendantAccountService, never()).getAccountBalanceForPaymentCardRequest(123L);
     }
 
     @ParameterizedTest

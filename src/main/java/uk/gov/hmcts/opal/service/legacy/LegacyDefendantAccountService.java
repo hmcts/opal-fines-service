@@ -157,27 +157,49 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
         log.debug(":getHeaderSummary: id: {}", defendantAccountId);
 
         try {
-
-            Response<LegacyGetDefendantAccountHeaderSummaryResponse> response = gatewayService.postToGateway(
-                GET_HEADER_SUMMARY, LegacyGetDefendantAccountHeaderSummaryResponse.class,
-                createGetDefendantAccountRequest(defendantAccountId.toString()), null
-            );
-
-            if (response.hasErrorResponse() && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
-                response.responseEntity.getErrorResponse().getErrorCode())) {
-                throw new DefendantAccountNotFoundException(defendantAccountId);
-            }
-            checkResponseForError(response, "getHeaderSummary");
-            // TODO: Add XSD validation of the XML response
-
-
-            return toHeaderSumaryDto(response.responseEntity);
+            return toHeaderSumaryDto(retrieveHeaderSummary(defendantAccountId));
 
         } catch (RuntimeException e) {
             log.error(":getHeaderSummary: problem with call to Legacy: {}", e.getClass().getName());
             log.error(":getHeaderSummary:", e);
             throw e;
         }
+    }
+
+    public BigDecimal getAccountBalanceForPaymentCardRequest(Long defendantAccountId) {
+        LegacyGetDefendantAccountHeaderSummaryResponse response = retrieveHeaderSummary(defendantAccountId);
+        String accountBalance = Optional.ofNullable(response)
+            .map(LegacyGetDefendantAccountHeaderSummaryResponse::getPaymentStateSummary)
+            .map(paymentStateSummary -> paymentStateSummary.getAccountBalance())
+            .orElse(null);
+
+        if (accountBalance == null || accountBalance.isBlank()) {
+            throw createGatewayException(HttpStatus.BAD_GATEWAY,
+                "Legacy account header summary has no account balance", null, null);
+        }
+
+        try {
+            return new BigDecimal(accountBalance.trim());
+        } catch (NumberFormatException exception) {
+            throw createGatewayException(HttpStatus.BAD_GATEWAY,
+                "Legacy account header summary has an invalid account balance", null, exception);
+        }
+    }
+
+    private LegacyGetDefendantAccountHeaderSummaryResponse retrieveHeaderSummary(Long defendantAccountId) {
+        Response<LegacyGetDefendantAccountHeaderSummaryResponse> response = gatewayService.postToGateway(
+            GET_HEADER_SUMMARY, LegacyGetDefendantAccountHeaderSummaryResponse.class,
+            createGetDefendantAccountRequest(defendantAccountId.toString()), null
+        );
+
+        if (response.hasErrorResponse() && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
+            response.responseEntity.getErrorResponse().getErrorCode())) {
+            throw new DefendantAccountNotFoundException(defendantAccountId);
+        }
+
+        checkResponseForError(response, "getHeaderSummary");
+        // TODO: Add XSD validation of the XML response
+        return response.responseEntity;
     }
 
     @Override
