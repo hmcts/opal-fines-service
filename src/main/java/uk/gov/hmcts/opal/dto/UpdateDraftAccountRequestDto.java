@@ -15,7 +15,7 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@JsonInclude(Include.NON_NULL)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class UpdateDraftAccountRequestDto implements ToJsonString {
 
     @JsonProperty("business_unit_id")
@@ -27,6 +27,6 @@ public class UpdateDraftAccountRequestDto implements ToJsonString {
     @JsonProperty("reason_text")
     private String reasonText;
 
-    @JsonIgnore
+    @JsonProperty("timeline_data")
     private Object timelineData;
 }
