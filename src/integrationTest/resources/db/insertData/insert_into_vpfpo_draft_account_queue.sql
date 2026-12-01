@@ -1,21 +1,3 @@
--- PO-10322: fixtures for VpfpoCreateDraftAccountConsumerIntegrationTest.
--- Run delete_from_vpfpo_draft_account_queue.sql before reseeding and after each test.
--- These business units and reference IDs belong exclusively to this fixture.
---
--- LJA     BU      Enforcing court ID   Scenario
--- 31801   31901   991032220001         Valid chain; another court in the BU must not be selected.
--- 31802   31902   991032220003         Valid unrelated chain with the same court_code in another BU.
--- 31803   --      --                   No LJA-to-BU configuration.
--- 31804   31904   --                   No BU-to-enforcing-court configuration.
--- 31805   31905   --                   Configured court_code has no matching court in the BU.
--- 31899   --      --                   Unseeded LJA for the unknown-LJA scenario.
---
--- Source references:
--- VPFPO / 991032240001: existing duplicate.
--- CPP   / 991032240002: same reference with VPFPO must still be accepted.
--- VPFPO / 991032240010: new registration, also suitable for concurrent-delivery tests.
--- Use business_unit_id=31801 in queue JSON; the consumer must resolve it to BU 31901.
-
 INSERT INTO business_units (
     business_unit_id, business_unit_name, business_unit_code, business_unit_type,
     account_number_prefix, opal_domain, welsh_language
@@ -100,7 +82,7 @@ WITH draft_data AS (
     SELECT
         '{
           "account_type": "Fixed Penalty",
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "originator_name": "VPFPO IT CTO",
           "originator_id": 31810,
           "originator_type": "FP",
