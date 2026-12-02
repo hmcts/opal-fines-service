@@ -11,7 +11,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Example;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -33,7 +32,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("VPFPO Create Draft Account Consumer Integration Test")
-@Isolated("Uses shared VPFPO fixture business units")
 @Sql(scripts = "classpath:db/insertData/insert_into_vpfpo_draft_account_queue.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_vpfpo_draft_account_queue.sql", executionPhase = AFTER_TEST_CLASS)
 @TestPropertySource(properties = {
