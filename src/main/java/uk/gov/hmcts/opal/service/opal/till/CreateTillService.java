@@ -177,7 +177,7 @@ public class CreateTillService {
         switch (destinationType) {
             case FINES -> requireDefendantAccountId(requestPayment);
             case COURT_FEE -> {
-                // Court fee payments are now in scope for manual till creation.
+                // No destination-specific validation required here.
             }
             case SUSPENSE -> validateSuspenseReason(additionalInformation);
             default -> throw badRequest("Unsupported destination_type: " + destinationType);
