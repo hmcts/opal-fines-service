@@ -31,6 +31,7 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
     private boolean guardian;
     private boolean reduced;
     private boolean company;
+    private boolean legacyMode;
     private ObjectNode request;
     private Response putResponse;
 
@@ -40,9 +41,13 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
             "Unsupported source party shape: " + source);
         guardian = source.endsWith("guardian");
         reduced = "non-paying-guardian".equals(source);
+        Response mode = authorisedJsonRequest().get(getTestUrl() + "/testing-support/is-legacy-mode");
+        assertEquals(200, mode.statusCode(), "Legacy mode lookup status");
+        legacyMode = Boolean.parseBoolean(mode.asString());
         String fixture = "paying-guardian".equals(source) ? "parentOrGuardianAccount.json" : "auditableAccount.json";
         new DefendantAccountEnforcementWorkflow().createEnforceableDefendantAccount(Map.of(
             "source", "MAC", "business_unit_id", "77", "account_type", "Fine", "account_status", "Submitted",
+            "account_enforcement_court_id", "770000000001",
             "account", "draftAccounts/accountJson/" + fixture));
 
         if (reduced) {
@@ -93,6 +98,12 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
                 .putNull("address_line_4").putNull("address_line_5");
         }
         assertFalse(expectedLengths.isEmpty(), "Expected editable boundary values");
+        if (legacyMode && guardian) {
+            assertEquals(30, combinedGuardianName().length(), "Legacy combined guardian name fixture length");
+            assertEquals(74, (request.at("/address/address_line_1").asString() + " "
+                + request.at("/address/address_line_2").asString() + " "
+                + combinedGuardianAddressLine()).length(), "Legacy combined guardian address fixture length");
+        }
         putResponse = putParty(request);
     }
 
@@ -107,10 +118,29 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
         assertEquals(company, persisted.at("/party_details/organisation_flag").asBoolean());
         assertEquals(request.at("/party_details/party_id"), persisted.at("/party_details/party_id"));
         expectedLengths.forEach((path, length) -> {
+            if (legacyMode && guardian && (path.equals("/party_details/individual_details/forenames")
+                || path.equals("/party_details/individual_details/surname")
+                || path.equals("/address/address_line_3") || path.equals("/address/postcode"))) {
+                return;
+            }
             assertTrue(persisted.at(path).isString(), "Expected persisted text at " + path);
             assertEquals(request.at(path).asString(), persisted.at(path).asString(), "Changed content at " + path);
             assertEquals(length.intValue(), persisted.at(path).asString().length(), "Changed length at " + path);
         });
+        if (legacyMode && guardian) {
+            String names = "/party_details/individual_details/";
+            assertEquals(combinedGuardianName(), persisted.at(names + "surname").asString(),
+                "Legacy must preserve the full combined guardian name in surname");
+            assertEquals(30, persisted.at(names + "surname").asString().length(),
+                "Legacy must preserve all 30 characters of the combined guardian name");
+            assertTrue(persisted.at(names + "forenames").isNull()
+                || persisted.at(names + "forenames").isMissingNode(),
+                "Legacy guardian forenames must remain absent");
+            assertEquals(combinedGuardianAddressLine(), persisted.at("/address/address_line_3").asString(),
+                "Legacy must preserve guardian address line 3 and postcode together");
+            assertTrue(persisted.at("/address/postcode").isNull() || persisted.at("/address/postcode").isMissingNode(),
+                "Legacy guardian postcode must remain in address line 3");
+        }
         if (!reduced) {
             String aliases = company ? "/party_details/organisation_details/organisation_aliases"
                 : "/party_details/individual_details/individual_aliases";
@@ -134,12 +164,24 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
             case "defendant-address" -> !guardian;
             case "guardian-address" -> guardian;
             case "individual" -> !company;
+            case "separate-surname" -> !company && !(legacyMode && guardian);
+            case "legacy-guardian" -> legacyMode && guardian;
+            case "separate-address" -> !(legacyMode && guardian);
             case "full-individual" -> !company && !reduced;
             case "company" -> company;
             case "contact", "vehicle" -> !reduced;
             case "employer" -> !reduced && !company;
             default -> throw new IllegalArgumentException("Unsupported fixture group: " + group);
         };
+    }
+
+    private String combinedGuardianName() {
+        String names = "/party_details/individual_details/";
+        return request.at(names + "forenames").asString() + " " + request.at(names + "surname").asString();
+    }
+
+    private String combinedGuardianAddressLine() {
+        return request.at("/address/address_line_3").asString() + " " + request.at("/address/postcode").asString();
     }
 
     private ObjectNode partyRequest(boolean organisation) {
