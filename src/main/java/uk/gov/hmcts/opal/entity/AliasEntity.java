@@ -16,6 +16,7 @@ import jakarta.persistence.Table;
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import java.util.Objects;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -40,7 +41,7 @@ public class AliasEntity {
     private Long aliasId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "party_id",  nullable = false)
+    @JoinColumn(name = "party_id", nullable = false)
     private PartyEntity party;
 
     @Column(name = "surname", length = 50, nullable = false)
@@ -54,4 +55,9 @@ public class AliasEntity {
 
     @Column(name = "organisation_name", length = 50)
     private String organisationName;
+
+    public String getFullName() {
+        return Objects.requireNonNullElseGet(organisationName,
+            () -> (Objects.requireNonNullElse(forenames, "") + " " + Objects.requireNonNullElse(surname, "")).trim());
+    }
 }
