@@ -22,6 +22,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
+import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthenticationService;
+import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.DraftAccountMapping;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
@@ -52,18 +54,22 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
     @Mock
     private OpalLocalJusticeAreaRepository repository;
 
+    @Mock
+    private SystemUserAuthenticationService systemUserAuthenticationService;
+
     @InjectMocks
     private VpfpoCreateDraftAccountConsumerService service;
 
     @Test
     void consume_submitsMappedDraftAccount() {
-        String payload = validPayload();
-
         when(draftAccountRepository.existsBySourceAndSourceReference(DraftAccountSource.VPFPO, NEW_SOURCE_REFERENCE))
             .thenReturn(false);
         when(repository.findDraftAccountMappingByLjaCode(LJA_CODE))
             .thenReturn(Optional.of(new DraftAccountMapping(BUSINESS_UNIT_ID, ENFORCING_COURT_ID)));
+        when(systemUserAuthenticationService.setupAsSystemUser(SystemUserEnum.OPAL_SYSTEM_USER))
+            .thenReturn(null);
 
+        String payload = validPayload();
         service.consume(payload);
 
         ArgumentCaptor<AddDraftAccountRequestDto> captor = ArgumentCaptor.forClass(AddDraftAccountRequestDto.class);
@@ -125,6 +131,7 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
             () -> service.consume(payload));
 
         assertThat(exc.getMessage()).isEqualTo("VPFPO draft account message payload could not be parsed");
+        verifyNoInteractions(draftAccountService);
     }
 
     @Test
@@ -133,6 +140,7 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
             () -> service.consume(""));
 
         assertThat(exc.getMessage()).isEqualTo("VPFPO draft account message payload is null or blank");
+        verifyNoInteractions(draftAccountService);
     }
 
     @Test
@@ -144,6 +152,7 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
             () -> service.consume(validPayload()));
 
         assertThat(exc.getMessage()).isEqualTo("VPFPO draft account message could not be converted");
+        verifyNoInteractions(draftAccountService);
     }
 
     private String validPayload() {

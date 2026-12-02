@@ -6,6 +6,9 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
+import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthenticationService;
+import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
+import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
@@ -20,6 +23,7 @@ public class VpfpoCreateDraftAccountConsumerService implements QueueConsumerInte
     private final DraftAccountService draftAccountService;
     private final DraftAccountRepository draftAccountRepository;
     private final OpalLocalJusticeAreaRepository localJusticeAreaRepository;
+    private final SystemUserAuthenticationService systemUserAuthenticationService;
 
     @Override
     public void consume(String payload) {
@@ -33,7 +37,13 @@ public class VpfpoCreateDraftAccountConsumerService implements QueueConsumerInte
         }
 
         AddDraftAccountRequestDto converted = convertRequest(request);
-        draftAccountService.submitDraftAccount(converted);
+
+        try {
+            systemUserAuthenticationService.setupAsSystemUser(SystemUserEnum.OPAL_SYSTEM_USER);
+            draftAccountService.submitDraftAccount(converted);
+        } finally {
+            SecurityUtil.clearSecurityContext();
+        }
 
         log.info("Draft account submitted: {}", converted.getDraftAccountId());
     }
