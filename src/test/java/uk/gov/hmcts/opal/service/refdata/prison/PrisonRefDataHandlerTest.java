@@ -13,8 +13,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import uk.gov.hmcts.opal.entity.PrisonEntity;
 import uk.gov.hmcts.opal.repository.PrisonRepository;
+import uk.gov.hmcts.opal.service.opal.PrisonService;
 import uk.gov.hmcts.opal.service.refdata.common.Address;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,6 +40,15 @@ class PrisonRefDataHandlerTest {
         assertThat(handler.refDataType()).isEqualTo("Prison");
         assertThat(handler.payloadType()).isEqualTo(PrisonRecord.class);
         assertThat(handler.cachesToClear()).containsExactly("prisonReferenceDataCache");
+    }
+
+    @Test
+    void cacheToClearMatchesPrisonReferenceDataCache() throws NoSuchMethodException {
+        Cacheable cacheable = AnnotatedElementUtils.findMergedAnnotation(
+            PrisonService.class.getMethod("getPrisonsRefData"), Cacheable.class);
+
+        assertThat(cacheable).isNotNull();
+        assertThat(handler.cachesToClear()).containsExactlyInAnyOrder(cacheable.cacheNames());
     }
 
     @Test
