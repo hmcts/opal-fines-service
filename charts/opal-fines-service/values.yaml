@@ -99,22 +99,91 @@ redis:
   enabled: false
 
 allpay-file-generation:
-  image: ${IMAGE_NAME}
+  enabled: false
+  kind: CronJob
+  image: 'hmctsprod.azurecr.io/opal/fines-service:latest'
+  schedule: '30 7 * * 1-5'
+  command: [ "java", "-jar", "/opt/app/opal-fines-service.jar" ]
+  concurrencyPolicy: Forbid
+  args:
+    - AutomatedTask:AllPayOutFileGenerationJob
+  aadIdentityName: opal
+  keyVaults:
+    opal:
+      secrets:
+        - name: app-insights-connection-string
+          alias: app-insights-connection-string
+        - name: launch-darkly-sdk-key
+          alias: LAUNCH_DARKLY_SDK_KEY
+        - name: fines-service-POSTGRES-HOST
+          alias: OPAL_FINES_DB_HOST
+        - name: fines-service-POSTGRES-PASS
+          alias: OPAL_FINES_DB_PASSWORD
+        - name: fines-service-POSTGRES-PORT
+          alias: OPAL_FINES_DB_PORT
+        - name: fines-service-POSTGRES-USER
+          alias: OPAL_FINES_DB_USERNAME
+        - name: fines-service-POSTGRES-DATABASE
+          alias: OPAL_FINES_DB_NAME
+        - name: AzureADTenantId
+          alias: AAD_TENANT_ID
+        - name: AzureADClientId
+          alias: AAD_CLIENT_ID
+        - name: AzureADClientSecret
+          alias: AAD_CLIENT_SECRET
+        - name: OpalTestUserPassword
+          alias: OPAL_TEST_USER_PASSWORD
+        - name: OpalLegacyGatewayUsername
+          alias: OPAL_LEGACY_GATEWAY_USERNAME
+        - name: OpalLegacyGatewayPassword
+          alias: OPAL_LEGACY_GATEWAY_PASSWORD
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-shared-access-key
+          alias: SERVICEBUS_SHARED_ACCESS_KEY
+        - name: servicebus-logging-pdpl-queue-name
+          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
+        - name: servicebus-report-queue-name
+          alias: SERVICEBUS_REPORT_QUEUE_NAME
+        - name: servicebus-auto-payments-process-interface-files-queue-name
+          alias: SERVICEBUS_INTERFACE_JOBS_QUEUE_NAME
+        - name: servicebus-allocate-tills-queue-name
+          alias: SERVICEBUS_ALLOCATE_TILLS_QUEUE_NAME
+        - name: storage-connection-string
+          alias: AZURE_STORAGE_CONNECTION_STRING
+        - name: reports-storage-container-name
+          alias: REPORTS_AZURE_STORAGE_CONTAINER
+        - name: managed-redis-connection-string
+          alias: REDIS_CONNECTION_STRING
+        - name: opal-hmrc-auth-client-id
+          alias: OPAL_HMRC_AUTH_CLIENT_ID
+        - name: opal-hmrc-auth-client-secret
+          alias: OPAL_HMRC_AUTH_CLIENT_SECRET
+        - name: opal-hmrc-url
+          alias: OPAL_HMRC_URL
+        - name: opal-system-user-client-id
+          alias: OPAL_SYSTEM_USER_CLIENT_ID
+        - name: opal-system-user-client-secret
+          alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+        - name: docmosis-api-key
+          alias: DOCMOSIS_API_KEY
+        - name: docmosis-endpoint
+          alias: DOCMOSIS_ENDPOINT
   environment:
-    REDIS_CONNECTION_STRING: redis://${SERVICE_NAME}-hmcts-redis-master:6379
-    OPAL_FILE_HANDLER_DB_HOST: "{{ .Release.Name }}-postgresql"
-    OPAL_FILE_HANDLER_DB_NAME: "{{ .Values.global.postgresDatabase}}"
-    OPAL_FILE_HANDLER_DB_USERNAME: "{{ .Values.global.postgresUsername}}"
-    OPAL_FILE_HANDLER_DB_PASSWORD: "{{ .Values.global.postgresPassword}}"
-    OPAL_FILE_HANDLER_DB_OPTIONS: "{{ .Values.global.postgresOptions}}"
-    RUN_DB_MIGRATION_ON_STARTUP: false
-    OPAL_FRONTEND_URL: https://opal-frontend.staging.apps.hmcts.net
+    RUN_DB_MIGRATION_ON_STARTUP: true
+    OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
     TESTING_SUPPORT_ENDPOINTS_ENABLED: false
-    LAUNCH_DARKLY_ENABLED: false
-    OPAL_COMMON_CONTENT_DIGEST_RESPONSE_ENFORCE: false
-    FLYWAY_LOCATIONS: classpath:db/migration/ddl, classpath:db/migration/data/allEnvs, classpath:db/migration/data/nle, classpath:db/migration/data/dev
-    RELEASE_1A_ENABLED: true
-    RELEASE_1C_BANKING_INTERFACES_ENABLED: true
+    LAUNCH_DARKLY_ENABLED: true
+    OPAL_REDIS_ENABLED: true
+    OPAL_LEGACY_GATEWAY_URL: https://opal-legacy-db-stub-{{ .Values.global.environment }}.platform.hmcts.net/opal
+    OPAL_USER_SERVICE_API_URL: https://opal-user-service.{{ .Values.global.environment }}.platform.hmcts.net
+    OPAL_FILE_HANDLER_SERVICE_API_URL: https://opal-file-handler-service.{{ ternary `staging` .Values.global.environment (eq .Values.global.environment `stg`) }}.platform.hmcts.net
+    INTERFACE_FILE_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
+    REPORT_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
+    FLYWAY_LOCATIONS: classpath:db/migration/ddl,classpath:db/migration/data/allEnvs
+    SERVICEBUS_LOGGING_PDPL_PROTOCOL: amqps
+    SERVICEBUS_PROTOCOL: amqps
+    SERVICEBUS_FULLY_QUALIFIED_NAMESPACE: opal-sb-{{ .Values.global.environment }}.servicebus.windows.net
 global:
   security:
     allowInsecureImages: true
