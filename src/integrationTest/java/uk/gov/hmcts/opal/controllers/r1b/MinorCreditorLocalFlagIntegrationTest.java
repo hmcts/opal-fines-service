@@ -32,6 +32,7 @@ import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -200,8 +201,8 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
                 .addressLine1("99 Updated Road")
                 .postcode("NW1 1AA"))
             .payment(new CreditorAccountPaymentDetailsCommon()
-                .holdPayment(true)
-                .payByBacs(true));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 
     private CreditorAccountEntity getCurrentCreditorAccount() {

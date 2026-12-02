@@ -50,6 +50,7 @@ import uk.gov.hmcts.opal.generated.model.BusinessUnitSummaryCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.GetMinorCreditorHistory200Response;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
+import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountResponseMinorCreditorPayment;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorHistoryItemHistory;
@@ -58,6 +59,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.mapper.MinorCreditorMapper;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponseCreditor;
@@ -807,7 +809,7 @@ class LegacyMinorCreditorServiceTest {
 
     @Test
     void updateMinorCreditorAccount_shouldMapRequestCallGatewayAndReturnMappedResponse() {
-        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+        final PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon()
                 .partyId("99008")
                 .organisationFlag(true)
@@ -822,9 +824,9 @@ class LegacyMinorCreditorServiceTest {
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("Ref-01")
-                .payByBacs(true)
-                .holdPayment(true));
-        LegacyUpdateMinorCreditorAccountRequest legacyRequest = LegacyUpdateMinorCreditorAccountRequest.builder()
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
+        final LegacyUpdateMinorCreditorAccountRequest legacyRequest = LegacyUpdateMinorCreditorAccountRequest.builder()
             .creditorAccountId("1")
             .businessUnitId("77")
             .businessUnitUserId("test.user")
@@ -849,9 +851,34 @@ class LegacyMinorCreditorServiceTest {
             .address(new uk.gov.hmcts.opal.dto.legacy.AddressDetailsLegacy())
             .payment(new LegacyCreditorAccountPaymentDetails())
             .build();
-        GatewayService.Response<LegacyUpdateMinorCreditorAccountResponse> gatewayResponse =
+        final GatewayService.Response<LegacyUpdateMinorCreditorAccountResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
-        MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
+        final MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
+
+        LegacyGetMinorCreditorAccountResponse existingLegacyResponse = LegacyGetMinorCreditorAccountResponse.builder()
+            .creditorAccountId(1L)
+            .accountVersion(BigInteger.ONE)
+            .partyDetails(LegacyPartyDetails.builder().build())
+            .payment(LegacyCreditorAccountPaymentDetails.builder().payByBacs(true).holdPayment(false).build())
+            .build();
+        GatewayService.Response<LegacyGetMinorCreditorAccountResponse> existingGatewayResponse =
+            new GatewayService.Response<>(HttpStatus.OK, existingLegacyResponse, null, null);
+        MinorCreditorAccountResponse existingMappedResponse = new MinorCreditorAccountResponse();
+        existingMappedResponse.setPayment(new MinorCreditorAccountResponseMinorCreditorPayment()
+            .accountName("Existing Account")
+            .sortCode("001122")
+            .accountNumber("87654321")
+            .accountReference("Existing Ref")
+            .payByBacs(true));
+
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyGetMinorCreditorAccountResponse.class),
+            eq(LegacyGetMinorCreditorAccountRequest.builder().accountId("1").build()),
+            eq(null)
+        )).thenReturn(existingGatewayResponse);
+        when(minorCreditorAccountResponseMapper.toMinorCreditorAccountResponse(existingLegacyResponse))
+            .thenReturn(existingMappedResponse);
 
         when(updateMinorCreditorAccountRequestMapper.toLegacyUpdateMinorCreditorAccountRequest(
             1L,
@@ -893,5 +920,108 @@ class LegacyMinorCreditorServiceTest {
             null
         );
         verify(updateMinorCreditorAccountResponseMapper).toMinorCreditorAccountResponse(legacyResponse);
+    }
+
+    @Test
+    void updateMinorCreditorAccount_paymentOmitted_preservesExistingPaymentAndUpdatesHold() {
+        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment()
+            .paymentHold(new PaymentHoldCommon().holdPayment(false));
+
+        updateLegacyAccountWithExistingPayment(request);
+
+        assertExistingPayment(request);
+        assertEquals(false, request.getPaymentHold().getHoldPayment());
+    }
+
+    @Test
+    void updateMinorCreditorAccount_paymentHoldOmitted_preservesExistingHoldAndUpdatesPayment() {
+        CreditorAccountPaymentDetailsCommon payment = new CreditorAccountPaymentDetailsCommon()
+            .accountName("New Account")
+            .sortCode("654321")
+            .accountNumber("87654321")
+            .accountReference("New Ref")
+            .payByBacs(false);
+        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment().payment(payment);
+
+        updateLegacyAccountWithExistingPayment(request);
+
+        assertSame(payment, request.getPayment());
+        assertEquals("New Account", request.getPayment().getAccountName());
+        assertEquals(true, request.getPaymentHold().getHoldPayment());
+    }
+
+    @Test
+    void updateMinorCreditorAccount_paymentAndHoldOmitted_preservesBoth() {
+        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment();
+
+        updateLegacyAccountWithExistingPayment(request);
+
+        assertExistingPayment(request);
+        assertEquals(true, request.getPaymentHold().getHoldPayment());
+    }
+
+    private PatchMinorCreditorAccountRequest patchRequestWithoutPayment() {
+        return new PatchMinorCreditorAccountRequest()
+            .partyDetails(new PartyDetailsCommon().partyId("99008").organisationFlag(true))
+            .address(new AddressDetailsCommon().addressLine1("99 Updated Road"));
+    }
+
+    private void updateLegacyAccountWithExistingPayment(PatchMinorCreditorAccountRequest request) {
+        LegacyGetMinorCreditorAccountResponse existingLegacyResponse = LegacyGetMinorCreditorAccountResponse.builder()
+            .creditorAccountId(1L)
+            .accountVersion(BigInteger.ONE)
+            .partyDetails(LegacyPartyDetails.builder().build())
+            .payment(LegacyCreditorAccountPaymentDetails.builder()
+                .accountName("Existing Account")
+                .sortCode("001122")
+                .accountNumber("87654321")
+                .accountReference("Existing Ref")
+                .payByBacs(true)
+                .holdPayment(true)
+                .build())
+            .build();
+        GatewayService.Response<LegacyGetMinorCreditorAccountResponse> existingGatewayResponse =
+            new GatewayService.Response<>(HttpStatus.OK, existingLegacyResponse, null, null);
+        MinorCreditorAccountResponse existingMappedResponse = new MinorCreditorAccountResponse();
+        existingMappedResponse.setPayment(new MinorCreditorAccountResponseMinorCreditorPayment()
+            .accountName("Existing Account")
+            .sortCode("001122")
+            .accountNumber("87654321")
+            .accountReference("Existing Ref")
+            .payByBacs(true)
+            .holdPayment(true));
+        LegacyUpdateMinorCreditorAccountResponse updateLegacyResponse = LegacyUpdateMinorCreditorAccountResponse
+            .builder().build();
+
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyGetMinorCreditorAccountResponse.class),
+            eq(LegacyGetMinorCreditorAccountRequest.builder().accountId("1").build()),
+            eq(null)
+        )).thenReturn(existingGatewayResponse);
+        when(minorCreditorAccountResponseMapper.toMinorCreditorAccountResponse(existingLegacyResponse))
+            .thenReturn(existingMappedResponse);
+        when(updateMinorCreditorAccountRequestMapper.toLegacyUpdateMinorCreditorAccountRequest(
+            any(), any(), any(), any(), any()
+        )).thenReturn(LegacyUpdateMinorCreditorAccountRequest.builder().build());
+        when(gatewayService.postToGateway(
+            eq("updateMinorCreditorAccount"),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, updateLegacyResponse, null, null));
+        when(updateMinorCreditorAccountResponseMapper.toMinorCreditorAccountResponse(updateLegacyResponse))
+            .thenReturn(new MinorCreditorAccountResponse());
+
+        legacyMinorCreditorService.updateMinorCreditorAccount(
+            1L, request, BigInteger.ONE, "test.user", "Test User", (short) 77);
+    }
+
+    private void assertExistingPayment(PatchMinorCreditorAccountRequest request) {
+        assertEquals("Existing Account", request.getPayment().getAccountName());
+        assertEquals("001122", request.getPayment().getSortCode());
+        assertEquals("87654321", request.getPayment().getAccountNumber());
+        assertEquals("Existing Ref", request.getPayment().getAccountReference());
+        assertEquals(true, request.getPayment().getPayByBacs());
     }
 }

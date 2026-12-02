@@ -39,6 +39,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
@@ -720,9 +721,9 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 "postcode": "NW1 1AA"
               },
               "payment": {
-                "pay_by_bacs": true,
-                "hold_payment": %s
-              }
+                        "pay_by_bacs": true
+                      },
+                      "payment_hold": {"hold_payment": %s}
             }
             """.formatted(holdPayment);
     }
@@ -747,8 +748,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("MC-REF-01")
-                .payByBacs(true)
-                .holdPayment(holdPayment));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorWithoutPermissionRequest() {
@@ -766,8 +767,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .sortCode("445566")
                 .accountNumber("87654321")
                 .accountReference("DEL-REF-01")
-                .payByBacs(true)
-                .holdPayment(false));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(false));
     }
 
     private Integer getCurrentCreditorAccountVersion() {

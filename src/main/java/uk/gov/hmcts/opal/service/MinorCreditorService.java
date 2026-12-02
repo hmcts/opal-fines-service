@@ -143,7 +143,7 @@ public class MinorCreditorService {
         if (request == null
             || request.getPartyDetails() == null
             || request.getAddress() == null) {
-            throw new IllegalArgumentException("Payment, party_details and address groups must be provided");
+            throw new IllegalArgumentException("Party_details and address groups must be provided");
         }
 
         if (request.getPayment() != null && request.getPayment().getPayByBacs() == null) {
