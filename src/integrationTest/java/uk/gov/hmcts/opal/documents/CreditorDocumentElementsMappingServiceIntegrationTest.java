@@ -1,0 +1,433 @@
+package uk.gov.hmcts.opal.documents;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlMergeMode;
+import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.documents.model.Account;
+import uk.gov.hmcts.opal.documents.model.Address;
+import uk.gov.hmcts.opal.documents.model.Debtor;
+import uk.gov.hmcts.opal.documents.model.Document;
+import uk.gov.hmcts.opal.documents.model.DocumentData;
+import uk.gov.hmcts.opal.documents.model.DocumentElement;
+import uk.gov.hmcts.opal.documents.model.DocumentImposition;
+import uk.gov.hmcts.opal.documents.model.DocumentSubject;
+import uk.gov.hmcts.opal.documents.model.Header;
+import uk.gov.hmcts.opal.documents.model.LocalisedText;
+import uk.gov.hmcts.opal.documents.model.PDPLInformation;
+import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.DocumentEntity;
+import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
+
+@DisplayName("Creditor document elements mapping integration tests")
+class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractIntegrationTest {
+
+    @Autowired
+    private DocumentElementsMappingService documentElementsMappingService;
+
+    @Nested
+    @DisplayName("Document element")
+    class DocumentElementTests {
+
+        @Test
+        @DisplayName("Generate document data containing only the Document element")
+        void generateDocumentData_withOnlyDocumentElement_mapsDocumentDatesOnly() {
+            LocalDateTime generatedAt = LocalDateTime.of(2026, 11, 2, 10, 15, 30);
+            LocalDateTime downloadedAt = LocalDateTime.of(2026, 11, 3, 11, 20, 45);
+            DocumentInstanceEntity documentInstance = creditorDocumentInstance(DocumentElement.DOCUMENT)
+                .requestedAt(LocalDateTime.of(2026, 11, 1, 9, 0))
+                .generatedAt(generatedAt)
+                .downloadedAt(downloadedAt)
+                .build();
+
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(documentInstance);
+
+            DocumentData documentData = result.getDocumentData();
+            assertThat(documentData.getDocument()).isEqualTo(Document.builder()
+                .generatedDate(generatedAt)
+                .downloadedDate(downloadedAt)
+                .build());
+            assertOnlyElementPopulated(result, DocumentElement.DOCUMENT, new PDPLInformation());
+        }
+    }
+
+    @Nested
+    @DisplayName("Header element")
+    @Transactional
+    @Sql("classpath:db/insertData/insert_creditor_document_header.sql")
+    class HeaderElementTests {
+
+        @Test
+        @DisplayName("Generate document data containing only the Header element")
+        void generateDocumentData_withOnlyHeaderElement_mapsBusinessUnitHeaderOnly() {
+            DocumentInstanceEntity documentInstance = creditorDocumentInstance(DocumentElement.HEADER)
+                .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 971).build())
+                .build();
+
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(documentInstance);
+
+            DocumentData documentData = result.getDocumentData();
+            assertThat(documentData.getHeader()).isEqualTo(expectedHeader());
+            assertOnlyElementPopulated(result, DocumentElement.HEADER, new PDPLInformation());
+        }
+    }
+
+    @Nested
+    @DisplayName("Impositions element")
+    @Transactional
+    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
+        "classpath:db/insertData/update_creditor_document_impositions.sql"})
+    @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
+    class ImpositionsElementTests {
+
+        @Test
+        @DisplayName("Generate only Impositions with a major creditor and a referenced offence")
+        void generateDocumentData_withOnlyImpositionsElement_mapsMajorCreditorAndReferencedOffence() {
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
+                creditorDocumentInstance(DocumentElement.IMPOSITIONS).associatedRecordId(551005L).build());
+
+            assertThat(result.getDocumentData().getImpositions())
+                .containsExactly(expectedMajorCreditorImposition().build());
+            assertOnlyElementPopulated(result, DocumentElement.IMPOSITIONS, new PDPLInformation());
+        }
+
+        @Test
+        @DisplayName("Generate only Impositions with a minor creditor and stored offence details")
+        void generateDocumentData_withOnlyImpositionsElement_mapsMinorCreditorAndStoredOffence() {
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
+                creditorDocumentInstance(DocumentElement.IMPOSITIONS).associatedRecordId(551009L).build());
+
+            assertThat(result.getDocumentData().getImpositions()).containsExactly(expectedMinorCreditorImposition());
+            PDPLInformation expectedPdplInformation = new PDPLInformation();
+            expectedPdplInformation.addMinorCreditorId(551007L);
+            assertOnlyElementPopulated(result, DocumentElement.IMPOSITIONS, expectedPdplInformation);
+        }
+
+        @Test
+        @Sql("classpath:db/insertData/update_creditor_document_impositions_missing_welsh_titles.sql")
+        @DisplayName("Generate Impositions using English titles when Welsh result and linked offence titles are absent")
+        void generateDocumentData_withMissingWelshTitles_defaultsToEnglishTitles() {
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
+                creditorDocumentInstance(DocumentElement.IMPOSITIONS).associatedRecordId(551005L).build());
+
+            assertThat(result.getDocumentData().getImpositions()).containsExactly(expectedMajorCreditorImposition()
+                .type(new LocalisedText("Imposition Graph Result", "Imposition Graph Result"))
+                .offenceTitle(new LocalisedText("Imposition Graph Offence", "Imposition Graph Offence"))
+                .build());
+            assertOnlyElementPopulated(result, DocumentElement.IMPOSITIONS, new PDPLInformation());
+        }
+
+        private DocumentImposition.DocumentImpositionBuilder expectedMajorCreditorImposition() {
+            return DocumentImposition.builder()
+                .date(LocalDateTime.of(2026, 4, 16, 9, 30))
+                .type(new LocalisedText("Imposition Graph Result", "Welsh result title"))
+                .amount(new BigDecimal("-250.00"))
+                .paid(new BigDecimal("25.00"))
+                .balance(new BigDecimal("-225.00"))
+                .offenceNumber("IG5510")
+                .offenceTitle(new LocalisedText("Imposition Graph Offence", "Welsh offence title"))
+                .creditor(DocumentImposition.Creditor.builder()
+                    .name("Graph Major Creditor")
+                    .address(Address.builder()
+                        .line1("2 Creditor Road")
+                        .line2("Major line 2")
+                        .line3("Major line 3")
+                        .line4("Major line 4")
+                        .line5("Major line 5")
+                        .postcode("GT1 2MC").build())
+                    .bankSortCode("112233")
+                    .bankAccountNumber("12345678")
+                    .bankAccountReference("IG-REF-01")
+                    .build());
+        }
+    }
+
+    @Nested
+    @DisplayName("Account element")
+    @Transactional
+    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
+        "classpath:db/insertData/update_creditor_document_impositions.sql"})
+    class AccountElementTests {
+
+        @ParameterizedTest(name = "Imposition {0} maps creditor account {1}")
+        @CsvSource({
+            "551005, IG551004, -250.00, 25.00, -225.00",
+            "551009, IG551007, -80.00, 30.00, -50.00"
+        })
+        @DisplayName("Generate only Account using the associated imposition and creditor business unit")
+        void generateDocumentData_withOnlyAccountElement_mapsCreditorAccountOnly(
+            long impositionId, String accountNumber, BigDecimal amountImposed, BigDecimal amountPaid,
+            BigDecimal balance) {
+            DocumentInstanceEntity documentInstance = creditorDocumentInstance(DocumentElement.ACCOUNT)
+                .associatedRecordId(impositionId)
+                .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 971).build())
+                .build();
+
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(documentInstance);
+
+            assertThat(result.getDocumentData().getAccount())
+                .isEqualTo(expectedAccount(accountNumber, amountImposed, amountPaid, balance));
+            assertOnlyElementPopulated(result, DocumentElement.ACCOUNT, new PDPLInformation());
+        }
+    }
+
+    @Nested
+    @DisplayName("Debtor element")
+    @Transactional
+    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
+        "classpath:db/insertData/insert_creditor_document_debtor.sql"})
+    @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
+    class DebtorElementTests {
+
+        @Test
+        @DisplayName("Generate only Debtor when the defendant is the debtor")
+        void generateDocumentData_withDefendantAsDebtor_mapsDebtorAndAliases() {
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
+                creditorDocumentInstance(DocumentElement.DEBTOR).associatedRecordId(551005L).build());
+
+            assertThat(result.getDocumentData().getDebtor()).isEqualTo(expectedDefendantDebtor().build());
+            PDPLInformation expectedPdpl = new PDPLInformation();
+            expectedPdpl.addDefendantAccountId(551002L);
+            assertOnlyElementPopulated(result, DocumentElement.DEBTOR, expectedPdpl);
+        }
+
+        @Test
+        @DisplayName("Generate only Debtor when a parent or guardian is the debtor")
+        void generateDocumentData_withGuardianAsDebtor_mapsGuardianAndSeparateDefendant() {
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
+                creditorDocumentInstance(DocumentElement.DEBTOR).associatedRecordId(551009L).build());
+
+            assertThat(result.getDocumentData().getDebtor()).isEqualTo(expectedGuardianDebtor());
+            PDPLInformation expectedPdpl = new PDPLInformation();
+            expectedPdpl.addDefendantAccountId(551008L);
+            expectedPdpl.addParentGuardianPartyId(972003L);
+            assertOnlyElementPopulated(result, DocumentElement.DEBTOR, expectedPdpl);
+        }
+
+        @Test
+        @Sql("classpath:db/insertData/update_creditor_document_debtor_organisation.sql")
+        @DisplayName("Generate only Debtor for an organisation")
+        void generateDocumentData_withOrganisationDebtor_mapsOrganisationAndAlias() {
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
+                creditorDocumentInstance(DocumentElement.DEBTOR).associatedRecordId(551005L).build());
+
+            assertThat(result.getDocumentData().getDebtor()).isEqualTo(expectedDefendantDebtor()
+                .isOrganisation(true)
+                .name(Debtor.Name.builder().organisationName("Test Debtor Organisation").build())
+                .birthDate(null).niNumber(null)
+                .aliasName1("Test Organisation Alias")
+                .defendant(Debtor.Defendant.builder()
+                    .name(new Debtor.DefendantName())
+                    .organisationName("Test Debtor Organisation").isDebtor(true).build())
+                .build());
+            PDPLInformation expectedPdpl = new PDPLInformation();
+            expectedPdpl.addDefendantAccountId(551002L);
+            assertOnlyElementPopulated(result, DocumentElement.DEBTOR, expectedPdpl);
+        }
+    }
+
+    @Nested
+    @DisplayName("All elements")
+    @Transactional
+    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
+        "classpath:db/insertData/update_creditor_document_impositions.sql",
+        "classpath:db/insertData/insert_creditor_document_debtor.sql",
+        "classpath:db/insertData/insert_creditor_document_header.sql"})
+    class AllElementsTests {
+
+        @Test
+        @DisplayName("Generate all elements with a guardian debtor and minor creditor")
+        void generateDocumentData_withAllElements_mapsCompleteDocumentAndCombinesPdpl() {
+            LocalDateTime generatedAt = LocalDateTime.of(2026, 11, 2, 10, 15, 30);
+            LocalDateTime downloadedAt = LocalDateTime.of(2026, 11, 3, 11, 20, 45);
+            DocumentInstanceEntity documentInstance = creditorDocumentInstance(
+                DocumentElement.DOCUMENT, DocumentElement.HEADER, DocumentElement.ACCOUNT,
+                DocumentElement.IMPOSITIONS, DocumentElement.DEBTOR)
+                .associatedRecordId(551009L)
+                .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 971).build())
+                .generatedAt(generatedAt)
+                .downloadedAt(downloadedAt)
+                .build();
+
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(documentInstance);
+
+            assertThat(result.getDocumentData()).isEqualTo(DocumentData.builder()
+                .document(Document.builder().generatedDate(generatedAt).downloadedDate(downloadedAt).build())
+                .header(expectedHeader())
+                .account(expectedAccount("IG551007", new BigDecimal("-80.00"),
+                    new BigDecimal("30.00"), new BigDecimal("-50.00")))
+                .impositions(List.of(expectedMinorCreditorImposition()))
+                .debtor(expectedGuardianDebtor())
+                .build());
+            PDPLInformation expectedPdpl = new PDPLInformation();
+            expectedPdpl.addDefendantAccountId(551008L);
+            expectedPdpl.addParentGuardianPartyId(972003L);
+            expectedPdpl.addMinorCreditorId(551007L);
+            assertThat(result.getPdplInformation()).usingRecursiveComparison().isEqualTo(expectedPdpl);
+        }
+    }
+
+    private Header expectedHeader() {
+        return Header.builder()
+            .unitName(new LocalisedText("Header Test Unit", "Uned Prawf Pennawd"))
+            .unitAddressLine1(new LocalisedText("English line 1", "Welsh line 1"))
+            .unitAddressLine2(new LocalisedText("English line 2", "Welsh line 2"))
+            .unitAddressLine3(new LocalisedText("English line 3", "Welsh line 3"))
+            .unitAddressLine4(new LocalisedText("English line 4", "Welsh line 4"))
+            .unitAddressLine5(new LocalisedText("English line 5", "Welsh line 5"))
+            .unitPostcode("TE1 1ST")
+            .unitTelephoneNumber("01632 960000")
+            .unitEmail("header-test@example.invalid")
+            .build();
+    }
+
+    private DocumentImposition expectedMinorCreditorImposition() {
+        return DocumentImposition.builder()
+            .date(LocalDateTime.of(2026, 4, 16, 10, 30))
+            .type(new LocalisedText("Imposition Graph Result", "Welsh result title"))
+            .amount(new BigDecimal("-80.00"))
+            .paid(new BigDecimal("30.00"))
+            .balance(new BigDecimal("-50.00"))
+            .offenceNumber("DOC-OFF")
+            .offenceTitle(new LocalisedText("Stored offence title", "Stored offence title"))
+            .creditor(DocumentImposition.Creditor.builder()
+                .name("Ms Creditor Minor")
+                .address(Address.builder()
+                    .line1("4 Minor Street")
+                    .line2("Minor line 2")
+                    .line3("Minor line 3")
+                    .line4("Minor line 4")
+                    .line5("Minor line 5")
+                    .postcode("TE1 1ST").build())
+                .bankSortCode("112244")
+                .bankAccountNumber("12345679")
+                .bankAccountReference("IG-REF-02")
+                .build())
+            .build();
+    }
+
+    private Debtor expectedGuardianDebtor() {
+        return expectedDefendantDebtor()
+            .name(Debtor.Name.builder()
+                .title("Dr")
+                .forenames("Test")
+                .surname("Guardian").build())
+            .address(address("Guardian", "TE3 3ST"))
+            .birthDate(LocalDate.of(1970, 6, 7))
+            .niNumber("ZZ000001Z")
+            .telephoneHome("01632 960003")
+            .telephoneBusiness("01632 960004")
+            .telephoneMobile("07700 900002")
+            .email1("guardian@example.invalid")
+            .email2("guardian2@example.invalid")
+            .aliasName1(null)
+            .aliasName2("Guardian Alias")
+            .aliasName3(null)
+            .aliasName4(null)
+            .aliasName5(null)
+            .defendant(Debtor.Defendant.builder()
+                .name(Debtor.DefendantName.builder()
+                    .title("Mr")
+                    .forenames("Test")
+                    .surname("Defendant").build())
+                .birthDate(LocalDate.of(2010, 4, 5)).isDebtor(false).build())
+            .build();
+    }
+
+    private Debtor.DebtorBuilder expectedDefendantDebtor() {
+        return Debtor.builder()
+            .isOrganisation(false)
+            .name(Debtor.Name.builder()
+                .title("Ms")
+                .forenames("Test")
+                .surname("Debtor").build())
+            .address(address("Debtor", "TE1 1ST"))
+            .birthDate(LocalDate.of(1980, 2, 3))
+            .niNumber("ZZ000000Z")
+            .employer(Debtor.Employer.builder()
+                .name("Test Employer")
+                .address(address("Employer", "TE4 4ST"))
+                .employeeNumber("TEST-EMP").build())
+            .telephoneHome("01632 960001")
+            .telephoneBusiness("01632 960002")
+            .telephoneMobile("07700 900001")
+            .email1("debtor@example.invalid")
+            .email2("other@example.invalid")
+            .vehicleMake("Test make")
+            .vehicleRegistration("TEST-REG")
+            .aliasName1("Alias One")
+            .aliasName2("Alias Two")
+            .aliasName3("Alias Three")
+            .aliasName4("Alias Four")
+            .aliasName5("Alias Five")
+            .defendant(Debtor.Defendant.builder()
+                .name(Debtor.DefendantName.builder()
+                    .title("Ms")
+                    .forenames("Test")
+                    .surname("Debtor").build())
+                .birthDate(LocalDate.of(1980, 2, 3))
+                .isDebtor(true).build());
+    }
+
+    private Address address(String prefix, String postcode) {
+        return Address.builder()
+            .line1(prefix + " line 1").line2(prefix + " line 2").line3(prefix + " line 3")
+            .line4(prefix + " line 4").line5(prefix + " line 5").postcode(postcode).build();
+    }
+
+    private Account expectedAccount(String accountNumber, BigDecimal amountImposed,
+        BigDecimal amountPaid, BigDecimal balance) {
+        return Account.builder()
+            .buName("Graph Test Business Unit")
+            .buId((short) 55)
+            .buCode("GT")
+            .number(accountNumber)
+            .amountImposed(amountImposed)
+            .amountPaid(amountPaid)
+            .balance(balance)
+            .build();
+    }
+
+    private DocumentInstanceEntity.DocumentInstanceEntityBuilder creditorDocumentInstance(DocumentElement... elements) {
+        return DocumentInstanceEntity.builder()
+            .document(DocumentEntity.builder()
+                .subject(DocumentSubject.CREDITOR)
+                .documentElements(List.of(elements))
+                .build())
+            .associatedRecordType(AssociatedRecordType.IMPOSITIONS);
+    }
+
+    private void assertOnlyElementPopulated(GeneratedDocumentData result, DocumentElement element,
+        PDPLInformation expectedPdplInformation) {
+        DocumentData documentData = result.getDocumentData();
+        if (element != DocumentElement.HEADER) {
+            assertThat(documentData.getHeader()).isNull();
+        }
+        if (element != DocumentElement.DOCUMENT) {
+            assertThat(documentData.getDocument()).isNull();
+        }
+        if (element != DocumentElement.ACCOUNT) {
+            assertThat(documentData.getAccount()).isNull();
+        }
+        if (element != DocumentElement.DEBTOR) {
+            assertThat(documentData.getDebtor()).isNull();
+        }
+        if (element != DocumentElement.IMPOSITIONS) {
+            assertThat(documentData.getImpositions()).isEmpty();
+        }
+        assertThat(result.getPdplInformation()).usingRecursiveComparison().isEqualTo(expectedPdplInformation);
+    }
+}

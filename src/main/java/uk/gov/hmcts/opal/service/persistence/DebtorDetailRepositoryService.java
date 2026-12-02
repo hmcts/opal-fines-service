@@ -4,9 +4,9 @@ import java.time.LocalDate;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.openapitools.jackson.nullable.JsonNullable;
 import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
 import uk.gov.hmcts.opal.entity.debtordetail.Language;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommonStrict;
@@ -31,6 +31,12 @@ public class DebtorDetailRepositoryService {
     @Transactional(readOnly = true)
     public Optional<DebtorDetailEntity> findByPartyId(Long partyId) {
         return debtorDetailRepository.findByPartyId(partyId);
+    }
+
+    public DebtorDetailEntity findByPartyIdOrThrow(Long partyId) {
+        return debtorDetailRepository.findByPartyId(partyId)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "Debtor detail not found: party id" + partyId));
     }
 
     @Transactional
@@ -79,13 +85,13 @@ public class DebtorDetailRepositoryService {
     }
 
     private static void applyVehicleDetails(DebtorDetailEntity debtor,
-                                            PartyVehicleDetailsDefendantAccount vehicle) {
+        PartyVehicleDetailsDefendantAccount vehicle) {
         debtor.setVehicleMake(vehicle != null ? value(vehicle.getVehicleMakeAndModel()) : null);
         debtor.setVehicleRegistration(vehicle != null ? value(vehicle.getVehicleRegistration()) : null);
     }
 
     private static void applyEmployerDetails(DebtorDetailEntity debtor,
-                                             PartyEmployerDetailsDefendantAccount employer) {
+        PartyEmployerDetailsDefendantAccount employer) {
         if (employer == null) {
             return;
         }

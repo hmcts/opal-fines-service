@@ -74,6 +74,13 @@ public class MajorCreditorLegacyEntity extends AddressEntity {
     @Column(name = "contact_email", length = 80)
     private String contactEmail;
 
+
+    @Column(name = "address_line_4", length = 35)
+    private String addressLine4;
+
+    @Column(name = "address_line_5", length = 35)
+    private String addressLine5;
+
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinFormula(
