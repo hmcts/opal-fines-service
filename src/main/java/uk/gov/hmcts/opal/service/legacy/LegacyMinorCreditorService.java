@@ -215,6 +215,14 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
 
         MinorCreditorAccountResponse creditorAccount = getMinorCreditorAccount(minorCreditorAccountId);
 
+        if (request.getPartyDetails() == null) {
+            request.setPartyDetails(creditorAccount.getPartyDetails());
+        }
+
+        if (request.getAddress() == null) {
+            request.setAddress(creditorAccount.getAddress());
+        }
+
         if (request.getPayment() == null) {
             request.setPayment(CreditorAccountPaymentDetailsCommon.builder().build()
                 .accountName(creditorAccount.getPayment().getAccountName())

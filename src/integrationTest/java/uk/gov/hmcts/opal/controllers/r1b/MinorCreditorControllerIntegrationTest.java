@@ -687,7 +687,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.detail").value("You do not have permission to access this resource"));
     }
 
-    void patchMinorCreditor_missingPayload_returns400() throws Exception {
+    void patchMinorCreditor_emptyRequest_returns400() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
@@ -702,7 +702,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
                 .content("{}"))
             .andExpect(status().isBadRequest())
-            .andExpect(content().string(org.hamcrest.Matchers.anything()));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.title").value("Bad Request"));
     }
 
     private String patchMinorCreditorRequestJson(boolean holdPayment) {

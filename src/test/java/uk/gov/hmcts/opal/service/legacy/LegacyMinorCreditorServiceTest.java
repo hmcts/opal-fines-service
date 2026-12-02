@@ -855,15 +855,15 @@ class LegacyMinorCreditorServiceTest {
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
         final MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
 
-        LegacyGetMinorCreditorAccountResponse existingLegacyResponse = LegacyGetMinorCreditorAccountResponse.builder()
+        final LegacyGetMinorCreditorAccountResponse existingLegacyResponse =
+            LegacyGetMinorCreditorAccountResponse.builder()
             .creditorAccountId(1L)
             .accountVersion(BigInteger.ONE)
             .partyDetails(LegacyPartyDetails.builder().build())
             .payment(LegacyCreditorAccountPaymentDetails.builder().payByBacs(true).holdPayment(false).build())
             .build();
-        GatewayService.Response<LegacyGetMinorCreditorAccountResponse> existingGatewayResponse =
-            new GatewayService.Response<>(HttpStatus.OK, existingLegacyResponse, null, null);
         MinorCreditorAccountResponse existingMappedResponse = new MinorCreditorAccountResponse();
+        existingMappedResponse.setPartyDetails(new PartyDetailsCommon().partyId("99008").organisationFlag(true));
         existingMappedResponse.setPayment(new MinorCreditorAccountResponseMinorCreditorPayment()
             .accountName("Existing Account")
             .sortCode("001122")
@@ -871,6 +871,8 @@ class LegacyMinorCreditorServiceTest {
             .accountReference("Existing Ref")
             .payByBacs(true));
 
+        GatewayService.Response<LegacyGetMinorCreditorAccountResponse> existingGatewayResponse =
+            new GatewayService.Response<>(HttpStatus.OK, existingLegacyResponse, null, null);
         when(gatewayService.postToGateway(
             eq(GET_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyGetMinorCreditorAccountResponse.class),
@@ -951,11 +953,13 @@ class LegacyMinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_paymentAndHoldOmitted_preservesBoth() {
-        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment();
+    void updateMinorCreditorAccount_partyAddressPaymentAndHoldOmitted_preservesExistingValues() {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest();
 
         updateLegacyAccountWithExistingPayment(request);
 
+        assertEquals("99008", request.getPartyDetails().getPartyId());
+        assertEquals("99 Existing Road", request.getAddress().getAddressLine1());
         assertExistingPayment(request);
         assertEquals(true, request.getPaymentHold().getHoldPayment());
     }
@@ -967,7 +971,8 @@ class LegacyMinorCreditorServiceTest {
     }
 
     private void updateLegacyAccountWithExistingPayment(PatchMinorCreditorAccountRequest request) {
-        LegacyGetMinorCreditorAccountResponse existingLegacyResponse = LegacyGetMinorCreditorAccountResponse.builder()
+        final LegacyGetMinorCreditorAccountResponse existingLegacyResponse =
+            LegacyGetMinorCreditorAccountResponse.builder()
             .creditorAccountId(1L)
             .accountVersion(BigInteger.ONE)
             .partyDetails(LegacyPartyDetails.builder().build())
@@ -980,9 +985,9 @@ class LegacyMinorCreditorServiceTest {
                 .holdPayment(true)
                 .build())
             .build();
-        GatewayService.Response<LegacyGetMinorCreditorAccountResponse> existingGatewayResponse =
-            new GatewayService.Response<>(HttpStatus.OK, existingLegacyResponse, null, null);
         MinorCreditorAccountResponse existingMappedResponse = new MinorCreditorAccountResponse();
+        existingMappedResponse.setPartyDetails(new PartyDetailsCommon().partyId("99008").organisationFlag(true));
+        existingMappedResponse.setAddress(new AddressDetailsCommon().addressLine1("99 Existing Road"));
         existingMappedResponse.setPayment(new MinorCreditorAccountResponseMinorCreditorPayment()
             .accountName("Existing Account")
             .sortCode("001122")
@@ -998,7 +1003,7 @@ class LegacyMinorCreditorServiceTest {
             eq(LegacyGetMinorCreditorAccountResponse.class),
             eq(LegacyGetMinorCreditorAccountRequest.builder().accountId("1").build()),
             eq(null)
-        )).thenReturn(existingGatewayResponse);
+        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, existingLegacyResponse, null, null));
         when(minorCreditorAccountResponseMapper.toMinorCreditorAccountResponse(existingLegacyResponse))
             .thenReturn(existingMappedResponse);
         when(updateMinorCreditorAccountRequestMapper.toLegacyUpdateMinorCreditorAccountRequest(

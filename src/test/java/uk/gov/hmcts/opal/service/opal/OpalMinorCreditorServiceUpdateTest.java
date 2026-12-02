@@ -7,9 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -21,6 +23,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.OptimisticLockException;
 import java.math.BigInteger;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -152,6 +155,46 @@ class OpalMinorCreditorServiceUpdateTest {
     }
 
     @Test
+    void updateMinorCreditorAccount_addressOnly_preservesPartyDetails() {
+        // Arrange
+        SuccessfulUpdate scenario = arrangeSuccessfulUpdate(request -> request.setPartyDetails(null));
+
+        // Act
+        performUpdate(scenario);
+
+        // Assert
+        assertEquals("Smith", scenario.party().getSurname());
+        assertEquals("John", scenario.party().getForenames());
+        assertEquals("Mr", scenario.party().getTitle());
+        assertEquals("100 New Road", scenario.party().getAddressLine1());
+        verify(minorCreditorAccountUpdateMapper, never()).updatePartyDetails(any(), any());
+        verify(minorCreditorAccountUpdateMapper).updateAddress(any(), eq(scenario.party()));
+        verifySuccessfulPdplLogging(scenario);
+    }
+
+    @Test
+    void updateMinorCreditorAccount_partyDetailsOnly_preservesAddress() {
+        // Arrange
+        SuccessfulUpdate scenario = arrangeSuccessfulUpdate(request -> {
+            request.setAddress(null);
+            request.setPayment(null);
+        });
+
+        // Act
+        performUpdate(scenario);
+
+        // Assert
+        assertEquals("Dr", scenario.party().getTitle());
+        assertEquals("Jane", scenario.party().getForenames());
+        assertEquals("Updated", scenario.party().getSurname());
+        assertEquals("1 Any Street", scenario.party().getAddressLine1());
+        assertEquals("AB1 2CD", scenario.party().getPostcode());
+        verify(minorCreditorAccountUpdateMapper).updatePartyDetails(any(), eq(scenario.party()));
+        verify(minorCreditorAccountUpdateMapper, never()).updateAddress(any(), any());
+        verifySuccessfulPdplLogging(scenario);
+    }
+
+    @Test
     void updateMinorCreditorAccount_success_finalisesAuditBeforeResponseAndPdplLogging() {
         // Arrange
         SuccessfulUpdate scenario = arrangeSuccessfulUpdate();
@@ -242,11 +285,15 @@ class OpalMinorCreditorServiceUpdateTest {
     }
 
     private SuccessfulUpdate arrangeSuccessfulUpdate() {
+        return arrangeSuccessfulUpdate(request -> { });
+    }
+
+    private SuccessfulUpdate arrangeSuccessfulUpdate(Consumer<PatchMinorCreditorAccountRequest> requestSetup) {
         final Long accountId = 101L;
         final BigInteger etag = BigInteger.valueOf(5L);
         final String postedBy = "test.user@hmcts.net";
         final Short businessUnitId = 77;
-        CreditorAccountEntity account = CreditorAccountEntity.builder()
+        final CreditorAccountEntity account = CreditorAccountEntity.builder()
             .creditorAccountId(accountId)
             .creditorAccountType(CreditorAccountType.MN)
             .businessUnitId(businessUnitId)
@@ -290,6 +337,7 @@ class OpalMinorCreditorServiceUpdateTest {
                          .accountReference("NEW-REF")
                          .payByBacs(false))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
+        requestSetup.accept(request);
         MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
         mappedResponse.setCreditorAccountId(accountId);
         mappedResponse.setPayment(new MinorCreditorAccountResponseMinorCreditorPayment().holdPayment(true));
@@ -303,11 +351,18 @@ class OpalMinorCreditorServiceUpdateTest {
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
 
         MinorCreditorAccountUpdateMapper realUpdateMapper = Mappers.getMapper(MinorCreditorAccountUpdateMapper.class);
-        doAnswer(invocation -> {
-            realUpdateMapper.updateParty(invocation.getArgument(0), invocation.getArgument(1),
-                invocation.getArgument(2));
-            return null;
-        }).when(minorCreditorAccountUpdateMapper).updateParty(any(), any(), any());
+        if (request.getPartyDetails() != null) {
+            doAnswer(invocation -> {
+                realUpdateMapper.updatePartyDetails(invocation.getArgument(0), invocation.getArgument(1));
+                return null;
+            }).when(minorCreditorAccountUpdateMapper).updatePartyDetails(any(), any());
+        }
+        if (request.getAddress() != null) {
+            doAnswer(invocation -> {
+                realUpdateMapper.updateAddress(invocation.getArgument(0), invocation.getArgument(1));
+                return null;
+            }).when(minorCreditorAccountUpdateMapper).updateAddress(any(), any());
+        }
 
         return new SuccessfulUpdate(accountId, etag, postedBy, businessUnitId, account, party, request,
             mappedResponse, userState);

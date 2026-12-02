@@ -177,6 +177,36 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     }
 
     @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_addressOnly_preservesExistingPartyDetails() throws Exception {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .address(new AddressDetailsCommon().addressLine1("99 Updated Road"));
+
+        LegacyUpdateMinorCreditorAccountRequest legacyRequest = sendLegacyPatchAndCaptureRequest(request);
+
+        assertEquals("99008", legacyRequest.getPartyDetails().getPartyId());
+        assertEquals(Boolean.FALSE, legacyRequest.getPartyDetails().getOrganisationFlag());
+        assertEquals("99 Updated Road", legacyRequest.getAddress().getAddressLine1());
+        assertEquals("Existing Account", legacyRequest.getPayment().getAccountName());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_partyDetailsOnly_preservesExistingAddress() throws Exception {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .partyDetails(new PartyDetailsCommon().partyId("99008").organisationFlag(true));
+
+        LegacyUpdateMinorCreditorAccountRequest legacyRequest = sendLegacyPatchAndCaptureRequest(request);
+
+        assertEquals(Boolean.TRUE, legacyRequest.getPartyDetails().getOrganisationFlag());
+        assertEquals("44 Hold St.", legacyRequest.getAddress().getAddressLine1());
+        assertEquals("Existing Account", legacyRequest.getPayment().getAccountName());
+        assertEquals(Boolean.TRUE, legacyRequest.getPayment().getPayByBacs());
+    }
+
+    @Test
     @JiraStory("PO-1915")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-7603")
@@ -331,6 +361,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     private LegacyCreditorAccountPaymentDetails sendLegacyPatchAndCapturePayment(
         PatchMinorCreditorAccountRequest request
     ) throws Exception {
+        return sendLegacyPatchAndCaptureRequest(request).getPayment();
+    }
+
+    private LegacyUpdateMinorCreditorAccountRequest sendLegacyPatchAndCaptureRequest(
+        PatchMinorCreditorAccountRequest request
+    ) throws Exception {
         authorisePatchUser();
         when(gatewayService.postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
@@ -349,7 +385,7 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
             requestCaptor.capture(),
             eq(null)
         );
-        return requestCaptor.getValue().getPayment();
+        return requestCaptor.getValue();
     }
 
     private LegacyUpdateMinorCreditorAccountResponse legacyPatchResponse() {

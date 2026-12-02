@@ -99,14 +99,12 @@ paths:
             type: string
           required: true
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               additionalProperties: false
               type: object
-              required:
-                - party_details
-                - address
               properties:
                 party_details:
                   $ref: './common.yaml#/components/schemas/partyDetails'

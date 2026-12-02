@@ -263,11 +263,19 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
             .orElseThrow(() -> new EntityNotFoundException(
                 "Party not found for minor creditor account: " + creditorAccount.getCreditorAccountId()));
 
-        validatePartyId(request.getPartyDetails().getPartyId(), party.getPartyId());
+        if (request.getPartyDetails() != null) {
+            validatePartyId(request.getPartyDetails().getPartyId(), party.getPartyId());
+        }
 
         amendmentService.auditInitialiseStoredProc(minorCreditorAccountId, AssociatedRecordType.CREDITOR_ACCOUNTS);
 
-        updateMapper.updateParty(request.getPartyDetails(), request.getAddress(), party);
+        if (request.getPartyDetails() != null) {
+            updateMapper.updatePartyDetails(request.getPartyDetails(), party);
+        }
+
+        if (request.getAddress() != null) {
+            updateMapper.updateAddress(request.getAddress(), party);
+        }
 
         if (request.getPayment() != null) {
             creditorAccount.setBankAccountName(request.getPayment().getAccountName());
@@ -276,6 +284,7 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
             creditorAccount.setBankAccountReference(request.getPayment().getAccountReference());
             creditorAccount.setPayByBacs(request.getPayment().getPayByBacs());
         }
+
         if (request.getPaymentHold() != null) {
             creditorAccount.setHoldPayout(request.getPaymentHold().getHoldPayment());
         }

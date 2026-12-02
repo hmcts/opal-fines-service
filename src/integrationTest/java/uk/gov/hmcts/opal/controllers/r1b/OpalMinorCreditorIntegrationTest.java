@@ -252,7 +252,7 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             Integer version = currentVersion();
             long accountId = 607L;
             switch (scenario) {
-                case "Validation" -> request.setPartyDetails(null);
+                case "Validation" -> request = new PatchMinorCreditorAccountRequest();
                 case "Permission" -> userStateStub.setupWithNoPermissions();
                 case "Not found" -> accountId = 999999L;
                 case "Stale version" -> version++;
@@ -690,8 +690,8 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
     @JiraStory("PO-1915")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6206")
-    void patchMinorCreditor_missingPayload_returns400() throws Exception {
-        super.patchMinorCreditor_missingPayload_returns400();
+    void patchMinorCreditor_emptyRequest_returns400() throws Exception {
+        super.patchMinorCreditor_emptyRequest_returns400();
     }
 
     @Test
