@@ -323,6 +323,7 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
 
         return "2" + StringUtils.leftPad(minorCreditorAccountId, 13, '0');
     }
+
     private Short resolveLegacyBusinessUnitId(Long minorCreditorAccountId) {
         try {
             Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> response =
