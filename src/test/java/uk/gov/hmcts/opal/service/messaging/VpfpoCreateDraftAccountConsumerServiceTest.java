@@ -40,7 +40,6 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
     private static final short BUSINESS_UNIT_ID = 31901;
     private static final long ENFORCING_COURT_ID = 991032220001L;
     private static final long NEW_SOURCE_REFERENCE = 991032240010L;
-    private static final long OTHER_SOURCE_REFERENCE = 991032240002L;
 
     @Spy
     private final ObjectMapper objectMapper = new ObjectMapper();
