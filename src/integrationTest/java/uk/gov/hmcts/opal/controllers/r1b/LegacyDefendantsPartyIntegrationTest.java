@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
@@ -33,6 +34,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.LegacyDefendantsPartyIntegrationTest")
 class LegacyDefendantsPartyIntegrationTest extends AbstractLegacyDefendantsIntegrationTest {
+
+    private static final String ALIASES_PATH = "$.defendant_account_party.party_details.organisation_details.organisation_aliases";
 
     @MockitoBean
     private LoggingService loggingService;
@@ -155,6 +158,69 @@ class LegacyDefendantsPartyIntegrationTest extends AbstractLegacyDefendantsInteg
             .andExpect(jsonPath("$.defendant_account_party.party_details.individual_details").doesNotExist())
             .andExpect(header().string("ETag", OVER_LONG_VERSION_ETAG));
 
+    }
+
+    @Test
+    @JiraEpic("PO-11478")
+    @JiraStory("PO-11477")
+    @DisplayName("LEGACY: Get Defendant Account Party - Organisation Aliases")
+    void testGetDefendantAccountParty_OrganisationAliases() throws Exception {
+        ResultActions result = mockMvc.perform(get(URL_BASE + "/555/defendant-account-parties/555")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()));
+
+        result.andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.party_id").value("555"))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.organisation_flag").value(true))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.organisation_details.organisation_name")
+                .value("TechCorp Solutions Ltd"))
+            .andExpect(jsonPath(ALIASES_PATH).isArray())
+            .andExpect(jsonPath(ALIASES_PATH + ".length()").value(2))
+            .andExpect(jsonPath(ALIASES_PATH + "[0].alias_id").value("40010"))
+            .andExpect(jsonPath(ALIASES_PATH + "[0].sequence_number").value(1))
+            .andExpect(jsonPath(ALIASES_PATH + "[0].organisation_name").value("TechCorp Trading"))
+            .andExpect(jsonPath(ALIASES_PATH + "[1].alias_id").value("40011"))
+            .andExpect(jsonPath(ALIASES_PATH + "[1].sequence_number").value(2))
+            .andExpect(jsonPath(ALIASES_PATH + "[1].organisation_name").value("TechCorp Services"));
+    }
+
+    @Test
+    @JiraEpic("PO-11478")
+    @JiraStory("PO-11477")
+    @DisplayName("LEGACY: Get Defendant Account Party - Organisation Aliases Absent")
+    void testGetDefendantAccountParty_OrganisationAliasesAbsent() throws Exception {
+        ResultActions result = mockMvc.perform(get(URL_BASE + "/556/defendant-account-parties/556")
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .header("authorization", userStateStub.getBearerToken()));
+
+        result.andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.party_id").value("556"))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.organisation_flag").value(true))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.organisation_details.organisation_name")
+                .value("TechCorp Solutions Ltd"))
+            .andExpect(jsonPath(ALIASES_PATH).hasJsonPath())
+            .andExpect(jsonPath(ALIASES_PATH).value(nullValue()));
+    }
+
+    @Test
+    @JiraEpic("PO-11478")
+    @JiraStory("PO-11477")
+    @DisplayName("LEGACY: Get Defendant Account Party - Organisation Aliases Empty")
+    void testGetDefendantAccountParty_OrganisationAliasesEmpty() throws Exception {
+        ResultActions result = mockMvc.perform(get(URL_BASE + "/557/defendant-account-parties/557")
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .header("authorization", userStateStub.getBearerToken()));
+
+        result.andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.party_id").value("557"))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.organisation_flag").value(true))
+            .andExpect(jsonPath("$.defendant_account_party.party_details.organisation_details.organisation_name")
+                .value("TechCorp Solutions Ltd"))
+            .andExpect(jsonPath(ALIASES_PATH).isArray())
+            .andExpect(jsonPath(ALIASES_PATH + ".length()").value(0));
     }
 
     @Test
