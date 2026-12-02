@@ -2,7 +2,6 @@ package uk.gov.hmcts.opal.entity.draft;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertThrows;
-import static uk.gov.hmcts.opal.entity.draft.DraftAccountStatus.APPROVED;
 import static uk.gov.hmcts.opal.entity.draft.DraftAccountStatus.PUBLISHING_FAILURE_RESOLVED;
 import static uk.gov.hmcts.opal.entity.draft.DraftAccountStatus.SUBMITTED;
 
@@ -32,7 +31,7 @@ class DraftAccountEntityTest {
 
         // Assert
         assertThat(draftAccount.getAccountStatus()).isEqualTo(newStatus);
-        assertThat(draftAccount.getAccountStatusDate()).isEqualTo(LocalDateTime.of(2026, Month.JULY, 20, 0, 0 ));
+        assertThat(draftAccount.getAccountStatusDate()).isEqualTo(LocalDateTime.of(2026, Month.JULY, 20, 0, 0));
     }
 
     @Test

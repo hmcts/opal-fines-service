@@ -766,7 +766,8 @@ class DraftAccountServiceTest {
         Long draftAccountId = 2000L;
         Short businessUnitId = 150;
         BigInteger version = BigInteger.valueOf(1L);
-        UserState userState = UserStateUtil.permissionUser(businessUnitId, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        UserState userState = UserStateUtil.permissionUser(businessUnitId,
+            FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
 
         BusinessUnitEntity businessUnit = mock(BusinessUnitEntity.class);
