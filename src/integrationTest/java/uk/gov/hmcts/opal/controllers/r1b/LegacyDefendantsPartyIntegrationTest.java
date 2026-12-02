@@ -35,7 +35,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Slf4j(topic = "opal.LegacyDefendantsPartyIntegrationTest")
 class LegacyDefendantsPartyIntegrationTest extends AbstractLegacyDefendantsIntegrationTest {
 
-    private static final String ALIASES_PATH = "$.defendant_account_party.party_details.organisation_details.organisation_aliases";
+    private static final String ALIASES_PATH =
+        "$.defendant_account_party.party_details.organisation_details.organisation_aliases";
 
     @MockitoBean
     private LoggingService loggingService;
