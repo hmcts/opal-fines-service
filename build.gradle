@@ -55,6 +55,10 @@ def extendedTests = providers.gradleProperty('extendedTests')
   .orElse(providers.environmentVariable('EXTENDED_TESTS'))
   .map { it.toBoolean() }
   .orElse(true)
+def refDataServiceBusEmulatorTests = providers.gradleProperty('refDataServiceBusEmulatorTests')
+  .orElse(providers.environmentVariable('REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED'))
+  .map { it.toBoolean() }
+  .orElse(false)
 def ciEnvironmentVariables = ['CI', 'GITHUB_ACTIONS', 'JENKINS_HOME', 'BUILD_ID']
 
 def requestedGradleTasks = gradle.startParameter.taskNames ?: ['build']
@@ -265,6 +269,13 @@ sourceSets {
   test {
     compileClasspath += integrationTestSupport.output
     runtimeClasspath += integrationTestSupport.output
+  }
+}
+
+// Unit-test the publication template without loading functional-suite configuration.
+tasks.named('processTestResources') {
+  from('src/functionalTest/resources') {
+    include 'refdata/lja/publication.json'
   }
 }
 
@@ -600,6 +611,8 @@ tasks.register('checkIntegrationContextFamilies') {
   long taskStarted = 0
   testTask.configure {
     inputs.property('extendedTests', extendedTests)
+    inputs.property('refDataServiceBusEmulatorTests', refDataServiceBusEmulatorTests)
+    environment 'REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED', refDataServiceBusEmulatorTests.get().toString()
     systemProperty 'opal.integration.diagnostics.directory', diagnosticsDirectory.get().asFile.absolutePath
     testLogging.showStandardStreams = true
     doFirst {
@@ -701,6 +714,7 @@ tasks.register('checkTestJiraAnnotations', JavaExec) {
 }
 
 tasks.register('functionalOpal', Test) {
+  systemProperty 'cucumber.execution.dry-run', System.getenv('CUCUMBER_EXECUTION_DRY_RUN') ?: System.getProperty('cucumber.execution.dry-run', 'false')
 
   description = "Runs functional tests against Opal mode"
   group = "Verification"
@@ -737,6 +751,8 @@ tasks.register('copyOpalCucumberJson', Copy) {
 }
 
 tasks.register('functionalOpalTags', Test) {
+  // Opt-in dry run reaches the test worker; no hooks or fixture side effects execute.
+  systemProperty 'cucumber.execution.dry-run', System.getenv('CUCUMBER_EXECUTION_DRY_RUN') ?: System.getProperty('cucumber.execution.dry-run', 'false')
   description = "Runs tagged Opal functional tests"
   group = "Verification"
   testClassesDirs = sourceSets.functionalTest.output.classesDirs
@@ -1415,7 +1431,7 @@ ext['postgresql.version'] = '42.7.13'
 dependencies {
 
   implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
-  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.3'
+  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.5'
   implementation 'com.azure:azure-identity:1.17.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'
 
@@ -1465,7 +1481,7 @@ dependencies {
   implementation 'org.apache.qpid:qpid-jms-client:2.11.0'
   implementation 'com.google.guava:guava:33.7.2-jre'
 
-  implementation 'com.networknt:json-schema-validator:1.5.9'
+  implementation 'com.networknt:json-schema-validator:3.0.9'
   implementation 'com.jayway.jsonpath:json-path:3.0.0'
 
   implementation 'org.openapitools:jackson-databind-nullable:0.2.13'

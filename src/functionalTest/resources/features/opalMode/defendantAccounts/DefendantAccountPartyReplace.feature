@@ -24,6 +24,9 @@ Feature: Defendant account party replacement
   # Only visible editable fields are populated. Non-paying guardians have names and address only.
   # Employer details apply to paying individuals; vehicle and contact details also apply to companies.
   # Phone fixtures use internal spaces: 35 raw characters and exactly 11 digits.
+  # Legacy guardians use a combined name: 20 forenames + one space + 9 surname = 30 characters.
+  # Legacy guardian addresses accept 74 characters including separators: 30 + 20 + 13 + 8 + three spaces.
+  # Legacy cases with aliases currently fail setup because the party response DTOs omit alias arrays.
   @cleanUpData @PartyMaximumLength @ExtendedTest @JIRA-STORY:PO-11196 @JIRA-EPIC:PO-10729
   Scenario Outline: Maximum-length <source> to <target> party amendment or conversion
     Given a <source> party exists for maximum-length amendment
@@ -31,13 +34,15 @@ Feature: Defendant account party replacement
       | group             | path                                                                            | length | value                                                                        |
       | individual        | /party_details/individual_details/forenames                                     | 20     | Amended forenames AZ                                                         |
       | full-individual   | /party_details/individual_details/individual_aliases/0/forenames                | 20     | Alias forenames AliZ                                                         |
-      | individual        | /party_details/individual_details/surname                                       | 30     | Amended surname Amended surnaZ                                               |
+      | separate-surname  | /party_details/individual_details/surname                                       | 30     | Amended surname Amended surnaZ                                               |
+      | legacy-guardian   | /party_details/individual_details/surname                                       | 9      | Surname Z                                                                    |
       | full-individual   | /party_details/individual_details/individual_aliases/0/surname                  | 30     | Alias surname Alias surname AZ                                               |
       | full-individual   | /party_details/individual_details/national_insurance_number                     | 9      | AB123456C                                                                    |
       | company           | /party_details/organisation_details/organisation_name                           | 50     | Amended Company Amended Company Amended Company AZ                           |
       | company           | /party_details/organisation_details/organisation_aliases/0/organisation_name    | 20     | Trading Alias TradiZ                                                         |
       | all               | /address/address_line_1                                                         | 30     | Party address 1 Party addressZ                                               |
-      | all               | /address/address_line_2                                                         | 30     | Party address 2 Party addressZ                                               |
+      | separate-address  | /address/address_line_2                                                         | 30     | Party address 2 Party addressZ                                               |
+      | legacy-guardian   | /address/address_line_2                                                         | 20     | Guardian address 2 Z                                                         |
       | defendant-address | /address/address_line_3                                                         | 16     | Defendant town Z                                                             |
       | guardian-address  | /address/address_line_3                                                         | 13     | Guardian towZ                                                                |
       | all               | /address/postcode                                                               | 8      | AB12 3CD                                                                     |
@@ -58,11 +63,15 @@ Feature: Defendant account party replacement
       | employer          | /employer_details/employer_address/postcode                                     | 8      | ZX98 7YW                                                                     |
     Then the party replacement succeeds and GET preserves the maximum-length editable values
 
-    Examples:
+    @JIRA-DEFECT:PO-11477
+    Examples: Parties requiring aliases in the Legacy response
       | source              | target     |
       | individual          | individual |
       | company             | company    |
       | individual          | company    |
       | company             | individual |
       | paying-guardian     | individual |
+
+    Examples: Non-paying guardian
+      | source              | target     |
       | non-paying-guardian | individual |
