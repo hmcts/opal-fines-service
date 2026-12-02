@@ -56,7 +56,7 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     private OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
 
     @Autowired
-    private VpfpoCreateDraftAccountConsumerService service;
+    private VpfpoCreateDraftAccountConsumer service;
 
     @MockitoBean
     private SystemUserAuthenticationService systemUserAuthenticationService;
