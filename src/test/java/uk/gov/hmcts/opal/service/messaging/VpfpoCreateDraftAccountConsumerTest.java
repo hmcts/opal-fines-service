@@ -1,7 +1,7 @@
 package uk.gov.hmcts.opal.service.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -34,7 +34,7 @@ import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.service.DraftAccountService;
 
 @ExtendWith(MockitoExtension.class)
-public class VpfpoCreateDraftAccountConsumerServiceTest {
+public class VpfpoCreateDraftAccountConsumerTest {
 
     private static final short LJA_CODE = 31801;
     private static final short BUSINESS_UNIT_ID = 31901;
@@ -57,7 +57,7 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
     private SystemUserAuthenticationService systemUserAuthenticationService;
 
     @InjectMocks
-    private VpfpoCreateDraftAccountConsumerService service;
+    private VpfpoCreateDraftAccountConsumer service;
 
     @Test
     void consume_submitsMappedDraftAccount() {
@@ -126,19 +126,30 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
     void consume_rejectsInvalidPayload() {
         String payload = payloadMissingAccount();
 
-        IllegalArgumentException exc = assertThrows(IllegalArgumentException.class,
-            () -> service.consume(payload));
+        assertThatThrownBy(() -> service.consume(payload))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("VPFPO draft account message payload could not be parsed");
 
-        assertThat(exc.getMessage()).isEqualTo("VPFPO draft account message payload could not be parsed");
+        verifyNoInteractions(draftAccountService);
+    }
+
+    @Test
+    void consume_rejectsMalformedPayload() {
+        String payload = "{\"malformed\": \"payload\"";
+
+        assertThatThrownBy(() -> service.consume(payload))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("VPFPO draft account message payload could not be parsed");
+
         verifyNoInteractions(draftAccountService);
     }
 
     @Test
     void consume_rejectsEmptyPayload() {
-        IllegalArgumentException exc = assertThrows(IllegalArgumentException.class,
-            () -> service.consume(""));
+        assertThatThrownBy(() -> service.consume(""))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("VPFPO draft account message payload is null or blank");
 
-        assertThat(exc.getMessage()).isEqualTo("VPFPO draft account message payload is null or blank");
         verifyNoInteractions(draftAccountService);
     }
 
@@ -147,10 +158,10 @@ public class VpfpoCreateDraftAccountConsumerServiceTest {
         when(repository.findDraftAccountMappingByLjaCode(LJA_CODE))
             .thenReturn(Optional.empty());
 
-        IllegalArgumentException exc = assertThrows(IllegalArgumentException.class,
-            () -> service.consume(validPayload()));
+        assertThatThrownBy(() -> service.consume(validPayload()))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("VPFPO draft account message could not be converted");
 
-        assertThat(exc.getMessage()).isEqualTo("VPFPO draft account message could not be converted");
         verifyNoInteractions(draftAccountService);
     }
 

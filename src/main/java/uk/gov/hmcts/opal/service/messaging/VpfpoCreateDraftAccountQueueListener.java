@@ -16,7 +16,7 @@ import uk.gov.hmcts.opal.util.QueueUtil;
     + "and '${opal.automated-task:}' == ''")
 public class VpfpoCreateDraftAccountQueueListener {
 
-    private final VpfpoCreateDraftAccountConsumerService consumer;
+    private final VpfpoCreateDraftAccountConsumer consumer;
 
     @JmsListener(
         destination = "${opal.create-draft-account.service-bus.queue-name}",

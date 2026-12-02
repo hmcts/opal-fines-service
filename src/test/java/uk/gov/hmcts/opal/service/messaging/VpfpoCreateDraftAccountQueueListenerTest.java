@@ -24,7 +24,7 @@ public class VpfpoCreateDraftAccountQueueListenerTest {
     private TextMessage textMessage;
 
     @Mock
-    private VpfpoCreateDraftAccountConsumerService consumer;
+    private VpfpoCreateDraftAccountConsumer consumer;
 
     @InjectMocks
     private VpfpoCreateDraftAccountQueueListener listener;
@@ -42,8 +42,8 @@ public class VpfpoCreateDraftAccountQueueListenerTest {
     class ConditionalTest {
 
         private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withBean(VpfpoCreateDraftAccountConsumerService.class, () ->
-                mock(VpfpoCreateDraftAccountConsumerService.class))
+            .withBean(VpfpoCreateDraftAccountConsumer.class, () ->
+                mock(VpfpoCreateDraftAccountConsumer.class))
             .withUserConfiguration(VpfpoCreateDraftAccountQueueListener.class);
 
         @Test
