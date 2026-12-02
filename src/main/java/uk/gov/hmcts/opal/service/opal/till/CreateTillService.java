@@ -88,7 +88,7 @@ public class CreateTillService {
         return tillRepository.save(createTillMapper.toTillEntity(
             context.businessUnit(),
             context.userState().getUserId().toString(),
-            context.userState().getUsername(),
+            context.userState().getName(),
             nextTillNumber(context.businessUnit().getBusinessUnitId()),
             calculateTotalPaymentAmount(requestPayments),
             paymentsCount,
@@ -104,7 +104,7 @@ public class CreateTillService {
 
     private void createPreAllocatedReport(TillEntity till, UserStateV2 userState) {
         preAllocatedCashTillService.createPreAllocatedReportInstance(till.getTillId(), userState.getUserId(),
-            userState.getUsername());
+            userState.getName());
     }
 
     private Short nextTillNumber(Short businessUnitId) {
