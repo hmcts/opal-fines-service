@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.opal.service.legacy.LegacyDefendantAccountService.GET_HEADER_SUMMARY;
 
@@ -37,6 +38,20 @@ import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentStateSummaryCommon;
 
 class LegacyDefAccServiceHeaderSummaryTest extends AbstractLegacyDefAccServiceTest {
+
+    @Test
+    void testGetHeaderSummary_omitsWriteOffEligibilityWithoutCheckingFeatureFlags() {
+        BigInteger rawVersion = new BigInteger("9223372036854775808");
+        LegacyGetDefendantAccountHeaderSummaryResponse responseBody = createHeaderSummaryResponse();
+        responseBody.setVersion(rawVersion);
+        mockGatewayResponse(GET_HEADER_SUMMARY, new ResponseEntity<>(responseBody.toXml(), HttpStatus.OK));
+
+        DefendantAccountHeaderSummary actual = legacyDefendantAccountService.getHeaderSummary(1L);
+
+        assertNull(actual.getResponse().getAllowWriteoffs());
+        assertEquals(rawVersion, actual.getVersion());
+        verifyNoInteractions(featureToggleApi);
+    }
 
     @Test
     void testGetHeaderSummary_success() {
