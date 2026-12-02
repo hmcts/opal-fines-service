@@ -253,7 +253,7 @@ class CreateTillServiceTest {
     private void givenUserDetails() {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.getUserId()).thenReturn(7L);
-        when(userState.getUsername()).thenReturn("Test User");
+        when(userState.getName()).thenReturn("Test User");
     }
 
     private static TillsCreateRequest request(TillsCreatePaymentIn... payments) {

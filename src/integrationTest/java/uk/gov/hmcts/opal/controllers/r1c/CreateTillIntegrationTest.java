@@ -198,6 +198,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         assertThat(till.getTotalAmount()).isEqualByComparingTo("12.34");
         assertThat(till.getPaymentsCount()).isEqualTo((short) 1);
         assertThat(till.isAutoPayment()).isFalse();
+        assertThat(till.getOwnedByName()).isEqualTo("Pablo");
 
         assertThat(payments).singleElement().satisfies(payment -> {
             assertThat(payment.getTillEntity().getTillId()).isEqualTo(tillId);
