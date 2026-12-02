@@ -163,9 +163,8 @@ public class DraftAccountEntity implements Versioned {
     }
 
     public void changeStatus(DraftAccountStatus newStatus, Clock clock) {
-        // Although account status is nullable in the db, this is incorrect - it should always have an initial value.
-        // New draft accounts get SUBMITTED, and while waiting for Legacy the service uses LEGACY_PENDING so there
-        // should be no need for a null check here.
+        // accountStatus is nullable in the db, but this is incorrect. New draft accounts are SUBMITTED, and while
+        // waiting for Legacy the service uses LEGACY_PENDING, so no need for a null check here.
         if (!accountStatus.canUpdateTo(newStatus)) {
             throw new IllegalArgumentException("Cannot update from " + accountStatus + " to " + newStatus);
         }
