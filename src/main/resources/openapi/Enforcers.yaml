@@ -69,7 +69,7 @@ paths:
         - name: enforcerId
           in: path
           required: true
-          description: The unique enforcer identifier. DB Mapping - enforcers.enforcer_id
+          description: Legacy mode only. The unique enforcer identifier. DB Mapping - enforcers_legacy.enforcer_id.
           schema:
             type: integer
             format: int64
@@ -82,6 +82,65 @@ paths:
                 $ref: '#/components/schemas/EnforcersObject'
         '400':
           description: Invalid enforcer identifier
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '404':
+          description: Enforcer not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '503':
+          description: Service unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
+  /v2/enforcers/{enforcerCode}:
+    get:
+      tags:
+        - Enforcers
+      summary: Get an Opal enforcer by code
+      description: Returns the Opal enforcer for the supplied enforcer code.
+      operationId: getEnforcerByCode
+      parameters:
+        - name: enforcerCode
+          in: path
+          required: true
+          description: The unique Opal enforcer code. DB Mapping - enforcers.enforcer_code
+          schema:
+            type: integer
+            format: int16
+      responses:
+        '200':
+          description: Enforcer found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnforcersObject'
+        '400':
+          description: Invalid enforcer code
           content:
             application/problem+json:
               schema:
@@ -197,7 +256,7 @@ components:
       properties:
         enforcerId:
           type: string
-          description: DB Mapping - enforcers.enforcer_id
+          description: Legacy mode only. DB Mapping - enforcers_legacy.enforcer_id.
         enforcerCode:
           type: string
           description: DB Mapping - enforcers.enforcer_code
@@ -230,15 +289,15 @@ components:
       title: Enforcer
       type: object
       additionalProperties: false
+      x-json-include: NON_NULL
       required:
-        - enforcerId
         - enforcerCode
         - name
       properties:
         enforcerId:
           type: integer
           format: int64
-          description: DB Mapping - enforcers.enforcer_id
+          description: Legacy mode only. DB Mapping - enforcers_legacy.enforcer_id.
         enforcerCode:
           type: integer
           format: int16
@@ -254,7 +313,7 @@ components:
         businessUnitId:
           type: integer
           format: int16
-          description: DB Mapping - enforcers.business_unit_id
+          description: Legacy mode only. DB Mapping - enforcers_legacy.business_unit_id.
         warrantReferenceSequence:
           type: string
           maxLength: 20
@@ -296,15 +355,15 @@ components:
       title: Enforcer Summary
       type: object
       additionalProperties: false
+      x-json-include: NON_NULL
       required:
-        - enforcer_id
         - enforcer_code
         - name
       properties:
         enforcer_id:
           type: integer
           format: int64
-          description: DB Mapping - enforcers.enforcer_id
+          description: Legacy mode only. DB Mapping - enforcers_legacy.enforcer_id.
         enforcer_code:
           type: integer
           format: int16

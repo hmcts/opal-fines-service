@@ -24,8 +24,10 @@ paths:
           in: query
           required: false
           description: >-
-            Filters local offences by business unit. When absent, global offences are returned; zero returns all
-            local offences; any other value returns local offences for that business unit.
+            Legacy mode only. Filters local offences by business unit. When absent, global offences are returned;
+            zero returns all local offences; any other value returns local offences for that business unit. Opal mode
+            uses the national offence dataset and does not apply this filter. DB Mapping -
+            offences_legacy.business_unit_id.
           schema:
             type: integer
             format: int16
@@ -88,7 +90,7 @@ paths:
         - name: offenceId
           in: path
           required: true
-          description: The unique offence identifier. DB Mapping - offences.offence_id
+          description: Legacy mode only. The unique offence identifier. DB Mapping - offences_legacy.offence_id.
           schema:
             type: integer
             format: int64
@@ -101,6 +103,65 @@ paths:
                 $ref: '#/components/schemas/OffencesOffence'
         '400':
           description: Invalid offence identifier
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '404':
+          description: Offence not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '503':
+          description: Service unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
+  /v2/offences/{cjsCode}:
+    get:
+      tags:
+        - Offences
+      summary: Get an Opal offence by CJS code
+      description: Returns the Opal offence for the supplied CJS code.
+      operationId: getOffenceByCjsCode
+      parameters:
+        - name: cjsCode
+          in: path
+          required: true
+          description: The unique Opal offence CJS code. DB Mapping - offences.cjs_code
+          schema:
+            type: string
+            maxLength: 10
+      responses:
+        '200':
+          description: Offence found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OffencesOffence'
+        '400':
+          description: Invalid CJS code
           content:
             application/problem+json:
               schema:
@@ -213,13 +274,12 @@ components:
       additionalProperties: false
       x-json-include: NON_NULL
       required:
-        - offence_id
         - cjs_code
       properties:
         offence_id:
           type: integer
           format: int64
-          description: DB Mapping - offences.offence_id
+          description: Legacy mode only. DB Mapping - offences_legacy.offence_id.
         cjs_code:
           type: string
           maxLength: 10
@@ -227,7 +287,8 @@ components:
         business_unit_id:
           type: integer
           format: int16
-          description: DB Mapping - offences.business_unit_id. Present only for local offences.
+          description: >-
+            Legacy mode only. DB Mapping - offences_legacy.business_unit_id. Present only for local offences.
         offence_title:
           type: string
           maxLength: 1000
@@ -258,7 +319,7 @@ components:
       properties:
         offence_id:
           type: string
-          description: Search criterion mapped to offences.offence_id.
+          description: Legacy mode only. Search criterion mapped to offences_legacy.offence_id.
         cjs_code:
           type: string
           description: Search criterion mapped to offences.cjs_code.
@@ -300,13 +361,12 @@ components:
       additionalProperties: false
       x-json-include: NON_NULL
       required:
-        - offence_id
         - cjs_code
       properties:
         offence_id:
           type: integer
           format: int64
-          description: DB Mapping - offences.offence_id
+          description: Legacy mode only. DB Mapping - offences_legacy.offence_id.
         cjs_code:
           type: string
           maxLength: 10
@@ -340,13 +400,12 @@ components:
       additionalProperties: false
       x-json-include: NON_NULL
       required:
-        - offenceId
         - cjsCode
       properties:
         offenceId:
           type: integer
           format: int64
-          description: DB Mapping - offences.offence_id
+          description: Legacy mode only. DB Mapping - offences_legacy.offence_id.
         cjsCode:
           type: string
           maxLength: 10
@@ -354,7 +413,8 @@ components:
         businessUnitId:
           type: integer
           format: int16
-          description: DB Mapping - offences.business_unit_id. Present only for local offences.
+          description: >-
+            Legacy mode only. DB Mapping - offences_legacy.business_unit_id. Present only for local offences.
         offenceTitle:
           type: string
           maxLength: 1000

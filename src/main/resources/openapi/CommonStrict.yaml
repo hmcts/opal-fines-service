@@ -509,14 +509,21 @@ components:
         - object
         - 'null'
       additionalProperties: false
+      x-json-include: NON_NULL
       properties:
         enforcer_id:
           type: integer
           format: int64
+          description: Legacy mode only. DB Mapping - enforcers_legacy.enforcer_id.
+        enforcer_code:
+          type: integer
+          format: int16
+          description: >-
+            DB Mapping - enforcers.enforcer_code. Required in Opal mode but optional in this shared schema so that
+            legacy responses can continue to use enforcer_id.
         enforcer_name:
           type: string
       required:
-        - enforcer_id
         - enforcer_name
     ljaReference:
       title: LJA Reference

@@ -507,6 +507,7 @@ components:
       title: Major Creditor
       type: object
       additionalProperties: false
+      x-json-include: NON_NULL
       required:
         - majorCreditorId
         - businessUnitId
@@ -523,7 +524,9 @@ components:
         majorCreditorCode:
           type: string
           maxLength: 4
-          description: DB Mapping - major_creditors.major_creditor_code
+          description: >-
+            DB Mapping - major_creditors.major_creditor_code. Required in Opal mode but optional in this shared
+            schema because legacy major creditor records may not contain a code.
         name:
           type: string
           maxLength: 35
@@ -531,7 +534,9 @@ components:
         addressLine1:
           type: string
           maxLength: 80
-          description: DB Mapping - major_creditors.address_line_1
+          description: >-
+            DB Mapping - major_creditors.address_line_1. Opal values are limited to 35 characters; the shared schema
+            retains the legacy 80-character limit for backwards compatibility.
         addressLine2:
           type: string
           maxLength: 35
@@ -540,6 +545,14 @@ components:
           type: string
           maxLength: 35
           description: DB Mapping - major_creditors.address_line_3
+        addressLine4:
+          type: string
+          maxLength: 35
+          description: Opal mode address field. DB Mapping - major_creditors.address_line_4.
+        addressLine5:
+          type: string
+          maxLength: 35
+          description: Opal mode address field. DB Mapping - major_creditors.address_line_5.
         postcode:
           type: string
           maxLength: 8
@@ -547,11 +560,11 @@ components:
         contactName:
           type: string
           maxLength: 35
-          description: DB Mapping - major_creditors.contact_name
+          description: Legacy mode only. DB Mapping - major_creditors_legacy.contact_name.
         contactTelephone:
           type: string
           maxLength: 35
-          description: DB Mapping - major_creditors.contact_telephone
+          description: Legacy mode only. DB Mapping - major_creditors_legacy.contact_telephone.
         contactEmail:
           type: string
           maxLength: 80
@@ -601,7 +614,9 @@ components:
         major_creditor_code:
           type: string
           maxLength: 4
-          description: DB Mapping - major_creditors.major_creditor_code
+          description: >-
+            DB Mapping - major_creditors.major_creditor_code. Required in Opal mode but optional in this shared
+            schema because legacy major creditor records may not contain a code.
         major_creditor_id:
           type: integer
           format: int64

@@ -8,17 +8,21 @@ paths:
     get:
       tags:
         - courtFees
-      summary: Get a business unit's court fees
-      description: Get court fee records and supplementary data for a given business unit.
+      summary: Get court fees
+      description: >-
+        Get court fee records and supplementary data. Legacy mode returns court fees for the supplied business unit.
+        Opal mode returns the national court fee dataset and does not use the business unit filter.
       operationId: getCourtFees
       parameters:
         - in: query
           name: business_unit_id
-          description: DB Mapping - business_units.business_unit_id
+          description: >-
+            Legacy mode only. Identifies the business unit whose court fees are returned. DB Mapping -
+            business_units_legacy.business_unit_id.
           schema:
             type: integer
             format: int16
-          required: true
+          required: false
       responses:
         "200":
           description: Court Fees retrieved

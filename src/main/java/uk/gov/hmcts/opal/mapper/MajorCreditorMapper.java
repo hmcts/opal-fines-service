@@ -9,6 +9,8 @@ import uk.gov.hmcts.opal.generated.model.MajorCreditorObject;
 @Mapper(componentModel = "spring")
 public interface MajorCreditorMapper {
 
+    @Mapping(target = "addressLine4", ignore = true)
+    @Mapping(target = "addressLine5", ignore = true)
     MajorCreditorObject toObject(MajorCreditorLegacyEntity entity);
 
     @Mapping(ignore = true, target = "fromSuspense")

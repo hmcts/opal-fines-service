@@ -400,7 +400,7 @@
         },
         "offence": {
             "type": "object",
-            "required": ["date_of_sentence", "offence_id", "impositions"],
+            "required": ["date_of_sentence", "impositions"],
             "properties": {
                 "date_of_sentence": {
                     "type": "string",
@@ -413,7 +413,12 @@
                 },
                 "offence_id": {
                     "type": "integer",
-                    "description": "Offence identifier"
+                    "description": "Legacy mode only. DB mapping - offences_legacy.offence_id."
+                },
+                "cjs_code": {
+                    "type": "string",
+                    "maxLength": 10,
+                    "description": "Required in Opal mode but optional in this shared schema so that legacy drafts can continue to use offence_id."
                 },
                 "impositions": {
                     "type": "array",
