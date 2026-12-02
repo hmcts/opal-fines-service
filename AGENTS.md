@@ -64,3 +64,9 @@ Clone the `opal-dev-agent-skills` repository and follow its README to install th
 - Follow the existing commit style with a Jira key or concise imperative prefix such as `PO-896`, `fix(deps)`, or `refactor:`.
 - Do not commit secrets such as `AAD_CLIENT_ID`, `AAD_CLIENT_SECRET`, or `OPAL_TEST_USER_PASSWORD`.
 - Redis is optional locally; set `OPAL_REDIS_ENABLED=true` and run `docker compose up redis` when you need cloud-like cache behaviour.
+
+<!-- opal-superpowers-policy:start -->
+## Superpowers artifacts
+
+- Treat Superpowers design and implementation-plan artifacts as local-only. Keep them under ignored `docs/superpowers/` paths. Never stage, force-add, commit, or relocate them into a tracked path to bypass ignore rules unless the user explicitly requests it.
+<!-- opal-superpowers-policy:end -->
