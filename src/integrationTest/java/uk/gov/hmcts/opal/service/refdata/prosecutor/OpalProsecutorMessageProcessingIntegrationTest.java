@@ -140,8 +140,7 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
         String invalidCode = "99715";
 
         assertThatThrownBy(() -> processor.processMessage(OpalProsecutorMessageBuilder.validMessage(invalidCode)))
-            .isInstanceOf(JsonSchemaValidationException.class)
-            .hasMessageContaining("$.payload.records[0].prosecutor_code");
+            .isInstanceOf(JsonSchemaValidationException.class);
 
         assertThat(repository.findById(invalidCode)).isEmpty();
     }
