@@ -500,8 +500,7 @@ public class MinorCreditorAccountHistoryStepDef extends BaseStepDef {
     }
 
     private long createdMinorCreditorAccountIdOrFail() {
-        assertNotNull(createdMinorCreditorAccountId, "No created minor creditor account ID found");
-        return createdMinorCreditorAccountId;
+        return scenarioContext().getCreatedMinorCreditorAccountIdOrFail();
     }
 
     private void actAsHistoryTestUser() {
