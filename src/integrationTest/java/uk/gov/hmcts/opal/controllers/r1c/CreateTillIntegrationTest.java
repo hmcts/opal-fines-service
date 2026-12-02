@@ -25,9 +25,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -35,6 +37,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
@@ -44,6 +47,8 @@ import uk.gov.hmcts.opal.entity.MiscellaneousAccountEntity;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
 import uk.gov.hmcts.opal.entity.TillEntity;
+import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
+import uk.gov.hmcts.opal.exception.JsonSchemaValidationException.JsonSchemaValidationError;
 import uk.gov.hmcts.opal.exception.ReportGenerationException;
 import uk.gov.hmcts.opal.repository.MiscellaneousAccountRepository;
 import uk.gov.hmcts.opal.repository.PartyRepository;
@@ -113,8 +118,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
             assertThat(payment.getAssociatedRecordType()).isNull();
             assertThat(payment.getAssociatedRecordId()).isNull();
         } else {
-            assertThat(payment.getAssociatedRecordType()).isEqualTo(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS);
-            assertParty(payment, payer);
+            assertParty(payment, payer, information(request).path("payer_details"));
         }
         assertThat(partyRepository.count()).isEqualTo(partiesBefore + (payer == null ? 0 : 1));
         assertThat(accountRepository.count()).isEqualTo(accountsBefore + (payer == null ? 0 : 1));
@@ -129,26 +133,25 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
             Arguments.of("S", "A", "UN", "Individual"), Arguments.of("S", "T", "UN", "Organisation"));
     }
 
-    @Test
+    @ParameterizedTest
     @JiraStory("PO-11365")
     @JiraEpic("PO-2439")
+    @ValueSource(strings = {"Individual", "Organisation"})
     @Transactional
-    void acceptsCreditTransferAndOptionalAddress() throws Exception {
-        ObjectNode request = request("C", "A", null, "Individual");
-        ((ObjectNode) request.path("payments_in").get(0).path("payment_details")).put("method", "CT");
-        ((ObjectNode) information(request).path("payer_details")).put("address_line_1", "1 Street")
+    void persistsPayerNameAndOptionalAddressForCreditTransfer(String payer) throws Exception {
+        ObjectNode request = request("C", "A", null, payer);
+        ((ObjectNode) payment(request).path("payment_details")).put("method", "CT");
+        ObjectNode details = (ObjectNode) information(request).path("payer_details");
+        if (payer.equals("Individual")) {
+            ((ObjectNode) details.path("individual")).put("title", "Ms").put("forenames", "Example");
+        }
+        details.put("address_line_1", "1 Street")
             .put("address_line_2", "Town").put("address_line_3", "County").put("postcode", "AB1 2CD");
+        assertJsonRequestMatchesBundledSpec(request, "/tills", "POST", "application/json");
         postRequest(request).andExpect(status().isCreated());
         PaymentInEntity payment = storedPayments().getFirst();
         assertThat(payment.getPaymentMethod().name()).isEqualTo("CT");
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-            PartyEntity party = accountRepository.findById(Long.valueOf(payment.getAssociatedRecordId()))
-                .orElseThrow().getParty();
-            assertThat(party.getAddressLine1()).isEqualTo("1 Street");
-            assertThat(party.getAddressLine2()).isEqualTo("Town");
-            assertThat(party.getAddressLine3()).isEqualTo("County");
-            assertThat(party.getPostcode()).isEqualTo("AB1 2CD");
-        });
+        assertParty(payment, payer, details);
     }
 
     @ParameterizedTest
@@ -194,12 +197,8 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     @JiraEpic("PO-2439")
     @MethodSource("invalidRequests")
     void rejectsInvalidRequestWithoutPartialData(ObjectNode request) throws Exception {
-        long[] before = counts();
-        postRequest(request).andExpect(status().isBadRequest())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        assertRejectedWithoutPartialData(request)
             .andExpect(jsonPath("$.detail").isNotEmpty());
-        assertThat(counts()).containsExactly(before);
-        verifyNoInteractions(reportService);
     }
 
     static Stream<ObjectNode> invalidRequests() {
@@ -210,12 +209,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
             changed("C", "A", null, "Individual", r -> payment(r).put("defendant_account_id", 11365001)),
             changed("S", "D", "UN", null, r -> payment(r).put("defendant_account_id", 11365001)),
             changed("F", "A", null, null, r -> { }), changed("C", "D", null, "Individual", r -> { }),
-            changed("F", "T", null, null, r -> information(r).remove("third_party_payer_name")),
-            changed("F", "T", null, null, r -> information(r).put("third_party_payer_name", " ")),
             changed("F", "D", null, "Individual", r -> { }),
-            changed("C", "A", null, null, r -> { }),
-            changed("S", "D", "OF", null, r -> { }), changed("S", "D", "FA", null, r -> { }),
-            changed("S", "D", "MS", null, r -> { }),
             changed("F", "D", null, null, r -> {
                 ((ObjectNode) payment(r).path("payment_details")).put("method", "CT");
                 information(r).remove("transfer_source");
@@ -231,8 +225,6 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
             changed("F", "D", null, null, r -> payment(r).remove("additional_information")),
             changed("F", "D", null, null, r -> r.set("additional_information", information(r).deepCopy())),
             changed("C", "A", null, "Individual", r -> information(r).put("payer_type", "Organisation")),
-            changed("C", "A", null, "Individual", r -> information(r).remove("payer_details")),
-            changed("C", "A", null, "Individual", r -> information(r).remove("payer_type")),
             changed("C", "A", null, "Individual", r -> ((ObjectNode) information(r).path("payer_details"))
                 .putObject("organisation").put("organisation_name", "Mixed")),
             changed("F", "D", null, null, r -> ((ObjectNode) payment(r).path("payment_details"))
@@ -241,12 +233,67 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
                 .put("destination_type", "Fines")),
             changed("F", "D", null, null, r -> information(r).put("payment_received_from", "Defendant")),
             changed("F", "D", null, null, r -> information(r).put("transfer_source", "NatWest")),
-            changed("S", "D", "UN", null, r -> information(r).put("suspense_reason_code", "Unidentified amount")),
-            changed("F", "D", null, null, r -> {
-                ObjectNode invalid = payment(r).deepCopy();
-                invalid.remove("defendant_account_id");
-                r.withArray("payments_in").add(invalid);
-            }));
+            changed("S", "D", "UN", null, r -> information(r).put("suspense_reason_code", "Unidentified amount")));
+    }
+
+    @ParameterizedTest
+    @JiraStory("PO-11365")
+    @JiraEpic("PO-2439")
+    @MethodSource("missingPayerFields")
+    void rejectsMissingPayerFieldsWithoutPartialData(String destination, String receivedFrom, String reason,
+                                                     String payer, List<String> missingFields) throws Exception {
+        ObjectNode request = request(destination, receivedFrom, reason, payer);
+        information(request).remove(missingFields);
+
+        MvcResult result = assertRejectedWithoutPartialData(request)
+            .andExpect(jsonPath("$.detail").value("The request does not conform to the required JSON schema"))
+            .andReturn();
+        assertThat(result.getResolvedException()).isInstanceOfSatisfying(JsonSchemaValidationException.class,
+            exception -> assertThat(exception.getValidationErrors())
+                .filteredOn(error -> "required".equals(error.keyword()))
+                .extracting(JsonSchemaValidationError::property)
+                .containsAll(missingFields));
+    }
+
+    static Stream<Arguments> missingPayerFields() {
+        List<String> structuredPayerFields = List.of("payer_type", "payer_details");
+        return Stream.of(
+            Arguments.of("F", "T", null, null, List.of("third_party_payer_name")),
+            Arguments.of("C", "A", null, "Individual", structuredPayerFields),
+            Arguments.of("C", "T", null, "Organisation", structuredPayerFields),
+            Arguments.of("S", "D", "OF", "Individual", structuredPayerFields),
+            Arguments.of("S", "A", "FA", "Organisation", structuredPayerFields),
+            Arguments.of("S", "T", "MS", "Individual", structuredPayerFields),
+            Arguments.of("C", "A", null, "Individual", List.of("payer_type")),
+            Arguments.of("C", "A", null, "Individual", List.of("payer_details")));
+    }
+
+    @Test
+    @JiraStory("PO-11365")
+    @JiraEpic("PO-2439")
+    void explainsWhyBlankThirdPartyPayerNameIsRejected() throws Exception {
+        ObjectNode request = request("F", "T", null, null);
+        information(request).put("third_party_payer_name", " ");
+
+        assertRejectedWithoutPartialData(request)
+            .andExpect(jsonPath("$.detail").value("third_party_payer_name is required and must not be blank"));
+    }
+
+    @ParameterizedTest
+    @JiraStory("PO-11365")
+    @JiraEpic("PO-2439")
+    @ValueSource(ints = {0, 1, 2})
+    void rejectsInvalidPaymentInAnyPositionWithoutPartialData(int invalidPosition) throws Exception {
+        ObjectNode request = request("C", "A", null, "Individual");
+        ObjectNode invalidPayment = payment(request("F", "D", null, null)).put("defendant_account_id", 11365002);
+        request.withArray("payments_in")
+            .add(payment(request("S", "A", "FA", "Organisation")))
+            .insert(invalidPosition, invalidPayment);
+        assertJsonRequestMatchesBundledSpec(request, "/tills", "POST", "application/json");
+
+        assertRejectedWithoutPartialData(request)
+            .andExpect(jsonPath("$.detail")
+                .value("defendant_account_id 11365002 must identify an existing account in business_unit_id 10"));
     }
 
     @Test
@@ -270,17 +317,25 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
         postRequest(request("F", "D", null, null)).andExpect(status().isForbidden());
     }
 
-    private void assertParty(PaymentInEntity payment, String payer) {
+    private void assertParty(PaymentInEntity payment, String payer, JsonNode details) {
+        assertThat(payment.getAssociatedRecordType()).isEqualTo(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS);
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             MiscellaneousAccountEntity account = accountRepository
                 .findById(Long.valueOf(payment.getAssociatedRecordId())).orElseThrow();
             assertThat(account.getBusinessUnit().getBusinessUnitId()).isEqualTo((short) 10);
             assertThat(account.getAccountNumber()).isNotBlank();
             PartyEntity party = account.getParty();
+            JsonNode individual = details.path("individual");
             assertThat(party.isOrganisation()).isEqualTo(payer.equals("Organisation"));
-            assertThat(party.getSurname()).isEqualTo(payer.equals("Individual") ? "Smith" : null);
-            assertThat(party.getOrganisationName()).isEqualTo(payer.equals("Organisation") ? "Company" : null);
-            assertThat(party.getAddressLine1()).isNull();
+            assertThat(party.getTitle()).isEqualTo(individual.path("title").asString(null));
+            assertThat(party.getForenames()).isEqualTo(individual.path("forenames").asString(null));
+            assertThat(party.getSurname()).isEqualTo(individual.path("surname").asString(null));
+            assertThat(party.getOrganisationName())
+                .isEqualTo(details.path("organisation").path("organisation_name").asString(null));
+            assertThat(party.getAddressLine1()).isEqualTo(details.path("address_line_1").asString(null));
+            assertThat(party.getAddressLine2()).isEqualTo(details.path("address_line_2").asString(null));
+            assertThat(party.getAddressLine3()).isEqualTo(details.path("address_line_3").asString(null));
+            assertThat(party.getPostcode()).isEqualTo(details.path("postcode").asString(null));
         });
     }
 
@@ -296,6 +351,15 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
     private long[] counts() {
         return new long[] {tillRepository.count(), paymentInRepository.count(), accountRepository.count(),
             partyRepository.count()};
+    }
+
+    private ResultActions assertRejectedWithoutPartialData(ObjectNode request) throws Exception {
+        long[] before = counts();
+        ResultActions response = postRequest(request).andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        assertThat(counts()).containsExactly(before);
+        verifyNoInteractions(reportService);
+        return response;
     }
 
     private ResultActions postRequest(ObjectNode request) throws Exception {
