@@ -2,6 +2,7 @@ package uk.gov.hmcts.opal.service.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 
@@ -15,10 +16,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Example;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthenticationService;
+import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
 import uk.gov.hmcts.opal.dto.DraftAccountMapping;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
@@ -54,11 +58,19 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @Autowired
     private VpfpoCreateDraftAccountConsumerService service;
 
+    @MockitoBean
+    private SystemUserAuthenticationService systemUserAuthenticationService;
+
     @BeforeEach
-    void authenticateSubmittingUser() {
+    void stubSystemUserAuthentication() {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        SecurityContextHolder.getContext().setAuthentication(userStateStub.getOpalJwtAuthenticationToken());
+
+        doAnswer(invocation -> {
+            var auth = userStateStub.getOpalJwtAuthenticationToken();
+            SecurityContextHolder.getContext().setAuthentication(auth);
+            return auth;
+        }).when(systemUserAuthenticationService).setupAsSystemUser(SystemUserEnum.OPAL_SYSTEM_USER);
     }
 
     @AfterEach
