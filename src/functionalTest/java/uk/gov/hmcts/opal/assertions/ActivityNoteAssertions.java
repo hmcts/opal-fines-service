@@ -27,13 +27,13 @@ public final class ActivityNoteAssertions {
                                                 boolean legacyMode) {
         assertTrue(historyItems.isArray(), "historyItems must be an array");
         List<NoteLine> items = new ArrayList<>();
-        historyItems.forEach(item -> {
-            String text = noteText(item);
+        historyItems.forEach(historyItem -> {
+            String text = noteText(historyItem);
             // Minor-creditor history embeds wrapped lines in one row; defendant history
             // returns separate rows. Discard only newline delimiters, preserving spaces.
             String[] lines = legacyMode ? text.split("\\R") : new String[] {text};
             for (String line : lines) {
-                items.add(new NoteLine(item, line));
+                items.add(new NoteLine(historyItem, line));
             }
         });
         if (legacyMode) {
