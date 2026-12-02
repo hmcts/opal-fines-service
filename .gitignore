@@ -55,3 +55,16 @@ bruno/environments/*.env
 .codex/*
 /src/integrationTest/.sonar/spring-context-model.json
 /src/test/.sonar/spring-context-model.json
+/.agents/skills/
+
+/.opal.env
+
+# Local Superpowers via skills CLI
+/.agents/skills/superpowers
+superpowers/
+.superpowers/
+**/superpowers/
+**/.superpowers/
+/docs/superpowers/specs/
+/docs/superpowers/plans/
+/skills-lock.json
