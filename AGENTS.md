@@ -61,6 +61,13 @@ standards and scope.
   carry the authorised change through verification and handoff.
 - Preserve the task's objective, constraints, decisions, and approvals across follow-up messages. Treat new input as
   clarification unless the user clearly changes direction.
+- For ticket and design evidence, use the repository and materials supplied by the requester. Jira and Confluence
+  lookups and connector discovery, suggestions, or installation are outside the repository workflow.
+- Use only Jira ticket keys explicitly supplied by the requester, including story and epic keys. When a required key
+  or other evidence is missing, record what is pending and continue the work that can proceed.
+- Keep agent outputs local, including LLD drafts, ticket text, PR drafts, and verification evidence. Publication is a
+  manual handoff. Where an acceptance criterion requires publication, record that criterion as pending until the
+  requester supplies evidence of publication and any required verification.
 - Make reasonable assumptions for routine, reversible choices within scope. Ask when the answer would materially
   affect correctness, scope, risk, or an external commitment.
 - Do not request approval already provided in the conversation unless the proposed action or its consequences
