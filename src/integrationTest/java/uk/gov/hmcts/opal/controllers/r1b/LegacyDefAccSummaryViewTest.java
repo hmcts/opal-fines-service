@@ -46,6 +46,8 @@ public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest {
     private FeatureToggleApi featureToggleApi;
 
     @Test
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void omitsWriteOffEligibilityInBothFlagStates() throws Exception {
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 

@@ -15,12 +15,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 class DefendantAccountHeaderSummarySecurityTest extends AbstractIntegrationWithSecurityTest {
 
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = "Bearer invalid-token")
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void rejectsMissingOrInvalidAccessToken(String authorization) throws Exception {
         MockHttpServletRequestBuilder request = get("/defendant-accounts/77/header-summary").accept(APPLICATION_JSON);
         if (authorization != null) {
