@@ -4,10 +4,8 @@ Feature: Local Justice Areas Reference Data
   Background:
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
-  @JIRA-STORY:PO-312 @JIRA-EPIC:PO-304
-
-  @JIRA-TEST-KEY:PO-5711 @ExtendedTest
-  Scenario: Local justice areas reference data can be retrieved
+  @JIRA-STORY:PO-312 @JIRA-EPIC:PO-304 @JIRA-TEST-KEY:PO-5736
+  Scenario: Local justice area reference data is available
     When I make a request to the LJA ref data api with
     Then the LJA ref data matching to result
 
