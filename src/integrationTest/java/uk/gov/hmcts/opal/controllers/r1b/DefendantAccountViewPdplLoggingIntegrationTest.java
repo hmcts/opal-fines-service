@@ -71,6 +71,8 @@ class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefenda
     @ParameterizedTest
     @CsvSource({"Defendant, DEFENDANT_ACCOUNT, true", "Defendant, DEFENDANT_ACCOUNT, false",
         "Parent/Guardian, PARENT_GUARDIAN, true", "Parent/Guardian, PARENT_GUARDIAN, false"})
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void emitsOnlyConsultationDetailsForHeaderRead(String debtorType, PdplIdentifierType individualType,
                                                   boolean flagEnabled) throws Exception {
         setWriteOffFlag(flagEnabled);
@@ -143,6 +145,8 @@ class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefenda
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void doesNotEmitConsultationForOrganisationHeaderRead(boolean flagEnabled) throws Exception {
         setWriteOffFlag(flagEnabled);
 

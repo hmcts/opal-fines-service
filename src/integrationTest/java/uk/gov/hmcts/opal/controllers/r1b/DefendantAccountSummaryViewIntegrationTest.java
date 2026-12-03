@@ -56,6 +56,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     private DefendantAccountHeaderViewRepositoryService headerViewRepositoryService;
 
     @Test
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void returnsWriteOffEligibilityForStoredValues() throws Exception {
         doNothing().when(loggingService).logHeaderSummary(any(), any());
         authorise(OTHER_BUSINESS_UNIT_ID, SEARCH_AND_VIEW_ACCOUNTS);
@@ -95,6 +97,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     }
 
     @Test
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void rejectsPlainTextAcceptHeader() throws Exception {
         assertProblem(requestHeader(ACCOUNT_ID, TEXT_PLAIN_VALUE), HttpStatus.NOT_ACCEPTABLE,
             "The requested media type cannot be produced by the server", "not-acceptable");
@@ -103,6 +107,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     }
 
     @Test
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void returnsProblemWhenAccountDoesNotExist() throws Exception {
         requestHeader(999999L, APPLICATION_JSON.toString())
             .andExpect(status().isNotFound())
@@ -112,6 +118,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     }
 
     @Test
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void returnsProblemForTranslatedReadTimeout() throws Exception {
         doThrow(new QueryTimeoutException(INTERNAL_READ_FAILURE))
             .when(headerViewRepositoryService).getHeaderViewById(ACCOUNT_ID);
@@ -121,6 +129,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     }
 
     @Test
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
     void returnsProblemForUnexpectedReadFailure() throws Exception {
         doThrow(new PersistenceException(INTERNAL_READ_FAILURE))
             .when(headerViewRepositoryService).getHeaderViewById(ACCOUNT_ID);
