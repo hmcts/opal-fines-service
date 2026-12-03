@@ -30,6 +30,13 @@ final class PrisonMessageBuilder {
             record(invalidName, "PRIS", "Failing prison line", "PR2 2BB")));
     }
 
+    static String messageWithUpdateInsertAndFailure(String existingName, String newName) {
+        return buildMessage(List.of(
+            record(existingName, "PRIS", "Changed before failure", "PR1 1AA"),
+            record(newName, "PRIS", "Inserted before failure", "PR1 1AA"),
+            record("X".repeat(201), "PRIS", "Failing prison line", "PR1 1AA")));
+    }
+
     static String validMessage(String name) {
         return message(name, "PRIS", "Test prison line", "PR3 3CC");
     }
