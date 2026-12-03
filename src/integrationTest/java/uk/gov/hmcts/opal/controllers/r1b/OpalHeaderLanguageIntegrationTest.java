@@ -77,7 +77,7 @@ class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @JiraStory("PO-11608")
+    @JiraStory("PO-11607")
     @JiraEpic("PO-11478")
     @CsvSource({
         "true, 9260101, 32601, WLT, Y", "true, 9260102, 32602, WLF, N", "true, 9260103, 32603, WLN, N",
@@ -92,7 +92,7 @@ class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @JiraStory("PO-11608")
+    @JiraStory("PO-11607")
     @JiraEpic("PO-11478")
     @CsvSource({
         "MJ, true, 9260201, 32601, WLT, Y", "MJ, true, 9260202, 32602, WLF, N",
@@ -111,7 +111,7 @@ class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @JiraStory("PO-11608")
+    @JiraStory("PO-11607")
     @JiraEpic("PO-11478")
     @CsvSource({"true, Y", "false, N"})
     void headers_useConfiguredFallbackWhenFlagCannotBeEvaluated(boolean fallback, String expected) throws Exception {
@@ -126,7 +126,7 @@ class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @JiraStory("PO-11608")
+    @JiraStory("PO-11607")
     @JiraEpic("PO-11478")
     @CsvSource({
         "true, defendant-accounts, 9260101", "false, defendant-accounts, 9260101",
@@ -141,7 +141,7 @@ class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @JiraStory("PO-11608")
+    @JiraStory("PO-11607")
     @JiraEpic("PO-11478")
     @CsvSource({
         "true, defendant-accounts", "false, defendant-accounts",
@@ -156,7 +156,7 @@ class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @JiraStory("PO-11608")
+    @JiraStory("PO-11607")
     @JiraEpic("PO-11478")
     @CsvSource({"defendant-accounts, 9260101", "major-creditor-accounts, 9260201"})
     void header_retainsEndpointReleaseControl(String resource, long accountId) throws Exception {
