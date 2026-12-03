@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -23,10 +24,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
+import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
+import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
+import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaType;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
@@ -79,6 +86,33 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNT_RESPONSE);
 
+    }
+
+    @Test
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void replaceDraftAccount_acceptsAndPersistsNumericOriginatorId() throws Exception {
+        DraftAccountEntity draft = getDraftAccount(5L);
+        draft.setAccount(draft.getAccount().replace("\"originator_id\": \"32001\"", "\"originator_id\": 32001"));
+        draftAccountRepository.saveAndFlush(draft);
+
+        String request = validReplaceRequestBody(draft.getVersion().longValue())
+            .replace("\"originator_id\": \"32001\"", "\"originator_id\": 32001");
+
+        mockMvc.perform(put(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(5L))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.originator_id").value(32001));
+
+        mockMvc.perform(get(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.originator_id").value(32001));
     }
 
     @ParameterizedTest
@@ -561,7 +595,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(expectBadRequestWithoutStatus(
-                expectedSingleReferenceValidationError("$.originator_id: local justice area id 32010 does not exist"),
+                expectedSingleReferenceValidationError("$.originator_id: local justice area id 9210 does not exist"),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
     }
@@ -585,9 +619,49 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(expectBadRequestWithoutStatus(
-                expectedSingleReferenceValidationError("$.originator_id: local justice area id 32010 does not exist"),
+                expectedSingleReferenceValidationError("$.originator_id: local justice area id 9210 does not exist"),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
+    }
+
+    @Autowired
+    private OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
+
+    @Autowired
+    private LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;
+
+    @Test
+    @Transactional
+    @Sql(scripts = "classpath:db/insertData/insert_into_local_justice_area_legacy.sql")
+    @JiraStory("PO-10738")
+    @JiraEpic("PO-9031")
+    void replaceDraftAccount_validatesLjaNameAgainstOpalTable() throws Exception {
+        short id = 1;
+        LocalJusticeAreaLegacyEntity legacyArea = localJusticeAreaLegacyRepository.findById(id).orElseThrow();
+        legacyArea.setName("Legacy Split LJA");
+        localJusticeAreaLegacyRepository.saveAndFlush(legacyArea);
+        OpalLocalJusticeAreaEntity opalArea = opalLocalJusticeAreaRepository.findById(id).orElseGet(
+            () -> OpalLocalJusticeAreaEntity.builder()
+                .localJusticeAreaId(id)
+                .addressLine1("Split Street")
+                .ljaType(OpalLocalJusticeAreaType.LJA)
+                .build());
+        opalArea.setName("Opal Split LJA");
+        opalLocalJusticeAreaRepository.saveAndFlush(opalArea);
+        String request = replaceRequestBody(0L, "Confiscation", "TFO", id, "Legacy Split LJA");
+
+        mockMvc.perform(put(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(5L))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isBadRequest())
+            .andExpect(expectBadRequestWithoutStatus(
+                expectedSingleReferenceValidationError(
+                    "$.originator_name: originator name 'Legacy Split LJA' does not match local justice area name "
+                        + "'Opal Split LJA' for id " + id),
+                "https://hmcts.gov.uk/problems/invalid-reference-validation"));
     }
 
     @Test
@@ -905,7 +979,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "Police Force",
-                "originator_id": 12345,
+                "originator_id": "12345",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -984,7 +1058,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1063,7 +1137,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
     private static String invalidReferenceReplaceRequestBody(Long version) {
         return validReplaceRequestBody(version)
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": 999995")
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"", "\"originator_id\": \"999995\"")
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999")
             .replace("\"offence_id\": 35014", "\"offence_id\": 999998")
             .replace("\"imposing_court_id\": 260000000048", "\"imposing_court_id\": 999997")
@@ -1150,7 +1224,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "pgToPay",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1221,7 +1295,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1277,7 +1351,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "pgToPay",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1341,7 +1415,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1403,7 +1477,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"" + originatorType + "\"")
             .replace("\"originator_name\": \"" + VALID_FINE_ORIGINATOR_NAME + "\"",
                 "\"originator_name\": \"" + originatorName + "\"")
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": " + originatorId);
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"",
+                "\"originator_id\": \"" + originatorId + "\"");
     }
 
 }
