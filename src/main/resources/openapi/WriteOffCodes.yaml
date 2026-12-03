@@ -1,0 +1,133 @@
+openapi: 3.1.1
+
+info:
+  title: Opal Fines Service - Write Off Codes
+  version: 1.0.0
+  description: API for retrieving write-off reason reference data.
+
+paths:
+  /write-off-codes:
+    get:
+      tags:
+        - Write Off Codes
+      summary: Get write-off codes
+      description: >
+        Returns account-independent write-off reason reference data in Opal.
+        Standard Fines authentication is required. Authenticated callers need no additional permission.
+      operationId: getWriteOffCodes
+      security:
+        - WriteOffCodesAuthentication: []
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: >
+            Categories to include as a comma-separated list or repeated parameters. Rows match any
+            supplied category and duplicate values are treated as one. Omit the parameter to return
+            the full catalogue, including System reasons.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/WriteOffCodesCategory'
+      responses:
+        '200':
+          description: Write-off codes retrieved. An empty catalogue returns an empty list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteOffCodesResponse'
+              example:
+                write_off_codes:
+                  - write_off_code_id: JCAM-A
+                    reason_description: Unknown Whereabouts
+                    category: ADMIN
+                  - write_off_code_id: REMITT
+                    reason_description: Remitted
+                    category: JUDICIAL
+        '400':
+          description: Blank or unknown category value
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '401':
+          description: Missing or invalid access token
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '406':
+          description: Requested response media type is unsupported
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '408':
+          description: Timed out retrieving the catalogue
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '503':
+          description: Service unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
+components:
+  securitySchemes:
+    WriteOffCodesAuthentication:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    WriteOffCodesCategory:
+      type: string
+      enum:
+        - ADMIN
+        - JUDICIAL
+        - SYSTEM
+
+    WriteOffCodesResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - write_off_codes
+      properties:
+        write_off_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WriteOffCodesEntry'
+
+    WriteOffCodesEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - write_off_code_id
+        - reason_description
+        - category
+      properties:
+        write_off_code_id:
+          type: string
+          maxLength: 10
+          description: Stable configured reason code from write_off_codes.write_off_code_id.
+        reason_description:
+          type: [string, 'null']
+          maxLength: 60
+          description: Configured display description from write_off_codes.reason_description.
+        category:
+          description: Category code. Only ADMIN and JUDICIAL are selectable on the amount forms.
+          anyOf:
+            - $ref: '#/components/schemas/WriteOffCodesCategory'
+            - type: 'null'
