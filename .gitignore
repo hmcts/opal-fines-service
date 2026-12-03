@@ -12,9 +12,9 @@ functional-output-demo
 functional-output-r1a-only-demo
 functional-output-r1a-off-demo
 integration-output
-
+bin/**
 target
-
+.env.shared
 ### Generated Source ###
 /src/generated
 
@@ -53,5 +53,29 @@ bruno/environments/*.env
 
 # codex
 .codex/*
+/.agents/skills/
+
+/.opal.env
+
+# Local Superpowers via skills CLI
+/.agents/skills/superpowers
+superpowers/
+.superpowers/
+**/superpowers/
+**/.superpowers/
+/docs/superpowers/specs/
+/docs/superpowers/plans/
+/skills-lock.json
 /src/integrationTest/.sonar/spring-context-model.json
 /src/test/.sonar/spring-context-model.json
+/docs/superpowers/specs/
+/docs/superpowers/plans/
+
+# Local Superpowers via skills CLI
+/.agents/skills/superpowers
+superpowers/
+.superpowers/
+**/superpowers/
+**/.superpowers/
+/skills-lock.json
+/.agents/skills/
