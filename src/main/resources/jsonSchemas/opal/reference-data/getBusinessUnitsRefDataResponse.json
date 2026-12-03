@@ -51,15 +51,14 @@
           "items": {
             "$ref": "#/$defs/configuration_item"
           }
-        },
-        "required": [
-          "business_unit_id",
-          "business_unit_name",
-          "business_unit_type",
-          "opal_domain",
-          "configuration_items"
-        ]
-      }
+        }
+      },
+      "required": [
+        "business_unit_id",
+        "business_unit_name",
+        "business_unit_type",
+        "configuration_items"
+      ]
     },
     "configuration_item": {
       "item_name": {
