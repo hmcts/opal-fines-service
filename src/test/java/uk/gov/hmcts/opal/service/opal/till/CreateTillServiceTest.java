@@ -25,10 +25,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
@@ -190,6 +193,26 @@ class CreateTillServiceTest {
             .doesNotContain("\"transfer_source\":\"NatWest\"");
         assertThat(additionalInformation.getTransferSource())
             .isEqualTo(TillsCreateAdditionalInformation.TransferSourceEnum.NAT_WEST);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t"})
+    void createTill_rejectsMissingUserName(String name) {
+        givenPermission();
+        when(businessUnitRepository.findById(BUSINESS_UNIT_ID))
+            .thenReturn(Optional.of(BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build()));
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        when(userState.getName()).thenReturn(name);
+        TillsCreateRequest request = request(finesPayment(99L));
+
+        assertThatThrownBy(() -> service.createTill(request))
+            .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                assertThat(exception.getReason()).isEqualTo("Authenticated user name is missing or blank");
+            });
+
+        verifyNoPersistence();
     }
 
     @ParameterizedTest

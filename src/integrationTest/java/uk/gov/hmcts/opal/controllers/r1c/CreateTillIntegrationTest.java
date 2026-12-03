@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -162,6 +163,29 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID_REQUEST))
             .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t"})
+    @JiraStory("PO-11434")
+    @JiraEpic("PO-11419")
+    void postTills_rejectsMissingUserName(String name) throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.getUserState().setName(name);
+        long tillsBefore = tillRepository.count();
+        long paymentsBefore = paymentInRepository.count();
+
+        mockMvc.perform(post(URL)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_REQUEST))
+            .andExpect(status().isInternalServerError());
+
+        assertThat(tillRepository.count()).isEqualTo(tillsBefore);
+        assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore);
+        verifyNoInteractions(preAllocatedCashTillService);
     }
 
     @Test
