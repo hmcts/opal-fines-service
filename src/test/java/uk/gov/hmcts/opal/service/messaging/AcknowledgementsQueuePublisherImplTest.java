@@ -47,7 +47,7 @@ public class AcknowledgementsQueuePublisherImplTest {
 
     private static final String QUEUE_NAME = "vpfpo-acknowledgements-queue";
     private static final String SUCCESS_MESSAGE = """
-        {"vpfpo_registration_id":1,"defendant_id":2,"status":"PUBLISHED"}""";
+        {"vpfpo_registration_id":1,"defendant_account_id":2,"status":"PUBLISHED"}""";
     private static final String ERROR_MESSAGE = """
         {"vpfpo_registration_id":1,"status":"PUBLISHING_FAILED"}""";
 
