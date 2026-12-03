@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -139,6 +140,21 @@ class DraftAccountControllerIntegrationTest extends CommonDraftAccountController
             Arguments.of(put(URL_BASE + "/999"), validCreateRequestBody()),
             Arguments.of(patch(URL_BASE + "/999"), validUpdateRequestBody("78", "Publishing Pending", "C"))
         );
+    }
+
+    @Test
+    @JiraStory("PO-2358")
+    @JiraEpic("PO-2355")
+    void patchWithMalformedIdDoesNotPublishPdpoLogs() throws Exception {
+        mockMvc.perform(patch(URL_BASE + "/00000000-0000-0000-0000-000000000000")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("Authorization", userStateStub.getBearerToken())
+                .header("If-Match", "0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validUpdateRequestBody("73", "Publishing Pending", "C")))
+            .andExpect(status().isNotAcceptable());
+
+        verifyNoInteractions(loggingService);
     }
 
     //CEP5 - Unsupported Content Type for Response (406)
