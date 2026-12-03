@@ -80,6 +80,10 @@ public class CreateTillService {
             .orElseThrow(() -> new EntityNotFoundException("Business unit not found: " + businessUnitId));
 
         UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
+        if (userState.getName() == null || userState.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Authenticated user name is missing or blank");
+        }
         return new TillCreationContext(businessUnit, userState, LocalDateTime.now(clock));
     }
 
