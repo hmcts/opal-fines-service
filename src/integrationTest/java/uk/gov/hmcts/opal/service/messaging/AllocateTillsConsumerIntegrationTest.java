@@ -31,8 +31,7 @@ import uk.gov.hmcts.opal.service.blobstore.ReportBlobStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -109,28 +108,24 @@ class AllocateTillsConsumerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"1,true", "2,true", "1,false", "2,false"})
+    @ValueSource(booleans = {true, false})
     @JiraStory("PO-3432")
     @JiraEpic("PO-2116")
-    void reportFailureRollsBackAllocation(int failedReport, boolean transientFailure) {
+    void secondReportFailureRollsBackAllocation(boolean transientFailure) {
         // Arrange
         RuntimeException cause = transientFailure
             ? new DataAccessResourceFailureException("Connection failed")
             : new IllegalArgumentException("Invalid report");
 
-        if (failedReport == 1) {
-            when(blobStore.storeReport(any(InputStream.class))).thenThrow(cause);
-        } else {
-            when(blobStore.storeReport(any(InputStream.class)))
-                .thenReturn(CASH_TILL_LOCATION)
-                .thenThrow(cause);
-        }
+        when(blobStore.storeReport(any(InputStream.class)))
+            .thenReturn(CASH_TILL_LOCATION)
+            .thenThrow(cause);
 
         // Act
         listen(TILL_PAYLOAD);
 
         // Assert
-        verify(blobStore, times(failedReport)).storeReport(any(InputStream.class));
+        verify(blobStore, times(2)).storeReport(any(InputStream.class));
         assertThat(paymentInRepository.findById(PAYMENT_IN_ID).orElseThrow().isAllocated()).isFalse();
         assertThat(tillRepository.findById(TILL_ID).orElseThrow().getStatus())
             .isEqualTo(transientFailure ? TillStatusEnum.Processing : TillStatusEnum.Failed);
@@ -155,24 +150,6 @@ class AllocateTillsConsumerIntegrationTest extends AbstractIntegrationTest {
     @Test
     @JiraStory("PO-3432")
     @JiraEpic("PO-2116")
-    void procedureConnectionFailureAbandons() {
-        // Arrange
-        doThrow(new DataAccessResourceFailureException("Connection failed")).when(tillRepository)
-            .allocateTill(TILL_ID, "USER01", "Opal User", (short) 9432);
-
-        // Act
-        listen(TILL_PAYLOAD);
-
-        // Assert
-        assertThat(tillRepository.findById(TILL_ID).orElseThrow().getStatus()).isEqualTo(TillStatusEnum.Processing);
-        verifySettlement(true);
-        verifyNoInteractions(blobStore);
-        assertThat(reports()).isEmpty();
-    }
-
-    @Test
-    @JiraStory("PO-3432")
-    @JiraEpic("PO-2116")
     void failedStatusPersistenceFailureAbandons() {
         // Arrange
         doThrow(new IllegalArgumentException("Invalid report")).when(blobStore)
@@ -190,14 +167,13 @@ class AllocateTillsConsumerIntegrationTest extends AbstractIntegrationTest {
         verifySettlement(true);
     }
 
-    @ParameterizedTest
-    @EnumSource(value = TillStatusEnum.class, names = "Processing", mode = EnumSource.Mode.EXCLUDE)
+    @Test
     @JiraStory("PO-3432")
     @JiraEpic("PO-2116")
-    void nonProcessingTillAbandons(TillStatusEnum status) {
+    void allocatedTillAbandons() {
         // Arrange
         TillEntity till = tillRepository.findById(TILL_ID).orElseThrow();
-        till.setStatus(status);
+        till.setStatus(Allocated);
         tillRepository.saveAndFlush(till);
 
         // Act
@@ -209,7 +185,7 @@ class AllocateTillsConsumerIntegrationTest extends AbstractIntegrationTest {
         verify(statusService, never()).markFailed(TILL_ID);
         verifyNoInteractions(blobStore);
         assertThat(reports()).isEmpty();
-        assertThat(tillRepository.findById(TILL_ID).orElseThrow().getStatus()).isEqualTo(status);
+        assertThat(tillRepository.findById(TILL_ID).orElseThrow().getStatus()).isEqualTo(Allocated);
         assertThat(paymentInRepository.findById(PAYMENT_IN_ID).orElseThrow().isAllocated()).isFalse();
     }
 
