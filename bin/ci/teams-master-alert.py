@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime
 
 from teams_card import commit_action, jenkins_actions, make_card, send_card
 
@@ -85,6 +86,28 @@ def completed_builds():
             if build["state"] in ("success", "failure", "error")][:2]
 
 
+def status_time(status):
+    """Read GitHub's UTC status timestamp when present."""
+    try:
+        return datetime.strptime(status.get("created_at", ""), "%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        return None
+
+
+def elapsed_seconds(final_status, statuses):
+    """Measure from the first Jenkins running status to the final result."""
+    finished = status_time(final_status)
+    if finished is None:
+        return None
+    starts = []
+    for status in statuses:
+        if status["state"] == "pending" and status.get("description") == "This commit is being built":
+            started = status_time(status)
+            if started is not None and started <= finished:
+                starts.append(started)
+    return int((finished - min(starts)).total_seconds()) if starts else None
+
+
 def status_for_event(sha, event_id, event_url):
     """Confirm this is the final status for that build.
 
@@ -92,12 +115,18 @@ def status_for_event(sha, event_id, event_url):
     ID must match the latest status for its build, so pending or superseded
     events do not produce duplicate cards.
     """
-    statuses = [status for status in api(f"{BASE}/commits/{sha}/statuses?per_page=100")
-                if status.get("target_url") == event_url
-                and status.get("context") == "continuous-integration/jenkins/branch"]
-    latest = max(statuses, key=lambda status: status["id"], default=None)
+    build_number = MASTER_BUILD.match(event_url).group(1)
+    statuses = []
+    for status in api(f"{BASE}/commits/{sha}/statuses?per_page=100"):
+        if status.get("context") != "continuous-integration/jenkins/branch":
+            continue
+        match = MASTER_BUILD.match(status.get("target_url") or "")
+        if match and match.group(1) == build_number:
+            statuses.append(status)
+    event_statuses = (status for status in statuses if status.get("target_url") == event_url)
+    latest = max(event_statuses, key=lambda status: status["id"], default=None)
     if latest and latest["id"] == event_id and latest["state"] in ("success", "failure", "error"):
-        return latest
+        return {**latest, "duration_seconds": elapsed_seconds(latest, statuses)}
     return None
 
 
@@ -221,7 +250,8 @@ def card_for(message, build, merged_pr=None, new_code=False, recovered=False, no
                         "wrap": True, "size": "Small", "spacing": "Small"})
         actions.append(commit_action(REPO, build["sha"]))
     heading = f"{'🔴' if failed else '🟢'} Fines Service master · #{number} · {status}"
-    return make_card(heading, message, "attention" if failed else "good", actions, details)
+    return make_card(heading, message, "attention" if failed else "good", actions, details,
+                     duration_seconds=build.get("duration_seconds"))
 
 
 def main():
