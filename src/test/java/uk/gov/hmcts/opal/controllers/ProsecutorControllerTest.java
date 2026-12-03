@@ -1,10 +1,5 @@
 package uk.gov.hmcts.opal.controllers;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -12,43 +7,63 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import uk.gov.hmcts.opal.generated.model.ProsecutorsObject;
-import uk.gov.hmcts.opal.generated.model.ProsecutorsReferenceDataResponse;
-import uk.gov.hmcts.opal.service.proxy.ProsecutorServiceProxy;
+import uk.gov.hmcts.opal.dto.reference.ProsecutorReferenceData;
+import uk.gov.hmcts.opal.dto.response.RefDataResponse;
+import uk.gov.hmcts.opal.entity.ProsecutorLegacyEntity;
+import uk.gov.hmcts.opal.service.opal.ProsecutorService;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProsecutorControllerTest {
 
     @Mock
-    private ProsecutorServiceProxy prosecutorServiceProxy;
+    private ProsecutorService prosecutorService;
 
     @InjectMocks
-    private ProsecutorController prosecutorController;
+    private ProscutorController prosecutorController;
 
     @Test
-    void getProsecutorById_returnsProsecutor() {
-        ProsecutorsObject prosecutor = ProsecutorsObject.builder().name("Prosecutor").build();
-        when(prosecutorServiceProxy.getProsecutorByKey("1")).thenReturn(prosecutor);
+    void testGetProsecutor_Success() {
+        // Arrange
+        ProsecutorLegacyEntity entity = ProsecutorLegacyEntity.builder().build();
 
-        ResponseEntity<ProsecutorsObject> response = prosecutorController.getProsecutorById("1");
+        when(prosecutorService.getProsecutorById(any(Long.class))).thenReturn(entity);
 
+        // Act
+        ResponseEntity<ProsecutorLegacyEntity> response = prosecutorController.getProsecutorById(1L);
+
+        // Assert
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(prosecutor, response.getBody());
-        verify(prosecutorServiceProxy).getProsecutorByKey("1");
+        assertEquals(entity, response.getBody());
+        verify(prosecutorService, times(1)).getProsecutorById(any(Long.class));
     }
 
     @Test
-    void getProsecutorsRefData_returnsResponse() {
-        ProsecutorsReferenceDataResponse expected = ProsecutorsReferenceDataResponse.builder()
-            .count(1)
-            .refData(List.of(ProsecutorsObject.builder().name("Prosecutor").build()))
-            .build();
-        when(prosecutorServiceProxy.getProsecutorsRefData(null)).thenReturn(expected);
+    void testGetProsecutorsRefData_Success() {
+        // Arrange
+        ProsecutorReferenceData refData = ProsecutorReferenceData.builder().build();
+        List<ProsecutorReferenceData> refDataList = List.of(refData);
 
-        ResponseEntity<ProsecutorsReferenceDataResponse> response = prosecutorController.getProsecutorsRefData(null);
+        when(prosecutorService.getReferenceData(any())).thenReturn(refDataList);
 
+        // Act
+        Optional<String> filter = Optional.empty();
+        ResponseEntity<RefDataResponse<ProsecutorReferenceData>> response = prosecutorController
+            .getProsecutorsRefData(filter);
+
+        // Assert
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(expected, response.getBody());
-        verify(prosecutorServiceProxy).getProsecutorsRefData(null);
+        RefDataResponse<ProsecutorReferenceData> refDataResults = response.getBody();
+        assertEquals(1, refDataResults.getCount());
+        assertEquals(refDataList, refDataResults.getRefData());
+        verify(prosecutorService, times(1)).getReferenceData(any());
     }
 }

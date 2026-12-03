@@ -25,8 +25,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -83,15 +81,14 @@ class DraftAccountPublishTransactionTest extends AbstractIntegrationTest {
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
+    @Test
     @Sql(scripts = "classpath:db/deleteData/delete_from_draft_account_publish_retry.sql",
         executionPhase = BEFORE_TEST_METHOD)
     @Sql(scripts = "classpath:db/deleteData/delete_from_draft_account_publish_retry.sql",
         executionPhase = AFTER_TEST_METHOD)
     @JiraStory("PO-10738")
     @JiraEpic("PO-9031")
-    void publishFixedPenalty_usesOpalLjaForOriginatorAndImposedBy(boolean numericOriginatorId) throws Exception {
+    void publishFixedPenalty_usesOpalLjaForOriginatorAndImposedBy() throws Exception {
         Short originalCourtLjaId = jdbcTemplate.queryForObject(
             "SELECT local_justice_area_id FROM courts WHERE court_id = ?", Short.class, 770000000021L);
         short courtLjaId = 409;
@@ -113,7 +110,7 @@ class DraftAccountPublishTransactionTest extends AbstractIntegrationTest {
             {
                   "account_type": "Fixed Penalty",
                   "defendant_type": "adultOrYouthOnly",
-                  "originator_id": %s,
+                  "originator_id": 409,
                   "originator_name": "Burnley Crown Court",
                   "originator_type": "FP",
                   "account_sentence_date": "2023-02-15",
@@ -165,7 +162,7 @@ class DraftAccountPublishTransactionTest extends AbstractIntegrationTest {
                   "fp_ticket_detail": {"notice_number": "TEST123"},
                   "suspended_committal_date": null
                 }
-                """.formatted(numericOriginatorId ? "409" : "\"409\""))
+                """)
             .accountType(DraftAccountType.FIXED_PENALTY)
             .accountSnapshot("""
                 {"account_type":"Fixed Penalty","submitted_by":"SUBMITTER","submitted_by_name":"opal-publish-it"}

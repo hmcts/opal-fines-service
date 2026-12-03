@@ -51,11 +51,6 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
     static final String VALID_FINE_ORIGINATOR_NAME = "Draft Account Validation LJA";
     static final long VALID_PROSECUTOR_ORIGINATOR_ID = 9210L;
     static final String VALID_PROSECUTOR_ORIGINATOR_NAME = "Draft Account Validation Prosecutor";
-    static final String LEGACY_PROSECUTOR_ORIGINATOR_NAME = "Legacy Draft Account Validation Prosecutor";
-    static final long LEGACY_ONLY_PROSECUTOR_ORIGINATOR_ID = 9211L;
-    static final String LEGACY_ONLY_PROSECUTOR_ORIGINATOR_NAME = "Legacy Only Draft Account Prosecutor";
-    static final long OPAL_ONLY_PROSECUTOR_ORIGINATOR_ID = 9212L;
-    static final String OPAL_ONLY_PROSECUTOR_ORIGINATOR_NAME = "Opal Only Draft Account Prosecutor";
     static final String GET_DRAFT_ACCOUNT_RESPONSE = SchemaPaths.DRAFT_ACCOUNT + "/getDraftAccountResponse.json";
     static final String GET_DRAFT_ACCOUNTS_RESPONSE = SchemaPaths.DRAFT_ACCOUNT + "/getDraftAccountsResponse.json";
     static final LocalDate TIMELINE_STATUS_DATE = LocalDate.of(2026, 4, 22);

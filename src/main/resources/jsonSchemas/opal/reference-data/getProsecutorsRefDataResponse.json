@@ -7,7 +7,7 @@
       "type": ["integer", "null"],
       "description": "The count of prosecutors returned in this response"
     },
-    "ref_data": {
+    "ref-data": {
       "type": ["array", "null"],
       "items": {
         "$ref": "#/$defs/prosecutor"
@@ -20,9 +20,9 @@
       "additionalProperties": false,
       "properties": {
         "prosecutor_id": {
-          "type": ["integer", "null"],
+          "type": "integer",
           "format": "int16",
-          "description": "Legacy prosecutor identifier"
+          "description": "Unique ID (DB Primary Key) for the prosecutor"
         },
         "name": {
           "type": "string",
@@ -30,8 +30,7 @@
         },
         "prosecutor_code": {
           "type": ["string", "null"],
-          "maxLength": 4,
-          "description": "The Opal prosecutor code"
+          "description": "The code for the prosecutor"
         },
         "address_line_1": {
           "type": ["string", "null"],
@@ -65,7 +64,16 @@
         }
       },
       "required": [
-        "name"
+        "prosecutor_id",
+        "name",
+        "prosecutor_code",
+        "address_line_1",
+        "address_line_2",
+        "address_line_3",
+        "address_line_4",
+        "address_line_5",
+        "postcode",
+        "end_date"
       ]
     }
   }
