@@ -75,6 +75,10 @@
         "account_id": {
           "type": ["integer", "null"],
           "description": "[Optional] Opal Account ID created on validation - System generated (BE)"
+        },
+        "version_number": {
+          "type": "integer",
+          "description": "The version of this draft account"
         }
       },
       "required": [
@@ -86,7 +90,8 @@
           "account_snapshot",
           "account_type",
           "account_status",
-		  "account_status_date"
+		  "account_status_date",
+        "version_number"
       ]
     }
   }
