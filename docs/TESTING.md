@@ -286,6 +286,11 @@ investigate context-cache/memory behaviour:
 | `./gradlew -PextendedTests=true integrationSecurity` | Real security/JWT contexts: investigate authentication, permissions, or JWKS failures. Security takes precedence over Opal/legacy mode. |
 | `./gradlew -PextendedTests=true integration` | Full integration regression and failures that depend on cross-family ordering or shared state. |
 
+The full `integration` task runs compatible Spring test classes next to each other so the worker can reuse their
+cached contexts. The orderer groups by Spring's merged configuration and keeps nested, context-hierarchy and
+`@DirtiesContext` tests out of those groups. To reproduce the original order for a comparison or investigation,
+run `./gradlew -PgroupIntegrationContexts=false integration`.
+
 Java 21 and Docker/Testcontainers are required, including the normal integration images and legacy gateway on
 port 4553. All five tasks share the existing test JVM, cache limit, lane rules, and local stub setup. Override
 `extendedTests=false` for a core-only run; the current `--tests` behaviour still includes explicitly selected
