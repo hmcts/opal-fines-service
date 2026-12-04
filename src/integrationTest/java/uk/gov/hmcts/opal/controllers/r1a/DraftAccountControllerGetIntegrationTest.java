@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -336,6 +337,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         verify(loggingService, times(0)).personalDataAccessLogAsync(any());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param business unit [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -366,6 +368,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Params for status dates from and to")
     @JiraStory("PO-946")
@@ -399,6 +402,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param status [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -428,6 +432,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param submitted by [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -457,6 +462,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param not submitted by [@PO-973, @PO-832]")
     @JiraStory("PO-973")
@@ -572,6 +578,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get Draft Account : Deterministic GET results include originator type")
     @JiraStory("PO-2749")

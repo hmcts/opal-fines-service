@@ -22,6 +22,7 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -189,6 +190,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         ;
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Should ignore blank submitted_by_name")
     @JiraStory("PO-691")
@@ -205,6 +207,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .andExpect(status().isCreated());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Should ignore blank submitted_by")
     @JiraStory("PO-691")
@@ -275,6 +278,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Should return 400 when originator_type is blank")
     @JiraStory("PO-691")
@@ -292,6 +296,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Should return 400 when originator_type has invalid value")
     @JiraStory("PO-691")
@@ -329,6 +334,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Should return 400 when hearing language is set to English")
     @JiraStory("PO-691")
@@ -409,6 +415,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5742: Create draft account - Should reject NEW confiscation originator from prosecutors")
     @JiraStory("PO-5742")
@@ -453,6 +460,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5742: Create draft account - Should reject conditional caution prosecutor name mismatch")
     @JiraStory("PO-5742")
@@ -511,6 +519,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .andExpect(status().isCreated());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5742: Create draft fixed penalty account - Should reject TFO originator from LJA data")
     @JiraStory("PO-5742")
@@ -619,6 +628,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .andExpect(status().isCreated());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Create draft account - Should return 400 when major creditor id is for another business unit")
     @JiraStory("PO-5750")
@@ -684,6 +694,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Create draft account - Should return 400 when payment term enforcement result is missing")
     @JiraStory("PO-5752")
@@ -731,6 +742,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         assertEquals(countBefore, draftAccountRepository.count());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Create draft account - Should return 400 when payment term enforcement result is not an enforcement")
     @JiraStory("PO-5752")
@@ -755,6 +767,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Create draft account - Should return 400 when payment term enforcement result is inactive")
     @JiraStory("PO-5752")
@@ -898,6 +911,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             jsonSchemaValidationService.validateOrError(request, SchemaPaths.ADD_DRAFT_ACCOUNT_REQUEST));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Create draft account - Should allow top-level field during frontend compatibility period")
     @JiraStory("PO-2461")

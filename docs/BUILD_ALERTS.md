@@ -16,6 +16,11 @@ a separate GitHub `repository_dispatch` event. The
 result to the Opal Nightly Builds channel. Regular master commit status is
 reported separately.
 
+Cards show **Build time** on its own line below the result when timing is
+available. Master timing uses the first running status and the final result
+for the same Jenkins build number. Nightly timing comes from Jenkins when it
+sends the result. A missing duration leaves the rest of the card available.
+
 The Actions require each Teams Workflows webhook URL in its corresponding
 repository secret.
 
