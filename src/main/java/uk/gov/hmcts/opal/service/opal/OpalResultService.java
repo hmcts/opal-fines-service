@@ -31,6 +31,7 @@ public class OpalResultService implements ResultsServiceInterface {
     private final ResultOpalRepository resultRepository;
     private final ResultOpalMapper resultMapper;
     private final ResultOpalSpecs resultSpecs;
+
     @Transactional(readOnly = true)
     public ResultOpalEntity getResultById(String resultId) {
         return resultRepository.findById(resultId)
