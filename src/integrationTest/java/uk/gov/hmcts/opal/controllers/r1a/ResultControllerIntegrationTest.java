@@ -16,6 +16,7 @@ import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertion
 
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.http.MediaType;
@@ -94,6 +95,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.enf_next_permitted_actions").value("NOENF,WDN"));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-8973 Get result by ID omits optional fields when null")
     @JiraStory("PO-8973")
@@ -111,6 +113,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.enf_next_permitted_actions").doesNotExist());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-8973 Get result by ID includes optional field when null with ALWAYS")
     @JiraStory("PO-8973")
@@ -146,6 +149,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
                     + "\"language_dependent\":false}]"));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-9108 Get result by ID duplicates all supported Welsh parameter types")
     @JiraStory("PO-9108")
@@ -219,6 +223,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
         assertGet200JsonResponseMatchesBundledSpec(ToJsonString.toJsonNode(body), URL_BASE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get results by multiple IDs [@PO-703, PO-304]")
     @JiraStory("PO-703")
@@ -290,6 +295,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get results by ids with unknown id returns only known results")
     @JiraStory("PO-1771")
@@ -349,6 +355,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Generates hearing: generates_hearing=true returns those that generate hearings")
     @JiraStory("PO-1771")
@@ -368,6 +375,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Generates hearing: generates_hearing=false returns those that do NOT generate hearings")
     @JiraStory("PO-1771")
@@ -387,6 +395,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Generates hearing omitted (null) returns all")
     @JiraStory("PO-1771")
@@ -421,6 +430,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.refData[*].result_id").value(hasItems("AAAAAA","DDDDDD")));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Manual enforcement: manual_enforcement_only=false returns those with manual_enforcement=false")
     @JiraStory("PO-1771")
@@ -438,6 +448,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.refData[*].result_id").value(hasItems("BBBBBB","CC0000")));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Manual enforcement omitted returns all")
     @JiraStory("PO-1771")
@@ -474,6 +485,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Enforcement: enforcement=false returns those with enforcement=false")
     @JiraStory("PO-1771")
@@ -493,6 +505,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Enforcement omitted returns all")
     @JiraStory("PO-1771")
@@ -510,6 +523,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Mixed booleans: active=true & enforcement=true returns intersection")
     @JiraStory("PO-1771")
@@ -550,6 +564,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get results with empty result_ids parameter returns all results")
     @JiraStory("PO-1771")
@@ -598,6 +613,7 @@ class ResultControllerIntegrationTest extends AbstractIntegrationTest {
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Enforcement override: enforcement_override=false returns only those with enforcement_override=false")
     @JiraStory("PO-1852")
