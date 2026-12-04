@@ -31,6 +31,7 @@ public class LegacyResultService implements ResultsServiceInterface {
     private final ResultLegacyRepository resultRepository;
     private final ResultLegacyMapper resultMapper;
     private final ResultLegacySpecs resultSpecs;
+
     @Transactional(readOnly = true)
     public ResultLegacyEntity getResultById(String resultId) {
         return resultRepository.findById(resultId)
