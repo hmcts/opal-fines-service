@@ -18,7 +18,7 @@ buildscript {
   }
 
   dependencies {
-    classpath("org.flywaydb:flyway-database-postgresql:13.12.0")
+    classpath("org.flywaydb:flyway-database-postgresql:13.13.0")
     // Pin transitive Cucumber artifacts used by the Serenity Gradle plugin to avoid
     // Maven metadata range lookups on CI when Maven Central is rate limiting.
     classpath("io.cucumber:query:${cucumberQueryVersion}")
@@ -34,7 +34,7 @@ plugins {
   id 'io.github.ben-manes.versions' version '0.67.0'
   id 'org.sonarqube' version '7.6.0.18749'
   id 'uk.gov.hmcts.java' version '0.12.70'
-  id 'org.flywaydb.flyway' version '13.12.0'
+  id 'org.flywaydb.flyway' version '13.13.0'
   id 'net.serenity-bdd.serenity-gradle-plugin' version '5.4.2'
   id "org.openapi.generator" version "7.27.0"
 }
@@ -479,6 +479,9 @@ tasks.register('integration', Test) {
   testClassesDirs = sourceSets.integrationTest.output.classesDirs
   classpath = sourceSets.integrationTest.runtimeClasspath
   exclude '**/ReportQueueConnectivityIntegrationTest.class'
+  if (providers.gradleProperty('groupIntegrationContexts').map { it.toBoolean() }.getOrElse(true)) {
+    systemProperty 'junit.jupiter.testclass.order.default', 'uk.gov.hmcts.opal.testsupport.SpringContextClassOrderer'
+  }
   systemProperty 'logging.level.org.springframework.test.context.cache', 'DEBUG'
   doFirst {
     pullLatestLegacyStubImageIfLocal()
@@ -562,9 +565,10 @@ tasks.register('checkIntegrationContextFamilies') {
           throw new GradleException("${name} differs from integration in ${it}")
         }
       }
-      def reportingProperties = ['zephyr.report.location', 'opal.integration.diagnostics.directory']
-      if (family.systemProperties.findAll { !reportingProperties.contains(it.key) } !=
-          full.systemProperties.findAll { !reportingProperties.contains(it.key) }) {
+      def taskSpecificProperties = ['zephyr.report.location', 'opal.integration.diagnostics.directory',
+                                    'junit.jupiter.testclass.order.default']
+      if (family.systemProperties.findAll { !taskSpecificProperties.contains(it.key) } !=
+          full.systemProperties.findAll { !taskSpecificProperties.contains(it.key) }) {
         throw new GradleException("${name} has different test system properties from integration")
       }
       if (family.classpath.files != full.classpath.files || family.testClassesDirs.files != full.testClassesDirs.files) {
@@ -1437,8 +1441,8 @@ dependencies {
 
 
 
-  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.2'
-  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.2'
+  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.3'
+  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.3'
   testImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.19.0'
 
   openapiImplementation "io.swagger.parser.v3:swagger-parser:2.1.49"
@@ -1485,8 +1489,8 @@ dependencies {
   implementation 'com.jayway.jsonpath:json-path:3.0.0'
 
   implementation 'org.openapitools:jackson-databind-nullable:0.2.13'
-  implementation 'org.flywaydb:flyway-core:13.12.0'
-  runtimeOnly 'org.flywaydb:flyway-database-postgresql:13.12.0', {
+  implementation 'org.flywaydb:flyway-core:13.13.0'
+  runtimeOnly 'org.flywaydb:flyway-database-postgresql:13.13.0', {
     exclude group: 'org.flywaydb', module: 'flyway-core'
   }
   implementation 'org.postgresql:postgresql'
@@ -1494,7 +1498,7 @@ dependencies {
   implementation 'tools.jackson.core:jackson-databind'
   compileOnly 'org.projectlombok:lombok:1.18.48'
   annotationProcessor 'org.projectlombok:lombok:1.18.48'
-  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.16.Final'
+  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.17.Final'
 
   implementation('uk.gov.hmcts:spring-exception-handler:1.0.3') {
     exclude group: 'com.microsoft.azure', module: 'applicationinsights-spring-boot-starter'
