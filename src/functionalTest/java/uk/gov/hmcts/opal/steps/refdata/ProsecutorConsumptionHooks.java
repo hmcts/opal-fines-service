@@ -10,6 +10,7 @@ import uk.gov.hmcts.opal.support.refdata.ProsecutorApiFixture;
 import uk.gov.hmcts.opal.support.refdata.ProsecutorConsumptionContext;
 
 /** Cleans up only the prosecutor record positively identified as scenario-owned. */
+@SuppressWarnings("unused") // Cucumber discovers hooks by their annotations.
 public class ProsecutorConsumptionHooks extends BaseStepDef {
     @Before(value = "@ProsecutorMessageConsumption", order = 10)
     public void beforeScenario() {
