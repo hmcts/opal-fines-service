@@ -21,18 +21,31 @@ public final class ProsecutorMessageFixture {
                 throw new IllegalStateException("Missing prosecutor publication fixture: " + FIXTURE_PATH);
             }
             JsonNode root = OBJECT_MAPPER.readTree(input);
-            ((ObjectNode) root.path("header")).put("message_id", UUID.randomUUID().toString());
-            JsonNode record = root.path("payload").path("records").path(0);
+            String messageId = UUID.randomUUID().toString();
+            ((ObjectNode) root.path("header")).put("message_id", messageId);
+            ObjectNode record = (ObjectNode) root.path("payload").path("records").path(0);
+            String name = "Test Prosecutor " + messageId.substring(0, 8);
+            record.put("name", name);
             return new Publication(OBJECT_MAPPER.writeValueAsString(root),
                 record.path("prosecutor_code").asText(),
-                record.path("name").asText(),
-                record.path("address_line_1").asText(),
-                record.path("postcode").asText());
+                name);
         } catch (IOException exception) {
             throw new IllegalStateException("Unable to load prosecutor publication fixture", exception);
         }
     }
 
-    public record Publication(String body, String prosecutorCode, String name, String addressLine1, String postcode) {
+    public record Publication(String body, String prosecutorCode, String name) {
+
+        public Publication withName(String updatedName) {
+            try {
+                JsonNode root = OBJECT_MAPPER.readTree(body);
+                ((ObjectNode) root.path("header")).put("message_id", UUID.randomUUID().toString());
+                ObjectNode record = (ObjectNode) root.path("payload").path("records").path(0);
+                record.put("name", updatedName);
+                return new Publication(OBJECT_MAPPER.writeValueAsString(root), prosecutorCode, updatedName);
+            } catch (IOException exception) {
+                throw new IllegalStateException("Unable to update prosecutor publication fixture", exception);
+            }
+        }
     }
 }

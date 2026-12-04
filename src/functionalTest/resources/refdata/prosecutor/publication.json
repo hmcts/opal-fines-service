@@ -22,6 +22,7 @@
           {
             "address_type": "Prosecutor",
             "address_line_1": "Prosecutor address",
+            "address_line_2": "Prosecutor address line 2",
             "postcode": "PR1 1AA"
           }
         ]

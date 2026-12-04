@@ -29,7 +29,8 @@ public class ProsecutorConsumptionHooks extends BaseStepDef {
                 current().observed = true;
             }
             if (current().observed) {
-                current().api.deleteOwned(current().publication.prosecutorCode(), current().publication.name());
+                current().api.deleteOwned(current().publication.prosecutorCode(), current().initialName,
+                    current().publication.name());
                 scenario.log("Deleted scenario-owned prosecutor " + current().publication.prosecutorCode()
                     + " and confirmed it is absent through GET");
             }
