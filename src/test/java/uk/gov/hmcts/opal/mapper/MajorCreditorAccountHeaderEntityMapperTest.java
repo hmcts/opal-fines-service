@@ -6,13 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 import uk.gov.hmcts.opal.dto.GetMajorCreditorAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorAccountHeaderEntity;
+import uk.gov.hmcts.opal.mapper.common.BusinessUnitSummaryMapper;
 
 class MajorCreditorAccountHeaderEntityMapperTest {
 
-    private final MajorCreditorAccountHeaderEntityMapper mapper = new MajorCreditorAccountHeaderEntityMapper();
+    private final BusinessUnitSummaryMapper businessUnitMapper = Mappers.getMapper(BusinessUnitSummaryMapper.class);
+
+    private final MajorCreditorAccountHeaderEntityMapper mapper =
+        new MajorCreditorAccountHeaderEntityMapper(businessUnitMapper);
 
     @Test
     void toResponse_mapsBusinessUnitCode() {
@@ -28,7 +33,7 @@ class MajorCreditorAccountHeaderEntityMapperTest {
             .awaitingPayout(new BigDecimal("12.34"))
             .build();
 
-        GetMajorCreditorAccountHeaderSummaryResponse response = mapper.toResponse(entity);
+        GetMajorCreditorAccountHeaderSummaryResponse response = mapper.toResponse(entity, false);
 
         assertNotNull(response);
         assertEquals(BigInteger.valueOf(8L), response.getVersion());
