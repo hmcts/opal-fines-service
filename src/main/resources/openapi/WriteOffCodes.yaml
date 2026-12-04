@@ -14,6 +14,7 @@ paths:
       description: >
         Returns account-independent write-off reason reference data in Opal.
         Standard Fines authentication is required. Authenticated callers need no additional permission.
+        The endpoint requires the release-1c-write-off feature flag.
       operationId: getWriteOffCodes
       security:
         - WriteOffCodesAuthentication: []
@@ -55,6 +56,12 @@ paths:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         '401':
           description: Missing or invalid access token
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '404':
+          description: The release-1c-write-off feature is disabled
           content:
             application/problem+json:
               schema:
