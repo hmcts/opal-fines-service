@@ -1,6 +1,8 @@
 package uk.gov.hmcts.opal.service.reference.validation;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -18,14 +20,16 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
+import uk.gov.hmcts.opal.entity.LocalJusticeAreaTypeLegacy;
 import uk.gov.hmcts.opal.entity.ProsecutorLegacyEntity;
 import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OffenceRepository;
 import uk.gov.hmcts.opal.repository.ProsecutorLegacyRepository;
-import uk.gov.hmcts.opal.repository.ResultRepository;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.util.JsonPathUtil;
 import uk.gov.hmcts.opal.util.JsonPathUtil.DocContext;
 
@@ -43,7 +47,7 @@ public class LegacyDraftAccountReferenceValidationServiceTest {
     private OffenceRepository offenceRepository;
 
     @Mock
-    private ResultRepository resultRepository;
+    private ResultLegacyRepository resultRepository;
 
     @Mock
     private CreditorAccountRepository creditorAccountRepository;
@@ -101,6 +105,7 @@ public class LegacyDraftAccountReferenceValidationServiceTest {
     void validateReferences_looksUpNumericKeyInLegacyRepositories() {
         LocalJusticeAreaLegacyEntity localJusticeArea = LocalJusticeAreaLegacyEntity.builder()
             .localJusticeAreaId((short) 9210)
+            .ljaType(LocalJusticeAreaTypeLegacy.LJA)
             .name("Legacy Local Justice Area")
             .build();
         ProsecutorLegacyEntity prosecutor = ProsecutorLegacyEntity.builder()
@@ -129,6 +134,25 @@ public class LegacyDraftAccountReferenceValidationServiceTest {
 
         verify(localJusticeAreaLegacyRepository).findById((short) 9210);
         verify(prosecutorLegacyRepository).findById((short) 9210);
+    }
+
+    @Test
+    void validateReferences_acceptsCrownCourtAndRejectsDisallowedLjaType() {
+        when(localJusticeAreaLegacyRepository.findById((short) 9210)).thenReturn(Optional.of(
+            LocalJusticeAreaLegacyEntity.builder().ljaType(LocalJusticeAreaTypeLegacy.CRWCRT)
+                .name("Legacy Court").build()));
+        when(localJusticeAreaLegacyRepository.findById((short) 9211)).thenReturn(Optional.of(
+            LocalJusticeAreaLegacyEntity.builder().ljaType(LocalJusticeAreaTypeLegacy.SJCRT)
+                .name("Legacy Court").build()));
+
+        String account = """
+            {"account_type":"Fine", "originator_type":"NEW", "originator_id":"%s",
+             "originator_name":"Legacy Court"}
+            """;
+        assertDoesNotThrow(() -> validationService.validateReferences(BUSINESS_UNIT_ID, account.formatted("9210")));
+        InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
+            () -> validationService.validateReferences(BUSINESS_UNIT_ID, account.formatted("9211")));
+        assertTrue(exception.getMessage().contains("local justice area id 9211 does not exist"));
     }
 
     @Test
