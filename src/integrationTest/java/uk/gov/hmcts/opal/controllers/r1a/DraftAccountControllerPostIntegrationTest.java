@@ -85,7 +85,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
               "account_type": "Fine",
               "defendant_type": "Adult",
               "originator_name": "%s",
-              "originator_id": "%d",
+              "originator_id": %d,
               "originator_type": "NEW",
               "enforcement_court_id": 260000000048,
               "payment_card_request": true,
@@ -118,7 +118,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
               "account_type": "Fine",
               "defendant_type": "Adult",
               "originator_name": "%s",
-              "originator_id": "%d",
+              "originator_id": %d,
               "originator_type": "NEW",
               "enforcement_court_id": 260000000048,
               "payment_card_request": true,
@@ -468,7 +468,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
     @JiraTestKey("PO-11264")
     void shouldRejectConditionalCautionOriginatorWhenProsecutorNameDoesNotMatch() throws Exception {
         String request = createRequestBody("Conditional Caution", "NEW", VALID_PROSECUTOR_ORIGINATOR_ID,
-            LEGACY_PROSECUTOR_ORIGINATOR_NAME);
+            "Legacy Draft Account Validation Prosecutor");
 
         mockMvc.perform(post(URL_BASE)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -484,39 +484,6 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 ),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
-    }
-
-    @Test
-    @JiraStory("PO-11043")
-    @JiraEpic("PO-9031")
-    void createDraftAccount_rejectsProsecutorFoundOnlyInLegacyTable() throws Exception {
-        String request = createRequestBody("Conditional Caution", "NEW", LEGACY_ONLY_PROSECUTOR_ORIGINATOR_ID,
-            LEGACY_ONLY_PROSECUTOR_ORIGINATOR_NAME);
-
-        mockMvc.perform(post(URL_BASE)
-                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
-                .header("authorization", userStateStub.getBearerToken())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
-            .andExpect(status().isBadRequest())
-            .andExpect(expectBadRequestWithoutStatus(
-                expectedSingleReferenceValidationError("$.originator_id: prosecutor id 9211 does not exist"),
-                "https://hmcts.gov.uk/problems/invalid-reference-validation"));
-    }
-
-    @Test
-    @JiraStory("PO-11043")
-    @JiraEpic("PO-9031")
-    void createDraftAccount_acceptsProsecutorFoundOnlyInOpalTable() throws Exception {
-        String request = createRequestBody("Conditional Caution", "NEW", OPAL_ONLY_PROSECUTOR_ORIGINATOR_ID,
-            OPAL_ONLY_PROSECUTOR_ORIGINATOR_NAME);
-
-        mockMvc.perform(post(URL_BASE)
-                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
-                .header("authorization", userStateStub.getBearerToken())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(request))
-            .andExpect(status().isCreated());
     }
 
     @Tag("ExtendedTest")
@@ -539,36 +506,6 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 expectedSingleReferenceValidationError("$.originator_id: prosecutor id 32001 does not exist"),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
-    }
-
-    @Test
-    @Sql(
-        scripts = "classpath:db/insertData/insert_into_prosecutors.sql",
-        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD
-    )
-    @Sql(
-        scripts = "classpath:db/deleteData/delete_from_prosecutors.sql",
-        executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD
-    )
-    @JiraStory("PO-11043")
-    @JiraEpic("PO-9031")
-    void createAndGetDraftAccount_preservesAlphanumericOpalProsecutorCode() throws Exception {
-        ResultActions create = mockMvc.perform(post(URL_BASE)
-                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
-                .header("authorization", userStateStub.getBearerToken())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(fixedPenaltyCreateRequestBody("FP", "001X", "Alphanumeric Prosecutor")))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.account.originator_id").value("001X"));
-
-        long draftAccountId = new JSONObject(create.andReturn().getResponse().getContentAsString())
-            .getLong("draft_account_id");
-
-        mockMvc.perform(get(URL_BASE + "/" + draftAccountId)
-                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
-                .header("authorization", userStateStub.getBearerToken()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.account.originator_id").value("001X"));
     }
 
     @Test
@@ -1136,7 +1073,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "%s",
-                "originator_id": "%d",
+                "originator_id": %d,
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1216,7 +1153,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
 
     private static String invalidReferenceCreateRequestBody() {
         return validCreateRequestBody()
-            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"", "\"originator_id\": \"999995\"")
+            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": 999995")
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999")
             .replace("\"offence_id\": 35014", "\"offence_id\": 999998")
             .replace("\"imposing_court_id\": 260000000048", "\"imposing_court_id\": 999997")
@@ -1325,7 +1262,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": "%d",
+                "originator_id": %d,
                 "originator_type": "NEW",
                 "prosecutor_case_reference": null,
                 "enforcement_court_id": 260000000048,
@@ -1432,21 +1369,17 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"" + originatorType + "\"")
             .replace("\"originator_name\": \"" + VALID_FINE_ORIGINATOR_NAME + "\"",
                 "\"originator_name\": \"" + originatorName + "\"")
-            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"",
-                "\"originator_id\": \"" + originatorId + "\"");
+            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID,
+                "\"originator_id\": " + originatorId);
     }
 
     private String fixedPenaltyCreateRequestBody(String originatorType, long originatorId, String originatorName) {
-        return fixedPenaltyCreateRequestBody(originatorType, Long.toString(originatorId), originatorName);
-    }
-
-    private String fixedPenaltyCreateRequestBody(String originatorType, String originatorId, String originatorName) {
         return validFPPostRequestBody()
             .replace("\"originator_type\":\"FP\"", "\"originator_type\":\"" + originatorType + "\"")
             .replace("\"originator_name\":\"" + VALID_PROSECUTOR_ORIGINATOR_NAME + "\"",
                 "\"originator_name\":\"" + originatorName + "\"")
-            .replace("\"originator_id\":\"" + VALID_PROSECUTOR_ORIGINATOR_ID + "\"",
-                "\"originator_id\":\"" + originatorId + "\"");
+            .replace("\"originator_id\":" + VALID_PROSECUTOR_ORIGINATOR_ID,
+                "\"originator_id\":" + originatorId);
     }
 
     private String validFPPostRequestBody() {
@@ -1458,7 +1391,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                   "account_type":"Fixed Penalty",
                   "defendant_type":"adultOrYouthOnly",
                   "originator_name":"%s",
-                  "originator_id":"%d",
+                  "originator_id":%d,
                   "originator_type":"FP",
                   "prosecutor_case_reference":null,
                   "enforcement_court_id":770000000021,
