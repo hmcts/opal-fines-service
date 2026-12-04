@@ -9,7 +9,7 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
@@ -31,13 +31,13 @@ public class PermissionUtil {
                 "User does not have assigned permissions in business unit: " + businessUnitId));
     }
 
-    public static BusinessUnitUser getRequiredBusinessUnitUser(DomainBusinessUnitUsers businessUnitUsers,
+    public static BusinessUnitUserV2 getRequiredBusinessUnitUser(DomainBusinessUnitUsersV2 businessUnitUsers,
         Short businessUnitId) {
          return userState.getDomainBusinessUnitUsers(Domain.FINES)
             .getBusinessUnitUserForBusinessUnit(businessUnitId)
             .orElseThrow(() -> new AccessDeniedException(
                 "User does not have assigned permissions in business unit: " + businessUnitId));
-}
+    }
 
     public static boolean checkBusinessUnitUserHasPermission(BusinessUnitUserV2 businessUnitUser,
                                                              FinesPermission permission) {

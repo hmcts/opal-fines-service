@@ -11,13 +11,12 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -41,16 +40,8 @@ public class UserStateUtil {
         return allFinesPermissionUser();
     }
 
-    public static UserStateV2 allFinesPermissionUserStateV2() {
-        return allFinesPermissionsToken().getUserState();
-    }
-
     public static UserStateV2 noPermissionsUser() {
         return noFinesPermissionUser();
-    }
-
-    public static UserStateV2 noFinesPermissionUserStateV2() {
-        return noFinesPermissionsToken().getUserState();
     }
 
     public static UserStateV2 permissionUser(Short buid, FinesPermission... permissions) {
@@ -94,10 +85,6 @@ public class UserStateUtil {
             .build();
     }
 
-    public static UserStateV2 permissionUserStateV2(Short buid, FinesPermission... permissions) {
-        return permissionsToken(buid, permissions).getUserState();
-    }
-
     public static BusinessUnitUserV2 permissions(Short buid, PermissionV2... permissions) {
         return permissions(buid, new HashSet<>(Arrays.asList(permissions)));
     }
@@ -122,13 +109,13 @@ public class UserStateUtil {
 
     public static OpalJwtAuthenticationToken allFinesPermissionsToken() {
 
-        Map<Domain, DomainBusinessUnitUsers> domainsMap = new HashMap<>();
+        Map<Domain, DomainBusinessUnitUsersV2> domainsMap = new HashMap<>();
         BusinessUnitUserV2 businessUnitUser = BusinessUnitUserV2.builder()
             .businessUnitId((short)78)
             .businessUnitUserId("s")
             .permissions(permissionsFor(FinesPermission.values()))
             .build();
-        DomainBusinessUnitUsers domainBusinessUnitUsers = DomainBusinessUnitUsers.builder()
+        DomainBusinessUnitUsersV2 domainBusinessUnitUsers = DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUser)).build();
         domainsMap.put(FINES, domainBusinessUnitUsers);
 
@@ -137,22 +124,9 @@ public class UserStateUtil {
         return new OpalJwtAuthenticationToken(userState, FINES, getJwt(), emptySet(), null);
     }
 
-    public static OpalJwtAuthenticationToken noFinesPermissionsToken() {
-
-        Map<Domain, DomainBusinessUnitUsers> domainsMap = new HashMap<>();
-
-        DomainBusinessUnitUsers domainBusinessUnitUsers = DomainBusinessUnitUsers.builder()
-            .businessUnitUsers(Collections.emptyList()).build();
-        domainsMap.put(FINES, domainBusinessUnitUsers);
-
-        UserStateV2 userState = getUserStateV2(domainsMap);
-
-        return new OpalJwtAuthenticationToken(userState, FINES, getJwt(), emptySet(), null);
-    }
-
     public static OpalJwtAuthenticationToken permissionsToken(Short buid, FinesPermission... permissions) {
-        Map<Domain, DomainBusinessUnitUsers> domainsMap = new HashMap<>();
-        DomainBusinessUnitUsers domainBusinessUnitUsers = DomainBusinessUnitUsers.builder()
+        Map<Domain, DomainBusinessUnitUsersV2> domainsMap = new HashMap<>();
+        DomainBusinessUnitUsersV2 domainBusinessUnitUsers = DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(permissions(buid, permissionsFor(permissions)))).build();
         domainsMap.put(FINES, domainBusinessUnitUsers);
 
@@ -174,7 +148,7 @@ public class UserStateUtil {
             .build();
     }
 
-    private static UserStateV2 getUserStateV2(Map<Domain, DomainBusinessUnitUsers> domainsMap) {
+    private static UserStateV2 getUserStateV2(Map<Domain, DomainBusinessUnitUsersV2> domainsMap) {
         return UserStateV2.builder()
             .username("username111")
             .userId(123L)
@@ -183,7 +157,7 @@ public class UserStateUtil {
             .build();
     }
 
-    private static DomainBusinessUnitUsers domainBusinessUnitUsers(List<BusinessUnitUserV2> businessUnitUsers) {
-        return DomainBusinessUnitUsers.builder().businessUnitUsers(businessUnitUsers).build();
+    private static DomainBusinessUnitUsersV2 domainBusinessUnitUsers(List<BusinessUnitUserV2> businessUnitUsers) {
+        return DomainBusinessUnitUsersV2.builder().businessUnitUsers(businessUnitUsers).build();
     }
 }

@@ -30,6 +30,7 @@ import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClien
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 
 @ExtendWith(MockitoExtension.class)
@@ -140,7 +141,7 @@ class UserStateServiceTest {
     }
 
     private UserStateV2 userState(BusinessUnitUserV2... businessUnitUsers) {
-        DomainBusinessUnitUsers finesUsers = DomainBusinessUnitUsers.builder()
+        DomainBusinessUnitUsersV2 finesUsers = DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUsers))
             .build();
         return UserStateV2.builder().userId(506L).username("username")

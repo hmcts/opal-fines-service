@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -360,6 +361,11 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
                 .header("authorization", "Bearer some_value"));
 
         result.andExpect(status().isNotAcceptable());
+    }
+
+    private void mockFinesBusinessUnitUsers(BusinessUnitUserV2... businessUnitUsers) {
+        Mockito.when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(
+            DomainBusinessUnitUsersV2.builder().businessUnitUsers(List.of(businessUnitUsers)).build());
     }
 
 }

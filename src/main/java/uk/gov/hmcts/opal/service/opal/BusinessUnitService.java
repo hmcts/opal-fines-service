@@ -14,7 +14,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionDescriptorV2;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceData;
 import uk.gov.hmcts.opal.dto.search.BusinessUnitSearchDto;
@@ -42,7 +42,7 @@ public class BusinessUnitService {
     }
 
     public String getBusinessUnitUserIdForBusinessUnit(
-        DomainBusinessUnitUsers businessUnitUsers, short businessUnitId, PermissionDescriptorV2 permission) {
+        DomainBusinessUnitUsersV2 businessUnitUsers, short businessUnitId, PermissionDescriptorV2 permission) {
 
         return getBusinessUnitUserForBusinessUnit(businessUnitUsers, businessUnitId)
             .map(BusinessUnitUserV2::getBusinessUnitUserId)
@@ -54,7 +54,7 @@ public class BusinessUnitService {
      * Null-safe method to route permission check through.
      */
     public boolean hasBusinessUnitUserWithPermission(
-        DomainBusinessUnitUsers businessUnitUsers, short businessUnitId, PermissionDescriptorV2 permission) {
+        DomainBusinessUnitUsersV2 businessUnitUsers, short businessUnitId, PermissionDescriptorV2 permission) {
 
         return getBusinessUnitUserForBusinessUnit(businessUnitUsers, businessUnitId)
             .filter(businessUnitUser -> businessUnitUser.hasPermission(permission))
@@ -110,7 +110,7 @@ public class BusinessUnitService {
     }
 
     private Optional<BusinessUnitUserV2> getBusinessUnitUserForBusinessUnit(
-        DomainBusinessUnitUsers businessUnitUsers, short businessUnitId) {
+        DomainBusinessUnitUsersV2 businessUnitUsers, short businessUnitId) {
 
         if (businessUnitUsers == null || businessUnitUsers.getBusinessUnitUsers() == null) {
             return Optional.empty();

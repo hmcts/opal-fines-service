@@ -30,7 +30,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor.Specific
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceData;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceData.ConfigItemRefData;
@@ -70,7 +70,7 @@ class BusinessUnitServiceTest {
     @Test
     void getBusinessUnitUserIdForBusinessUnit_returnsMatchingUserId() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 78, "L078JG"),
             businessUnitUser((short) 77, "L077JG")
         );
@@ -86,7 +86,7 @@ class BusinessUnitServiceTest {
     @Test
     void getBusinessUnitUserIdForBusinessUnit_whenBusinessUnitMissing_throwsPermissionNotAllowed() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 77, "L077JG")
         );
 
@@ -104,7 +104,7 @@ class BusinessUnitServiceTest {
 
     @Test
     void getBusinessUnitUserIdForBusinessUnit_whenBusinessUnitUserIdBlank_throwsPermissionNotAllowed() {
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 78, " ")
         );
 
@@ -121,7 +121,7 @@ class BusinessUnitServiceTest {
     @Test
     void hasBusinessUnitUserWithPermission_whenUserHasPermission_returnsTrue() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 78, "L078JG", FinesPermission.AMEND_PAYMENT_TERMS)
         );
 
@@ -146,7 +146,7 @@ class BusinessUnitServiceTest {
     @Test
     void hasBusinessUnitUserWithPermission_whenBusinessUnitUserListIsNull_returnsFalse() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = DomainBusinessUnitUsers.builder().build();
+        DomainBusinessUnitUsersV2 businessUnitUsers = DomainBusinessUnitUsersV2.builder().build();
 
         // Act
         boolean result = businessUnitService.hasBusinessUnitUserWithPermission(
@@ -159,7 +159,7 @@ class BusinessUnitServiceTest {
     @Test
     void hasBusinessUnitUserWithPermission_whenPermissionMissing_returnsFalse() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 78, "L078JG")
         );
 
@@ -238,8 +238,8 @@ class BusinessUnitServiceTest {
             .put("Key2", "Item Values Two");
     }
 
-    private static DomainBusinessUnitUsers businessUnitUsers(BusinessUnitUserV2... businessUnitUsers) {
-        return DomainBusinessUnitUsers.builder()
+    private static DomainBusinessUnitUsersV2 businessUnitUsers(BusinessUnitUserV2... businessUnitUsers) {
+        return DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUsers))
             .build();
     }

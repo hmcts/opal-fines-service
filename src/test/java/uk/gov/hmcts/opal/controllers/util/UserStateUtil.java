@@ -1,11 +1,9 @@
 package uk.gov.hmcts.opal.controllers.util;
 
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
-import uk.gov.hmcts.opal.common.user.authorisation.model.Permission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 
@@ -89,8 +87,8 @@ public class UserStateUtil {
         return permission.toCommonPermission();
     }
 
-    private static DomainBusinessUnitUsers domainBusinessUnitUsers(List<BusinessUnitUserV2> businessUnitUsers) {
-        return DomainBusinessUnitUsers.builder().businessUnitUsers(businessUnitUsers).build();
+    private static DomainBusinessUnitUsersV2 domainBusinessUnitUsers(List<BusinessUnitUserV2> businessUnitUsers) {
+        return DomainBusinessUnitUsersV2.builder().businessUnitUsers(businessUnitUsers).build();
     }
 
 }

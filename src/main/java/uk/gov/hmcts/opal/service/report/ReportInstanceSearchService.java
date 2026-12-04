@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.repository.ReportRepository;
 import uk.gov.hmcts.opal.service.UserStateService;
@@ -96,7 +96,7 @@ public class ReportInstanceSearchService {
     }
 
     private List<BusinessUnitUserV2> getBusinessUnitUsers() {
-        DomainBusinessUnitUsers domainBusinessUnitUsers = userStateService.getUserStateFromSecurityContext()
+        DomainBusinessUnitUsersV2 domainBusinessUnitUsers = userStateService.getUserStateFromSecurityContext()
             .getDomainBusinessUnitUsers(Domain.FINES);
 
         if (domainBusinessUnitUsers == null

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
@@ -215,7 +215,7 @@ public class MinorCreditorService {
         }
 
         return userState.getDomains().values().stream()
-            .map(DomainBusinessUnitUsers::getBusinessUnitUsers)
+            .map(DomainBusinessUnitUsersV2::getBusinessUnitUsers)
             .filter(Objects::nonNull)
             .flatMap(List::stream)
             .map(BusinessUnitUserV2::getBusinessUnitId)

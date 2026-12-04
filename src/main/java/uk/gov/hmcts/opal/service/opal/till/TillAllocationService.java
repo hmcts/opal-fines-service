@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
 import uk.gov.hmcts.opal.generated.model.TillsAllocateItem;
@@ -59,7 +59,7 @@ public class TillAllocationService {
      * Uses the shared permission utilities to authorise each distinct requested business unit before loading tills.
      */
     private void authorise(List<TillsAllocateItem> requestedTills) {
-        DomainBusinessUnitUsers businessUnitUsers = userStateService.getUserStateFromSecurityContext()
+        DomainBusinessUnitUsersV2 businessUnitUsers = userStateService.getUserStateFromSecurityContext()
             .getDomainBusinessUnitUsers(FINES);
         requestedTills.stream().map(TillsAllocateItem::getBusinessUnitId).distinct()
             .forEach(id -> checkBusinessUnitUserHasPermission(

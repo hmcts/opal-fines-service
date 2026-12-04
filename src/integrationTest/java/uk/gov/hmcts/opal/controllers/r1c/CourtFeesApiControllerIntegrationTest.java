@@ -26,6 +26,7 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -106,7 +107,7 @@ public class CourtFeesApiControllerIntegrationTest extends AbstractIntegrationTe
 
     private void mockAuthenticatedUser(short businessUnitId, boolean authorised) {
         UserStateV2 userState = mock(UserStateV2.class);
-        DomainBusinessUnitUsers domainBusinessUnitUsers = mock(DomainBusinessUnitUsers.class);
+        DomainBusinessUnitUsersV2 domainBusinessUnitUsers = mock(DomainBusinessUnitUsersV2.class);
         BusinessUnitUserV2 businessUnitUser = mock(BusinessUnitUserV2.class);
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);

@@ -30,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.TillEntity;
@@ -159,7 +160,7 @@ class TillAllocationServiceTest {
 
     private void userState(BusinessUnitUserV2... users) {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateV2.builder()
-                .userId(50L).username("username").domains(Map.of(FINES, DomainBusinessUnitUsers.builder()
+                .userId(50L).username("username").domains(Map.of(FINES, DomainBusinessUnitUsersV2.builder()
                 .businessUnitUsers(List.of(users)).build()))
             .build());
     }

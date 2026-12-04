@@ -42,12 +42,12 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.client.dto.BusinessUnitUserV2Dto;
-import uk.gov.hmcts.opal.common.user.authorisation.client.dto.DomainDto;
+import uk.gov.hmcts.opal.common.user.authorisation.client.dto.DomainV2Dto;
 import uk.gov.hmcts.opal.common.user.authorisation.client.dto.PermissionV2Dto;
 import uk.gov.hmcts.opal.common.user.authorisation.client.dto.UserStateV2Dto;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2.UserStateV2Builder;
@@ -134,8 +134,8 @@ public class UserStateStub {
             .build();
     }
 
-    private DomainDto toDomainDto(DomainBusinessUnitUsers source) {
-        return DomainDto.builder().businessUnitUsers(source.getBusinessUnitUsers().stream()
+    private DomainV2Dto toDomainDto(DomainBusinessUnitUsersV2 source) {
+        return DomainV2Dto.builder().businessUnitUsers(source.getBusinessUnitUsers().stream()
                 .map(this::toBusinessUnitUserDto)
                 .collect(Collectors.toCollection(ArrayList::new)))
             .build();
@@ -271,10 +271,10 @@ public class UserStateStub {
             .forEach(aShort -> businessUnitUsers.add(
                 createBusinessUnitUser("L0" + aShort + "JG", aShort, createAllPermissions())));
 
-        Map<Domain, DomainBusinessUnitUsers> domains = new EnumMap<>(Domain.class);
+        Map<Domain, DomainBusinessUnitUsersV2> domains = new EnumMap<>(Domain.class);
         domains.put(
             Domain.FINES,
-            DomainBusinessUnitUsers.builder()
+            DomainBusinessUnitUsersV2.builder()
                 .businessUnitUsers(businessUnitUsers)
                 .build()
         );
@@ -316,7 +316,7 @@ public class UserStateStub {
         getDomainBusinessUnitUsers().getBusinessUnitUsers().clear();
     }
 
-    private DomainBusinessUnitUsers getDomainBusinessUnitUsers() {
+    private DomainBusinessUnitUsersV2 getDomainBusinessUnitUsers() {
         return userState.getDomains().get(Domain.FINES);
     }
 
@@ -326,7 +326,7 @@ public class UserStateStub {
             .map(this::createPermission)
             .collect(Collectors.toSet());
 
-        DomainBusinessUnitUsers businessUnitUsers = getDomainBusinessUnitUsers();
+        DomainBusinessUnitUsersV2 businessUnitUsers = getDomainBusinessUnitUsers();
 
         Optional<BusinessUnitUserV2> businessUnitUserOpt =
             businessUnitUsers.getBusinessUnitUserForBusinessUnit(businessUnitId);
