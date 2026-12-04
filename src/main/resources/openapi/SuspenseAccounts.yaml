@@ -14,7 +14,7 @@ paths:
       tags:
         - Suspense Accounts
       summary: Get suspense item summary
-      description: Get suspense item summary
+      description: Returns the suspense item summary. The ETag is `"1"` when no version is stored.
       operationId: getSuspenseItemSummary
       security:
         - permissions: [
