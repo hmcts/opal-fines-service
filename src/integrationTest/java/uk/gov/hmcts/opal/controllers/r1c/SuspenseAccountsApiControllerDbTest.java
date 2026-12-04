@@ -188,7 +188,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
         String transaction = transactionPath(transactionId);
         getPaymentHistory()
             .andExpect(jsonPath(transaction, hasSize(1)))
-            .andExpect(jsonPath(transaction + ".details.defendant_account_number", contains(0)))
+            .andExpect(jsonPath(transaction + ".details.defendant_account_number").doesNotHaveJsonPath())
             .andExpect(jsonPath(transaction + ".details.originator_reference", contains(reference)))
             .andExpect(jsonPath(transaction + ".details.payment_source", contains("NATWEST")))
             .andExpect(jsonPath(transaction + ".details.payment_details").doesNotExist());

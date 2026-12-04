@@ -117,7 +117,6 @@ public class SuspenseItemHistoryMapper {
                     ? Long.valueOf(0) : toAccountNumber(row.getDefendantAccountNumber());
 
                 return new AutoPaymentDetailsCommonStrict()
-                    .defendantAccountNumber(defendantAccountNumber)
                     .originatorReference(row.getOriginatorReference())
                     .paymentSource(row.getPaymentSource());
             } else {
@@ -137,7 +136,6 @@ public class SuspenseItemHistoryMapper {
 
                 return new AutoPaymentDetailsCommonStrict()
                     .defendantAccountNumber(defendantAccountNumber)
-                    .originatorReference(row.getOriginatorReference())
                     .paymentSource(row.getPaymentSource());
             }
         }

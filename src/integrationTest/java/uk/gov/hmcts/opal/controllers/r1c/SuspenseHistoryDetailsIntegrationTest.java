@@ -273,11 +273,11 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     @Test
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("UN payments with an originator reference include the linked defendant account")
+    @DisplayName("UN automatic details include the originator reference and omit the defendant account")
     void getHistory_mapsImportedPaymentAsAutomatic() throws Exception {
         String details = transaction(99000000979830L) + ".details";
         history()
-            .andExpect(jsonPath(details + ".defendant_account_number", contains(12345678)))
+            .andExpect(jsonPath(details + ".defendant_account_number").doesNotHaveJsonPath())
             .andExpect(jsonPath(details + ".originator_reference", contains("AUTO-REF")))
             .andExpect(jsonPath(details + ".payment_source", contains("NATWEST")))
             .andExpect(jsonPath(details + ".payment_details").doesNotExist());
@@ -328,11 +328,11 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     @Test
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("An unresolved optional defendant reference defaults to zero in automatic UN details")
-    void getHistory_defaultsUnresolvedAutomaticAccount() throws Exception {
+    @DisplayName("UN automatic details omit an unresolved defendant account")
+    void getHistory_omitsUnresolvedAutomaticAccount() throws Exception {
         String details = transaction(99000000979850L) + ".details";
         history()
-            .andExpect(jsonPath(details + ".defendant_account_number", contains(0)))
+            .andExpect(jsonPath(details + ".defendant_account_number").doesNotHaveJsonPath())
             .andExpect(jsonPath(details + ".originator_reference", contains("OVERFLOW-ACCOUNT")))
             .andExpect(jsonPath(details + ".payment_source", contains("NATWEST")))
             .andExpect(jsonPath(details + ".payment_details").doesNotExist());
@@ -389,22 +389,22 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"99000000979874, 12345678, AUTO-REF, NATWEST",
-        "99000000979875, 0, OVERFLOW-ACCOUNT, NATWEST",
-        "99000000979876, 0, MANUAL-REF, VARIANT_BANKING",
-        "99000000979880, 0, , VARIANT_BANKING",
-        "99000000979883, 12345678, DEFENDANT-MANUAL, NATWEST"})
+    @CsvSource({"99000000979874, 12345678, NATWEST",
+        "99000000979875, 0, NATWEST",
+        "99000000979876, 0, VARIANT_BANKING",
+        "99000000979880, 0, VARIANT_BANKING",
+        "99000000979883, 12345678, NATWEST"})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
     @DisplayName("OF transactions on OF items return automatic details regardless of the payment's auto flag")
-    void getHistory_mapsOverpaymentDetails(long id, long accountNumber, String reference, String source)
+    void getHistory_mapsOverpaymentDetails(long id, long accountNumber, String source)
         throws Exception {
         String payment = transaction(id);
         history(99000000979802L)
             .andExpect(jsonPath("$.suspense_transactions", hasSize(9)))
             .andExpect(jsonPath(payment, hasSize(1)))
             .andExpect(jsonPath(payment + ".details.defendant_account_number", contains((int) accountNumber)))
-            .andExpect(jsonPath(payment + ".details.originator_reference", contains(reference)))
+            .andExpect(jsonPath(payment + ".details.originator_reference").doesNotHaveJsonPath())
             .andExpect(jsonPath(payment + ".details.payment_source", contains(source)))
             .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist())
             .andExpect(jsonPath(payment + ".details.payer_details").doesNotExist());
@@ -462,13 +462,13 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     @Test
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("OF automatic details retain a missing source and originator reference")
+    @DisplayName("OF automatic details retain a null source and omit the originator reference")
     void getHistory_mapsMissingAutomaticSource() throws Exception {
         String payment = transaction(99000000979860L);
         history(99000000979802L)
             .andExpect(jsonPath(payment, hasSize(1)))
             .andExpect(jsonPath(payment + ".details.defendant_account_number", contains(0)))
-            .andExpect(jsonPath(payment + ".details.originator_reference", everyItem(nullValue())))
+            .andExpect(jsonPath(payment + ".details.originator_reference").doesNotHaveJsonPath())
             .andExpect(jsonPath(payment + ".details.payment_source", hasSize(1)))
             .andExpect(jsonPath(payment + ".details.payment_source", everyItem(nullValue())))
             .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist());
@@ -567,7 +567,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     void getHistory_mapsManualPaymentWithOriginatorReference() throws Exception {
         String details = transaction(99000000979870L) + ".details";
         history()
-            .andExpect(jsonPath(details + ".defendant_account_number", contains(0)))
+            .andExpect(jsonPath(details + ".defendant_account_number").doesNotHaveJsonPath())
             .andExpect(jsonPath(details + ".originator_reference", contains("MANUAL-REF")))
             .andExpect(jsonPath(details + ".payment_source", contains("VARIANT_BANKING")))
             .andExpect(jsonPath(details + ".payment_details").doesNotExist())
@@ -607,7 +607,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     void getHistory_acceptsWhitespaceOriginatorReference() throws Exception {
         String details = transaction(99000000979873L) + ".details";
         history()
-            .andExpect(jsonPath(details + ".defendant_account_number", contains(0)))
+            .andExpect(jsonPath(details + ".defendant_account_number").doesNotHaveJsonPath())
             .andExpect(jsonPath(details + ".originator_reference", contains(" ")))
             .andExpect(jsonPath(details + ".payment_source", contains("NATWEST")))
             .andExpect(jsonPath(details + ".payment_details").doesNotExist());
