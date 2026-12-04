@@ -36,6 +36,9 @@ standards and scope.
 - Inspect `git status` and preserve unrelated work.
 - When branch creation is part of the workflow, use a dedicated branch as described in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 - Read the applicable guidance before proposing a design or producing an implementation plan, as well as before implementation: [docs/REPO_GUIDELINES.md](docs/REPO_GUIDELINES.md) for implementation standards, [docs/TESTING.md](docs/TESTING.md) for testing, [docs/DATABASE_MIGRATIONS.md](docs/DATABASE_MIGRATIONS.md) for database and Flyway work, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for contribution and planning evidence, and [docs/CODE_REVIEW_GUIDELINES.md](docs/CODE_REVIEW_GUIDELINES.md) for review.
+- Before adding tests, check what the existing tests already prove. Use
+  [Choosing test coverage](docs/TESTING.md#choosing-test-coverage) to decide
+  what to update and whether a new case is needed.
 - Follow [Design and planning evidence](docs/CONTRIBUTING.md#design-and-planning-evidence). Check designs and plans against current ticket evidence, the intended implementation baseline, repository standards, and the applicable Definitions of Done; matching a previous spec alone is insufficient. Preserve unresolved conflicts rather than inventing an exception or silently expanding scope.
 - For routine LLD work, follow [Routine LLD documentation](docs/DATABASE_MIGRATIONS.md#routine-lld-documentation), including the distinction between a local draft and verified publication.
 - For OpenAPI work, read [docs/OPENAPI_GUIDELINES.md](docs/OPENAPI_GUIDELINES.md) before adding or moving schemas. Preserve its ownership and generated-name conventions, and verify both bundled and generated output.
@@ -61,6 +64,13 @@ standards and scope.
   carry the authorised change through verification and handoff.
 - Preserve the task's objective, constraints, decisions, and approvals across follow-up messages. Treat new input as
   clarification unless the user clearly changes direction.
+- For ticket and design evidence, use the repository and materials supplied by the requester. Jira and Confluence
+  lookups and connector discovery, suggestions, or installation are outside the repository workflow.
+- Use only Jira ticket keys explicitly supplied by the requester, including story and epic keys. When a required key
+  or other evidence is missing, record what is pending and continue the work that can proceed.
+- Keep agent outputs local, including LLD drafts, ticket text, PR drafts, and verification evidence. Publication is a
+  manual handoff. Where an acceptance criterion requires publication, record that criterion as pending until the
+  requester supplies evidence of publication and any required verification.
 - Make reasonable assumptions for routine, reversible choices within scope. Ask when the answer would materially
   affect correctness, scope, risk, or an external commitment.
 - Do not request approval already provided in the conversation unless the proposed action or its consequences

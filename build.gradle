@@ -480,6 +480,9 @@ tasks.register('integration', Test) {
   testClassesDirs = sourceSets.integrationTest.output.classesDirs
   classpath = sourceSets.integrationTest.runtimeClasspath
   exclude '**/ReportQueueConnectivityIntegrationTest.class'
+  if (providers.gradleProperty('groupIntegrationContexts').map { it.toBoolean() }.getOrElse(true)) {
+    systemProperty 'junit.jupiter.testclass.order.default', 'uk.gov.hmcts.opal.testsupport.SpringContextClassOrderer'
+  }
   systemProperty 'logging.level.org.springframework.test.context.cache', 'DEBUG'
   doFirst {
     pullLatestLegacyStubImageIfLocal()
@@ -563,9 +566,10 @@ tasks.register('checkIntegrationContextFamilies') {
           throw new GradleException("${name} differs from integration in ${it}")
         }
       }
-      def reportingProperties = ['zephyr.report.location', 'opal.integration.diagnostics.directory']
-      if (family.systemProperties.findAll { !reportingProperties.contains(it.key) } !=
-          full.systemProperties.findAll { !reportingProperties.contains(it.key) }) {
+      def taskSpecificProperties = ['zephyr.report.location', 'opal.integration.diagnostics.directory',
+                                    'junit.jupiter.testclass.order.default']
+      if (family.systemProperties.findAll { !taskSpecificProperties.contains(it.key) } !=
+          full.systemProperties.findAll { !taskSpecificProperties.contains(it.key) }) {
         throw new GradleException("${name} has different test system properties from integration")
       }
       if (family.classpath.files != full.classpath.files || family.testClassesDirs.files != full.testClassesDirs.files) {

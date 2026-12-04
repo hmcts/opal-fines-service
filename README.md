@@ -114,9 +114,10 @@ with a null date cannot complete the update. Null-name rejection requires POST 4
 entity-not-found GET 404 responses over the observation window.
 
 `LJA_PROCESSING_TIMEOUT_SECONDS` defaults to 660, `LJA_POLL_INTERVAL_SECONDS` to 1 and
-`LJA_OBSERVATION_SECONDS` to 10 (rejection observation); all must be positive. Rejection observation runs for at least its configured period, with any final in-flight GET bounded by the
-normal finite GET timeout. The consumer's default 300-second fixed delay means each create and update may wait for
-a separate cycle. These test settings do not change the application's schedule.
+`LJA_OBSERVATION_SECONDS` to 10 (rejection observation); all must be positive. Rejection observation
+runs for at least its configured period, with any final in-flight GET bounded by the normal finite GET
+timeout. Each create or update may wait for a separate consumer cycle. PR deployments set
+`REFDATA_FIXED_DELAY_SECONDS` to 15 for their own subscriptions. The application defaults to 300 seconds.
 
 The LJA After hook runs before generic cleanup, including on assertion failure. It resolves any pending
 publication by observing its exact ID and unique name, confirms ownership, directly DELETEs the
