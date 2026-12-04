@@ -18,6 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import uk.gov.hmcts.opal.support.refdata.PrisonConsumptionContext.Settings;
 import uk.gov.hmcts.opal.support.refdata.PrisonMessageFixture.AddressData;
@@ -29,10 +31,19 @@ public class PrisonApiFixture {
     private final String baseUrl;
     private final Supplier<RequestSpecification> requests;
     private final ObjectMapper mapper = new ObjectMapper();
+    private final LongSupplier nanoTime;
+    private final Consumer<Duration> sleeper;
 
     public PrisonApiFixture(String baseUrl, Supplier<RequestSpecification> requests) {
+        this(baseUrl, requests, System::nanoTime, PrisonApiFixture::pause);
+    }
+
+    PrisonApiFixture(String baseUrl, Supplier<RequestSpecification> requests,
+                     LongSupplier nanoTime, Consumer<Duration> sleeper) {
         this.baseUrl = baseUrl;
         this.requests = requests;
+        this.nanoTime = nanoTime;
+        this.sleeper = sleeper;
     }
 
     public record Identity(long id, String name) {
@@ -102,7 +113,7 @@ public class PrisonApiFixture {
     }
 
     public Map<String, Identity> awaitPublication(List<RecordData> records, Settings settings) {
-        return awaitPublication(records, settings, System.nanoTime() + settings.processingTimeout().toNanos());
+        return awaitPublication(records, settings, nanoTime.getAsLong() + settings.processingTimeout().toNanos());
     }
 
     /** Reuses the deadline established before POST, including ambiguous transport outcomes and cleanup. */
@@ -111,7 +122,7 @@ public class PrisonApiFixture {
         assertThat(records.stream().map(RecordData::name).distinct().count()).as("Unique publication names")
             .isEqualTo(records.size());
         Map<String, Identity> found = new LinkedHashMap<>();
-        while (deadlineNanos - System.nanoTime() > 0) {
+        while (deadlineNanos - nanoTime.getAsLong() > 0) {
             for (RecordData record : records) {
                 if (found.containsKey(record.name())) {
                     continue;
@@ -129,12 +140,12 @@ public class PrisonApiFixture {
                     }
                 }
             }
-            if (found.size() == records.size() && deadlineNanos - System.nanoTime() > 0) {
+            if (found.size() == records.size() && deadlineNanos - nanoTime.getAsLong() > 0) {
                 return found;
             }
-            long remaining = deadlineNanos - System.nanoTime();
+            long remaining = deadlineNanos - nanoTime.getAsLong();
             if (remaining > 0) {
-                pause(Duration.ofNanos(Math.min(settings.pollInterval().toNanos(), remaining)));
+                sleeper.accept(Duration.ofNanos(Math.min(settings.pollInterval().toNanos(), remaining)));
             }
         }
         throw new AssertionError("Prison publication markers not observed for "
@@ -194,8 +205,8 @@ public class PrisonApiFixture {
         return value.isTextual() ? value.textValue() : null;
     }
 
-    private static Duration remaining(long deadline) {
-        long nanos = deadline - System.nanoTime();
+    private Duration remaining(long deadline) {
+        long nanos = deadline - nanoTime.getAsLong();
         if (nanos <= 0) {
             throw new AssertionError("Prison publication deadline expired");
         }

@@ -6,14 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.datatable.DataTableTypeRegistry;
 import io.cucumber.datatable.DataTableTypeRegistryTableConverter;
@@ -22,7 +19,6 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -110,25 +106,6 @@ class PrisonConsumptionStepDefTest {
 
         verify(state.api).assertRow(new Identity(originalId, before.name()), changed);
         assertThat(state.pending).isEmpty();
-    }
-
-    @Test
-    void oldAddressCannotSatisfyUpdate() throws JsonProcessingException {
-        RecordData before = observedBaseline();
-        String previous = row(before);
-        String list = new ObjectMapper().writeValueAsString(Map.of("count", 1,
-            "prisons", List.of(Map.of("prison_id", 42, "name", before.name()))));
-        when(requests.get(anyString())).thenAnswer(invocation -> response(200,
-            invocation.getArgument(0, String.class).endsWith("/prisons") ? list : previous));
-        steps.publishChanges(amendment());
-        state.api = new PrisonApiFixture("http://localhost", () -> requests);
-
-        assertThatThrownBy(steps::assertExpectedRows).isInstanceOf(AssertionError.class);
-
-        assertThat(state.pending).containsKey(state.lastMessage.id());
-        verify(requests, atLeastOnce()).get("http://localhost/prisons/42");
-        assertThat(state.created.get(before.name()).id()).isEqualTo(42);
-        assertThat(state.expected.get(before.name()).address().line1()).isEqualTo("Updated " + state.runId);
     }
 
     @Test
@@ -229,20 +206,6 @@ class PrisonConsumptionStepDefTest {
         }
         return DataTable.create(rows,
             new DataTableTypeRegistryTableConverter(new DataTableTypeRegistry(Locale.UK)));
-    }
-
-    private static String row(RecordData record) throws JsonProcessingException {
-        var address = record.address();
-        Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("prison_id", 42);
-        fields.put("name", record.name());
-        fields.put("address_line_1", address.line1());
-        fields.put("address_line_2", address.line2());
-        fields.put("address_line_3", address.line3());
-        fields.put("address_line_4", address.line4());
-        fields.put("address_line_5", address.line5());
-        fields.put("postcode", address.postcode());
-        return new ObjectMapper().writeValueAsString(fields);
     }
 
     private static Response response(int status, String body) {

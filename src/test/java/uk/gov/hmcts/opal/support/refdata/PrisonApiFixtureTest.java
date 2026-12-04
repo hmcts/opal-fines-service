@@ -3,7 +3,6 @@ package uk.gov.hmcts.opal.support.refdata;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
@@ -23,6 +22,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,13 +44,16 @@ class PrisonApiFixtureTest {
     private final Settings settings = new Settings(Duration.ofMillis(100), Duration.ofMillis(1));
     private RequestSpecification requests;
     private PrisonApiFixture api;
+    private final AtomicLong clock = new AtomicLong();
 
     @BeforeEach
     void setup() {
+        clock.set(0);
         requests = mock(RequestSpecification.class);
         when(requests.config(any())).thenReturn(requests);
         when(requests.urlEncodingEnabled(false)).thenReturn(requests);
-        api = new PrisonApiFixture("http://localhost", () -> requests);
+        api = new PrisonApiFixture("http://localhost", () -> requests, clock::get,
+            interval -> clock.addAndGet(interval.toNanos()));
     }
 
     @Test
@@ -184,11 +187,17 @@ class PrisonApiFixtureTest {
 
     @Test
     void pollingConsumesOneDeadlineAcrossBatchAndCapsTransport() {
-        list("{\"count\":0,\"prisons\":[]}");
+        when(requests.get("http://localhost/prisons")).thenAnswer(invocation -> {
+            clock.addAndGet(Duration.ofMillis(10).toNanos());
+            return response(200, "{\"count\":0,\"prisons\":[]}");
+        });
         var shortSettings = new Settings(Duration.ofMillis(60), Duration.ofSeconds(3));
-        assertTimeout(Duration.ofSeconds(2), () -> assertThatThrownBy(() -> api.awaitPublication(
+        assertThatThrownBy(() -> api.awaitPublication(
             List.of(expected(), PrisonMessageFixture.baseline("Second prison")), shortSettings))
-            .isInstanceOf(AssertionError.class).hasMessageContaining("publication"));
+            .isInstanceOf(AssertionError.class).hasMessageContaining("publication");
+        assertThat(clock.get()).as("Batch transport and capped pause share one deadline")
+            .isEqualTo(shortSettings.processingTimeout().toNanos());
+        verify(requests, times(2)).get("http://localhost/prisons");
         var configs = ArgumentCaptor.forClass(RestAssuredConfig.class);
         verify(requests, atLeastOnce()).config(configs.capture());
         configs.getAllValues().forEach(configured -> {
@@ -229,7 +238,7 @@ class PrisonApiFixtureTest {
 
     @Test
     void expiredDeadlineNeverRestartsObservation() {
-        assertThatThrownBy(() -> api.awaitPublication(List.of(expected()), settings, System.nanoTime() - 1))
+        assertThatThrownBy(() -> api.awaitPublication(List.of(expected()), settings, clock.get() - 1))
             .isInstanceOf(AssertionError.class);
         verify(requests, never()).get(anyString());
     }
