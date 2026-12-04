@@ -13,6 +13,7 @@ import org.hamcrest.Matchers;
 import org.hamcrest.core.IsNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -123,6 +124,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.is_downloadable").value(false));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2254")
     @JiraEpic("PO-2248")
@@ -174,6 +176,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.errors[0].error").value("Generation failed"));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2254")
     @JiraEpic("PO-2248")
@@ -197,6 +200,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
                     SupportedFileTypesEnum.XML.name(), SupportedFileTypesEnum.JSON.name())));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2254")
     @JiraEpic("PO-2248")
@@ -244,6 +248,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.report_parameters").value(Matchers.anEmptyMap()));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2254")
     @JiraEpic("PO-2248")
@@ -328,6 +333,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
             .andExpect(expectEntityNotFoundWithoutType());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2254")
     @JiraEpic("PO-2248")
