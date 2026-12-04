@@ -36,6 +36,52 @@ public class PrisonConsumptionStepDef extends BaseStepDef {
         assertExpectedRows();
     }
 
+    @Given("a two-prison publication has been created and verified")
+    public void createBatchBaseline() {
+        loadBatch();
+        publish();
+        assertAccepted();
+        assertExpectedRows();
+    }
+
+    @When("I republish the same Prisons dataset with updated addresses")
+    public void republishBatch() {
+        assertThat(current().expected).as("Repeat the controlled two-prison dataset").hasSize(2);
+        assertStableIdentities();
+        List<RecordData> records = current().expected.values().stream().map(before -> {
+            RecordData changed = PrisonMessageFixture.withOverrides(before,
+                Map.of("address_line_1", "Republished " + current().runId));
+            assertThat(changed.address().line1()).as("Fresh repeat-publication processing marker")
+                .isNotEqualTo(before.address().line1());
+            return changed;
+        }).toList();
+        sendPublication(PrisonMessageFixture.create(records), records);
+    }
+
+    @When("I publish the Prisons batch with an empty address type in its last record")
+    public void publishWithEmptyAddressType() {
+        List<RecordData> records = List.copyOf(current().expected.values());
+        assertThat(records).as("One valid and one invalid record").hasSize(2);
+        sendPublication(PrisonMessageFixture.withEmptyAddressType(records), records);
+    }
+
+    @Then("the Prisons publication is rejected by schema validation")
+    public void assertRejected() {
+        assertThat(current().lastResponse).as("Rejection response; " + current().evidence()).isNotNull();
+        assertThat(current().lastResponse.statusCode()).as(current().evidence()).isEqualTo(400);
+        assertThat(current().lastResponse.jsonPath().getString("type")).as("Publisher schema rejection")
+            .isEqualTo("https://hmcts.gov.uk/problems/json-schema-validation");
+    }
+
+    @Then("neither intended prison has been created")
+    public void assertNoPublishedRows() {
+        // The publisher validates the entire message before enqueueing any records.
+        assertRejected();
+        current().expected.keySet().forEach(name -> assertThat(current().api.findByName(name))
+            .as("Schema-rejected batch must not create %s", name).isEmpty());
+        current().confirmRejected(current().lastMessage.id());
+    }
+
     @When("I publish the Prisons request to the reference data topic")
     public void publish() {
         List<RecordData> records = List.copyOf(current().expected.values());
@@ -75,6 +121,12 @@ public class PrisonConsumptionStepDef extends BaseStepDef {
     @Then("the prison keeps its original ID and single name match")
     public void assertStableIdentity() {
         assertThat(current().expected).as("One amended prison").hasSize(1);
+        assertStableIdentities();
+    }
+
+    @Then("the prisons keep their original IDs and single name matches")
+    public void assertStableIdentities() {
+        assertThat(current().expected).as("Scenario-created prisons").isNotEmpty();
         current().expected.keySet().forEach(name -> {
             current().assertStableIdentity(current().observed.get(name));
             assertThat(current().api.findByName(name)).as("Single exact-name match retains the original ID")

@@ -68,6 +68,17 @@ public final class PrisonMessageFixture {
         return new Message(id, body);
     }
 
+    /** Keep the preceding record valid so rejection applies to the whole batch. */
+    @SuppressWarnings("unchecked")
+    public static Message withEmptyAddressType(List<RecordData> records) {
+        Message message = create(records);
+        var payload = (Map<String, Object>) message.body().get("payload");
+        var wireRecords = (List<Map<String, Object>>) payload.get("records");
+        var addresses = (List<Map<String, Object>>) wireRecords.getLast().get("addresses");
+        addresses.getFirst().put("address_type", "");
+        return message;
+    }
+
     private static Map<String, Object> loadFixture() {
         try (var input = PrisonMessageFixture.class.getResourceAsStream(RESOURCE)) {
             if (input == null) {

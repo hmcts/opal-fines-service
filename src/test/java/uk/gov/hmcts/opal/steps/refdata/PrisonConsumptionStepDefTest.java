@@ -131,6 +131,81 @@ class PrisonConsumptionStepDefTest {
         assertThat(state.expected.get(before.name()).address().line1()).isEqualTo("Updated " + state.runId);
     }
 
+    @Test
+    void repeatedBatchPreservesNamesAndIdsAndUsesFreshPublicationMarkers() {
+        steps.loadBatch();
+        List<RecordData> before = List.copyOf(state.expected.values());
+        Map<String, Identity> identities = Map.of(before.getFirst().name(), new Identity(42, before.getFirst().name()),
+            before.getLast().name(), new Identity(43, before.getLast().name()));
+        when(state.api.awaitPublication(any(), eq(state.settings), anyLong())).thenReturn(identities);
+        steps.publish();
+        steps.assertExpectedRows();
+        var originalMessageId = state.lastMessage.id();
+        identities.forEach((name, identity) -> when(state.api.findByName(name)).thenReturn(Optional.of(identity)));
+
+        steps.republishBatch();
+
+        assertThat(state.lastMessage.id()).isNotEqualTo(originalMessageId);
+        assertThat(state.expected.keySet()).containsExactlyElementsOf(before.stream().map(RecordData::name).toList());
+        assertThat(state.created).containsExactlyInAnyOrderEntriesOf(identities);
+        for (RecordData original : before) {
+            RecordData changed = state.expected.get(original.name());
+            assertThat(changed.address().line1()).isEqualTo("Republished " + state.runId);
+            assertThat(changed.address().line1()).isNotEqualTo(original.address().line1());
+            assertThat(changed.address().line4()).isEqualTo(original.address().line4());
+            assertThat(changed.address().postcode()).isEqualTo(original.address().postcode());
+        }
+        assertThat(state.pending).containsKey(state.lastMessage.id());
+        steps.assertExpectedRows();
+        steps.assertStableIdentities();
+        assertThat(state.pending).isEmpty();
+        state.expected.forEach((name, row) -> verify(state.api).assertRow(identities.get(name), row));
+    }
+
+    @Test
+    void schemaRejectedBatchRemainsTrackedUntilEveryNameIsConfirmedAbsent() {
+        steps.loadBatch();
+        final List<RecordData> rows = List.copyOf(state.expected.values());
+        when(requests.post(anyString())).thenReturn(response(400,
+            "{\"type\":\"https://hmcts.gov.uk/problems/json-schema-validation\"}"));
+        steps.publishWithEmptyAddressType();
+        steps.assertRejected();
+        assertThat(state.pending).containsKey(state.lastMessage.id());
+        when(state.api.findByName(rows.getLast().name()))
+            .thenReturn(Optional.of(new Identity(43, rows.getLast().name())));
+
+        assertThatThrownBy(steps::assertNoPublishedRows).isInstanceOf(AssertionError.class);
+        assertThat(state.pending).containsKey(state.lastMessage.id());
+        verify(state.api, never()).deleteOwned(any());
+        when(state.api.findByName(rows.getLast().name())).thenReturn(Optional.empty());
+
+        steps.assertNoPublishedRows();
+        assertThat(state.pending).isEmpty();
+        assertThat(state.created).isEmpty();
+    }
+
+    @Test
+    void unexpectedAcceptanceOfInvalidBatchRemainsPending() {
+        steps.loadBatch();
+        steps.publishWithEmptyAddressType();
+
+        assertThatThrownBy(steps::assertRejected).isInstanceOf(AssertionError.class);
+        assertThat(state.pending).containsKey(state.lastMessage.id());
+        verify(state.api, never()).deleteOwned(any());
+    }
+
+    @Test
+    void unrelatedBadRequestDoesNotConfirmSchemaRejection() {
+        steps.loadBatch();
+        when(requests.post(anyString())).thenReturn(response(400,
+            "{\"type\":\"https://hmcts.gov.uk/problems/other\"}"));
+        steps.publishWithEmptyAddressType();
+
+        assertThatThrownBy(steps::assertNoPublishedRows).isInstanceOf(AssertionError.class);
+        assertThat(state.pending).containsKey(state.lastMessage.id());
+        verify(state.api, never()).deleteOwned(any());
+    }
+
     private RecordData observedBaseline() {
         RecordData before = PrisonMessageFixture.baseline(state.name("A"));
         var message = PrisonMessageFixture.create(List.of(before));

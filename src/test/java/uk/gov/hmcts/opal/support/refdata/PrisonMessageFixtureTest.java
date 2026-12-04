@@ -120,6 +120,26 @@ class PrisonMessageFixtureTest {
         }
     }
 
+    @Test
+    void emptyAddressTypeLeavesTheOtherBatchRecordValid() throws Exception {
+        var first = PrisonMessageFixture.baseline("P11091-012345abcdef-A");
+        var second = PrisonMessageFixture.baseline("P11091-012345abcdef-B");
+        var invalid = PrisonMessageFixture.withEmptyAddressType(List.of(first, second));
+        var json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(invalid.body()));
+
+        assertThat(json.path("header").path("record_count").asInt()).isEqualTo(2);
+        var records = json.path("payload").path("records");
+        assertThat(records.get(0).path("name").asText()).isEqualTo(first.name());
+        assertThat(records.get(0).path("addresses").get(0).path("address_type").asText()).isEqualTo("PRIS");
+        assertThat(records.get(1).path("name").asText()).isEqualTo(second.name());
+        var invalidType = records.get(1).path("addresses").get(0).path("address_type");
+        assertThat(invalidType.isTextual()).isTrue();
+        assertThat(invalidType.textValue()).isEmpty();
+        var unchanged = new ObjectMapper().valueToTree(PrisonMessageFixture.create(List.of(first, second)).body());
+        assertThat(unchanged.path("payload").path("records").get(1).path("addresses").get(0)
+            .path("address_type").asText()).isEqualTo("PRIS");
+    }
+
     private static Map<?, ?> wireAddress(PrisonMessageFixture.Message message) {
         var payload = (Map<?, ?>) message.body().get("payload");
         var record = (Map<?, ?>) ((List<?>) payload.get("records")).getFirst();

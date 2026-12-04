@@ -90,6 +90,15 @@ public final class PrisonConsumptionContext {
             }
         }
 
+        /** Called only after schema rejection and absence checks for every intended name. */
+        public void confirmRejected(UUID messageId) {
+            assertThat(lastMessage.id()).as("Current rejected publication").isEqualTo(messageId);
+            assertThat(lastResponse.statusCode()).as("Rejected before enqueue").isEqualTo(400);
+            assertThat(pending).as("Registered rejected publication").containsKey(messageId);
+            pending.remove(messageId);
+            deadlines.remove(messageId);
+        }
+
         public void assertStableIdentity(Identity identity) {
             assertThat(identity).as("Observed prison identity").isNotNull();
             assertThat(created.get(identity.name())).as("Original generated ID for %s", identity.name())
