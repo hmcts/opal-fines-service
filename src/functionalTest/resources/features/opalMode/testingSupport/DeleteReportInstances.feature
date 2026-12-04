@@ -54,4 +54,4 @@ Feature: Delete report instances for test support
   # AC5 — Rejects a malformed IDs value using the standard type-mismatch error.
   Scenario: E2E.06 Deleting report instances with a malformed IDs value returns a standard error
     When I delete report instances using testing support with a malformed IDs value
-    Then the report-instance deletion error matches the standard problem detail contract for status 406
+    Then the report-instance deletion error matches the standard problem detail contract for status 400
