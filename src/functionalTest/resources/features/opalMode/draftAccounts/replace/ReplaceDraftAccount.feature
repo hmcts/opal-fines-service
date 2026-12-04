@@ -185,12 +185,12 @@ Feature: Replace Draft Account
       | submitted_by_name        | Laura Clerk                          |
       | If-Match                 | 0                                    |
       | account_originator_type   | FP                                   |
-      | account_originator_id     | 001                                  |
+      | account_originator_id     | 1                                    |
       | account_originator_name   | Met Police Traffic Offence Reports |
     Then the created draft account is replaced successfully and the retrieved draft account contains the following data
       | business_unit_id                   | 73                                                      |
       | account_type                        | Fixed Penalty                                           |
       | account_status                      | Resubmitted                                             |
       | account.originator_type             | FP                                                      |
-      | account.originator_id               | 001                                                     |
+      | account.originator_id               | 1                                                       |
       | account.originator_name             | Met Police Traffic Offence Reports |

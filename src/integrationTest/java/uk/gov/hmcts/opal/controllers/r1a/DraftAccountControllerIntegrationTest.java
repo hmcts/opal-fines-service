@@ -198,7 +198,7 @@ class DraftAccountControllerIntegrationTest extends CommonDraftAccountController
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "%s",
-                "originator_id": "%d",
+                "originator_id": %d,
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
