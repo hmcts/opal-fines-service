@@ -100,7 +100,8 @@ class PrisonConsumptionHooksTest {
         when(state.api.awaitPublication(eq(List.of(row)), eq(state.settings), anyLong()))
             .thenThrow(new AssertionError("First observation failed"))
             .thenReturn(Map.of(row.name(), identity));
-        assertThatThrownBy(state::observe).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(state::observe).isInstanceOf(AssertionError.class)
+            .hasMessage("First observation failed");
         new PrisonConsumptionHooks().afterScenario(scenario);
 
         var deadlines = ArgumentCaptor.forClass(Long.class);
