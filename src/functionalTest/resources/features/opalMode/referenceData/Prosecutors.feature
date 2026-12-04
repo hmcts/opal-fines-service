@@ -16,9 +16,7 @@ Feature: Prosecutor reference data
     Then the prosecutor response has status 404
 
   @ProsecutorMessageConsumption @JIRA-STORY:PO-11021 @JIRA-EPIC:PO-9031
-  Scenario: Create a prosecutor from the JSON fixture
-    Updates to existing Prosecutors Reference Data are correctly processed using Prosecutor Code and saved without creating duplicate records.
-
+  Scenario: Create and updates a prosecutor from the JSON fixture
     Given a new prosecutor request is loaded from the publication JSON fixture
     When I POST the prosecutor request to the reference data topic
     Then the prosecutor publication response status is 202
