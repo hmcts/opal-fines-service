@@ -7,131 +7,6 @@ def type = "java"
 def product = "opal"
 def component = "fines-service"
 
-// TEMPORARY: remove this builder after validating the frontend pipeline.
-class FrontendPipelineTestBuilder implements uk.gov.hmcts.contino.Builder, Serializable {
-  // Keep private HMCTS helper calls on their original receiver under Jenkins CPS.
-  final uk.gov.hmcts.contino.GradleBuilder delegateBuilder
-
-  FrontendPipelineTestBuilder(steps, product) {
-    delegateBuilder = new uk.gov.hmcts.contino.GradleBuilder(steps, product)
-  }
-
-  def build() {
-    delegateBuilder.build()
-  }
-
-  def fortifyScan() {
-    delegateBuilder.fortifyScan()
-  }
-
-  def test() {
-    delegateBuilder.test()
-  }
-
-  def sonarScan() {
-    delegateBuilder.sonarScan()
-  }
-
-  def highLevelDataSetup(String dataSetupEnvironment) {
-    delegateBuilder.highLevelDataSetup(dataSetupEnvironment)
-  }
-
-  def smokeTest() {
-    delegateBuilder.smokeTest()
-  }
-
-  def functionalTest() {
-    delegateBuilder.localSteps.echo('TEMPORARY: skipping backend functional tests; frontend Cypress tests remain enabled')
-  }
-
-  def e2eTest() {
-    delegateBuilder.e2eTest()
-  }
-
-  def performanceTest() {
-    delegateBuilder.performanceTest()
-  }
-
-  def performanceTest(simulation) {
-    delegateBuilder.performanceTest(simulation)
-  }
-
-  def apiGatewayTest() {
-    delegateBuilder.apiGatewayTest()
-  }
-
-  def crossBrowserTest() {
-    delegateBuilder.crossBrowserTest()
-  }
-
-  def crossBrowserTest(String browser) {
-    delegateBuilder.crossBrowserTest(browser)
-  }
-
-  def addVersionInfo() {
-    delegateBuilder.addVersionInfo()
-  }
-
-  def mutationTest() {
-    delegateBuilder.mutationTest()
-  }
-
-  def fullFunctionalTest() {
-    delegateBuilder.fullFunctionalTest()
-  }
-
-  def securityScan() {
-    delegateBuilder.securityScan()
-  }
-
-  def runProviderVerification() {
-    delegateBuilder.runProviderVerification()
-  }
-
-  def runProviderVerification(pactBrokerUrl, version, publish) {
-    delegateBuilder.runProviderVerification(pactBrokerUrl, version, publish)
-  }
-
-  def runConsumerTests() {
-    delegateBuilder.runConsumerTests()
-  }
-
-  def runConsumerTests(pactBrokerUrl, version) {
-    delegateBuilder.runConsumerTests(pactBrokerUrl, version)
-  }
-
-  def runConsumerCanIDeploy() {
-    delegateBuilder.runConsumerCanIDeploy()
-  }
-
-  def setupToolVersion() {
-    delegateBuilder.setupToolVersion()
-  }
-
-  def checkContainerRuntimeVersion(dockerImage) {
-    delegateBuilder.checkContainerRuntimeVersion(dockerImage)
-  }
-
-  @Override
-  def securityCheck() {
-    delegateBuilder.localSteps.echo('TEMPORARY: skipping dependency security checks for frontend pipeline testing')
-  }
-
-  @Override
-  def techStackMaintenance() {
-    delegateBuilder.localSteps.echo('TEMPORARY: skipping tech-stack checks for frontend pipeline testing')
-  }
-}
-
-class FrontendPipelineTestType implements uk.gov.hmcts.contino.PipelineType, Serializable {
-  final uk.gov.hmcts.contino.Builder builder
-
-  FrontendPipelineTestType(steps, product) {
-    steps.env.PRODUCT = product
-    builder = new FrontendPipelineTestBuilder(steps, product)
-  }
-}
-
 def enableExtendedTestsForLabel() {
   def githubApi = new GithubAPI(this)
   if (githubApi.getLabels(env.BRANCH_NAME).any { it.equalsIgnoreCase("ExtendedTests") }) {
@@ -416,19 +291,7 @@ def publishSmokeResults(String reportNameSuffix = '') {
   ]
 }
 
-// TEMPORARY: keep image creation and deployed tests while debugging this PR branch.
-boolean skipChecksForFrontendTesting = env.CHANGE_ID && env.CHANGE_BRANCH == 'frontend-pipeline-tests'
-def pipelineType = type
-if (skipChecksForFrontendTesting) {
-  pipelineType = new FrontendPipelineTestType(this, product)
-}
-
-withPipeline(pipelineType, product, component) {
-  if (skipChecksForFrontendTesting) {
-    config.onlyDeploy = true
-    echo 'TEMPORARY: skipping unit, Sonar, Fortify and Pact checks; image build and deployed tests remain enabled'
-  }
-
+withPipeline(type, product, component) {
   env.FAIL_FAST = false
   env.EXTENDED_TESTS = "false"
   env.STAGING_DB_SCHEMA = 'public'
@@ -536,9 +399,7 @@ withPipeline(pipelineType, product, component) {
   }
 
   afterAlways('functionalTest:dev') {
-    if (!skipChecksForFrontendTesting) {
-      publishFunctionalResults()
-    }
+    publishFunctionalResults()
   }
 
   afterAlways('smoketest:dev') {
