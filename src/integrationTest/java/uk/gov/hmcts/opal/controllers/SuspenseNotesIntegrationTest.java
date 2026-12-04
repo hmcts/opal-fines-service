@@ -90,9 +90,9 @@ class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-10403")
     @JiraEpic("PO-9048")
     void addsFirstNoteToItemWithUninitialisedVersion() throws Exception {
-        addNote("/notes", ITEM_ID + 1, "0", BUSINESS_UNIT_ID).andExpect(status().isCreated());
+        addNote("/notes", ITEM_ID + 1, "1", BUSINESS_UNIT_ID).andExpect(status().isCreated());
 
-        assertThat(suspenseItemRepository.findById(ITEM_ID + 1).orElseThrow().getVersionNumber()).isEqualTo(1L);
+        assertThat(suspenseItemRepository.findById(ITEM_ID + 1).orElseThrow().getVersionNumber()).isEqualTo(2L);
     }
 
     @ParameterizedTest

@@ -54,11 +54,11 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     @Test
     @JiraStory("PO-10404")
     @JiraEpic("PO-9048")
-    @DisplayName("An item with no stored version returns its summary without an ETag")
-    void getSummary_withoutVersion_omitsEtag() throws Exception {
+    @DisplayName("An item with no stored version returns its summary with the default ETag")
+    void getSummary_withoutVersion_returnsDefaultEtag() throws Exception {
         getSummary((short) 29101, 3000000000L, VIEW_SUSPENSE_ITEMS)
             .andExpect(status().isOk())
-            .andExpect(header().doesNotExist(HttpHeaders.ETAG))
+            .andExpect(header().string(HttpHeaders.ETAG, "\"1\""))
             .andExpect(jsonPath("$.suspense_item_id").value(99000000979603L));
     }
 
