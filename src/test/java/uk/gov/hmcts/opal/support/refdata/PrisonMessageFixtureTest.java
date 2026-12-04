@@ -109,6 +109,7 @@ class PrisonMessageFixtureTest {
         omissions.clear();
         assertThat(copied.omittedFields()).containsExactly("address_line_5");
         assertThatThrownBy(() -> copied.omittedFields().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(copied.omittedFields()).containsExactly("address_line_5");
     }
 
     @Test
@@ -116,7 +117,7 @@ class PrisonMessageFixtureTest {
         var baseline = PrisonMessageFixture.baseline("P11091-012345abcdef-A");
         for (String field : List.of("name", "prison_id", "address_type", "unknown")) {
             assertThatThrownBy(() -> PrisonMessageFixture.withOverrides(baseline, Map.of(field, "Changed")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(field);
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("Unsupported prison override: " + field);
         }
     }
 

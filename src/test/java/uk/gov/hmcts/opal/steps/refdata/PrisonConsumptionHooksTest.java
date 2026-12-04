@@ -60,7 +60,13 @@ class PrisonConsumptionHooksTest {
         state.register(message, List.of(row));
         when(state.api.awaitPublication(eq(List.of(row)), eq(state.settings), anyLong()))
             .thenThrow(new AssertionError("publication marker not observed"));
-        assertThatThrownBy(() -> state.observe(message.id())).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(() -> state.observe(message.id()))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Prison run ")
+            .hasMessageContaining(message.id().toString())
+            .hasMessageContaining(row.name())
+            .satisfies(failure -> assertThat(failure.getCause()).isInstanceOf(AssertionError.class)
+                .hasMessageContaining("publication marker not observed"));
         assertThat(state.pending).containsKey(message.id());
         assertThat(state.expected).containsEntry(row.name(), row);
         verify(state.api, never()).deleteOwned(any());
@@ -99,7 +105,8 @@ class PrisonConsumptionHooksTest {
             .thenReturn(Map.of(row.name(), identity));
         state.observe(message.id());
         doThrow(new AssertionError("Malformed optional address field")).when(state.api).assertRow(identity, row);
-        assertThatThrownBy(() -> state.api.assertRow(identity, row)).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(() -> state.api.assertRow(identity, row))
+            .isInstanceOf(AssertionError.class).hasMessage("Malformed optional address field");
         when(scenario.isFailed()).thenReturn(true);
 
         new PrisonConsumptionHooks().afterScenario(scenario);
@@ -126,7 +133,11 @@ class PrisonConsumptionHooksTest {
         doThrow(new AssertionError("Delete failed")).when(state.api).deleteOwned(identity);
         assertThatThrownBy(() -> new PrisonConsumptionHooks().afterScenario(scenario))
             .isInstanceOf(IllegalStateException.class)
-            .satisfies(failure -> assertThat(failure.getSuppressed()).hasSize(1));
+            .hasMessage("Prison cleanup failed; affected names retained")
+            .satisfies(failure -> {
+                assertThat(failure.getSuppressed()).hasSize(1);
+                assertThat(failure.getSuppressed()[0]).isInstanceOf(AssertionError.class).hasMessage("Delete failed");
+            });
     }
 
     @Test
@@ -137,7 +148,17 @@ class PrisonConsumptionHooksTest {
         when(state.api.awaitPublication(eq(List.of(row)), eq(state.settings), anyLong()))
             .thenThrow(new AssertionError("publication timeout"));
         assertThatThrownBy(() -> new PrisonConsumptionHooks().afterScenario(scenario))
-            .isInstanceOf(IllegalStateException.class);
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Prison cleanup failed; affected names retained")
+            .satisfies(failure -> {
+                assertThat(failure.getSuppressed()).hasSize(1);
+                assertThat(failure.getSuppressed()[0]).isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("Prison run ")
+                    .hasMessageContaining(message.id().toString())
+                    .hasMessageContaining(row.name())
+                    .satisfies(observation -> assertThat(observation.getCause()).isInstanceOf(AssertionError.class)
+                        .hasMessage("publication timeout"));
+            });
         verify(state.api, never()).deleteOwned(any());
         verify(scenario).log(contains(message.id().toString()));
         verify(scenario).log(contains(row.name()));
@@ -151,7 +172,13 @@ class PrisonConsumptionHooksTest {
         state.register(message, List.of(row));
         when(state.api.awaitPublication(eq(List.of(row)), eq(state.settings), anyLong()))
             .thenThrow(new AssertionError("not yet observed"));
-        assertThatThrownBy(() -> state.observe(message.id())).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(() -> state.observe(message.id()))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Prison run ")
+            .hasMessageContaining(message.id().toString())
+            .hasMessageContaining(row.name())
+            .satisfies(failure -> assertThat(failure.getCause()).isInstanceOf(AssertionError.class)
+                .hasMessageContaining("not yet observed"));
         when(scenario.isFailed()).thenReturn(true);
         new PrisonConsumptionHooks().afterScenario(scenario);
         var deadlines = ArgumentCaptor.forClass(Long.class);
@@ -172,7 +199,13 @@ class PrisonConsumptionHooksTest {
         state.register(update, List.of(row));
         when(state.api.awaitPublication(eq(List.of(row)), eq(state.settings), anyLong()))
             .thenReturn(Map.of(row.name(), new Identity(43, row.name())));
-        assertThatThrownBy(() -> state.observe(update.id())).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(() -> state.observe(update.id()))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Prison run ")
+            .hasMessageContaining(update.id().toString())
+            .hasMessageContaining(row.name())
+            .satisfies(failure -> assertThat(failure.getCause()).isInstanceOf(AssertionError.class)
+                .hasMessageContaining("Original generated ID for " + row.name()));
         assertThat(state.created).containsEntry(row.name(), identity);
         assertThat(state.observed).containsEntry(row.name(), new Identity(43, row.name()));
         assertThat(state.pending).containsKey(update.id());
@@ -182,15 +215,19 @@ class PrisonConsumptionHooksTest {
     @ValueSource(longs = {0, -1})
     void settingsRequirePositiveFiniteDurations(long milliseconds) {
         assertThatThrownBy(() -> new Settings(Duration.ofMillis(milliseconds), Duration.ofMillis(1)))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Prison processing timeout must be positive");
         assertThatThrownBy(() -> new Settings(Duration.ofMillis(1), Duration.ofMillis(milliseconds)))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Prison poll interval must be positive");
     }
 
     @Test
     void settingsRejectNanosecondOverflow() {
         assertThatThrownBy(() -> new Settings(Duration.ofSeconds(Long.MAX_VALUE), Duration.ofSeconds(1)))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Prison processing timeout must fit a finite nanosecond budget")
+            .hasCauseInstanceOf(ArithmeticException.class);
     }
 
     @Test
@@ -198,7 +235,13 @@ class PrisonConsumptionHooksTest {
         var message = PrisonMessageFixture.create(List.of(row));
         state.register(message, List.of(row));
         when(state.api.awaitPublication(eq(List.of(row)), eq(state.settings), anyLong())).thenReturn(Map.of());
-        assertThatThrownBy(() -> state.observe(message.id())).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(() -> state.observe(message.id()))
+            .isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Prison run ")
+            .hasMessageContaining(message.id().toString())
+            .hasMessageContaining(row.name())
+            .satisfies(failure -> assertThat(failure.getCause()).isInstanceOf(AssertionError.class)
+                .hasMessageContaining("All and only the publication names"));
         assertThat(state.pending).containsKey(message.id());
         verify(state.api, never()).deleteOwned(any());
     }
