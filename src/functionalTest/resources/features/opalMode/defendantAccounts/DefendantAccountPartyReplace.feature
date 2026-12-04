@@ -48,15 +48,15 @@ Feature: Defendant account party replacement
       | all               | /address/postcode                                                               | 8      | AB12 3CD                                                                     |
       | contact           | /contact_details/primary_email_address                                          | 76     | pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp@example.com |
       | contact           | /contact_details/secondary_email_address                                        | 76     | ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss@example.com |
-      | contact           | /contact_details/mobile_telephone_number                                        | 35     | 0   7   1   2   3  4  5  6  7  8  9                                          |
-      | contact           | /contact_details/home_telephone_number                                          | 35     | 0   2   0   7   9  4  6  0  1  2  3                                          |
-      | contact           | /contact_details/work_telephone_number                                          | 35     | 0   1   6   3   2  9  6  0  1  2  3                                          |
+      | contact           | /contact_details/mobile_telephone_number                                        | 30     | 0  7  1  2  3  4  5  6  7 8  9                                               |
+      | contact           | /contact_details/home_telephone_number                                          | 30     | 0  2  0  7  9  4  6  0  1 2  3                                               |
+      | contact           | /contact_details/work_telephone_number                                          | 30     | 0  1  6  3  2  9  6  0  1 2  3                                               |
       | vehicle           | /vehicle_details/vehicle_make_and_model                                         | 30     | Vehicle make model Vehicle maZ                                               |
       | vehicle           | /vehicle_details/vehicle_registration                                           | 11     | AB12 CDEFGH                                                                  |
       | employer          | /employer_details/employer_name                                                 | 50     | Amended employer Amended employer Amended employeZ                           |
       | employer          | /employer_details/employer_reference                                            | 20     | Employee reference Z                                                         |
       | employer          | /employer_details/employer_email_address                                        | 76     | eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee@example.com |
-      | employer          | /employer_details/employer_telephone_number                                     | 35     | 0   1   3   3   2  9  6  0  1  2  3                                          |
+      | employer          | /employer_details/employer_telephone_number                                     | 30     | 0  1  3  3  2  9  6  0  1  2 3                                               |
       | employer          | /employer_details/employer_address/address_line_1                               | 30     | Employer address 1 Employer aZ                                               |
       | employer          | /employer_details/employer_address/address_line_2                               | 30     | Employer address 2 Employer aZ                                               |
       | employer          | /employer_details/employer_address/address_line_3                               | 30     | Employer address 3 Employer aZ                                               |
