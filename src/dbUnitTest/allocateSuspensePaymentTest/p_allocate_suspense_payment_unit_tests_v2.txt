@@ -1,0 +1,78 @@
+=== Cleanup data before tests ===
+Cleanup completed
+=== Setting up test data ===
+Test data setup completed
+=== TEST 1: Allocate a manual suspense payment with full payer details and a note ===
+TEST 1 PASSED
+=== TEST 2: Use the full auto-payment originator reference and omit manual notes ===
+TEST 2 PASSED
+=== TEST 3: Allocate only the fines overpayment amount ===
+TEST 3 PASSED
+=== TEST 4: Allocate a fines payment in advance ===
+TEST 4 PASSED
+=== TEST 5: Allocate the court fee using a non-overpayment Court Fee Received record ===
+TEST 5 PASSED
+=== TEST 6: Allocate the court fee excess to the same suspense item ===
+TEST 6 PASSED
+=== TEST 7: Allocate a court fee without an overpayment ===
+TEST 7 PASSED
+=== TEST 8: Include the organisation name in the transaction text ===
+TEST 8 PASSED
+=== TEST 9: Reject a NULL business unit ID ===
+Error in p_allocate_suspense_payment: P3461 - pi_business_unit_id must be provided
+Expected error caught: P3461 - pi_business_unit_id must be provided
+TEST 9 PASSED
+=== TEST 10: Reject a NULL allocation amount ===
+Error in p_allocate_suspense_payment: P3462 - pi_suspense_amount must be greater than zero
+Expected error caught: P3462 - pi_suspense_amount must be greater than zero
+TEST 10 PASSED
+=== TEST 11: Reject a zero allocation amount ===
+Error in p_allocate_suspense_payment: P3462 - pi_suspense_amount must be greater than zero
+Expected error caught: P3462 - pi_suspense_amount must be greater than zero
+TEST 11 PASSED
+=== TEST 12: Reject a negative allocation amount ===
+Error in p_allocate_suspense_payment: P3462 - pi_suspense_amount must be greater than zero
+Expected error caught: P3462 - pi_suspense_amount must be greater than zero
+TEST 12 PASSED
+=== TEST 13: Reject a NULL destination type ===
+Error in p_allocate_suspense_payment: P3463 - pi_destination_type must be C, S or F
+Expected error caught: P3463 - pi_destination_type must be C, S or F
+TEST 13 PASSED
+=== TEST 14: Reject a NULL payment in ID ===
+Error in p_allocate_suspense_payment: P3464 - payments_in record <NULL> was not found
+Expected error caught: P3464 - payments_in record <NULL> was not found
+TEST 14 PASSED
+=== TEST 15: Reject an unknown payment in ID ===
+Error in p_allocate_suspense_payment: P3464 - payments_in record -1 was not found
+Expected error caught: P3464 - payments_in record -1 was not found
+TEST 15 PASSED
+=== TEST 16: Reject a Court Fee Received ID for a suspense destination ===
+Error in p_allocate_suspense_payment: P3465 - pi_court_fee_received_id is only applicable to Court Fee allocations
+Expected error caught: P3465 - pi_court_fee_received_id is only applicable to Court Fee allocations
+TEST 16 PASSED
+=== TEST 17: Reject a missing Court Fee Received ID for a court fee ===
+Error in p_allocate_suspense_payment: P3468 - pi_court_fee_received_id must be provided for Court Fee allocations
+Expected error caught: P3468 - pi_court_fee_received_id must be provided for Court Fee allocations
+TEST 17 PASSED
+=== TEST 18: Reject an OC item type without a Court Fee Received ID ===
+Error in p_allocate_suspense_payment: P3468 - pi_court_fee_received_id must be provided for Court Fee allocations
+Expected error caught: P3468 - pi_court_fee_received_id must be provided for Court Fee allocations
+TEST 18 PASSED
+=== TEST 19: Reject an unknown Court Fee Received ID ===
+Error in p_allocate_suspense_payment: P3466 - court_fees_received record -1 was not found
+Expected error caught: P3466 - court_fees_received record -1 was not found
+TEST 19 PASSED
+=== TEST 20: Reject a Court Fee Received record from another business unit ===
+Error in p_allocate_suspense_payment: P3467 - court_fees_received record 999900000467 belongs to a different business unit
+Expected error caught: P3467 - court_fees_received record 999900000467 belongs to a different business unit
+TEST 20 PASSED
+=== TEST 21: Reject a business unit without a suspense account ===
+Error in p_allocate_suspense_payment: P3303 - No suspense account found for business_unit_id 9986
+Error details: p_insert_suspense_item: No suspense account exists for business_unit_id 9986
+TEST 21 PASSED: P0001 - Error in p_allocate_suspense_payment: P3303 - No suspense account found for business_unit_id 9986
+Expected error caught: P0001 - Error in p_allocate_suspense_payment: P3303 - No suspense account found for business_unit_id 9986
+=== TEST 22: Check created suspense item id, associated record id, record type and control totals ===
+TEST 22 PASSED
+=== Cleanup test data ===
+Test data cleanup completed
+All 21 p_allocate_suspense_payment unit tests passed
