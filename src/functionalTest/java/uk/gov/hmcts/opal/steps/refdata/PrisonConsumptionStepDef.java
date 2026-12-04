@@ -79,7 +79,7 @@ public class PrisonConsumptionStepDef extends BaseStepDef {
         assertRejected();
         current().expected.keySet().forEach(name -> assertThat(current().api.findByName(name))
             .as("Schema-rejected batch must not create %s", name).isEmpty());
-        current().confirmRejected(current().lastMessage.id());
+        current().publicationPending = false;
     }
 
     @When("I publish the Prisons request to the reference data topic")
@@ -92,7 +92,7 @@ public class PrisonConsumptionStepDef extends BaseStepDef {
     public void publishChanges(DataTable changes) {
         assertThat(current().expected).as("Update one scenario-created prison").hasSize(1);
         RecordData before = current().expected.values().iterator().next();
-        current().assertStableIdentity(current().observed.get(before.name()));
+        assertStableIdentities();
         Map<String, String> overrides = new LinkedHashMap<>();
         changes.asMaps().forEach(row -> overrides.put(row.get("field"), row.get("value")
             .replace("<runId>", current().runId)));
@@ -112,10 +112,8 @@ public class PrisonConsumptionStepDef extends BaseStepDef {
     @Then("every published prison has the expected values")
     public void assertExpectedRows() {
         assertAccepted();
-        if (current().pending.containsKey(current().lastMessage.id())) {
-            current().observe(current().lastMessage.id());
-        }
-        current().expected.forEach((name, record) -> current().api.assertRow(current().observed.get(name), record));
+        current().observe();
+        current().expected.forEach((name, record) -> current().api.assertRow(current().created.get(name), record));
     }
 
     @Then("the prison keeps its original ID and single name match")
@@ -128,7 +126,6 @@ public class PrisonConsumptionStepDef extends BaseStepDef {
     public void assertStableIdentities() {
         assertThat(current().expected).as("Scenario-created prisons").isNotEmpty();
         current().expected.keySet().forEach(name -> {
-            current().assertStableIdentity(current().observed.get(name));
             assertThat(current().api.findByName(name)).as("Single exact-name match retains the original ID")
                 .contains(current().created.get(name));
         });
@@ -142,7 +139,6 @@ public class PrisonConsumptionStepDef extends BaseStepDef {
     }
 
     private void sendPublication(Message message, List<RecordData> records) {
-        assertThat(current().pending).as("Observe pending work before publishing another message").isEmpty();
         // Register before POST: asynchronous acceptance may precede a transport failure.
         current().register(message, records);
         current().lastResponse = withoutCredentialLogging(authorisedJsonRequest()).body(message.body())

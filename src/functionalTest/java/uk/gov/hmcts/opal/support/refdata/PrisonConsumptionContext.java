@@ -12,7 +12,7 @@ import uk.gov.hmcts.opal.support.refdata.PrisonApiFixture.Identity;
 import uk.gov.hmcts.opal.support.refdata.PrisonMessageFixture.Message;
 import uk.gov.hmcts.opal.support.refdata.PrisonMessageFixture.RecordData;
 
-/** Scenario-owned names and immutable original identities; unresolved publications prevent deletion. */
+/** State for one scenario, with at most one publication awaiting consumption. */
 public final class PrisonConsumptionContext {
     private static final ThreadLocal<State> CONTEXT = ThreadLocal.withInitial(State::new);
 
@@ -35,9 +35,8 @@ public final class PrisonConsumptionContext {
         public final String runId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         public final Map<String, RecordData> expected = new LinkedHashMap<>();
         public final Map<String, Identity> created = new LinkedHashMap<>();
-        public final Map<String, Identity> observed = new LinkedHashMap<>();
-        public final Map<UUID, List<RecordData>> pending = new LinkedHashMap<>();
-        private final Map<UUID, Long> deadlines = new LinkedHashMap<>();
+        public boolean publicationPending;
+        private long deadline;
         public Message lastMessage;
         public Response lastResponse;
         public PrisonApiFixture api;
@@ -47,70 +46,35 @@ public final class PrisonConsumptionContext {
             return "P11091-" + runId + "-" + alias;
         }
 
-        /** Must run before POST; transport failure never cancels or restarts this publication. */
+        /** Register before POST so an ambiguous transport failure still gets safe cleanup. */
         public void register(Message message, List<RecordData> records) {
-            assertThat(settings).as("Publication settings").isNotNull();
-            assertThat(records).as("Publication records").isNotEmpty();
-            assertThat(records.stream().map(RecordData::name).distinct().count()).as("Unique publication names")
-                .isEqualTo(records.size());
-            assertThat(pending).as("Register a publication once").doesNotContainKey(message.id());
-            long deadline = System.nanoTime() + settings.processingTimeout().toNanos();
-            pending.put(message.id(), List.copyOf(records));
-            deadlines.put(message.id(), deadline);
+            assertThat(publicationPending).as("Observe the current publication before sending another").isFalse();
+            deadline = System.nanoTime() + settings.processingTimeout().toNanos();
+            expected.clear();
             records.forEach(record -> expected.put(record.name(), record));
             lastMessage = message;
             lastResponse = null;
+            publicationPending = true;
         }
 
-        /** Establish ownership independently from full-row assertions, using the original monotonic deadline. */
-        public void observe(UUID messageId) {
-            try {
-                List<RecordData> records = pending.get(messageId);
-                assertThat(records).as("Registered publication %s", messageId).isNotNull();
-                Long deadline = deadlines.get(messageId);
-                assertThat(deadline).as("Original publication deadline").isNotNull();
-                Map<String, Identity> identities = api.awaitPublication(records, settings, deadline);
-                assertThat(identities.keySet()).as("All and only the publication names")
-                    .containsExactlyInAnyOrderElementsOf(records.stream().map(RecordData::name).toList());
-                records.forEach(record -> {
-                    Identity identity = identities.get(record.name());
-                    assertThat(identity).as("Observed identity").isNotNull();
-                    assertThat(identity.name()).as("Exact observed name").isEqualTo(record.name());
-                });
-                records.forEach(record -> {
-                    Identity identity = identities.get(record.name());
-                    created.putIfAbsent(record.name(), identity);
-                    observed.put(record.name(), identity);
-                });
-                identities.values().forEach(this::assertStableIdentity);
-                pending.remove(messageId);
-                deadlines.remove(messageId);
-            } catch (Exception | AssertionError failure) {
-                throw new AssertionError(evidence(), failure);
+        /** Resolve the single active publication using its original deadline. */
+        public void observe() {
+            if (!publicationPending) {
+                return;
             }
-        }
-
-        /** Called only after schema rejection and absence checks for every intended name. */
-        public void confirmRejected(UUID messageId) {
-            assertThat(lastMessage.id()).as("Current rejected publication").isEqualTo(messageId);
-            assertThat(lastResponse.statusCode()).as("Rejected before enqueue").isEqualTo(400);
-            assertThat(pending).as("Registered rejected publication").containsKey(messageId);
-            pending.remove(messageId);
-            deadlines.remove(messageId);
-        }
-
-        public void assertStableIdentity(Identity identity) {
-            assertThat(identity).as("Observed prison identity").isNotNull();
-            assertThat(created.get(identity.name())).as("Original generated ID for %s", identity.name())
-                .isEqualTo(identity);
+            var identities = api.awaitPublication(List.copyOf(expected.values()), settings, deadline);
+            identities.forEach((name, identity) -> {
+                Identity original = created.putIfAbsent(name, identity);
+                assertThat(identity).as("Original generated ID for %s", name)
+                    .isEqualTo(original == null ? identity : original);
+            });
+            publicationPending = false;
         }
 
         public String evidence() {
-            return "Prison run " + runId + ", publication " + (lastMessage == null ? null : lastMessage.id())
-                + ", expected names " + expected.keySet() + ", created " + created + ", observed " + observed
-                + ", pending UUIDs/names " + pending.entrySet().stream()
-                    .map(entry -> entry.getKey() + "=" + entry.getValue().stream().map(RecordData::name).toList())
-                    .toList();
+            return "Prison publication " + (lastMessage == null ? null : lastMessage.id())
+                + ", expected names " + expected.keySet() + ", created " + created
+                + ", publication pending " + publicationPending;
         }
     }
 

@@ -27,25 +27,18 @@ public class PrisonConsumptionHooks extends BaseStepDef {
             if (current().api == null) {
                 return;
             }
-            // Resolve every accepted or transport-uncertain publication before deleting any owned row.
-            for (var messageId : List.copyOf(current().pending.keySet())) {
+            // Never delete while the consumer may still apply the current publication.
+            current().observe();
+            for (var identity : List.copyOf(current().created.values())) {
                 try {
-                    current().observe(messageId);
+                    current().api.deleteOwned(identity);
+                    scenario.log("Owned prison " + identity + ": ID and exact-name absence confirmed");
                 } catch (Exception | AssertionError failure) {
                     report(scenario, failure, failures);
                 }
             }
-            if (current().pending.isEmpty()) {
-                for (var identity : List.copyOf(current().created.values())) {
-                    try {
-                        current().assertStableIdentity(current().observed.get(identity.name()));
-                        current().api.deleteOwned(identity);
-                        scenario.log("Owned prison " + identity + ": ID and exact-name absence confirmed");
-                    } catch (Exception | AssertionError failure) {
-                        report(scenario, failure, failures);
-                    }
-                }
-            }
+        } catch (Exception | AssertionError failure) {
+            report(scenario, failure, failures);
         } finally {
             PrisonConsumptionContext.clear();
         }

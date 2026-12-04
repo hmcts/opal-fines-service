@@ -1442,9 +1442,9 @@ dependencies {
 
 
 
-  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.2'
-  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.2'
-  testImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.19.0'
+  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.3'
+  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.3'
+  testImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.20.0'
 
   openapiImplementation "io.swagger.parser.v3:swagger-parser:2.1.49"
   openapiImplementation "io.swagger.core.v3:swagger-models:3.0.0"
@@ -1499,7 +1499,7 @@ dependencies {
   implementation 'tools.jackson.core:jackson-databind'
   compileOnly 'org.projectlombok:lombok:1.18.48'
   annotationProcessor 'org.projectlombok:lombok:1.18.48'
-  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.16.Final'
+  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.17.Final'
 
   implementation('uk.gov.hmcts:spring-exception-handler:1.0.3') {
     exclude group: 'com.microsoft.azure', module: 'applicationinsights-spring-boot-starter'
@@ -1544,7 +1544,7 @@ dependencies {
   testImplementation 'org.testcontainers:testcontainers-postgresql'
   testImplementation 'com.redis:testcontainers-redis'
   testImplementation 'io.rest-assured:rest-assured:6.3.0'
-  integrationTestImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.19.0'
+  integrationTestImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.20.0'
   testImplementation 'org.junit.platform:junit-platform-launcher'
   testImplementation 'junit:junit:4.13.2'
   testImplementation(platform('org.junit:junit-bom:6.1.3'))

@@ -245,7 +245,8 @@ class PrisonApiFixtureTest {
         assertThatThrownBy(() -> api.awaitPublication(
             List.of(expected(), PrisonMessageFixture.baseline("Second prison")), shortSettings))
             .isInstanceOf(AssertionError.class)
-            .hasMessage("Prison publication markers not observed for [PO-11091 Test Prison, Second prison]; observed {}");
+            .hasMessage("Prison publication markers not observed for "
+                + "[PO-11091 Test Prison, Second prison]; observed {}");
         assertThat(clock.get()).as("Batch transport and capped pause share one deadline")
             .isEqualTo(shortSettings.processingTimeout().toNanos());
         verify(requests, times(2)).get("http://localhost/prisons");

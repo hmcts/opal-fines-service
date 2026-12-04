@@ -148,16 +148,23 @@ the configured environment and inspect each scenario and its cleanup evidence.
 
 ## Prisons publication regression (PO-11091)
 
-Use Java 21, Docker and an approved Fines target containing the Prisons APIs and reference-data handler.
-`TEST_URL` defaults to `http://localhost:4550`; `OPAL_USER_SERVICE_API_URL` defaults to
-`http://localhost:4555` (with `DEV_OPAL_USER_SERVICE_API_URL` as fallback). Authentication uses the existing
-[`BearerTokenStepDef`](src/functionalTest/java/uk/gov/hmcts/opal/steps/BearerTokenStepDef.java) helper
-and approved scenario identity. Keep tokens and environment settings in local configuration.
+The six `@PrisonMessageConsumption` cases cover two-record creation, same-name amendment,
+explicit-null and omitted-field clearing, repeat publication without duplicates, and publisher
+schema rejection of an invalid batch. Each update uses a fresh address marker, compares all exposed
+address fields, and retains the original ID and exactly one name match. These controlled publications
+do not establish national-load reconciliation, broker redelivery or asynchronous consumer rollback.
 
-The target requires Release 1C access, `TESTING_SUPPORT_ENDPOINTS_ENABLED=true`,
-`REFDATA_CONSUMER_ENABLED=true` and matching publisher/consumer topic, subscription and session routing.
-Verify that `REFDATA_FIXED_DELAY_SECONDS=60` from `.env.shared` reached the running service.
-The tests do not change its schedule; POST acceptance alone does not prove consumption.
+Use an authenticated Fines target with Release 1C, `TESTING_SUPPORT_ENDPOINTS_ENABLED=true` and
+`REFDATA_CONSUMER_ENABLED=true`, with matching publisher/consumer routing. `TEST_URL` defaults to
+`http://localhost:4550`; authentication uses the existing user-service configuration.
+Run serially. `PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 180 and
+`PRISON_POLL_INTERVAL_SECONDS` to 1; both must be positive. The timeout covers each publication and
+its cleanup observation without changing the consumer schedule or restarting an exhausted deadline.
+
+Setup uses POST `/testing-support/ref-data/topic`. GET `/prisons` discovers unique scenario-owned
+names and GET `/prisons/{id}` checks their values. Cleanup resolves the active publication, checks
+ownership, then DELETEs `/testing-support/ref-data/Prison/{name}` and verifies ID and name absence.
+Unresolved publications retain their records and report their message ID and names. No SQL is used.
 
 ```bash
 ./gradlew test --tests 'uk.gov.hmcts.opal.support.refdata.Prison*Test' --tests 'uk.gov.hmcts.opal.steps.refdata.Prison*Test'
@@ -165,55 +172,5 @@ The tests do not change its schedule; POST acceptance alone does not prove consu
 ./gradlew functionalOpalTags -Ptags='@PrisonMessageConsumption and not @Ignore'
 ```
 
-Run the tagged suite serially. Its six executable cases cover a two-record fixture load, same-name
-amendment, explicit-null clearing, omitted-field clearing, repeated publication of the same names with
-updated addresses, and publisher rejection of a batch whose last record has an empty `address_type`.
-Updates require a fresh address-line-1 marker before comparing all exposed address fields, and retain
-each original generated ID with exactly one name match. The repeat case uses a new message UUID; it
-does not claim broker redelivery, identical-message deduplication or full national-load synchronisation.
-The developer confirmed that omitted and explicit-null Address Lines 4 and 5 both clear database values;
-the optional-field cases apply the agreed clearing expectation to lines 2–5. GET may expose a cleared
-optional value as null or absent; stale non-null values fail.
-
-`PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 180 and `PRISON_POLL_INTERVAL_SECONDS` to 1; both must
-be positive. Each publication shares one deadline across its records and cleanup observation. Polling
-stops when the current marker appears; these settings are independent of the consumer schedule.
-
-Setup and amendments use POST `/testing-support/ref-data/topic` with `Prison` and `PRIS` values.
-GET `/prisons` discovers each owned name's ID; GET `/prisons/{id}` verifies its values. The After hook
-resolves pending publications, confirms ownership and DELETEs `/testing-support/ref-data/Prison/{name}`
-(URL-encoded name), requiring 204, genuine ID 404 and exact-name list absence. Cleanup also runs on
-assertion failure. Unresolved accepted or transport-uncertain work retains its names, UUIDs and known
-IDs for investigation. Cleanup does not restart an exhausted deadline. No functional setup or cleanup
-uses SQL.
-
-The invalid batch requires HTTP 400 with the schema-validation problem type and absence of both
-intended names. The publisher validates the whole body before enqueueing, so this demonstrates
-publisher rejection without creating the preceding valid record. It does not demonstrate rollback
-after an asynchronous consumer failure. Only confirmed schema rejection plus both absence checks clear
-the pending publication; ambiguous responses remain tracked for safe cleanup.
-
-The schema accepts a null `address_type` but excludes the empty string. This differs from null optional
-address lines: the handler selects only `PRIS` addresses, and without one its mapper uses an empty
-address. Null address type is not included as a successful persistence case or confirmed business rule.
-
-| Scope | Automated evidence and boundary |
-| --- | --- |
-| AC1 / AC3 | Controlled two-record publication and API-visible persistence; not national-baseline reconciliation or real CSDS publication. |
-| AC4 / AC6 | Same-name amendment and repeated publication retain original IDs, update attributes and have one exact name match. |
-| AC5 | Complete exposed address mapping, including lines 4/5 and optional null/omission clearing. |
-| AC7 (part) | Repeated controlled publication matched by unchanged Prison Name; each existing entity is updated without duplicates. |
-| AC8 (part) | Invalid batch rejected by the publisher with neither intended record created; asynchronous failure remains outside this evidence. |
-| AC2 / AC9–AC12 | Excluded from the agreed automation scope. |
-
-Prison Name is the business key, as confirmed by the developer. Repeated publications with the same
-name must update the existing entity and retain its generated database ID. Changes to the business key
-itself are outside these cases.
-This change contributes Serenity tests and their helper safety tests only; it adds no integration tests.
-No manual checks or application changes are included, and these cases do not establish full Jira completion.
-
-Preserve `target/zephyr-reports/cucumber-opal-tags.json`, `build/test-results/functional/opal-tags` and
-Serenity HTML under `functional-output-demo/report` before another run overwrites them. If automatic
-aggregation reused older HTML, run `./gradlew aggregate --rerun` then `./gradlew copyDemoFunctionalReport`
-to refresh reports without republishing data. Helper tests, compilation and dry runs do not establish
-live functional success; inspect all six executed cases and their cleanup hooks.
+Compilation and helper checks do not establish live success. Inspect the six scenarios and cleanup
+in `functional-output-demo/report` and preserve `target/zephyr-reports/cucumber-opal-tags.json`.
