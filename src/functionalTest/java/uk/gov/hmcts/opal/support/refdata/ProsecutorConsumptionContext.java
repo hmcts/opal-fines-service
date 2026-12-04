@@ -26,11 +26,12 @@ public final class ProsecutorConsumptionContext {
         public ProsecutorMessageFixture.Publication publication;
         public ProsecutorApiFixture api;
         public Response publishResponse;
+        public String initialName;
         public boolean publicationMayHaveBeenAccepted;
         public boolean observed;
 
         public Duration processingTimeout() {
-            return seconds("PROSECUTOR_PROCESSING_TIMEOUT_SECONDS", 660);
+            return seconds("PROSECUTOR_PROCESSING_TIMEOUT_SECONDS", 60);
         }
 
         public Duration pollInterval() {

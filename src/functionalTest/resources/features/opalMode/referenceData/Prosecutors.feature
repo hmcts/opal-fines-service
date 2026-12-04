@@ -1,4 +1,4 @@
-@Opal @JIRA-LABEL:reference-data @R1CReferenceData
+@Opal @JIRA-LABEL:reference-data @R1CReferenceData @prosecutors
 Feature: Prosecutor reference data
 
   Background:
@@ -17,7 +17,12 @@ Feature: Prosecutor reference data
 
   @ProsecutorMessageConsumption @JIRA-STORY:PO-11021 @JIRA-EPIC:PO-9031
   Scenario: Create a prosecutor from the JSON fixture
+    Updates to existing Prosecutors Reference Data are correctly processed using Prosecutor Code and saved without creating duplicate records.
+
     Given a new prosecutor request is loaded from the publication JSON fixture
     When I POST the prosecutor request to the reference data topic
     Then the prosecutor publication response status is 202
-    And the prosecutor GET response contains the expected values
+    And the created prosecutor is returned with its code and details
+    When I publish an update with the same prosecutor code and a new name
+    Then the prosecutor publication response status is 202
+    And the prosecutor update is returned by code without duplicates

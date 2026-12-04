@@ -159,7 +159,7 @@ public class LjaApiFixture {
         return withoutCredentialLogging(request, REQUEST_TIMEOUT);
     }
 
-    private static RequestSpecification withoutCredentialLogging(RequestSpecification request, Duration remaining) {
+    static RequestSpecification withoutCredentialLogging(RequestSpecification request, Duration remaining) {
         // Apache's lease/connect/read timeouts are separate. Share the remaining budget between them;
         // zero means unbounded, so keep a one-millisecond floor even at the end of a poll window.
         int timeoutMillis = (int) Math.max(1, Math.min(10_000, remaining.toMillis() / 3));
