@@ -57,7 +57,7 @@ public class WriteOffCodesApiController implements WriteOffCodesApi {
         return ResponseEntity.ok(service.getWriteOffCodes(category));
     }
 
-    // Common-lib 0.3.42 returns 406 for enum binding failures and has no Jakarta constraint-violation handler.
+    // Use a sanitised response for category binding failures and Jakarta constraint violations.
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, ConstraintViolationException.class})
     ResponseEntity<ProblemDetail> invalidCategory() {
         ProblemDetail problem = createProblemDetail(BAD_REQUEST, BAD_REQUEST.getReasonPhrase(), INVALID_CATEGORY,
