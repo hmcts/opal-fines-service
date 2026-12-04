@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
 import net.serenitybdd.core.Serenity;
 import uk.gov.hmcts.opal.steps.BaseStepDef;
 import uk.gov.hmcts.opal.support.refdata.LjaApiFixture;
@@ -19,6 +20,16 @@ import uk.gov.hmcts.opal.support.refdata.LjaMessageFixture;
 
 /** The manual publisher -> production GET workflow, using one scenario-owned key. */
 public class LjaConsumptionStepDef extends BaseStepDef {
+    private final LongSupplier nanoTime;
+
+    public LjaConsumptionStepDef() {
+        this(System::nanoTime);
+    }
+
+    LjaConsumptionStepDef(LongSupplier nanoTime) {
+        this.nanoTime = nanoTime;
+    }
+
     @Given("a new LJA request is loaded from the publication JSON fixture")
     public void loadNewLjaRequest() {
         assertThat(current().id).as("Allocate one LJA per scenario").isNull();
@@ -77,15 +88,15 @@ public class LjaConsumptionStepDef extends BaseStepDef {
     public void assertPublishedStatus(int expected) {
         assertThat(current().lastResponse.statusCode()).as(current().evidence()).isEqualTo(expected);
         if (expected == 400) {
-            long deadline = System.nanoTime() + current().settings.observation().toNanos();
+            long deadline = nanoTime.getAsLong() + current().settings.observation().toNanos();
             do {
                 current().api.assertAbsent(current().id);
-                long remaining = deadline - System.nanoTime();
+                long remaining = deadline - nanoTime.getAsLong();
                 if (remaining > 0) {
                     LjaApiFixture.pause(Duration.ofNanos(Math.min(current().settings.pollInterval().toNanos(),
                         remaining)));
                 }
-            } while (System.nanoTime() < deadline);
+            } while (nanoTime.getAsLong() < deadline);
         }
     }
 
