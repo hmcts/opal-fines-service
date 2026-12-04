@@ -68,14 +68,3 @@ superpowers/
 /skills-lock.json
 /src/integrationTest/.sonar/spring-context-model.json
 /src/test/.sonar/spring-context-model.json
-/docs/superpowers/specs/
-/docs/superpowers/plans/
-
-# Local Superpowers via skills CLI
-/.agents/skills/superpowers
-superpowers/
-.superpowers/
-**/superpowers/
-**/.superpowers/
-/skills-lock.json
-/.agents/skills/
