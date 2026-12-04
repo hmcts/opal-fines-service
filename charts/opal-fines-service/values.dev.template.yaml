@@ -85,6 +85,7 @@ java:
     SERVICEBUS_REFDATA_SUBSCRIPTION_NAME: "{{ .Release.Name }}-servicebus-refdata"
     INTERFACE_FILE_CONSUMER_ENABLED: true
     REPORT_CONSUMER_ENABLED: true
+    CREATE_DRAFT_ACCOUNT_CONSUMER_ENABLED: true
   postgresql:
     enabled: true
     primary:
