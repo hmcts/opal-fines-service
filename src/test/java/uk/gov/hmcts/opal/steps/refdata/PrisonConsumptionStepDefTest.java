@@ -136,6 +136,7 @@ class PrisonConsumptionStepDefTest {
         steps.assertExpectedRows();
         steps.assertStableIdentities();
         assertThat(state.pending).isEmpty();
+        assertThat(state.expected).hasSize(2);
         state.expected.forEach((name, row) -> verify(state.api).assertRow(identities.get(name), row));
     }
 
@@ -151,7 +152,8 @@ class PrisonConsumptionStepDefTest {
         when(state.api.findByName(rows.getLast().name()))
             .thenReturn(Optional.of(new Identity(43, rows.getLast().name())));
 
-        assertThatThrownBy(steps::assertNoPublishedRows).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(steps::assertNoPublishedRows).isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Schema-rejected batch must not create " + rows.getLast().name());
         assertThat(state.pending).containsKey(state.lastMessage.id());
         verify(state.api, never()).deleteOwned(any());
         when(state.api.findByName(rows.getLast().name())).thenReturn(Optional.empty());
@@ -166,7 +168,10 @@ class PrisonConsumptionStepDefTest {
         steps.loadBatch();
         steps.publishWithEmptyAddressType();
 
-        assertThatThrownBy(steps::assertRejected).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(steps::assertRejected).isInstanceOf(AssertionError.class)
+            .hasMessageContaining(state.evidence())
+            .hasMessageContaining("expected: 400")
+            .hasMessageContaining("but was: 202");
         assertThat(state.pending).containsKey(state.lastMessage.id());
         verify(state.api, never()).deleteOwned(any());
     }
@@ -178,7 +183,10 @@ class PrisonConsumptionStepDefTest {
             "{\"type\":\"https://hmcts.gov.uk/problems/other\"}"));
         steps.publishWithEmptyAddressType();
 
-        assertThatThrownBy(steps::assertNoPublishedRows).isInstanceOf(AssertionError.class);
+        assertThatThrownBy(steps::assertNoPublishedRows).isInstanceOf(AssertionError.class)
+            .hasMessageContaining("Publisher schema rejection")
+            .hasMessageContaining("https://hmcts.gov.uk/problems/json-schema-validation")
+            .hasMessageContaining("https://hmcts.gov.uk/problems/other");
         assertThat(state.pending).containsKey(state.lastMessage.id());
         verify(state.api, never()).deleteOwned(any());
     }
