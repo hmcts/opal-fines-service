@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -99,6 +100,7 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
             .andExpect(jsonPath("$.title").value("Conflict"));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Update draft account - Should return 400 when timeline_data is supplied")
     @JiraStory("PO-747")
