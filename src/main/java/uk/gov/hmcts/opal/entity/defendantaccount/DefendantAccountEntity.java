@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.entity.defendantaccount;
 
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import jakarta.persistence.CascadeType;
@@ -20,6 +21,7 @@ import jakarta.persistence.Version;
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlTransient;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -30,10 +32,13 @@ import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnTransformer;
+import org.hibernate.annotations.JoinFormula;
 import org.hibernate.annotations.OptimisticLock;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.converter.ConsolidatedAccountTypeConverter;
 import uk.gov.hmcts.opal.entity.converter.DefendantAccountStatusConverter;
@@ -204,6 +209,34 @@ public class DefendantAccountEntity implements Versioned, HasAssociatedRecordTyp
     @OneToMany(mappedBy = "defendantAccount", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OptimisticLock(excluded = false)
     private List<DefendantAccountPartiesEntity> parties;
+
+    /**
+     * Read-only debtor lookup; multiple debtor associations indicate invalid account data.
+     */
+    @JsonIgnore
+    @XmlTransient
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinFormula(
+        value = "(select dap.party_id from defendant_account_parties dap "
+            + "where dap.defendant_account_id = defendant_account_id and dap.debtor = true)",
+        referencedColumnName = "party_id"
+    )
+    private PartyEntity debtorParty;
+
+    /**
+     * Read-only debtor lookup; multiple debtor associations indicate invalid account data.
+     */
+    @JsonIgnore
+    @XmlTransient
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinFormula(
+        value = "(select dap.party_id from defendant_account_parties dap "
+            + "where dap.defendant_account_id = defendant_account_id and dap.association_type = 'Defendant')",
+        referencedColumnName = "party_id"
+    )
+    private PartyEntity defendantParty;
 
     public void addPartyAssociation(DefendantAccountPartiesEntity partyAssociation) {
         if (partyAssociation == null) {

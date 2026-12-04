@@ -19,6 +19,8 @@ import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -29,11 +31,9 @@ import lombok.experimental.SuperBuilder;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
-
+import uk.gov.hmcts.opal.entity.offence.OffenceLegacyEntity;
+import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.util.LocalDateTimeAdapter;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -133,7 +133,16 @@ public class ImpositionEntity {
     @JoinColumn(name = "imposing_court_id", insertable = false, updatable = false, nullable = false)
     private CourtLegacyEntity imposingCourt;
 
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "creditor_account_id", insertable = false, updatable = false)
     private CreditorAccountEntity creditorAccount;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "result_id", insertable = false, updatable = false)
+    private ResultLegacyEntity result;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "offence_id", insertable = false, updatable = false)
+    private OffenceLegacyEntity offence;
 }
