@@ -13,6 +13,7 @@ import uk.gov.hmcts.opal.steps.BaseStepDef;
 import uk.gov.hmcts.opal.support.refdata.ProsecutorMessageFixture;
 
 /** Steps for publishing a prosecutor fixture and verifying it through the production GET endpoint. */
+@SuppressWarnings("unused") // Cucumber discovers step definitions by their annotations.
 public class ProsecutorConsumptionStepDef extends BaseStepDef {
     @Given("a new prosecutor request is loaded from the publication JSON fixture")
     public void loadNewProsecutorRequest() {
@@ -26,16 +27,12 @@ public class ProsecutorConsumptionStepDef extends BaseStepDef {
     @When("I POST the prosecutor request to the reference data topic")
     public void postProsecutorRequest() {
         current().publicationMayHaveBeenAccepted = true;
-        try {
-            current().publishResponse = withoutCredentialLogging(authorisedJsonRequest())
-                .body(current().publication.body())
-                .post(getTestUrl() + "/testing-support/ref-data/topic");
-            if (current().publishResponse.statusCode() != 202) {
-                current().publicationMayHaveBeenAccepted = false;
-            }
-        } catch (RuntimeException exception) {
-            // A transport error can happen after Service Bus has accepted the message.
-            throw exception;
+        // Set the flag before POST: a transport failure can occur after Service Bus accepts the message.
+        current().publishResponse = withoutCredentialLogging(authorisedJsonRequest())
+            .body(current().publication.body())
+            .post(getTestUrl() + "/testing-support/ref-data/topic");
+        if (current().publishResponse.statusCode() != 202) {
+            current().publicationMayHaveBeenAccepted = false;
         }
         Serenity.recordReportData().withTitle("Prosecutor publication request")
             .andContents(current().publication.body());
