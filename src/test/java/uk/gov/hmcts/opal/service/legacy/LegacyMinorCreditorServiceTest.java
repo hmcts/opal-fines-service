@@ -1025,6 +1025,62 @@ class LegacyMinorCreditorServiceTest {
     }
 
     @Test
+    void updateMinorCreditorAccount_whenExistingAccountLookupFails_doesNotCallUpdate() {
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyGetMinorCreditorAccountResponse.class),
+            eq(LegacyGetMinorCreditorAccountRequest.builder().accountId("1").build()),
+            eq(null)
+        )).thenReturn(new GatewayService.Response<>(HttpStatus.INTERNAL_SERVER_ERROR, null, null,
+            new RuntimeException("Gateway error")));
+
+        assertThrows(RuntimeException.class, () -> legacyMinorCreditorService.updateMinorCreditorAccount(
+            1L, new PatchMinorCreditorAccountRequest(), BigInteger.ONE, "test.user", "Test User", (short) 77));
+
+        verify(gatewayService, never()).postToGateway(
+            eq("updateMinorCreditorAccount"),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        );
+        verify(updateMinorCreditorAccountRequestMapper, never()).toLegacyUpdateMinorCreditorAccountRequest(
+            any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void updateMinorCreditorAccount_whenLookupReturnsNoMappedAccount_doesNotCallUpdate() {
+        LegacyGetMinorCreditorAccountResponse existingLegacyResponse =
+            LegacyGetMinorCreditorAccountResponse.builder().creditorAccountId(1L).build();
+
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyGetMinorCreditorAccountResponse.class),
+            eq(LegacyGetMinorCreditorAccountRequest.builder().accountId("1").build()),
+            eq(null)
+        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, existingLegacyResponse, null, null));
+        when(minorCreditorAccountResponseMapper.toMinorCreditorAccountResponse(existingLegacyResponse))
+            .thenReturn(null);
+
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .partyDetails(new PartyDetailsCommon().partyId("99008"))
+            .address(new AddressDetailsCommon().addressLine1("99 Updated Road"))
+            .payment(new CreditorAccountPaymentDetailsCommon().accountName("New Account"))
+            .paymentHold(new PaymentHoldCommon().holdPayment(false));
+
+        assertThrows(IllegalStateException.class, () -> legacyMinorCreditorService.updateMinorCreditorAccount(
+            1L, request, BigInteger.ONE, "test.user", "Test User", (short) 77));
+
+        verify(gatewayService, never()).postToGateway(
+            eq("updateMinorCreditorAccount"),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        );
+        verify(updateMinorCreditorAccountRequestMapper, never()).toLegacyUpdateMinorCreditorAccountRequest(
+            any(), any(), any(), any(), any());
+    }
+
+    @Test
     void updateMinorCreditorAccount_paymentOmitted_preservesExistingPaymentAndUpdatesHold() {
         PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment()
             .paymentHold(new PaymentHoldCommon().holdPayment(false));

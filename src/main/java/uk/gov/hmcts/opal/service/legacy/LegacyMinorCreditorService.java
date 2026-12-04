@@ -215,6 +215,9 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
         log.info("Legacy :updateMinorCreditorAccount: id={}", minorCreditorAccountId);
 
         MinorCreditorAccountResponse creditorAccount = getMinorCreditorAccount(minorCreditorAccountId);
+        if (creditorAccount == null) {
+            throw new IllegalStateException("Legacy account lookup returned no account details");
+        }
 
         if (request.getPartyDetails() == null) {
             request.setPartyDetails(creditorAccount.getPartyDetails());
