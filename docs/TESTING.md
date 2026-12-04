@@ -60,12 +60,37 @@ or Zephyr. It runs under `check` and `build`.
 
 ## Test design
 
+### Choosing test coverage
+
+Before adding a test, find the tests for the affected behaviour and check
+their assertions. If they already prove the required outcome, use that
+coverage. When an existing scenario's expected behaviour changes, update its
+test and preserve the other outcomes it still needs to prove.
+
+- Add a focused case for a distinct outcome or an uncovered regression. Use
+  the existing test class and fixtures where they fit. When only the input
+  varies and the setup and assertion are the same, consider adding a row to an
+  existing parameterised test. Keep cases independent and easy to diagnose.
+- Use the smallest test level that proves the behaviour. Use unit tests for
+  isolated branching, validation, mapping, security decisions and error handling.
+  Use integration and functional tests where the outcome depends on a real
+  boundary, such as database transactions, Spring wiring or a multi-service
+  flow. When a wider test already proves the same outcome,
+  add another test only if it gives distinct evidence. If a focused test
+  replaces broader coverage, preserve the outcomes and any boundary checks
+  that still matter. Tests that exercise generated code, frameworks or
+  libraries should verify the Fines behaviour or configuration that uses them.
+- Keep real sleeps and wall-clock polling out of unit tests. Reuse existing
+  [Spring test contexts and fixtures](#integration-context-groups) where possible.
+  When a test needs a new Spring context, container or substantial real wait,
+  explain in the PR what it proves and why the lighter setups are insufficient.
+
+### Assertions and fixtures
+
 Mirror the production packages, use descriptive `*Test` class names and
-assert observable outcomes. Use unit tests for branching, validation, mapping,
-security and error handling. Prefer focused integration tests for database,
-framework and external boundary behaviour. Use real DTOs and value objects.
-Reserve mocks for collaborators and external boundaries. Assert actual field
-values, state and effects where those are the contract.
+assert observable outcomes. Use real DTOs and value objects. Reserve mocks for
+collaborators and external boundaries. Assert actual field values, state and
+effects where those are the contract.
 
 For data-changing integration tests, assert the resulting state as well as the
 HTTP response. Prefer typed repositories, projections or other compiler-checked
@@ -260,6 +285,11 @@ investigate context-cache/memory behaviour:
 | `./gradlew -PextendedTests=true integrationLegacy` | Fixed legacy-mode contexts, including mode properties: investigate gateway/stub integration. |
 | `./gradlew -PextendedTests=true integrationSecurity` | Real security/JWT contexts: investigate authentication, permissions, or JWKS failures. Security takes precedence over Opal/legacy mode. |
 | `./gradlew -PextendedTests=true integration` | Full integration regression and failures that depend on cross-family ordering or shared state. |
+
+The full `integration` task runs compatible Spring test classes next to each other so the worker can reuse their
+cached contexts. The orderer groups by Spring's merged configuration and keeps nested, context-hierarchy and
+`@DirtiesContext` tests out of those groups. To reproduce the original order for a comparison or investigation,
+run `./gradlew -PgroupIntegrationContexts=false integration`.
 
 Java 21 and Docker/Testcontainers are required, including the normal integration images and legacy gateway on
 port 4553. All five tasks share the existing test JVM, cache limit, lane rules, and local stub setup. Override

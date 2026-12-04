@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -85,6 +86,33 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNT_RESPONSE);
 
+    }
+
+    @Test
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void replaceDraftAccount_acceptsAndPersistsNumericOriginatorId() throws Exception {
+        DraftAccountEntity draft = getDraftAccount(5L);
+        draft.setAccount(draft.getAccount().replace("\"originator_id\": \"32001\"", "\"originator_id\": 32001"));
+        draftAccountRepository.saveAndFlush(draft);
+
+        String request = validReplaceRequestBody(draft.getVersion().longValue())
+            .replace("\"originator_id\": \"32001\"", "\"originator_id\": 32001");
+
+        mockMvc.perform(put(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(5L))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.originator_id").value(32001));
+
+        mockMvc.perform(get(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.originator_id").value(32001));
     }
 
     @ParameterizedTest
@@ -951,7 +979,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "Police Force",
-                "originator_id": 12345,
+                "originator_id": "12345",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1030,7 +1058,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1109,7 +1137,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
     private static String invalidReferenceReplaceRequestBody(Long version) {
         return validReplaceRequestBody(version)
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": 999995")
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"", "\"originator_id\": \"999995\"")
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999")
             .replace("\"offence_id\": 35014", "\"offence_id\": 999998")
             .replace("\"imposing_court_id\": 260000000048", "\"imposing_court_id\": 999997")
@@ -1196,7 +1224,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "pgToPay",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1267,7 +1295,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1323,7 +1351,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "pgToPay",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1387,7 +1415,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
@@ -1449,7 +1477,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"" + originatorType + "\"")
             .replace("\"originator_name\": \"" + VALID_FINE_ORIGINATOR_NAME + "\"",
                 "\"originator_name\": \"" + originatorName + "\"")
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": " + originatorId);
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"",
+                "\"originator_id\": \"" + originatorId + "\"");
     }
 
 }
