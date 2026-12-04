@@ -37,21 +37,25 @@ Feature: Minor creditor account amendments and conversions
       | BACS       | sort_code         | 012345                                             | 6      |
     Then the minor creditor amendment succeeds and GET returns the submitted maximum-length details
 
-    Examples:
+    Examples: Creditor types, conversions and BACS lengths
       | source     | target     | account_number |
       | individual | individual | none           |
-      | individual | individual | 012345         |
-      | individual | individual | 0123456        |
       | individual | individual | 01234567       |
       | company    | company    | none           |
+      | company    | company    | 01234567       |
+      | individual | company    | 012345         |
+      | company    | individual | 0123456        |
+
+    @ExtendedTest
+    Examples: Remaining combinations
+      | source     | target     | account_number |
+      | individual | individual | 012345         |
+      | individual | individual | 0123456        |
       | company    | company    | 012345         |
       | company    | company    | 0123456        |
-      | company    | company    | 01234567       |
       | individual | company    | none           |
-      | individual | company    | 012345         |
       | individual | company    | 0123456        |
       | individual | company    | 01234567       |
       | company    | individual | none           |
       | company    | individual | 012345         |
-      | company    | individual | 0123456        |
       | company    | individual | 01234567       |

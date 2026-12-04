@@ -26,6 +26,7 @@ import java.time.Month;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
@@ -168,6 +169,7 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest {
         verifyNoInteractions(gatewayService);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-2659 INT.11 returns only documented fields for legacy major creditor history")
     @JiraStory("PO-2659")
@@ -213,6 +215,7 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-11466 returns 404 when Legacy reports major creditor history account not found")
     @JiraStory("PO-11466")
@@ -368,6 +371,7 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-2659 returns 500 when legacy gateway returns server error")
     @JiraStory("PO-2659")
@@ -382,6 +386,7 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-2659 INT.12 repeated legacy GETs return deterministic content")
     @JiraStory("PO-2659")
