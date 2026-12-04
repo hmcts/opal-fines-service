@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.not;
 /**
  * Functional steps for retrieving an individual prosecutor.
  */
+@SuppressWarnings("unused") // Cucumber discovers step definitions by their annotations.
 public class ProsecutorStepDef {
     private final CommonMethods methods = new CommonMethods();
 
