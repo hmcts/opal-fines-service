@@ -5,7 +5,7 @@ Feature: Prisons Reference Data
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
   @PrisonMessageConsumption @JIRA-STORY:PO-11091
-  Scenario: Load every record in a controlled Prisons publication batch
+  Scenario: Publish prison reference data
     Given a two-prison publication is loaded from the JSON fixture
     When I publish the Prisons request to the reference data topic
     Then the Prisons publication is accepted
