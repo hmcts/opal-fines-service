@@ -77,6 +77,9 @@ the implementation has not yet run it.
   separate caller response/log evidence. Keep database and backend coverage
   distinct and report a missing owner or test dependency accurately.
 - Test coverage for likely regressions and evidence for required checks.
+  For new tests, check what outcome they add and whether an existing case or
+  cheaper test level could prove it. Check the reason for a new Spring context,
+  container or substantial wait. See [Choosing test coverage](TESTING.md#choosing-test-coverage).
   Check functional and smoke writes through supported interfaces as described
   in [Testing](TESTING.md#test-design).
 - Check [SQL layout](DATABASE_MIGRATIONS.md#sql-readability) and verify that
