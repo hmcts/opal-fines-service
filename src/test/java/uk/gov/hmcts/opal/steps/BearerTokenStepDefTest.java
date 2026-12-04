@@ -37,7 +37,7 @@ class BearerTokenStepDefTest {
             client.when(() -> TestHttpClient.get(anyString(), anyMap()))
                 .thenReturn(new TestHttpResponse(status, ""), SUCCESS);
 
-            assertThat(BearerTokenStepDef.getAccessTokenForUser(USER)).isEqualTo("token");
+            assertThat(BearerTokenStepDef.fetchToken(USER, delay -> { })).isEqualTo("token");
 
             client.verify(() -> TestHttpClient.get(anyString(), anyMap()), times(2));
         }
@@ -48,7 +48,7 @@ class BearerTokenStepDefTest {
         try (MockedStatic<TestHttpClient> client = mockStatic(TestHttpClient.class)) {
             client.when(() -> TestHttpClient.get(anyString(), anyMap())).thenReturn(new TestHttpResponse(502, ""));
 
-            assertThatThrownBy(() -> BearerTokenStepDef.getAccessTokenForUser(USER))
+            assertThatThrownBy(() -> BearerTokenStepDef.fetchToken(USER, delay -> { }))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Failed to fetch access token, status: 502 after 4 attempt(s)");
 
