@@ -623,15 +623,6 @@ class LegacyMajorCreditorAccountServiceTest {
         verifyNoInteractions(historyResponseMapper);
     }
 
-    private void stubExistingAccountHeaderSummary() {
-        when(gatewayService.postToGateway(
-            GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY,
-            GetMajorCreditorAccountHeaderSummaryLegacyResponse.class,
-            legacyRequest(),
-            null
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse()));
-    }
-
     @Test
     void getHistory_handlesGatewayClientErrorResponse() {
         GetMajorCreditorAccountHistoryLegacyRequest expectedRequest =
@@ -719,5 +710,14 @@ class LegacyMajorCreditorAccountServiceTest {
 
     private GetMajorCreditorAccountAtAGlanceLegacyRequest atAGlanceLegacyRequest() {
         return GetMajorCreditorAccountAtAGlanceLegacyRequest.builder().creditorAccountId("123").build();
+    }
+
+    private void stubExistingAccountHeaderSummary() {
+        when(gatewayService.postToGateway(
+            GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY,
+            GetMajorCreditorAccountHeaderSummaryLegacyResponse.class,
+            legacyRequest(),
+            null
+        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse()));
     }
 }
