@@ -39,6 +39,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
@@ -686,7 +687,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.detail").value("You do not have permission to access this resource"));
     }
 
-    void patchMinorCreditor_missingPayload_returns400() throws Exception {
+    void patchMinorCreditor_emptyRequest_returns400() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
@@ -701,7 +702,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
                 .content("{}"))
             .andExpect(status().isBadRequest())
-            .andExpect(content().string(org.hamcrest.Matchers.anything()));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.title").value("Bad Request"));
     }
 
     private String patchMinorCreditorRequestJson(boolean holdPayment) {
@@ -720,9 +722,9 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 "postcode": "NW1 1AA"
               },
               "payment": {
-                "pay_by_bacs": true,
-                "hold_payment": %s
-              }
+                        "pay_by_bacs": true
+                      },
+                      "payment_hold": {"hold_payment": %s}
             }
             """.formatted(holdPayment);
     }
@@ -747,8 +749,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("MC-REF-01")
-                .payByBacs(true)
-                .holdPayment(holdPayment));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorWithoutPermissionRequest() {
@@ -766,8 +768,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .sortCode("445566")
                 .accountNumber("87654321")
                 .accountReference("DEL-REF-01")
-                .payByBacs(true)
-                .holdPayment(false));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(false));
     }
 
     private Integer getCurrentCreditorAccountVersion() {

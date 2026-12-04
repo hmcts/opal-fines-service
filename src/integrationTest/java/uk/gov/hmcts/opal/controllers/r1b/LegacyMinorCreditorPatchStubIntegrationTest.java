@@ -19,11 +19,16 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.dto.legacy.AddressDetailsLegacy;
+import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountResponse;
+import uk.gov.hmcts.opal.dto.legacy.common.LegacyCreditorAccountPaymentDetails;
+import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -37,6 +42,7 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     private static final String URL_BASE = "/minor-creditor-accounts";
     private static final short BUSINESS_UNIT_ID = 10;
     private static final String UPDATE_MINOR_CREDITOR_ACCOUNT = "updateMinorCreditorAccount";
+    private static final String GET_MINOR_CREDITOR_ACCOUNT = "getMinorCreditorAccount";
 
     @Test
     @JiraStory("PO-1915")
@@ -100,6 +106,7 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
 
     private ResultActions performLegacyPatch(long creditorAccountId, String ifMatch) throws Exception {
         userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        stubLegacyGetAccountResponse();
         return mockMvc.perform(
             patch(URL_BASE + "/" + creditorAccountId)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -127,8 +134,32 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("Ref-01")
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
+    }
+
+    private void stubLegacyGetAccountResponse() {
+        LegacyGetMinorCreditorAccountResponse response = LegacyGetMinorCreditorAccountResponse.builder()
+            .accountVersion(java.math.BigInteger.ONE)
+            .creditorAccountId(607L)
+            .partyDetails(LegacyPartyDetails.builder().partyId("99008").organisationFlag(false).build())
+            .address(AddressDetailsLegacy.builder().addressLine1("44 Hold St.").build())
+            .payment(LegacyCreditorAccountPaymentDetails.builder()
+                .accountName("Existing Account")
+                .sortCode("001122")
+                .accountNumber("87654321")
+                .accountReference("Existing Ref")
                 .payByBacs(true)
-                .holdPayment(true));
+                .holdPayment(true)
+                .build())
+            .build();
+
+        stubFor(post(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(GET_MINOR_CREDITOR_ACCOUNT))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", MediaType.APPLICATION_XML_VALUE)
+                .withBody(response.toXml())));
     }
 
     private void stubLegacyPatchResponse(int status, String body) {

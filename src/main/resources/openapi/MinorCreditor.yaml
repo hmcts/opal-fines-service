@@ -99,15 +99,12 @@ paths:
             type: string
           required: true
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               additionalProperties: false
               type: object
-              required:
-                - party_details
-                - address
-                - payment
               properties:
                 party_details:
                   $ref: './common.yaml#/components/schemas/partyDetails'
@@ -115,6 +112,8 @@ paths:
                   $ref: './common.yaml#/components/schemas/addressDetails'
                 payment:
                   $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
+                payment_hold:
+                  $ref: './common.yaml#/components/schemas/paymentHold'
       responses:
         '200':
           description: OK

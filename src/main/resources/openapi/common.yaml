@@ -607,7 +607,6 @@ components:
       additionalProperties: false
       required:
         - pay_by_bacs
-        - hold_payment
       properties:
         account_name:
           type: string
@@ -632,6 +631,12 @@ components:
         pay_by_bacs:
           type: boolean
           description: DB Mapping - creditor_accounts.pay_by_bacs
+    paymentHold:
+      type: object
+      additionalProperties: false
+      required:
+        - hold_payment
+      properties:
         hold_payment:
           type: boolean
           description: DB Mapping - creditor_accounts.hold_payout

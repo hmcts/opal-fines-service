@@ -74,8 +74,8 @@ public class MinorCreditorApiController implements MinorCreditorApi {
     public ResponseEntity<MinorCreditorAccountResponseMinorCreditor> patchMinorCreditorAccount(
         Long id,
         String businessUnitId,
-        String ifMatch,
-        PatchMinorCreditorAccountRequest patchMinorCreditorAccountRequest) {
+        PatchMinorCreditorAccountRequest patchMinorCreditorAccountRequest,
+        String ifMatch) {
 
         log.debug(":PATCH:patchMinorCreditorAccount: id={}", id);
 

@@ -140,12 +140,9 @@ public class MinorCreditorService {
                 "CreditorAccount", minorCreditorId, "If-Match header is required", null);
         }
 
-        if (request == null
-            || request.getPayment() == null
-            || request.getPayment().getHoldPayment() == null
-            || request.getPartyDetails() == null
-            || request.getAddress() == null) {
-            throw new IllegalArgumentException("Payment, party_details and address groups must be provided");
+        if (request == null || request.getPartyDetails() == null && request.getAddress() == null
+            && request.getPayment() == null && request.getPaymentHold() == null) {
+            throw new IllegalArgumentException("At least one update section must be provided");
         }
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
