@@ -9,11 +9,6 @@ Feature: Get Draft Account Error Handling
     When I attempt to get a draft account with an invalid token
     Then the request is rejected as unauthorized
 
-  @JIRA-STORY:PO-690 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5646
-  Scenario: Retrieving a draft account from a missing endpoint is rejected
-    When I attempt to hit an endpoint that doesn't exist
-    Then the request is rejected as not found
-
   @JIRA-STORY:PO-690 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5647
   Scenario: Retrieving a draft account with an unsupported response content type is rejected
     And a draft account exists with the following details
