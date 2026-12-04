@@ -170,8 +170,7 @@ class PrisonConsumptionStepDefTest {
 
         assertThatThrownBy(steps::assertRejected).isInstanceOf(AssertionError.class)
             .hasMessageContaining(state.evidence())
-            .hasMessageContaining("expected: 400")
-            .hasMessageContaining("but was: 202");
+            .hasMessageMatching("(?s).*expected:\\s*<?400>?\\s*but was:\\s*<?202>?.*");
         assertThat(state.pending).containsKey(state.lastMessage.id());
         verify(state.api, never()).deleteOwned(any());
     }
