@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -138,7 +139,25 @@ class LegacyMinorCreditorServiceTest {
                 .itemTypes(List.of("Amendment", "Note"))
                 .build();
         MinorCreditorHistoryLegacyResponse legacyResponse =
-            MinorCreditorHistoryLegacyResponse.builder().build();
+            MinorCreditorHistoryLegacyResponse.builder()
+                .historyItems(List.of())
+                .build();
+
+        LegacyGetMinorCreditorAccountAtAGlanceResponse glanceEntity =
+            LegacyGetMinorCreditorAccountAtAGlanceResponse.builder()
+                .creditorAccountId(101L)
+                .build();
+
+        GatewayService.Response<LegacyGetMinorCreditorAccountAtAGlanceResponse> glanceResponse =
+            new GatewayService.Response<>(HttpStatus.OK, glanceEntity, null, null);
+
+        when(gatewayService.postToGateway(
+            eq("getMinorCreditorAccountAtAGlance"),
+            eq(LegacyGetMinorCreditorAccountAtAGlanceResponse.class),
+            any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
+            isNull()
+        )).thenReturn(glanceResponse);
+
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
         GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
@@ -185,7 +204,25 @@ class LegacyMinorCreditorServiceTest {
                 .itemTypes(List.of("Amendment", "Financial", "Note"))
                 .build();
         MinorCreditorHistoryLegacyResponse legacyResponse =
-            MinorCreditorHistoryLegacyResponse.builder().build();
+            MinorCreditorHistoryLegacyResponse.builder()
+                .historyItems(List.of())
+                .build();
+
+        LegacyGetMinorCreditorAccountAtAGlanceResponse glanceEntity =
+            LegacyGetMinorCreditorAccountAtAGlanceResponse.builder()
+                .creditorAccountId(101L)
+                .build();
+
+        GatewayService.Response<LegacyGetMinorCreditorAccountAtAGlanceResponse> glanceResponse =
+            new GatewayService.Response<>(HttpStatus.OK, glanceEntity, null, null);
+
+        when(gatewayService.postToGateway(
+            eq("getMinorCreditorAccountAtAGlance"),
+            eq(LegacyGetMinorCreditorAccountAtAGlanceResponse.class),
+            any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
+            isNull()
+        )).thenReturn(glanceResponse);
+
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
         GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()

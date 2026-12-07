@@ -292,9 +292,10 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             .creditorAccounts(mappedAccounts)
             .build();
     }
-
+    
     private static boolean historyIsEmpty(MinorCreditorHistoryLegacyResponse response) {
-        return response.getHistoryItems() == null || response.getHistoryItems().isEmpty();
+        return response != null
+            && (response.getHistoryItems() == null || response.getHistoryItems().isEmpty());
     }
 
     private static <T> void checkResponseForError(Response<T> response, String method) {
