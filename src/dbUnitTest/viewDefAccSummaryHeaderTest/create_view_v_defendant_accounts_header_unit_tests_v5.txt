@@ -1,0 +1,40 @@
+Timing is on.
+BEGIN
+Time: 0.134 ms
+SET
+Time: 0.140 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:304: NOTICE:  === Setting up test data for v_defendant_accounts_header tests ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:304: NOTICE:  Test data setup completed: defendant_account_id = 999901, 999902 and 999903
+DO
+Time: 5.015 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:447: NOTICE:  === TEST 1: Comprehensive test for account with parent/guardian ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:447: NOTICE:  TEST 1 PASSED: All information retrieved and validated successfully for account with parent/guardian
+DO
+Time: 5.646 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:566: NOTICE:  === TEST 2: Comprehensive test for account without parent/guardian ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:566: NOTICE:  TEST 2 PASSED: All information retrieved and validated successfully for account without parent/guardian
+DO
+Time: 2.077 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:600: NOTICE:  === TEST 3: PO-11608 NULL welsh_language is preserved ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:600: NOTICE:  TEST 3 PASSED: NULL welsh_language value preserved
+DO
+Time: 1.429 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:651: NOTICE:  === TEST 4: Header column names, order and Boolean types ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:651: NOTICE:  TEST 4 PASSED: Header column names, order and Boolean types match
+DO
+Time: 5.585 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:677: NOTICE:  === TEST 5: PO-11608 one header row per defendant account ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:677: NOTICE:  TEST 5 PASSED: Each test account returns exactly one header row
+DO
+Time: 1.939 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:708: NOTICE:  === TEST 6: Persisted write-off flag and account version ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:708: NOTICE:  TEST 6 PASSED: TRUE, FALSE and NULL flags match their account versions
+DO
+Time: 2.817 ms
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:731: NOTICE:  === Cleaning up test data ===
+psql:src/dbUnitTest/viewDefAccSummaryHeaderTest/create_view_v_defendant_accounts_header_unit_tests_v5.sql:731: NOTICE:  Test data cleanup completed
+DO
+Time: 10.565 ms
+COMMIT
+Time: 0.445 ms
+Timing is off.
