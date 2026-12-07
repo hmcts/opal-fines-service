@@ -183,11 +183,14 @@ or nonnumeric values are rejected before lookup using the shared Opal
   an association, use transaction snapshot JSON. Individual names join title,
   forenames and surname with spaces; addresses join the available lines/postcode with commas.
 - Payer `defendant_details`, defendant aliases and other identity fields are not
-  inferred from payer name/address text. Individual defendant names emit explicit
-  nulls for the required-but-nullable `date_of_birth`, `age`,
-  `national_insurance_number` and `individual_aliases` keys because this history
-  projection does not fetch those values. The shared identity schema remains
-  unchanged.
+  inferred from payer name/address text. Individual defendant names contain only
+  `title`, `forenames` and `surname`. The `date_of_birth`, `age`,
+  `national_insurance_number` and `individual_aliases` keys are omitted, including
+  for defendant repayments and adjustments. History-specific party and individual
+  schemas enforce this restricted shape; the shared identity schema remains
+  unchanged. This corrects the response shape, not exposure of populated personal
+  values: the previous mapper supplied nulls for these four keys. OF/UN automatic
+  payment details do not contain `defendant_name` and are unaffected.
 - Minor creditor identity/address comes from its party; major creditor
   identity/address comes from `major_creditors`. Central Fund summary identifies
   the account/type, with its address taken from the business unit's single

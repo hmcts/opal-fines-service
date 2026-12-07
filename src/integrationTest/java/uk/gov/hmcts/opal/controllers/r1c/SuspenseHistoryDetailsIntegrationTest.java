@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.VIEW_SUSPENSE_ITEMS;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -109,17 +110,33 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath(details + ".defendant_name.individual_details.title", contains("Ms")))
             .andExpect(jsonPath(details + ".defendant_name.individual_details.forenames", contains("Alex")))
             .andExpect(jsonPath(details + ".defendant_name.individual_details.surname", contains("Defendant")))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.date_of_birth", hasSize(1)))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.date_of_birth", everyItem(nullValue())))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.age", hasSize(1)))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.age", everyItem(nullValue())))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.national_insurance_number", hasSize(1)))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.national_insurance_number",
-                everyItem(nullValue())))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.individual_aliases", hasSize(1)))
-            .andExpect(jsonPath(details + ".defendant_name.individual_details.individual_aliases",
-                everyItem(nullValue())))
             .andExpect(jsonPath(details + ".creditor_summary").doesNotExist());
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {99000000979805L, 99000000979851L, 99000000979826L, 99000000979813L})
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("Defendant references, repayments and adjustments return only individual name fields")
+    void getHistory_omitsDefendantPersonalMetadata(long id) throws Exception {
+        String details = transaction(id) + ".details";
+        history()
+            .andExpect(jsonPath(transaction(id), hasSize(1)))
+            .andExpect(jsonPath(details + ".defendant_name.individual_details",
+                contains(Map.of("title", "Ms", "forenames", "Alex", "surname", "Defendant"))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"date_of_birth", "age", "national_insurance_number", "individual_aliases"})
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("History defendant names reject personal metadata keys even when null")
+    void historyContract_rejectsDefendantPersonalMetadata(String field) {
+        String details = """
+            {"defendant_account_number":12345678,"defendant_name":{"organisation_flag":false,
+            "individual_details":{"title":"Ms","forenames":"Alex","surname":"Defendant","%s":null}}}
+            """.formatted(field);
+        assertThrows(AssertionError.class, () -> assertDetailsContract(details));
     }
 
     @Test

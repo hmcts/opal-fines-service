@@ -27,20 +27,20 @@ import uk.gov.hmcts.opal.generated.model.AdjustmentDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitSummaryLiteCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorAccountTypeReferenceCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorSummaryCommon;
-import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommonStrict;
-import uk.gov.hmcts.opal.generated.model.PartyDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.NoteTypeEnum;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.RecordTypeEnum;
 import uk.gov.hmcts.opal.generated.model.PostedDetailsCommon;
+import uk.gov.hmcts.opal.generated.model.SuspenseHistoryIndividualDetailsCommonStrict;
+import uk.gov.hmcts.opal.generated.model.SuspenseHistoryPartyDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemHistoryCommonStrict;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
-import uk.gov.hmcts.opal.generated.model.TransactionTypeCodeCommonStrict;
-import uk.gov.hmcts.opal.service.SuspenseAccountsHistoryService;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemTypeCommonStrict;
 import uk.gov.hmcts.opal.generated.model.SuspenseNoteCommonStrict;
 import uk.gov.hmcts.opal.generated.model.SuspenseTransactionCommonStrict;
+import uk.gov.hmcts.opal.generated.model.TransactionTypeCodeCommonStrict;
 import uk.gov.hmcts.opal.generated.model.TransactionTypeCommonStrict;
+import uk.gov.hmcts.opal.service.SuspenseAccountsHistoryService;
 import uk.gov.hmcts.opal.service.SuspenseAccountsSummaryService;
 
 @ExtendWith(MockitoExtension.class)
@@ -165,8 +165,8 @@ public class SuspenseAccountsApiControllerTest {
                         .builder()
                         .impositionId(1L)
                         .defendantAccountNumber(12345678L)
-                        .defendantName(new PartyDetailsCommonStrict().organisationFlag(false)
-                            .individualDetails(new IndividualDetailsCommonStrict().surname("Defendant")))
+                        .defendantName(new SuspenseHistoryPartyDetailsCommonStrict().organisationFlag(false)
+                            .individualDetails(new SuspenseHistoryIndividualDetailsCommonStrict().surname("Defendant")))
                         .creditorSummary(new CreditorSummaryCommon().creditorAccountId(1L)
                             .creditorAccountTypeReference(new CreditorAccountTypeReferenceCommon()
                                 .creditorAccountType(CreditorAccountTypeReferenceCommon.CreditorAccountTypeEnum.MN)))

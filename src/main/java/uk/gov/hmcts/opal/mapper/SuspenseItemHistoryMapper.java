@@ -13,32 +13,32 @@ import uk.gov.hmcts.opal.entity.SuspenseItemType;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
 import uk.gov.hmcts.opal.entity.projection.SuspenseTransactionHistoryProjection;
 import uk.gov.hmcts.opal.exception.UnsupportedMappingTypeException;
-import uk.gov.hmcts.opal.generated.model.AdjustmentDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
+import uk.gov.hmcts.opal.generated.model.AdjustmentDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.AutoPaymentDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.CompanyNameCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorAccountTypeReferenceCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.CreditorSummaryCommon;
 import uk.gov.hmcts.opal.generated.model.DefendantDetailsCommonStrict;
-import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.IndividualNameCommon;
 import uk.gov.hmcts.opal.generated.model.ManualPaymentCourtFeeDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.ManualPaymentPayerDetailsCommonStrict;
-import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommonStrict;
-import uk.gov.hmcts.opal.generated.model.PartyDetailsCommonStrict;
-import uk.gov.hmcts.opal.generated.model.PayerDetailsCommonStrict;
-import uk.gov.hmcts.opal.generated.model.ReversalDetailsCommonStrict;
-import uk.gov.hmcts.opal.generated.model.ThirdPartyRepayDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.ManualPaymentUnidentifiedDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
+import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommonStrict;
+import uk.gov.hmcts.opal.generated.model.PayerDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.PaymentDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.PaymentDetailsCommonStrict.ReceivedFromEnum;
 import uk.gov.hmcts.opal.generated.model.PaymentSourceCommonStrict;
 import uk.gov.hmcts.opal.generated.model.PostedDetailsCommon;
+import uk.gov.hmcts.opal.generated.model.ReversalDetailsCommonStrict;
+import uk.gov.hmcts.opal.generated.model.SuspenseHistoryIndividualDetailsCommonStrict;
+import uk.gov.hmcts.opal.generated.model.SuspenseHistoryPartyDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.SuspenseNoteCommonStrict;
 import uk.gov.hmcts.opal.generated.model.SuspenseTransactionCommonStrict;
 import uk.gov.hmcts.opal.generated.model.SuspenseTransactionCommonStrictDetails;
+import uk.gov.hmcts.opal.generated.model.ThirdPartyRepayDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.TransactionTypeCodeCommonStrict;
 import uk.gov.hmcts.opal.generated.model.TransactionTypeCommonStrict;
 
@@ -184,14 +184,14 @@ public class SuspenseItemHistoryMapper {
 
     private @Nullable DefendantDetailsCommonStrict toDefendantDetails(SuspenseTransactionHistoryProjection row) {
         Long number = toAccountNumber(row.getDefendantAccountNumber());
-        PartyDetailsCommonStrict name = toDefendantName(row);
+        SuspenseHistoryPartyDetailsCommonStrict name = toDefendantName(row);
         return number == null || name == null ? null : new DefendantDetailsCommonStrict()
             .defendantAccountNumber(number).defendantName(name);
     }
 
     private @Nullable AdjustmentDetailsCommonStrict toAdjustmentDetails(SuspenseTransactionHistoryProjection row) {
         Long number = toAccountNumber(row.getDefendantAccountNumber());
-        PartyDetailsCommonStrict name = toDefendantName(row);
+        SuspenseHistoryPartyDetailsCommonStrict name = toDefendantName(row);
         CreditorSummaryCommon creditor = toCreditor(row);
         AddressDetailsCommon address = toCreditorAddress(row);
         if (row.getImpositionId() == null || number == null || name == null || creditor == null || address == null) {
@@ -224,19 +224,20 @@ public class SuspenseItemHistoryMapper {
                 : ThirdPartyRepayDetailsCommonStrict.CreditorPaymentMethodEnum.PAY_BY_CHEQUE);
     }
 
-    private @Nullable PartyDetailsCommonStrict toDefendantName(SuspenseTransactionHistoryProjection row) {
+    private @Nullable SuspenseHistoryPartyDetailsCommonStrict toDefendantName(
+        SuspenseTransactionHistoryProjection row) {
         if (row.getDefendantPartyId() == null || row.getDefendantOrganisation() == null) {
             return null;
         }
-        PartyDetailsCommonStrict name = new PartyDetailsCommonStrict()
+        SuspenseHistoryPartyDetailsCommonStrict name = new SuspenseHistoryPartyDetailsCommonStrict()
             .partyId(row.getDefendantPartyId().toString()).organisationFlag(row.getDefendantOrganisation());
         if (Boolean.TRUE.equals(row.getDefendantOrganisation())) {
             return hasText(row.getDefendantOrganisationName()) ? name.organisationDetails(
                 new OrganisationDetailsCommonStrict().organisationName(row.getDefendantOrganisationName())) : null;
         }
-        return hasText(row.getDefendantSurname()) ? name.individualDetails(new IndividualDetailsCommonStrict()
-            .title(row.getDefendantTitle()).forenames(row.getDefendantForenames()).surname(row.getDefendantSurname())
-            .dateOfBirth(null).age(null).nationalInsuranceNumber(null).individualAliases(null))
+        return hasText(row.getDefendantSurname()) ? name.individualDetails(
+            new SuspenseHistoryIndividualDetailsCommonStrict().title(row.getDefendantTitle())
+                .forenames(row.getDefendantForenames()).surname(row.getDefendantSurname()))
             : null;
     }
 

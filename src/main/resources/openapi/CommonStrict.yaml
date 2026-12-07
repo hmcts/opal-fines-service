@@ -908,6 +908,45 @@ components:
             - string
             - 'null'
 
+    suspenseHistoryPartyDetails:
+      title: Suspense History Party Details
+      type: object
+      additionalProperties: false
+      required:
+        - organisation_flag
+      properties:
+        party_id:
+          type: string
+        organisation_flag:
+          type: boolean
+        organisation_details:
+          $ref: '#/components/schemas/organisationDetails'
+        individual_details:
+          $ref: '#/components/schemas/suspenseHistoryIndividualDetails'
+
+    suspenseHistoryIndividualDetails:
+      title: Suspense History Individual Details
+      description: Defendant name fields returned by suspense history, excluding personal metadata and aliases.
+      type:
+        - object
+        - 'null'
+      additionalProperties: false
+      required:
+        - title
+        - forenames
+        - surname
+      properties:
+        title:
+          type:
+            - string
+            - 'null'
+        forenames:
+          type:
+            - string
+            - 'null'
+        surname:
+          type: string
+
     defendantDetails:
       type: object
       additionalProperties: false
@@ -919,7 +958,7 @@ components:
           type: integer
           format: int64
         defendant_name:
-          $ref: '#/components/schemas/partyDetails'
+          $ref: '#/components/schemas/suspenseHistoryPartyDetails'
 
     thirdPartyRepayDetails:
       type: object
@@ -965,7 +1004,7 @@ components:
           type: integer
           format: int64
         defendant_name:
-          $ref: '#/components/schemas/partyDetails'
+          $ref: '#/components/schemas/suspenseHistoryPartyDetails'
         imposition_id:
           type: integer
           format: int64
