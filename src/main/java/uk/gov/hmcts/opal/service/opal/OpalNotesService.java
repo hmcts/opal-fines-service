@@ -13,12 +13,9 @@ import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
-import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.NoteEntity;
@@ -151,9 +148,9 @@ public class OpalNotesService implements NotesServiceInterface {
         return new EntityNotFoundException("Account %s not found".formatted(accountId));
     }
 
-    private String getBusinessUnitUserId(UserState user, Short businessUnitId) {
+    private String getBusinessUnitUserId(UserStateV2 user, Short businessUnitId) {
         return user.getBusinessUnitUserForBusinessUnit(businessUnitId)
-            .map(BusinessUnitUser::getBusinessUnitUserId)
+            .map(BusinessUnitUserV2::getBusinessUnitUserId)
             .filter(id -> !id.isBlank())
             .orElseThrow(() ->
                 new PermissionNotAllowedException(businessUnitId, FinesPermission.ADD_ACCOUNT_ACTIVITY_NOTES));

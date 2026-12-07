@@ -41,7 +41,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import uk.gov.hmcts.common.exceptions.bespoke.BusinessRuleViolationException;
 import uk.gov.hmcts.common.exceptions.standard.NotFoundException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.VersionedResponse;
 import uk.gov.hmcts.opal.entity.NoteType;
 import uk.gov.hmcts.opal.entity.alternatepaymentreference.AlternatePaymentReferenceEntity;
@@ -101,7 +101,7 @@ class AlternatePaymentReferenceServiceTest {
                 assertSame(account, actual);
                 verify(defendantAccountRepositoryService).findById(DEFENDANT_ACCOUNT_ID);
                 permissionUtil.verify(() -> PermissionUtil.checkPermissionInBusinessUnit(
-                    FinesPermission.MANAGE_ALTERNATE_PAYMENT_REFERENCES, BUSINESS_UNIT_ID));
+                    PermissionV2.MANAGE_ALTERNATE_PAYMENT_REFERENCES, BUSINESS_UNIT_ID));
                 verifyNoInteractions(repository, alternatePaymentReferenceMapper);
             }
         }
@@ -114,7 +114,7 @@ class AlternatePaymentReferenceServiceTest {
 
             try (MockedStatic<PermissionUtil> permissionUtil = mockStatic(PermissionUtil.class)) {
                 permissionUtil.when(() -> PermissionUtil.checkPermissionInBusinessUnit(
-                    FinesPermission.MANAGE_ALTERNATE_PAYMENT_REFERENCES, BUSINESS_UNIT_ID)).thenThrow(expected);
+                    PermissionV2.MANAGE_ALTERNATE_PAYMENT_REFERENCES, BUSINESS_UNIT_ID)).thenThrow(expected);
 
                 AccessDeniedException actual = assertThrows(
                     AccessDeniedException.class,
@@ -123,7 +123,7 @@ class AlternatePaymentReferenceServiceTest {
                 assertSame(expected, actual);
                 verify(defendantAccountRepositoryService).findById(DEFENDANT_ACCOUNT_ID);
                 permissionUtil.verify(() -> PermissionUtil.checkPermissionInBusinessUnit(
-                    FinesPermission.MANAGE_ALTERNATE_PAYMENT_REFERENCES, BUSINESS_UNIT_ID));
+                    PermissionV2.MANAGE_ALTERNATE_PAYMENT_REFERENCES, BUSINESS_UNIT_ID));
                 verifyNoInteractions(repository, alternatePaymentReferenceMapper);
             }
         }

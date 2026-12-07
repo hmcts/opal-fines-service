@@ -34,7 +34,7 @@ import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureDisabledException;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.controllers.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
@@ -81,7 +81,7 @@ class DefendantAccountServiceTest {
     private UserStateV2 userStateV2;
 
     @Mock
-    private DomainBusinessUnitUsers domainBusinessUnitUsers;
+    private DomainBusinessUnitUsersV2 domainBusinessUnitUsers;
 
     @Mock
     private DefendantAccountRepository defendantAccountRepository;
@@ -295,8 +295,8 @@ class DefendantAccountServiceTest {
         DefendantAccountSearchResultsDto results = DefendantAccountSearchResultsDto.builder()
             .defendantAccounts(List.of(DefendantAccountSummaryDto.builder()
                 .defendantAccountId("77").organisation(false).build())).build();
-        UserState permittedUser = allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(permittedUser);
+        UserStateV2 permittedUser = allPermissionsUser();
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(permittedUser);
         when(defendantAccountSearchRequestMapper.toAccountSearchDto(request)).thenReturn(mappedRequest);
         when(defendantAccountServiceProxy.searchDefendantAccounts(mappedRequest)).thenReturn(results);
         PdplLoggingException failure = new PdplLoggingException("Queue unavailable");
@@ -314,7 +314,7 @@ class DefendantAccountServiceTest {
         PostDefendantAccountSearchRequestDefendantAccount request =
             PostDefendantAccountSearchRequestDefendantAccount.builder().consolidationSearch(true).build();
         AccountSearchDto mappedRequest = AccountSearchDto.builder().consolidationSearch(true).build();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(allPermissionsUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(allPermissionsUser());
         when(defendantAccountSearchRequestMapper.toAccountSearchDto(request)).thenReturn(mappedRequest);
         UnprocessableException failure = new UnprocessableException("Too many results");
         when(defendantAccountServiceProxy.searchDefendantAccounts(mappedRequest)).thenThrow(failure);
@@ -527,7 +527,7 @@ class DefendantAccountServiceTest {
     }
 
     private void givenConsolidatedAccountsResponse(GetDefendantAccountConsolidatedAccountsResult response) {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(defendantAccountServiceProxy.getConsolidatedAccounts(77L)).thenReturn(response);
     }

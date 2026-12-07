@@ -24,7 +24,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.logging.LogUtil;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.config.ObjectMapperConfiguration;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
@@ -57,7 +56,7 @@ class DraftAccountPdplLoggingServiceTest {
         DraftAccountEntity entity = makeEntity(1L, "user", "{\"defendant_type\":\"adultOrYouthOnly\"}");
 
         assertThrows(PdplLoggingException.class, () -> service.logForMultipleGets(List.of(entity), Action.GET,
-            UserState.builder().userId(TEST_USER_ID).build()));
+            UserStateV2.builder().userId(TEST_USER_ID).build()));
         verify(loggingService).personalDataAccessLogAsync(any());
     }
 

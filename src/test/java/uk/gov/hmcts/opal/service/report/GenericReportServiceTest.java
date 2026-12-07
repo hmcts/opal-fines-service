@@ -46,10 +46,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import tools.jackson.core.exc.StreamConstraintsException;
 import tools.jackson.databind.ObjectMapper;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
@@ -114,8 +113,6 @@ class GenericReportServiceTest {
     private ReportQueuePublisher reportQueuePublisher;
     @Mock
     private BusinessUnitUserV2 businessUnitUser1;
-    @Mock
-    private BusinessUnitUserV2 businessUnitUser2;
 
     @Mock
     BusinessUnitRepository businessUnitRepository;
@@ -281,7 +278,7 @@ class GenericReportServiceTest {
     void getReportInstance_whenUserHasAccessToOneOfMultipleBusinessUnits_returnsReportInstance() {
         when(reportInstanceRepository.findById(1L)).thenReturn(Optional.of(reportInstance));
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsers.builder()
+        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUser1)).build());
         when(businessUnitUser1.getBusinessUnitId()).thenReturn((short) 1);
         reportInstance.setBusinessUnit(List.of((short) 1, (short) 2));
@@ -302,7 +299,7 @@ class GenericReportServiceTest {
     void getReportInstance_whenUserHasNoAccessToAssociatedBusinessUnits_throwsAccessDenied() {
         when(reportInstanceRepository.findById(1L)).thenReturn(Optional.of(reportInstance));
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsers.builder()
+        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUser1)).build());
         when(businessUnitUser1.getBusinessUnitId()).thenReturn((short) 3);
         reportInstance.setBusinessUnit(List.of((short) 1, (short) 2));

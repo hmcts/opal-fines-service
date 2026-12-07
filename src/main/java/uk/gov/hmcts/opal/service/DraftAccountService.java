@@ -244,8 +244,6 @@ public class DraftAccountService {
         if (userState.hasBusinessUnitUserWithPermission(dto.getBusinessUnitId(),
                                                         FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS)) {
 
-            BusinessUnitUserV2 unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
-
             jsonSchemaValidationService.validateOrError(dto.toJson(), ADD_DRAFT_ACCOUNT_REQUEST_JSON);
             refValidationServiceLocator.getService().validateReferences(dto.getBusinessUnitId(), dto.getAccount());
             if (dto.getSource() == null) {
@@ -263,7 +261,9 @@ public class DraftAccountService {
 
             jsonSchemaValidationService.validateOrError(dto.toJson(), ADD_DRAFT_ACCOUNT_REQUEST_JSON);
             refValidationServiceLocator.getService().validateReferences(dto.getBusinessUnitId(), dto.getAccount());
-            BusinessUnitUser unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
+
+            BusinessUnitUserV2 unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
+
             DraftAccountEntity entity = draftAccountTransactional.submitDraftAccount(
                 dto, unitUser.getBusinessUnitUserId(), userState.getName());
             log.debug(":submitDraftAccount: created in DB: {}", entity);

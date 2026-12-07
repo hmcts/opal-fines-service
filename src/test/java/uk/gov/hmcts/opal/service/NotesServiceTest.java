@@ -14,13 +14,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
-import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.service.proxy.NotesProxy;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,7 +48,7 @@ class NotesServiceTest {
         request.getActivityNote().setRecordType(recordType);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.hasBusinessUnitUserWithPermission(
-            BUSINESS_UNIT_ID, FinesPermission.ADD_ACCOUNT_ACTIVITY_NOTES)).thenReturn(false);
+            BUSINESS_UNIT_ID, PermissionV2.ADD_ACCOUNT_ACTIVITY_NOTES)).thenReturn(false);
 
         assertThrows(
             PermissionNotAllowedException.class,
@@ -63,7 +61,7 @@ class NotesServiceTest {
     void addNote_shouldThrowPermissionNotAllowedException_whenUserLacksPermission() {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.hasBusinessUnitUserWithPermission(
-            BUSINESS_UNIT_ID, FinesPermission.ADD_ACCOUNT_ACTIVITY_NOTES)).thenReturn(false);
+            BUSINESS_UNIT_ID, PermissionV2.ADD_ACCOUNT_ACTIVITY_NOTES)).thenReturn(false);
 
         assertThrows(
             PermissionNotAllowedException.class,
@@ -75,12 +73,12 @@ class NotesServiceTest {
     @Test
     void addNote_requiresManageSuspenseItemsPermissionInProvidedBusinessUnit() {
         request.getActivityNote().setRecordType(NoteCommon.RecordTypeEnum.SUSPENSE_ITEMS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         assertThrows(PermissionNotAllowedException.class,
             () -> notesService.addNote(request, IF_MATCH, BUSINESS_UNIT_ID));
 
-        verify(userState).hasBusinessUnitUserWithPermission(BUSINESS_UNIT_ID, FinesPermission.MANAGE_SUSPENSE_ITEMS);
+        verify(userState).hasBusinessUnitUserWithPermission(BUSINESS_UNIT_ID, PermissionV2.MANAGE_SUSPENSE_ITEMS);
         verifyNoInteractions(notesProxy);
     }
 
@@ -88,7 +86,7 @@ class NotesServiceTest {
     void addNote_allowsSuspenseNotesWithManageSuspenseItemsPermissionAlone() {
         request.getActivityNote().setRecordType(NoteCommon.RecordTypeEnum.SUSPENSE_ITEMS);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.hasBusinessUnitUserWithPermission(BUSINESS_UNIT_ID, FinesPermission.MANAGE_SUSPENSE_ITEMS))
+        when(userState.hasBusinessUnitUserWithPermission(BUSINESS_UNIT_ID, PermissionV2.MANAGE_SUSPENSE_ITEMS))
             .thenReturn(true);
         when(notesProxy.addNote(request, IF_MATCH, userState, BUSINESS_UNIT_ID)).thenReturn("456");
 
@@ -101,7 +99,7 @@ class NotesServiceTest {
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.hasBusinessUnitUserWithPermission(
-            BUSINESS_UNIT_ID, FinesPermission.ADD_ACCOUNT_ACTIVITY_NOTES)).thenReturn(true);
+            BUSINESS_UNIT_ID, PermissionV2.ADD_ACCOUNT_ACTIVITY_NOTES)).thenReturn(true);
         when(notesProxy.addNote(request, IF_MATCH, userState, BUSINESS_UNIT_ID)).thenReturn(expectedResponse);
 
         String actualResponse = notesService.addNote(request, IF_MATCH, BUSINESS_UNIT_ID);

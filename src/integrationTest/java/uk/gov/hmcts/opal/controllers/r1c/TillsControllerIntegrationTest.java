@@ -22,7 +22,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -31,7 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
 @Sql(scripts = "classpath:db/insertData/insert_into_tills_summary.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_tills_summary.sql", executionPhase = AFTER_TEST_METHOD)
-@DisplayName("Tills Controller Integration Test")
+@DisplayName("Tills Controller IntTillsControllerIntegrationTestegration Test")
 class TillsControllerIntegrationTest extends AbstractIntegrationTest {
 
     private static final String URL_BASE = "/tills";
@@ -39,7 +39,7 @@ class TillsControllerIntegrationTest extends AbstractIntegrationTest {
     @BeforeEach
     void setUp() {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 25750, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.addPermissions((short) 25750, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
     }
 
     @Test
@@ -126,7 +126,7 @@ class TillsControllerIntegrationTest extends AbstractIntegrationTest {
     void getTills_whenBusinessUnitIdsOmitted_returnsTillsForAllPermittedBusinessUnits() throws Exception {
         userStateStub.addPermissions(
             (short) 25751,
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS
         );
 
         mockMvc.perform(get(URL_BASE)

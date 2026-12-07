@@ -37,7 +37,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
@@ -78,7 +78,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
     void setUpAuthorisedUser() {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(permissionUser(
             BUSINESS_UNIT_ID,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS
         ));
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }

@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -102,7 +102,7 @@ class LegacyDefendantsPaymentsIntegrationTest extends AbstractLegacyDefendantsIn
     @JiraEpic("PO-977")
     @JiraTestKey("PO-5939")
     void addPaymentTerms_whenGatewayResponseWithSuccess_thenReturnMappedResponse() throws Exception {
-        userStateStub.addPermissions((short) 69, FinesPermission.values());
+        userStateStub.addPermissions((short) 69, PermissionV2.values());
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(userStateStub.getBearerToken());
         headers.add("Business-Unit-Id", "69");
@@ -129,7 +129,7 @@ class LegacyDefendantsPaymentsIntegrationTest extends AbstractLegacyDefendantsIn
     @JiraEpic("PO-977")
     @JiraTestKey("PO-5940")
     void addPaymentTerms_whenGatewayResponseWithException_thenDoNotReturnEntity() throws Exception {
-        userStateStub.addPermissions((short) 500, FinesPermission.values());
+        userStateStub.addPermissions((short) 500, PermissionV2.values());
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(userStateStub.getBearerToken());
         headers.add("Business-Unit-Id", "500");
@@ -156,7 +156,7 @@ class LegacyDefendantsPaymentsIntegrationTest extends AbstractLegacyDefendantsIn
     @JiraStory("PO-11119")
     @JiraEpic("PO-979")
     void getPaymentTermsLatest_mapsInstalmentDetails() throws Exception {
-        userStateStub.addPermissions((short) 69, FinesPermission.values());
+        userStateStub.addPermissions((short) 69, PermissionV2.values());
         stubFor(post(urlPathEqualTo("/opal"))
             .withQueryParam("actionType", equalTo("getDefendantAccountPaymentTerms"))
             .withRequestBody(matchingJsonPath("$[?(@.defendant_account_id == '69')]"))

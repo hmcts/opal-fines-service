@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -204,7 +204,7 @@ class OpalDefendantsPaymentCardIntegrationTest extends AbstractOpalDefendantsInt
     @JiraEpic("PO-977")
     @JiraTestKey("PO-6041")
     void opalAddPaymentCardRequest_NotFound_WrongBU() throws Exception {
-        userStateStub.addPermissions((short) 99, FinesPermission.AMEND_PAYMENT_TERMS);
+        userStateStub.addPermissions((short) 99, PermissionV2.AMEND_PAYMENT_TERMS);
         Integer currentVersion = versionFor(88L);
 
         HttpHeaders headers = new HttpHeaders();

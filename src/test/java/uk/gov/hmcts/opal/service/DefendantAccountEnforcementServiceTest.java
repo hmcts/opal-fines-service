@@ -15,24 +15,24 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.opal.controllers.util.UserStateUtil.allPermissionsUser;
-import static uk.gov.hmcts.opal.controllers.util.UserStateUtil.permissionsFor;
 
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import java.util.Set;
 import tools.jackson.core.JacksonException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.EnforcementStatus;
 import uk.gov.hmcts.opal.service.proxy.DefendantAccountEnforcementServiceProxy;
@@ -71,7 +71,7 @@ class DefendantAccountEnforcementServiceTest {
             .build();
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.ENTER_ENFORCEMENT)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.ENTER_ENFORCEMENT)).thenReturn(true);
 
         // business unit user lookup returns an Optional<BusinessUnitUser> with a non-blank ID
         BusinessUnitUserV2 buUser = mock(BusinessUnitUserV2.class);
@@ -93,7 +93,7 @@ class DefendantAccountEnforcementServiceTest {
 
         // verify interactions
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.ENTER_ENFORCEMENT);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.ENTER_ENFORCEMENT);
         verify(userState).getBusinessUnitUserForBusinessUnit((short)10);
         verify(defendantAccountEnforcementServiceProxy)
             .addEnforcement(defendantAccountId, businessUnitId, "BU-USER-1", ifMatch, req);
@@ -107,7 +107,7 @@ class DefendantAccountEnforcementServiceTest {
         Short businessUnitId = 10;
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.ENTER_ENFORCEMENT))
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.ENTER_ENFORCEMENT))
             .thenReturn(false);
 
         // act + assert
@@ -118,13 +118,13 @@ class DefendantAccountEnforcementServiceTest {
         );
 
         assertTrue(
-            ex.getMessage() == null || ex.getMessage().contains(FinesPermission.ENTER_ENFORCEMENT.name()),
+            ex.getMessage() == null || ex.getMessage().contains(PermissionV2.ENTER_ENFORCEMENT.name()),
             "Exception should mention ENTER_ENFORCEMENT"
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.ENTER_ENFORCEMENT);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.ENTER_ENFORCEMENT);
 
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.ENTER_ENFORCEMENT);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.ENTER_ENFORCEMENT);
         verifyNoInteractions(defendantAccountEnforcementServiceProxy);
     }
 
@@ -137,7 +137,7 @@ class DefendantAccountEnforcementServiceTest {
         AddEnforcementRequestDefendantAccount req = mock(AddEnforcementRequestDefendantAccount.class);
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.ENTER_ENFORCEMENT)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.ENTER_ENFORCEMENT)).thenReturn(true);
 
         // return Optional<BusinessUnitUser> but with blank ID -> results in null
         BusinessUnitUserV2 buUser = mock(BusinessUnitUserV2.class);
@@ -267,7 +267,7 @@ class DefendantAccountEnforcementServiceTest {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.getBusinessUnitUserForBusinessUnit((short) 10)).thenReturn(Optional.empty());
         when(userState.getUsername()).thenReturn("user-1");
-        when(userState.hasBusinessUnitUserWithPermission((short) 10, FinesPermission.ENTER_ENFORCEMENT))
+        when(userState.hasBusinessUnitUserWithPermission((short) 10, PermissionV2.ENTER_ENFORCEMENT))
             .thenReturn(false);
 
         // act
@@ -282,12 +282,12 @@ class DefendantAccountEnforcementServiceTest {
         );
 
         // assert
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.ENTER_ENFORCEMENT);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.ENTER_ENFORCEMENT);
 
         verify(userStateService).getUserStateFromSecurityContext();
         verify(userState).getBusinessUnitUserForBusinessUnit((short) 10);
         verify(userState).getUsername();
-        verify(userState).hasBusinessUnitUserWithPermission((short) 10, FinesPermission.ENTER_ENFORCEMENT);
+        verify(userState).hasBusinessUnitUserWithPermission((short) 10, PermissionV2.ENTER_ENFORCEMENT);
         verifyNoInteractions(defendantAccountEnforcementServiceProxy);
     }
 
@@ -309,11 +309,11 @@ class DefendantAccountEnforcementServiceTest {
         UserStateV2 userState = UserStateV2.builder()
             .userId(1L)
             .username("user-1")
-            .domains(Map.of(Domain.FINES, DomainBusinessUnitUsers.builder()
+            .domains(Map.of(Domain.FINES, DomainBusinessUnitUsersV2.builder()
                 .businessUnitUsers(List.of(BusinessUnitUserV2.builder()
                     .businessUnitId((short) 10)
                     .businessUnitUserId("   ")
-                    .permissions(permissionsFor(FinesPermission.ENTER_ENFORCEMENT))
+                    .permissions(Set.of(PermissionV2.ENTER_ENFORCEMENT))
                     .build()))
                 .build()))
             .build();
@@ -372,7 +372,7 @@ class DefendantAccountEnforcementServiceTest {
         UserStateV2 userState = mock(UserStateV2.class);
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.hasBusinessUnitUserWithPermission((short) 10, FinesPermission.ENTER_ENFORCEMENT))
+        when(userState.hasBusinessUnitUserWithPermission((short) 10, PermissionV2.ENTER_ENFORCEMENT))
             .thenReturn(true);
         when(userState.getBusinessUnitUserForBusinessUnit((short) 10))
             .thenReturn(Optional.empty());
@@ -399,7 +399,7 @@ class DefendantAccountEnforcementServiceTest {
         assertSame(proxyResponse, result);
 
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).hasBusinessUnitUserWithPermission((short) 10, FinesPermission.ENTER_ENFORCEMENT);
+        verify(userState).hasBusinessUnitUserWithPermission((short) 10, PermissionV2.ENTER_ENFORCEMENT);
         verify(userState).getBusinessUnitUserForBusinessUnit((short) 10);
         verify(userState).getUsername();
         verify(defendantAccountEnforcementServiceProxy).removeEnforcementHold(

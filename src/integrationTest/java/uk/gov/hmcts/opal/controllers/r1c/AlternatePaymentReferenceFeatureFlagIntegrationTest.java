@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.MANAGE_ALTERNATE_PAYMENT_REFERENCES;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.MANAGE_ALTERNATE_PAYMENT_REFERENCES;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

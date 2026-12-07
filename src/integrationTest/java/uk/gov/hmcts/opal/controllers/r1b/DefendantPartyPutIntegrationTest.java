@@ -41,7 +41,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.AliasEntity;
@@ -255,7 +255,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
             throws Exception {
             int version = versionFor(20010L);
             if ("permission".equals(failure)) {
-                authorise((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+                authorise((short) 78, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
             } else if ("version".equals(failure)) {
                 version++;
             }
@@ -492,7 +492,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
     @JiraEpic("PO-1970")
     @JiraTestKey("PO-6063")
     void put_notFound_whenAccountNotInHeaderBU() throws Exception {
-        userStateStub.addPermissions((short) 99, FinesPermission.values());
+        userStateStub.addPermissions((short) 99, PermissionV2.values());
         Integer currentVersion = versionFor(20010L);
 
         HttpHeaders headers = new HttpHeaders();
@@ -993,7 +993,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8770")
         void put_singleNameChangeCreatesOneAmendment() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1059,7 +1059,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8773")
         void put_companyNameChangeCreatesOneAmendment() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22006L);
             String etag = "\"" + currentVersion + "\"";
@@ -1116,7 +1116,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8774")
         void put_companyNameAddressChangeCreatesManyAmendments() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22006L);
             String etag = "\"" + currentVersion + "\"";
@@ -1188,7 +1188,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8775")
         void put_manyAliasChangesCreatesManyAmendments() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1255,7 +1255,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8772")
         void put_manyAddressChangesCreatesManyAmendments() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1321,7 +1321,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8776")
         void put_postcodeChangeCreatesSingleAmendment() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1385,7 +1385,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8767")
         void put_dobChangeCreatesSingleAmendment() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1449,7 +1449,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8771")
         void put_nameAndDOBChangeCreatesTwoAmendments() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1515,7 +1515,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8769")
         void put_nameAndAliasChangeCreatesManyAmendments() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1584,7 +1584,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8768")
         void put_nameAddressChangeCreatesManyAmendments() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";
@@ -1651,7 +1651,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         @JiraEpic("PO-1970")
         @JiraTestKey("PO-8766")
         void put_noChangeCreatesNoAmendment() throws Exception {
-            userStateStub.addPermissions((short) 78, FinesPermission.values());
+            userStateStub.addPermissions((short) 78, PermissionV2.values());
 
             Integer currentVersion = versionFor(22005L);
             String etag = "\"" + currentVersion + "\"";

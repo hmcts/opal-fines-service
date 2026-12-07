@@ -21,8 +21,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.dto.legacy.GetMajorCreditorAccountHeaderSummaryLegacyRequest;
 import uk.gov.hmcts.opal.dto.legacy.GetMajorCreditorAccountHeaderSummaryLegacyResponse;
@@ -51,7 +51,7 @@ class LegacyMajorCreditorHeaderTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-7595")
     void getHeaderSummary_successReturnsMappedResponseAndEtag() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         ResultActions resultActions = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -98,7 +98,7 @@ class LegacyMajorCreditorHeaderTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-7596")
     void getHeaderSummary_repeatedRequestReturnsConsistentResponse() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         ResultActions first = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
             .accept(MediaType.APPLICATION_JSON)
@@ -139,7 +139,7 @@ class LegacyMajorCreditorHeaderTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-7597")
     void getHeaderSummary_permissionInDifferentBusinessUnitReturns403() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 10, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
                 .accept(MediaType.APPLICATION_JSON)
@@ -173,7 +173,7 @@ class LegacyMajorCreditorHeaderTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-7593")
     void getHeaderSummary_notFoundReturns404() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         mockMvc.perform(get(URL, 999999L)
                 .accept(MediaType.APPLICATION_JSON)

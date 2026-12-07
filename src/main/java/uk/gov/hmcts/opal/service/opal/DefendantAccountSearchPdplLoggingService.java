@@ -24,7 +24,9 @@ public class DefendantAccountSearchPdplLoggingService extends AbstractPdplLoggin
         super(loggingService, clock);
     }
 
-    public void logSearchResults(UserStateV2 userState, DefendantAccountSearchResultsDto results) {
+    public void logSearchResults(UserStateV2 userState, DefendantAccountSearchResultsDto results,
+        boolean consolidationSearch) {
+
         List<ParticipantIdentifier> individuals = getIndividualDefendants(results);
 
         if (individuals.isEmpty()) {

@@ -93,8 +93,6 @@ class MajorCreditorAccountServiceTest {
         @Test
         void whenUserIsAuthorised_delegatesToProxy_happyPath() {
             UserStateV2 userState = mock(UserStateV2.class);
-            GetMajorCreditorAccountHeaderSummaryResponse response = responseWithBusinessUnit((short) 77);
-            UserStateV2 userState = mock(UserStateV2.class);
 
             GetMajorCreditorAccountHeaderSummaryResponse response =
                 new GetMajorCreditorAccountHeaderSummaryResponse();
@@ -139,7 +137,6 @@ class MajorCreditorAccountServiceTest {
         @Test
         void whenPermissionIsForDifferentBusinessUnit_throwsForbidden_sadPath() {
             UserStateV2 userState = mock(UserStateV2.class);
-            GetMajorCreditorAccountHeaderSummaryResponse response = responseWithBusinessUnit((short) 77);
 
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
             when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))

@@ -36,7 +36,7 @@ public class MinorCreditorPdplLoggingService extends AbstractPdplLoggingService 
             QUEUE_FAILURE_MESSAGE);
     }
 
-    public void logUpdate(Long creditorAccountId, UserState userState) {
+    public void logUpdate(Long creditorAccountId, UserStateV2 userState) {
         logPdplOrThrow(UPDATE_BUSINESS_IDENTIFIER, PersonalDataProcessingCategory.ALTERATION,
             List.of(participant(creditorAccountId.toString(), PdplIdentifierType.MINOR_CREDITOR)), null,
             userState, UPDATE_QUEUE_FAILURE_MESSAGE);

@@ -13,26 +13,17 @@ import static org.mockito.Mockito.when;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.security.access.AccessDeniedException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 
@@ -96,26 +87,26 @@ class PermissionUtilTest {
 
     @Test
     void testCheckPermissionInBusinessUnit_permissionGranted() {
-        FinesPermission permission = FinesPermission.MANAGE_ALTERNATE_PAYMENT_REFERENCES;
+        PermissionV2 permission = PermissionV2.MANAGE_ALTERNATE_PAYMENT_REFERENCES;
         Short businessUnitId = 50;
         OpalJwtAuthenticationToken token = mock(OpalJwtAuthenticationToken.class);
-        when(token.hasPermissionInBusinessUnit(permission.toCommonPermission(), businessUnitId)).thenReturn(true);
+        when(token.hasPermissionInBusinessUnit(permission, businessUnitId)).thenReturn(true);
 
         try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
             securityUtil.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(token);
 
             assertDoesNotThrow(() -> PermissionUtil.checkPermissionInBusinessUnit(permission, businessUnitId));
 
-            verify(token).hasPermissionInBusinessUnit(permission.toCommonPermission(), businessUnitId);
+            verify(token).hasPermissionInBusinessUnit(permission, businessUnitId);
         }
     }
 
     @Test
     void testCheckPermissionInBusinessUnit_permissionDenied() {
-        FinesPermission permission = FinesPermission.MANAGE_ALTERNATE_PAYMENT_REFERENCES;
+        PermissionV2 permission = PermissionV2.MANAGE_ALTERNATE_PAYMENT_REFERENCES;
         Short businessUnitId = 50;
         OpalJwtAuthenticationToken token = mock(OpalJwtAuthenticationToken.class);
-        when(token.hasPermissionInBusinessUnit(permission.toCommonPermission(), businessUnitId)).thenReturn(false);
+        when(token.hasPermissionInBusinessUnit(permission, businessUnitId)).thenReturn(false);
 
         try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
             securityUtil.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(token);
@@ -127,7 +118,7 @@ class PermissionUtilTest {
             assertEquals(
                 "User does not have the required permission: Manage Alternate Payment References in business unit: 50",
                 exception.getMessage());
-            verify(token).hasPermissionInBusinessUnit(permission.toCommonPermission(), businessUnitId);
+            verify(token).hasPermissionInBusinessUnit(permission, businessUnitId);
         }
     }
 
@@ -150,22 +141,22 @@ class PermissionUtilTest {
 
     @Test
     void testViewCreditorBacsPermissionDescriptor() {
-        assertEquals("VIEW_CREDITOR_BACS", FinesPermission.VIEW_CREDITOR_BACS.getPermissionCode());
-        assertEquals("View Creditor BACS", FinesPermission.VIEW_CREDITOR_BACS.getPermissionName());
+        assertEquals("VIEW_CREDITOR_BACS", PermissionV2.VIEW_CREDITOR_BACS.getPermissionCode());
+        assertEquals("View Creditor BACS", PermissionV2.VIEW_CREDITOR_BACS.getPermissionName());
     }
 
     @Test
     void testCheckBusinessUnitUserHasPermission_success() {
         BusinessUnitUserV2 businessUnitUser = createBusinessUnitUser(
-            createSingleFinesPermission(FinesPermission.ACCOUNT_ENQUIRY_NOTES.getPermissionCode()));
-        FinesPermission permission = FinesPermission.ACCOUNT_ENQUIRY_NOTES;
+            createSingleFinesPermission(PermissionV2.ACCOUNT_ENQUIRY_NOTES.getPermissionCode()));
+        PermissionV2 permission = PermissionV2.ACCOUNT_ENQUIRY_NOTES;
         assertTrue(PermissionUtil.checkBusinessUnitUserHasPermission(businessUnitUser, permission));
     }
 
     @Test
     void testCheckBusinessUnitUserHasPermission_fail1() {
         BusinessUnitUserV2 businessUnitUser = createBusinessUnitUser(Collections.emptySet());
-        FinesPermission permission = FinesPermission.ACCOUNT_ENQUIRY;
+        PermissionV2 permission = PermissionV2.ACCOUNT_ENQUIRY;
         AccessDeniedException ade = assertThrows(
             AccessDeniedException.class,
             () -> PermissionUtil.checkBusinessUnitUserHasPermission(businessUnitUser, permission));
@@ -175,8 +166,8 @@ class PermissionUtilTest {
     @Test
     void testCheckBusinessUnitUserHasPermission_fail2() {
         BusinessUnitUserV2 businessUnitUser = createBusinessUnitUser(
-            createSingleFinesPermission(FinesPermission.ACCOUNT_ENQUIRY_NOTES.getPermissionCode()));
-        FinesPermission permission = FinesPermission.ACCOUNT_ENQUIRY;
+            createSingleFinesPermission(PermissionV2.ACCOUNT_ENQUIRY_NOTES.getPermissionCode()));
+        PermissionV2 permission = PermissionV2.ACCOUNT_ENQUIRY;
         AccessDeniedException ade = assertThrows(
             AccessDeniedException.class,
             () -> PermissionUtil.checkBusinessUnitUserHasPermission(businessUnitUser, permission));
@@ -186,15 +177,15 @@ class PermissionUtilTest {
     @Test
     void testCheckAnyBusinessUnitUserHasPermission_success() {
         UserStateV2 userState = createUserState(Set.of(createBusinessUnitUser(
-            createSingleFinesPermission(FinesPermission.ACCOUNT_ENQUIRY_NOTES.getPermissionCode()))));
-        FinesPermission permission = FinesPermission.ACCOUNT_ENQUIRY_NOTES;
+            createSingleFinesPermission(PermissionV2.ACCOUNT_ENQUIRY_NOTES.getPermissionCode()))));
+        PermissionV2 permission = PermissionV2.ACCOUNT_ENQUIRY_NOTES;
         assertTrue(PermissionUtil.checkAnyBusinessUnitUserHasPermission(userState, permission));
     }
 
     @Test
     void testCheckAnyBusinessUnitUserHasPermission_fail1() {
         UserStateV2 userState = createUserState(Set.of(createBusinessUnitUser(Collections.emptySet())));
-        FinesPermission permission = FinesPermission.ACCOUNT_ENQUIRY;
+        PermissionV2 permission = PermissionV2.ACCOUNT_ENQUIRY;
         AccessDeniedException ade = assertThrows(
             AccessDeniedException.class,
             () -> PermissionUtil.checkAnyBusinessUnitUserHasPermission(userState, permission));
@@ -205,8 +196,8 @@ class PermissionUtilTest {
     void testCheckAnyBusinessUnitUserHasPermission_fail2() {
         UserStateV2 userState =
             createUserState(Set.of(createBusinessUnitUser(
-                createSingleFinesPermission(FinesPermission.AMEND_PAYMENT_TERMS.getPermissionCode()))));
-        FinesPermission permission = FinesPermission.ACCOUNT_ENQUIRY;
+                createSingleFinesPermission(PermissionV2.AMEND_PAYMENT_TERMS.getPermissionCode()))));
+        PermissionV2 permission = PermissionV2.ACCOUNT_ENQUIRY;
         AccessDeniedException ade = assertThrows(
             AccessDeniedException.class,
             () -> PermissionUtil.checkAnyBusinessUnitUserHasPermission(userState, permission));

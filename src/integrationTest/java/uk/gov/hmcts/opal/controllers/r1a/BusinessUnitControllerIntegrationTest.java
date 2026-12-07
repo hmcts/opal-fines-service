@@ -29,7 +29,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.repository.BusinessUnitLiteRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
@@ -194,7 +194,7 @@ class BusinessUnitControllerIntegrationTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-5796")
     void testGetBusinessUnitRefData_Permission_success() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 9092, FinesPermission.values());
+        userStateStub.addPermissions((short) 9092, PermissionV2.values());
 
         mockMvc.perform(get(URL_BASE + "?permission=CREATE_MANAGE_DRAFT_ACCOUNTS")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())

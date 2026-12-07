@@ -270,7 +270,7 @@ class DraftAccountServiceTest {
         ))
             .thenReturn(List.of(draftAccountEntity));
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
 
         // Act
@@ -347,7 +347,7 @@ class DraftAccountServiceTest {
             Optional.of(DraftAccountSource.MAC)
         )).thenReturn(7L);
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
 
         // Act
@@ -383,7 +383,7 @@ class DraftAccountServiceTest {
             Optional.empty()
         )).thenReturn(7L);
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(true);
 
         // Act
@@ -556,7 +556,7 @@ class DraftAccountServiceTest {
     void testSubmitDraftAccounts_failsNullSourceFeatFlagOn() {
         // Arrange
         var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(true);
         AddDraftAccountRequestDto addDraftAccountDto = AddDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
@@ -628,7 +628,7 @@ class DraftAccountServiceTest {
             .thenReturn(updatedAccount);
         var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-       when(referenceValidationServiceLocator.getService()).thenReturn(referenceValidationService);
+        when(referenceValidationServiceLocator.getService()).thenReturn(referenceValidationService);
         ReplaceDraftAccountRequestDto replaceDto = ReplaceDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
             .account(createAccountString())

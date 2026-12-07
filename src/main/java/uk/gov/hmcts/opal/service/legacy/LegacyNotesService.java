@@ -5,11 +5,11 @@ import static uk.gov.hmcts.opal.util.VersionUtils.extractBigInteger;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.model.ErrorResponse;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.RecordType;
 import uk.gov.hmcts.opal.dto.legacy.search.LegacyAddNoteRequest;
@@ -46,7 +46,7 @@ public class LegacyNotesService implements NotesServiceInterface {
         return request.getActivityNote().getRecordId();
     }
 
-    private String getBusinessUnitUserId(UserStateV2 user, Short businessUnitId) {
+    private String getBusinessUnitUserId(UserStateV2 user, Short businessUnitId, PermissionV2 permission) {
         return user.getBusinessUnitUserForBusinessUnit(businessUnitId)
             .map(BusinessUnitUserV2::getBusinessUnitUserId)
             .filter(id -> !id.isBlank())
@@ -97,9 +97,9 @@ public class LegacyNotesService implements NotesServiceInterface {
             .recordType(RecordType.valueOf(request.getActivityNote().getRecordType().name()))
             .recordId(request.getActivityNote().getRecordId()).build();
 
-        FinesPermission permission =
+        PermissionV2 permission =
             request.getActivityNote().getRecordType() == NoteCommon.RecordTypeEnum.SUSPENSE_ITEMS
-            ? FinesPermission.MANAGE_SUSPENSE_ITEMS : FinesPermission.ADD_ACCOUNT_ACTIVITY_NOTES;
+            ? PermissionV2.MANAGE_SUSPENSE_ITEMS : PermissionV2.ADD_ACCOUNT_ACTIVITY_NOTES;
         return LegacyAddNoteRequest.builder().businessUnitId(businessUnitId.toString())
             .businessUnitUserId(getBusinessUnitUserId(user, businessUnitId, permission))
             .version(extractBigInteger(version)).activityNote(note).build();

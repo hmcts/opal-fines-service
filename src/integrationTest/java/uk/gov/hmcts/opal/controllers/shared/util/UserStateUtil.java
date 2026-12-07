@@ -13,13 +13,11 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 public class UserStateUtil {
 
@@ -44,17 +42,7 @@ public class UserStateUtil {
         return noFinesPermissionUser();
     }
 
-    public static UserStateV2 permissionUser(Short buid, FinesPermission... permissions) {
-        return UserStateV2.builder()
-            .userId(1L)
-            .username("normal@users.com")
-            .name("Normal User")
-            .domains(Map.of(FINES,
-                domainBusinessUnitUsers(List.of(permissions(buid, permissionsFor(permissions))))))
-            .build();
-    }
-
-    public static UserStateV2 permissionUser(Short[] buids, FinesPermission... permissions) {
+    public static UserStateV2 permissionUser(Short[] buids, PermissionV2... permissions) {
         return UserStateV2.builder()
             .userId(1L)
             .username("normal@users.com")
@@ -85,6 +73,10 @@ public class UserStateUtil {
             .build();
     }
 
+    public static UserStateV2 permissionUserStateV2(Short buid, PermissionV2... permissions) {
+        return permissionsToken(buid, permissions).getUserState();
+    }
+
     public static BusinessUnitUserV2 permissions(Short buid, PermissionV2... permissions) {
         return permissions(buid, new HashSet<>(Arrays.asList(permissions)));
     }
@@ -97,14 +89,8 @@ public class UserStateUtil {
             .build();
     }
 
-    public static Set<PermissionV2> permissionsFor(FinesPermission... permissions) {
-        return Arrays.stream(permissions)
-            .map(UserStateUtil::permissionFor)
-            .collect(Collectors.toSet());
-    }
-
-    public static PermissionV2 permissionFor(FinesPermission permission) {
-        return permission.toCommonPermission();
+    public static Set<PermissionV2> permissionsFor(PermissionV2... permissions) {
+        return Set.of(permissions);
     }
 
     public static OpalJwtAuthenticationToken allFinesPermissionsToken() {
@@ -113,7 +99,7 @@ public class UserStateUtil {
         BusinessUnitUserV2 businessUnitUser = BusinessUnitUserV2.builder()
             .businessUnitId((short)78)
             .businessUnitUserId("s")
-            .permissions(permissionsFor(FinesPermission.values()))
+            .permissions(Set.of(PermissionV2.values()))
             .build();
         DomainBusinessUnitUsersV2 domainBusinessUnitUsers = DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUser)).build();
@@ -124,7 +110,7 @@ public class UserStateUtil {
         return new OpalJwtAuthenticationToken(userState, FINES, getJwt(), emptySet(), null);
     }
 
-    public static OpalJwtAuthenticationToken permissionsToken(Short buid, FinesPermission... permissions) {
+    public static OpalJwtAuthenticationToken permissionsToken(Short buid, PermissionV2... permissions) {
         Map<Domain, DomainBusinessUnitUsersV2> domainsMap = new HashMap<>();
         DomainBusinessUnitUsersV2 domainBusinessUnitUsers = DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(permissions(buid, permissionsFor(permissions)))).build();

@@ -321,10 +321,8 @@ public class UserStateStub {
     }
 
 
-    public void addPermissions(short businessUnitId, FinesPermission... values) {
-        Set<PermissionV2> permissions = Arrays.stream(values)
-            .map(this::createPermission)
-            .collect(Collectors.toSet());
+    public void addPermissions(short businessUnitId, PermissionV2... values) {
+        Set<PermissionV2> permissions = Set.of(values);
 
         DomainBusinessUnitUsersV2 businessUnitUsers = getDomainBusinessUnitUsers();
 

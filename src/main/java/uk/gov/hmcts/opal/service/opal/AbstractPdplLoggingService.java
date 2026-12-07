@@ -64,7 +64,7 @@ public abstract class AbstractPdplLoggingService {
         PersonalDataProcessingCategory category,
         List<ParticipantIdentifier> individuals,
         ParticipantIdentifier recipient,
-        UserState userState,
+        UserStateV2 userState,
         String failureMessage) {
 
         logPdplOrThrow(businessIdentifier, category, individuals, recipient, userState.getUserId(), failureMessage);

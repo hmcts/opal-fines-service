@@ -51,7 +51,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
     @ExtendWith(MockitoExtension.class)
     class LogReplacement {
 
-        private static final UserState USER_STATE = UserState.builder().userId(123L).build();
+        private static final UserStateV2 USER_STATE = UserStateV2.builder().userId(123L).build();
 
         @Mock
         private LoggingService loggingService;
@@ -311,7 +311,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
     void logViewedDefendant_queuesExactPdpoDetails() {
         //Arrange
         LoggingService loggingService = mock(LoggingService.class);
-        UserState userState = mock(UserState.class);
+        UserStateV2 userState = mock(UserStateV2.class);
         DefendantAccountPartyPdplLoggingService service = new DefendantAccountPartyPdplLoggingService(
             loggingService, Clock.fixed(OffsetDateTime.parse("2026-10-06T10:15:30Z").toInstant(), ZoneOffset.UTC));
         when(userState.getUserId()).thenReturn(123L);
@@ -338,7 +338,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
     void logViewedParentGuardian_queuesExactPdpoDetails() {
         //Arrange
         LoggingService loggingService = mock(LoggingService.class);
-        UserState userState = mock(UserState.class);
+        UserStateV2 userState = mock(UserStateV2.class);
         DefendantAccountPartyPdplLoggingService service = new DefendantAccountPartyPdplLoggingService(
             loggingService, Clock.fixed(OffsetDateTime.parse("2026-10-06T10:15:30Z").toInstant(), ZoneOffset.UTC));
         when(userState.getUserId()).thenReturn(123L);
@@ -364,7 +364,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
     @Test
     void logViewedDefendant_whenQueueRejects_throwsPdplLoggingException() {
         LoggingService loggingService = mock(LoggingService.class);
-        UserState userState = mock(UserState.class);
+        UserStateV2 userState = mock(UserStateV2.class);
         DefendantAccountPartyPdplLoggingService service = new DefendantAccountPartyPdplLoggingService(
             loggingService, Clock.systemUTC());
         when(userState.getUserId()).thenReturn(123L);
@@ -379,7 +379,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
     @Test
     void queuePdpoForViewedParty_whenPartyIsDefendant_logsViewedDefendant() {
         LoggingService loggingService = mock(LoggingService.class);
-        UserState userState = mock(UserState.class);
+        UserStateV2 userState = mock(UserStateV2.class);
         DefendantAccountPartyPdplLoggingService service = spy(
             new DefendantAccountPartyPdplLoggingService(loggingService, Clock.systemUTC()));
         PartyResponseDefendantAccount response = responseWithParty(
@@ -394,7 +394,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
     @Test
     void queuePdpoForViewedParty_whenPartyIsParentGuardian_logsViewedParentGuardian() {
         LoggingService loggingService = mock(LoggingService.class);
-        UserState userState = mock(UserState.class);
+        UserStateV2 userState = mock(UserStateV2.class);
         DefendantAccountPartyPdplLoggingService service = spy(
             new DefendantAccountPartyPdplLoggingService(loggingService, Clock.systemUTC()));
         PartyResponseDefendantAccount response = responseWithParty(

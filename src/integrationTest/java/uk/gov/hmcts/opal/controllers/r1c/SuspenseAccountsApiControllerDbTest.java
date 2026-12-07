@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.VIEW_SUSPENSE_ITEMS;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.VIEW_SUSPENSE_ITEMS;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +20,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -39,7 +40,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
     @DisplayName("Either suspense permission allows retrieving a stored item and its transaction balance")
-    void getSummary_returnsStoredItem(FinesPermission permission) throws Exception {
+    void getSummary_returnsStoredItem(PermissionV2 permission) throws Exception {
         getSummary((short) 29101, 100000L, permission)
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -101,7 +102,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
-    private ResultActions getSummary(short businessUnitId, long itemNumber, FinesPermission... permissions)
+    private ResultActions getSummary(short businessUnitId, long itemNumber, PermissionV2... permissions)
         throws Exception {
 
         userStateStub.setupWithNoPermissions();

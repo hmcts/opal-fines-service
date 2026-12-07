@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.generated.model.CreateReportInstanceRequestReports;
 import uk.gov.hmcts.opal.generated.model.CreateReportInstanceResponseReports;
@@ -50,7 +50,7 @@ class ReportInstanceCreationServiceTest {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.getUserId()).thenReturn(USER_ID);
         when(userState.getUsername()).thenReturn("test-user");
-        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsers.builder()
+        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUser)).build());
         when(businessUnitUser.getBusinessUnitId()).thenReturn((short) 1);
         when(genericReportService.addReportInstance(request, USER_ID, "test-user", true)).thenReturn(response);
@@ -75,7 +75,7 @@ class ReportInstanceCreationServiceTest {
             .build();
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsers.builder()
+        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUser)).build());
         when(businessUnitUser.getBusinessUnitId()).thenReturn((short) 1);
 

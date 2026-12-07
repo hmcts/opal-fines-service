@@ -21,7 +21,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.core.type.TypeReference;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
@@ -73,8 +73,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_filtersSourceMAC() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(getUrlBase("MAC"))
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -96,8 +96,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_filtersSourcevpfpo() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(getUrlBase("VPFPO"))
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -119,8 +119,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_filtersSourceDefault() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(URL_BASE)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -144,8 +144,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_counts_filtersSourceMAC() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(getCountsUrlBase("MAC"))
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -165,8 +165,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_counts_filtersSourcevpfpo() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(getCountsUrlBase("VPFPO"))
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -186,8 +186,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_counts_filtersSourceDefault() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(URL_BASE + RESTRICT_PARAM)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -307,8 +307,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_filtersSourceDefault() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(URL_BASE)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -330,8 +330,8 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         void get_counts_filtersSourceDefault() throws Exception {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 77,
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-                FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+                PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
             ResultActions resultActions = mockMvc.perform(get(URL_BASE + RESTRICT_PARAM)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
