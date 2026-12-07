@@ -139,12 +139,6 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
     @JiraTestKey("PO-7744")
     void createReportInstance_multiBUs() throws Exception {
         setUserBusinessUnits((short) 1, (short) 2);
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        mockFinesBusinessUnitUsers(businessUnitUser1, businessUnitUser2);
-        when(userState.getUserId()).thenReturn(USER_ID);
-        when(userState.getUsername()).thenReturn(USER_NAME);
-        when(businessUnitUser1.getBusinessUnitId()).thenReturn((short)1);
-        when(businessUnitUser2.getBusinessUnitId()).thenReturn((short)2);
 
         CreateReportInstanceRequestReports request = CreateReportInstanceRequestReports.builder()
             .reportId(REPORT_2BUs_ID)
