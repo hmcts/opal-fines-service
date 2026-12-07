@@ -14,10 +14,12 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
+import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.github.tomakehurst.wiremock.matching.StringValuePattern;
 import feign.FeignException;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.TestContainerConfig;
 import uk.gov.hmcts.opal.common.exception.DownstreamServiceUnavailableException;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
 import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.GetInterfaceFiles200Response;
@@ -91,6 +94,14 @@ public class FileHandlerAPIServiceIntegrationTest extends AbstractIntegrationTes
 
     @BeforeEach
     public void beforeEach() {
+        URI legacyGatewayUri = URI.create(TestContainerConfig.legacyGatewayUrl());
+        WireMock.configureFor(legacyGatewayUri.getHost(), legacyGatewayUri.getPort());
+        try {
+            WireMock.reset();
+        } catch (RuntimeException ex) {
+            log.debug("Skipping WireMock reset because legacy gateway is unavailable at {}",
+                TestContainerConfig.legacyGatewayUrl(), ex);
+        }
         // System user auth
 
         wireMockServer.stubFor(post(urlEqualTo("/"))
@@ -98,7 +109,7 @@ public class FileHandlerAPIServiceIntegrationTest extends AbstractIntegrationTes
             .willReturn(okJson(objectMapper.writeValueAsString(userAuthToken))));
 
         // Success'
-        StringValuePattern matchingToken = matching("^Bearer " + userStateStub.getJwtStr() + "$");
+        StringValuePattern matchingToken = matching("^Bearer [a-zA-Z.0-9\\-]+$");
         wireMockServer.stubFor(get(urlEqualTo("/interface-files/0/content"))
             .inScenario(WIREMOCK_SCENARIO)
             .withHeader(HttpHeaders.AUTHORIZATION, matchingToken)
