@@ -11,7 +11,7 @@
 *               header columns and Welsh-language behaviour, and verify exactly one header row per test account.
 *
 *               Run this suite after V1_399__alter_v_defendant_accounts_header_add_welsh_language.sql
-*               and V1_402__alter_v_defendant_accounts_header_add_allow_writeoffs.sql.
+*               and V1_411__alter_v_defendant_accounts_header_add_allow_writeoffs.sql.
 *               DB-04 coverage applies to both fresh and predecessor-upgrade targets.
 *
 * VERSION HISTORY:
