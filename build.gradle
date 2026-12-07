@@ -1543,6 +1543,7 @@ dependencies {
   testImplementation 'org.testcontainers:testcontainers-postgresql'
   testImplementation 'com.redis:testcontainers-redis'
   testImplementation 'io.rest-assured:rest-assured:7.0.0'
+  functionalTestImplementation 'io.rest-assured:json-path-gpath:7.0.0'
   integrationTestImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.20.0'
   testImplementation 'org.junit.platform:junit-platform-launcher'
   testImplementation 'junit:junit:4.13.2'
