@@ -23,10 +23,10 @@ Feature: Defendant account party replacement
 
   # Only visible editable fields are populated. Non-paying guardians have names and address only.
   # Employer details apply to paying individuals; vehicle and contact details also apply to companies.
-  # Phone fixtures use internal spaces: 35 raw characters and exactly 11 digits.
+  # Phone fixtures use the agreed maximum of 30 characters, including internal spaces, and exactly 11 digits.
   # Legacy guardians use a combined name: 20 forenames + one space + 9 surname = 30 characters.
   # Legacy guardian addresses accept 74 characters including separators: 30 + 20 + 13 + 8 + three spaces.
-  # Legacy cases with aliases currently fail setup because the party response DTOs omit alias arrays.
+  # Legacy alias amendments currently return a new alias ID (PO-12613).
   @cleanUpData @PartyMaximumLength @ExtendedTest @JIRA-STORY:PO-11196 @JIRA-EPIC:PO-10729
   Scenario Outline: Maximum-length <source> to <target> party amendment or conversion
     Given a <source> party exists for maximum-length amendment
@@ -63,14 +63,17 @@ Feature: Defendant account party replacement
       | employer          | /employer_details/employer_address/postcode                                     | 8      | ZX98 7YW                                                                     |
     Then the party replacement succeeds and GET preserves the maximum-length editable values
 
-    @JIRA-DEFECT:PO-11477
-    Examples: Parties requiring aliases in the Legacy response
+    @JIRA-DEFECT:PO-12613
+    Examples: Amendments requiring alias ID retention
       | source              | target     |
       | individual          | individual |
       | company             | company    |
+      | paying-guardian     | individual |
+
+    Examples: Party conversions
+      | source              | target     |
       | individual          | company    |
       | company             | individual |
-      | paying-guardian     | individual |
 
     Examples: Non-paying guardian
       | source              | target     |
