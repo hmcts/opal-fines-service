@@ -528,6 +528,7 @@ class OpalMinorCreditorServiceTest {
         long id = 200L;
 
         MinorCreditorAccountAtAGlanceEntity creditor = getFullAtAGlanceEntity();
+
         PartyEntity party = PartyEntity.builder()
             .partyId(100L)
             .organisation(true)
@@ -536,19 +537,93 @@ class OpalMinorCreditorServiceTest {
             .postcode("SP4CE")
             .build();
 
-        when(minorCreditorAccountAtAGlanceRepository.findById(id)).thenReturn(Optional.of(creditor));
-        when(partyRepository.findById(id)).thenReturn(Optional.of(party));
+        PartyEntity defendantParty = PartyEntity.builder()
+            .partyId(101L)
+            .organisation(true)
+            .organisationName("The Empire")
+            .build();
 
-        MinorCreditorAccountAtAGlanceResponse mapped = new MinorCreditorAccountAtAGlanceResponse();
+        DefendantAccountEntity defendantAccount = DefendantAccountEntity.builder()
+            .defendantAccountId(creditor.getDefendantAccountId())
+            .parties(List.of(
+                DefendantAccountPartiesEntity.builder()
+                    .associationType(AssociationType.DEFENDANT)
+                    .party(defendantParty)
+                    .build()
+            ))
+            .build();
 
-        when(atAGlanceResponseMapper.toDto(creditor, party)).thenReturn(mapped);
+        when(minorCreditorAccountAtAGlanceRepository.findById(id))
+            .thenReturn(Optional.of(creditor));
+        when(partyRepository.findById(id))
+            .thenReturn(Optional.of(party));
+        when(defendantAccountRepository.findByDefendantAccountId(
+            creditor.getDefendantAccountId()
+        )).thenReturn(Optional.of(defendantAccount));
+
+        MinorCreditorAccountAtAGlanceResponse mapped =
+            new MinorCreditorAccountAtAGlanceResponse();
+
+        when(atAGlanceResponseMapper.toDto(creditor, party, defendantParty))
+            .thenReturn(mapped);
 
         // Act
-        MinorCreditorAccountAtAGlanceResponse response = service.getMinorCreditorAtAGlance(id);
+        MinorCreditorAccountAtAGlanceResponse response =
+            service.getMinorCreditorAtAGlance(id);
 
         // Assert
         assertSame(mapped, response);
-        assertEquals(BigInteger.valueOf(creditor.getVersionNumber()), response.getVersion());
+        assertEquals(
+            BigInteger.valueOf(creditor.getVersionNumber()),
+            response.getVersion()
+        );
+
+        verify(defendantAccountRepository)
+            .findByDefendantAccountId(creditor.getDefendantAccountId());
+        verify(atAGlanceResponseMapper)
+            .toDto(creditor, party, defendantParty);
+    }
+
+    @Test
+    void getMinorCreditorAtAGlance_withoutDefendant_skipsDefendantLookup() {
+        // Arrange
+        long id = 200L;
+
+        MinorCreditorAccountAtAGlanceEntity creditor =
+            MinorCreditorAccountAtAGlanceEntity.builder()
+                .creditorId(1977L)
+                .partyId(id)
+                .versionNumber(9L)
+                .defendantAccountId(null)
+                .build();
+
+        PartyEntity party = PartyEntity.builder()
+            .partyId(id)
+            .organisation(false)
+            .forenames("Obi Wan")
+            .surname("Kenobi")
+            .build();
+
+        MinorCreditorAccountAtAGlanceResponse mapped =
+            new MinorCreditorAccountAtAGlanceResponse();
+
+        when(minorCreditorAccountAtAGlanceRepository.findById(id))
+            .thenReturn(Optional.of(creditor));
+        when(partyRepository.findById(id))
+            .thenReturn(Optional.of(party));
+        when(atAGlanceResponseMapper.toDto(creditor, party, null))
+            .thenReturn(mapped);
+
+        // Act
+        MinorCreditorAccountAtAGlanceResponse response =
+            service.getMinorCreditorAtAGlance(id);
+
+        // Assert
+        assertSame(mapped, response);
+        assertEquals(BigInteger.valueOf(9L), response.getVersion());
+
+        verifyNoInteractions(defendantAccountRepository);
+        verify(atAGlanceResponseMapper).toDto(creditor, party, null);
     }
 
     @Test
