@@ -237,7 +237,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
             }
 
             @Tag("ExtendedTest")
-        @Test
+            @Test
             @JiraStory("PO-10579")
             @JiraEpic("PO-3516")
             void whenCsvRequestedAndOnlyPdfFileExists_generatesStoresAndReturnsCsvReport() throws Exception {
