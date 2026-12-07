@@ -66,6 +66,7 @@ java:
     RELEASE_1B_1_1_ENABLED: true
     RELEASE_1B_1_2_ENABLED: true
     RELEASE_1C_ENABLED: true
+    RELEASE_1C_WRITE_OFF_ENABLED: true
     RELEASE_1C_PAYMENT_ENABLED: true
     RELEASE_1C_BANKING_INTERFACES_ENABLED: true
     RELEASE_1C_ENFORCEMENT_OPERATIONAL_REPORTING_ENABLED: true
@@ -78,7 +79,8 @@ java:
     SERVICEBUS_PROTOCOL: amqps
     SERVICEBUS_FULLY_QUALIFIED_NAMESPACE: opal-sb-dev.servicebus.windows.net
     REFDATA_CONSUMER_ENABLED: true
-    REFDATA_FIXED_DELAY_SECONDS: 60
+    # PR deployments have their own subscription. Poll faster for the LJA functional tests.
+    REFDATA_FIXED_DELAY_SECONDS: 15
     SERVICEBUS_REFDATA_TOPIC_NAME: "{{ .Release.Name }}-servicebus-refdata"
     SERVICEBUS_REFDATA_SUBSCRIPTION_NAME: "{{ .Release.Name }}-servicebus-refdata"
     INTERFACE_FILE_CONSUMER_ENABLED: true

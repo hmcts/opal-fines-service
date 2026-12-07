@@ -2,15 +2,20 @@ package uk.gov.hmcts.opal.controllers.r1a;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectBadRequestWithoutStatus;
 
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONObject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
@@ -75,9 +80,93 @@ public class LegacyDraftAccountIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(expectBadRequestWithoutStatus(
-                expectedSingleReferenceValidationError("$.originator_id: local justice area id 32010 does not exist"),
+                expectedSingleReferenceValidationError("$.originator_id: local justice area id 9210 does not exist"),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void createDraftAccount_usesLegacyProsecutorForStringAndNumericOriginatorIds(boolean numericOriginatorId)
+        throws Exception {
+        String request = createRequestBody("Conditional Caution", "NEW", VALID_PROSECUTOR_ORIGINATOR_ID,
+            LEGACY_PROSECUTOR_ORIGINATOR_NAME);
+        if (numericOriginatorId) {
+            request = request.replace("\"originator_id\": \"" + VALID_PROSECUTOR_ORIGINATOR_ID + "\"",
+                "\"originator_id\": " + VALID_PROSECUTOR_ORIGINATOR_ID);
+        }
+
+        ResultActions create = mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isCreated());
+
+        long draftAccountId = new JSONObject(create.andReturn().getResponse().getContentAsString())
+            .getLong("draft_account_id");
+        mockMvc.perform(get(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(numericOriginatorId
+                ? jsonPath("$.account.originator_id").value(VALID_PROSECUTOR_ORIGINATOR_ID)
+                : jsonPath("$.account.originator_id").value(Long.toString(VALID_PROSECUTOR_ORIGINATOR_ID)));
+    }
+
+    @Test
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void createDraftAccount_acceptsProsecutorFoundOnlyInLegacyTable() throws Exception {
+        String request = createRequestBody("Conditional Caution", "NEW", LEGACY_ONLY_PROSECUTOR_ORIGINATOR_ID,
+            LEGACY_ONLY_PROSECUTOR_ORIGINATOR_NAME);
+
+        mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void createDraftAccount_rejectsProsecutorFoundOnlyInOpalTable() throws Exception {
+        String request = createRequestBody("Conditional Caution", "NEW", OPAL_ONLY_PROSECUTOR_ORIGINATOR_ID,
+            OPAL_ONLY_PROSECUTOR_ORIGINATOR_NAME);
+
+        mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isBadRequest())
+            .andExpect(expectBadRequestWithoutStatus(
+                expectedSingleReferenceValidationError("$.originator_id: prosecutor id 9212 does not exist"),
+                "https://hmcts.gov.uk/problems/invalid-reference-validation"));
+    }
+
+    @Test
+    @JiraStory("PO-11043")
+    @JiraEpic("PO-9031")
+    void createDraftAccount_usesLegacyNameForProsecutorFoundInBothTables() throws Exception {
+        String request = createRequestBody("Conditional Caution", "NEW", VALID_PROSECUTOR_ORIGINATOR_ID,
+            VALID_PROSECUTOR_ORIGINATOR_NAME);
+
+        mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isBadRequest())
+            .andExpect(expectBadRequestWithoutStatus(
+                expectedSingleReferenceValidationError(
+                    "$.originator_name: originator name 'Draft Account Validation Prosecutor' does not match "
+                        + "prosecutor name 'Legacy Draft Account Validation Prosecutor' for id 9210"),
+                "https://hmcts.gov.uk/problems/invalid-reference-validation"));
     }
 
     @Autowired
@@ -126,7 +215,8 @@ public class LegacyDraftAccountIntegrationTest extends CommonDraftAccountControl
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"" + originatorType + "\"")
             .replace("\"originator_name\": \"" + VALID_FINE_ORIGINATOR_NAME + "\"",
                 "\"originator_name\": \"" + originatorName + "\"")
-            .replace("\"originator_id\": " + VALID_FINE_ORIGINATOR_ID, "\"originator_id\": " + originatorId);
+            .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"",
+                "\"originator_id\": \"" + originatorId + "\"");
     }
 
     private static String createValidCreateRequestBody() {
@@ -138,7 +228,7 @@ public class LegacyDraftAccountIntegrationTest extends CommonDraftAccountControl
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,
