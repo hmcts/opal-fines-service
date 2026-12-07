@@ -1,0 +1,159 @@
+Timing is on.
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:50: NOTICE:  === Cleanup data before tests ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:50: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:50: NOTICE:  table "temp_cred_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:50: NOTICE:  Data cleanup before tests completed
+DO
+Time: 24.080 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: NOTICE:  === TEST 1: Test successful enforcement creation with warrant generation ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: NOTICE:  Using result_id: DW
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = DW, pi_defendant_account_id = 90001, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90001, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90001, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_audit_finalise: Processed defendant account with 0 amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_audit_finalise: Successfully completed with 0 total amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: INFO:  p_add_defendant_account_enforcement: Successfully completed. Created enforcement_id = 99000000007020
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:228: NOTICE:  TEST 1 PASSED: Enforcement created successfully with warrant generation
+DO
+Time: 181.543 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: NOTICE:  === TEST 2: Test COLLO enforcement action updates collection order ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = COLLO, pi_defendant_account_id = 90002, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90002, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90002, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_audit_finalise: Processed defendant account with 1 amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_audit_finalise: Successfully completed with 1 total amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: INFO:  p_add_defendant_account_enforcement: Successfully completed. Created enforcement_id = 99000000007021
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:330: NOTICE:  TEST 2 PASSED: COLLO enforcement correctly updates collection order
+DO
+Time: 136.100 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: NOTICE:  === TEST 2A: Test COLLO enforcement action does not create documents when collection order already exists ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = COLLO, pi_defendant_account_id = 90005, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90005, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90005, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_audit_finalise: Processed defendant account with 0 amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_audit_finalise: Successfully completed with 0 total amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: INFO:  p_add_defendant_account_enforcement: Successfully completed. Created enforcement_id = 99000000007022
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:410: NOTICE:  TEST 2A PASSED: COLLO enforcement did not create duplicate collection order documents
+DO
+Time: 135.492 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: NOTICE:  === TEST 2B: Test SC enforcement action does not set suspended committal date ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SC, pi_defendant_account_id = 90006, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90006, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90006, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_audit_finalise: Processed defendant account with 0 amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_audit_finalise: Successfully completed with 0 total amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: INFO:  p_add_defendant_account_enforcement: Successfully completed. Created enforcement_id = 99000000007023
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:490: NOTICE:  TEST 2B PASSED: SC enforcement did not set suspended committal date
+DO
+Time: 137.143 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: NOTICE:  === TEST 3: Test FSN enforcement action sets further steps notice date only if NULL ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = FSN, pi_defendant_account_id = 90003, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90003, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90003, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_audit_finalise: Processed defendant account with 0 amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_audit_finalise: Successfully completed with 0 total amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: INFO:  p_add_defendant_account_enforcement: Successfully completed. Created enforcement_id = 99000000007024
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:566: NOTICE:  TEST 3 PASSED: FSN enforcement correctly preserves existing further steps notice date
+DO
+Time: 135.403 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:622: NOTICE:  === TEST 4: Test error handling - NULL result_id ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:622: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = <NULL>, pi_defendant_account_id = 90001, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:622: NOTICE:  Error in p_add_defendant_account_enforcement: P4001 - Result ID cannot be null
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:622: NOTICE:  Expected error caught: P4001 - Result ID cannot be null
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:622: NOTICE:  TEST 4 PASSED: Error handling works correctly for NULL result_id
+DO
+Time: 0.854 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:678: NOTICE:  === TEST 5: Test error handling - NULL defendant_account_id ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:678: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = <NULL>, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:678: NOTICE:  Error in p_add_defendant_account_enforcement: P4002 - Defendant account ID cannot be null
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:678: NOTICE:  Expected error caught: P4002 - Defendant account ID cannot be null
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:678: NOTICE:  TEST 5 PASSED: Error handling works correctly for NULL defendant_account_id
+DO
+Time: 0.606 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:732: NOTICE:  === TEST 6: Test error handling - Unsupported record type ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:732: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90001, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:732: NOTICE:  Error in p_add_defendant_account_enforcement: P4004 - Invalid record type: creditor_accounts. Must be defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:732: NOTICE:  Expected error caught: P4004 - Invalid record type: creditor_accounts. Must be defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:732: NOTICE:  TEST 6 PASSED: Error handling works correctly for unsupported record type
+DO
+Time: 0.476 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: NOTICE:  === TEST 7: Test error handling - Non-existent enforcer_id ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = DW, pi_defendant_account_id = 90001, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90001, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: NOTICE:  Error in p_add_defendant_account_enforcement: P4006 - Enforcer not found with ID: 999999
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: NOTICE:  Expected error caught: P4006 - Enforcer not found with ID: 999999
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:802: NOTICE:  TEST 7 PASSED: Error handling works correctly for non-existent enforcer_id
+DO
+Time: 3.905 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:858: NOTICE:  === TEST 8: Test error handling - NULL version_number ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:858: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90001, pi_version_number = <NULL>
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:858: NOTICE:  Error in p_add_defendant_account_enforcement: P4007 - Version number cannot be null
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:858: NOTICE:  Expected error caught: P4007 - Version number cannot be null
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:858: NOTICE:  TEST 8 PASSED: Error handling works correctly for NULL version_number
+DO
+Time: 0.689 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: NOTICE:  === TEST 9: Test error handling - Version number mismatch (concurrency check) ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90004, pi_version_number = 5
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90004, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90004, pi_record_type = defendant_accounts
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: INFO:  p_audit_finalise: Processed defendant account with 0 amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: INFO:  p_audit_finalise: Successfully completed with 0 total amendments recorded
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: NOTICE:  Error in p_add_defendant_account_enforcement: P4008 - Some information on this page may be out of date.
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: NOTICE:  Expected error caught: P4008 - Some information on this page may be out of date.
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:947: NOTICE:  TEST 9 PASSED: Error handling works correctly for version number mismatch (concurrency check)
+DO
+Time: 135.080 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  === TEST 10: Test error handling - restricted account statuses prevent enforcement creation ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90007, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Error in p_add_defendant_account_enforcement: P4009 - Account status is `CS`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Expected error caught for status CS: P4009 - Account status is `CS`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90008, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Error in p_add_defendant_account_enforcement: P4009 - Account status is `TA`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Expected error caught for status TA: P4009 - Account status is `TA`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90009, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Error in p_add_defendant_account_enforcement: P4009 - Account status is `TO`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Expected error caught for status TO: P4009 - Account status is `TO`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90010, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Error in p_add_defendant_account_enforcement: P4009 - Account status is `TS`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Expected error caught for status TS: P4009 - Account status is `TS`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90011, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Error in p_add_defendant_account_enforcement: P4009 - Account status is `WO`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  Expected error caught for status WO: P4009 - Account status is `WO`
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1048: NOTICE:  TEST 10 PASSED: Restricted account statuses correctly prevent enforcement creation
+DO
+Time: 2.020 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1136: NOTICE:  === TEST 11: Test error handling - zero account balance prevents enforcement creation ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1136: INFO:  p_add_defendant_account_enforcement: Starting with pi_result_id = SUMM, pi_defendant_account_id = 90012, pi_version_number = 1
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1136: NOTICE:  Error in p_add_defendant_account_enforcement: P4010 - Account has a zero balance
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1136: NOTICE:  Expected error caught: P4010 - Account has a zero balance
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1136: NOTICE:  TEST 11 PASSED: Zero account balance correctly prevents enforcement creation
+DO
+Time: 0.798 ms
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1161: NOTICE:  === Cleanup test data ===
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1161: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1161: NOTICE:  table "temp_cred_ac_amendment_list" does not exist, skipping
+psql:p_add_defendant_account_enforcement_unit_tests_v7.sql:1161: NOTICE:  Test data cleanup completed
+DO
+Time: 5.404 ms
+Timing is off.

@@ -84,7 +84,7 @@ BEGIN
         , pi_associated_record_id
         , pi_status
         , pi_document_parameters_values
-        , pi_di_source
+        , pi_source
         , v_template_name
         , NULL
         , NULL
@@ -105,8 +105,7 @@ EXCEPTION
         RAISE NOTICE 'Error in p_insert_document_instances_common: % - %', SQLSTATE, SQLERRM;
         RAISE NOTICE 'Error details: %', v_pg_exception_detail;
 
-        RAISE EXCEPTION 'Error in p_insert_document_instances_common: % - %', SQLSTATE, SQLERRM 
-            USING DETAIL = v_pg_exception_detail;
+        RAISE;
 END;
 $BODY$;
 
