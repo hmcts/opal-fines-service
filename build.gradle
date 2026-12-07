@@ -276,6 +276,7 @@ sourceSets {
 tasks.named('processTestResources') {
   from('src/functionalTest/resources') {
     include 'refdata/lja/publication.json'
+    include 'refdata/prison/publication.json'
   }
 }
 
