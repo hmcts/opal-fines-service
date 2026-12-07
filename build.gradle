@@ -468,8 +468,7 @@ tasks.withType(Test).configureEach {
   testLogging {
     exceptionFormat = 'full'
   }
-  // Retain the existing memory settings; context-family standardisation does not reduce heap requirements.
-  maxHeapSize = "4g"
+  maxHeapSize = "4g" // THIS IS A TEMP FIX, AND SHOULD BE REMOVED AS SOON AS PO-8964 IS COMPLETE
   failFast = false
 }
 

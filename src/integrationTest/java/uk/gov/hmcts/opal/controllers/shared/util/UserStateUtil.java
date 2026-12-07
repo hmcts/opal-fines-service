@@ -146,4 +146,5 @@ public class UserStateUtil {
     private static DomainBusinessUnitUsersV2 domainBusinessUnitUsers(List<BusinessUnitUserV2> businessUnitUsers) {
         return DomainBusinessUnitUsersV2.builder().businessUnitUsers(businessUnitUsers).build();
     }
+
 }

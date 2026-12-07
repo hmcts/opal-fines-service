@@ -59,7 +59,7 @@ class NotesServiceTest {
 
     @Test
     void addNote_shouldThrowPermissionNotAllowedException_whenUserLacksPermission() {
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
         when(userState.hasBusinessUnitUserWithPermission(
             BUSINESS_UNIT_ID, PermissionV2.ADD_ACCOUNT_ACTIVITY_NOTES)).thenReturn(false);
 
