@@ -1,0 +1,44 @@
+meta {
+  name: Create Till
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseURL}}/tills
+  body: json
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "business_unit_id": {{business_unit_id}},
+    "payments_in": [
+      {
+        "defendant_account_id": {{defendant_account_id}},
+        "payment_details": {
+          "amount": 12.34,
+          "method": "Notes & Coins",
+          "destination_type": "Fines",
+          "allocation_type": "FULL",
+          "additional_information": "Defendant"
+        }
+      }
+    ]
+  }
+}
+
+vars:pre-request {
+  business_unit_id: 78
+  defendant_account_id: 123
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

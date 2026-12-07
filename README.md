@@ -160,3 +160,10 @@ The consumer processes messages asynchronously. `PROSECUTOR_PROCESSING_TIMEOUT_S
 and `PROSECUTOR_POLL_INTERVAL_SECONDS` defaults to 1; both must be positive. Run the scenario serially
 against a disposable environment so another publisher cannot claim code `318` between the absence
 check and publication.
+
+### POST /tills owner identifier
+
+POST /tills persists the authenticated user's non-blank FINES `businessUnitUserId`
+for the requested business unit in `tills.owned_by`. Missing membership or a
+null/blank identifier returns 403 before writes. Owner name, report requester
+metadata and existing till data are unchanged. No migration is required.
