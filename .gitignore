@@ -12,9 +12,9 @@ functional-output-demo
 functional-output-r1a-only-demo
 functional-output-r1a-off-demo
 integration-output
-
+bin/**
 target
-
+.env.shared
 ### Generated Source ###
 /src/generated
 
