@@ -1,0 +1,77 @@
+
+Task 'PostgreSQL script' started at Wed Dec 02 19:04:26 GMT 2026
+Timing is on.
+
+SET
+
+Time: 0.885 ms
+
+NOTICE:  === TEST 1 - Context = MAC ===
+
+DO
+
+Time: 30.477 ms
+
+NOTICE:  TEST 1 PASSED: For all Imposition Categories for context MAC
+
+NOTICE:  === TEST 2 - Imposition Category not implemented in the Function ===
+
+NOTICE:  TEST 2 PASSED: Imposition Category not implemented in the Function
+
+DO
+
+Time: 3.598 ms
+
+NOTICE:  === TEST 3 - Context = AMOUNT_RECEIVED ===
+
+NOTICE:  TEST 3 PASSED: For all Imposition Categories for context AMOUNT_RECEIVED
+
+DO
+
+Time: 0.786 ms
+
+NOTICE:  === TEST 4 - Context = CASH_RECEIPTS ===
+
+DO
+
+NOTICE:  TEST 4 PASSED: For all Imposition Categories for context CASH_RECEIPTS
+
+Time: 0.621 ms
+
+NOTICE:  === TEST 5 - Context = RECEIPTS_FROM_SUSPENSE ===
+
+NOTICE:  TEST 5 PASSED: For all Imposition Categories for context RECEIPTS_FROM_SUSPENSE
+
+DO
+
+Time: 0.551 ms
+
+NOTICE:  === TEST 6 - Validate additional enum contexts ===
+
+DO
+
+Time: 2.012 ms
+
+NOTICE:  TEST 6 PASSED: All additional enum contexts exist
+
+NOTICE:  ============================================================
+
+NOTICE:  PO-11202 - UNIT TEST SUMMARY
+
+NOTICE:  TOTAL TESTS      : 6
+
+DO
+
+NOTICE:  TOTAL ASSERTIONS : 36
+
+Time: 0.346 ms
+
+NOTICE:  PASSED           : 6
+
+NOTICE:  FAILED           : 0
+
+NOTICE:  ALL UNIT TESTS PASSED
+
+NOTICE:  ============================================================
+
+Task 'PostgreSQL script' finished at Wed Dec 02 19:04:26 GMT 2026
