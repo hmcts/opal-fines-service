@@ -1,0 +1,34 @@
+{
+  "header": {
+    "message_id": "00000000-0000-0000-0000-000000000000",
+    "message_type": "ReferenceData",
+    "data_product": "Prison",
+    "operation": "PUBLISH",
+    "source_system": "Semarchy",
+    "created_date_time": "2026-01-01T00:00:00Z",
+    "release_package_id": 1,
+    "record_count": 1
+  },
+  "payload": {
+    "records": [
+      {
+        "name": "Prison fixture",
+        "start_date": "2026-01-01",
+        "end_date": null,
+        "publishing_status": "Active",
+        "addresses": [
+          {
+            "address_type": "PRIS",
+            "address_line_1": "1 Test Road",
+            "address_line_2": "Test District",
+            "address_line_3": "Test Town",
+            "address_line_4": "Test County",
+            "address_line_5": "England",
+            "postcode": "NE1 2BB"
+          }
+        ],
+        "contact_information": []
+      }
+    ]
+  }
+}
