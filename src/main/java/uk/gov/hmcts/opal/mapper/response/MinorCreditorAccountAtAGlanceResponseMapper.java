@@ -89,10 +89,7 @@ public interface MinorCreditorAccountAtAGlanceResponseMapper {
         @Mapping(target = "creditorAccountId", source = "entity.creditorId"),
         @Mapping(target = "version", source = "entity.versionNumber"),
 
-        @Mapping(
-            target = "defendant",
-            expression = "java(toDefendant(entity, defendantParty))"
-        ),
+        @Mapping(target = "defendant", expression = "java(toDefendant(entity, defendantParty))"),
 
         @Mapping(target = "payment.isBacs", source = "entity.payByBacs"),
         @Mapping(target = "payment.holdPayment", source = "entity.holdPayout")
