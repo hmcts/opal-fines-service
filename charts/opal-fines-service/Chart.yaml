@@ -23,7 +23,7 @@ dependencies:
     repository: 'oci://hmctsprod.azurecr.io/helm'
     condition: servicebus.enabled
   - name: opal-frontend
-    version: 0.0.357
+    version: 0.0.359
     repository: "oci://hmctsprod.azurecr.io/helm"
     condition: opal-frontend.enabled
   - name: hmcts-redis
