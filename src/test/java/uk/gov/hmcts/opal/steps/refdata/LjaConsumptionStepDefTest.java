@@ -31,6 +31,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.LongSupplier;
 import net.serenitybdd.core.Serenity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -275,12 +276,19 @@ class LjaConsumptionStepDefTest {
     @ParameterizedTest
     @ValueSource(ints = {200, 401, 500})
     void rejectionObservationFailsForReturnedRowOrNon404(int status) {
+        state.settings = new LjaConsumptionContext.Settings(Duration.ofMillis(100), Duration.ZERO,
+            Duration.ofMillis(20));
         state.observed = null;
         when(requests.get(anyString())).thenReturn(absent());
         when(requests.post(anyString())).thenReturn(response(400, "{}"));
         steps.postWithNullName();
         when(requests.get(anyString())).thenReturn(absent(), response(status, JSON));
-        assertThatThrownBy(() -> steps.assertPublishedStatus(400)).isInstanceOf(AssertionError.class);
+
+        LongSupplier nanoTime = mock(LongSupplier.class);
+        // Keep the window open through the first GET and the decision to poll again.
+        when(nanoTime.getAsLong()).thenReturn(0L, 0L, 0L, Long.MAX_VALUE);
+        var observationSteps = new LjaConsumptionStepDef(nanoTime);
+        assertThatThrownBy(() -> observationSteps.assertPublishedStatus(400)).isInstanceOf(AssertionError.class);
     }
 
     @Test

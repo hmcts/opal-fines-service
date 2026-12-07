@@ -23,6 +23,21 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @Isolated
 class OpalReferenceDataSourceIntegrationTest extends ReferenceDataSourceIntegrationTest {
 
+    @Override
+    @Test
+    @DisplayName("Prosecutor reference data includes rows held only in the Opal table")
+    @JiraStory("PO-10741")
+    @JiraEpic("PO-9031")
+    void prosecutorReferenceDataExcludesOpalOnlyRows() throws Exception {
+        mockMvc.perform(get("/prosecutors")
+                .param("q", "OPAL_ONLY")
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.count").value(1))
+            .andExpect(jsonPath("$.ref_data").isNotEmpty());
+    }
+
     @Test
     @DisplayName("Local justice area reference data includes rows held only in the Opal table")
     @JiraStory("PO-11209")

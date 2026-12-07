@@ -122,7 +122,7 @@ class PublishDraftAccountQueueConsumerIntegrationTest extends AbstractIntegratio
     private void assertSuccessfullAcknowledgementsMessage(long vpfpoRegId, long defendantId) {
         AcknowledgementsQueueMessage msg = acknowledgementsTestPublisher.getNextMessage();
         assertThat(msg).extracting(
-            AcknowledgementsQueueMessage::defendant_id,
+            AcknowledgementsQueueMessage::defendant_account_id,
             AcknowledgementsQueueMessage::registrationId,
             AcknowledgementsQueueMessage::status
         ).containsExactly(defendantId, vpfpoRegId, Status.PUBLISHED);
@@ -131,7 +131,7 @@ class PublishDraftAccountQueueConsumerIntegrationTest extends AbstractIntegratio
     private void assertFailedAcknowledgementsMessage(long vpfpoRegId) {
         AcknowledgementsQueueMessage msg = acknowledgementsTestPublisher.getNextMessage();
         assertThat(msg).extracting(
-            AcknowledgementsQueueMessage::defendant_id,
+            AcknowledgementsQueueMessage::defendant_account_id,
             AcknowledgementsQueueMessage::registrationId,
             AcknowledgementsQueueMessage::status
         ).containsExactly(null, vpfpoRegId, Status.PUBLISHING_FAILED);
