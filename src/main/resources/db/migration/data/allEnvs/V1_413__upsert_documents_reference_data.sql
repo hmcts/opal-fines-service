@@ -129,7 +129,7 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         GET STACKED DIAGNOSTICS v_pg_exception_detail = PG_EXCEPTION_DETAIL;
-        RAISE NOTICE 'Error in V1_408__upsert_documents_reference_data: % - %', SQLSTATE, SQLERRM;
+        RAISE NOTICE 'Error in upsert_documents_reference_data: % - %', SQLSTATE, SQLERRM;
         RAISE NOTICE 'Error details: %', v_pg_exception_detail;
         RAISE;
 END;

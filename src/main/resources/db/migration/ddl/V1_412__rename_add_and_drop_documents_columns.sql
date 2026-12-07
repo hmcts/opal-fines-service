@@ -38,14 +38,6 @@ ALTER TABLE documents
     DROP COLUMN signature_source,
     DROP COLUMN recipient;
 
-COMMENT ON COLUMN documents.document_name IS 'The name of the document.';
-COMMENT ON COLUMN documents.document_type IS 'The type of the document.';
-COMMENT ON COLUMN documents.supported_file_types IS 'Supported output file types.';
-COMMENT ON COLUMN documents.document_subject IS 'The subject of the document (i.e. Debtor or Creditor)';
-COMMENT ON COLUMN documents.document_category IS 'The high level grouping a given type of document is associated to.';
-COMMENT ON COLUMN documents.document_group IS 'The low level grouping of a document.';
-COMMENT ON COLUMN documents.version_number IS 'Used to check that related items have not changed since retrieval and prior to being amended.';
-
 DROP TYPE IF EXISTS t_priority_enum;
 DROP TYPE IF EXISTS t_signature_source_enum;
 DROP TYPE IF EXISTS t_recipient_enum;
