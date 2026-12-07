@@ -104,6 +104,11 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
                 null
             );
 
+        if (response.hasErrorResponse()
+            && "-20013".equals(response.responseEntity.getErrorResponse().getErrorCode())) {
+            throw new EntityNotFoundException("Minor creditor account not found");
+        }
+
         checkResponseForError(response, "getMinorCreditorAtAGlance");
 
         return atAGlanceResponseMapper.toDto(response.responseEntity);
@@ -203,6 +208,10 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
 
         checkResponseForError(response, "getMinorCreditorHistory");
 
+        if (historyIsEmpty(response.responseEntity)) {
+            getMinorCreditorAtAGlance(minorCreditorAccountId); // throws if account is missing
+        }
+
         return minorCreditorHistoryMapper.toOpal(response.responseEntity);
     }
 
@@ -291,6 +300,10 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             .count(legacyResponse.getCount())
             .creditorAccounts(mappedAccounts)
             .build();
+    }
+
+    private static boolean historyIsEmpty(MinorCreditorHistoryLegacyResponse response) {
+        return response.getHistoryItems() == null || response.getHistoryItems().isEmpty();
     }
 
     private static <T> void checkResponseForError(Response<T> response, String method) {
