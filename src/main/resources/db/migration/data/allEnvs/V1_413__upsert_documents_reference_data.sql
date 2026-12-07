@@ -3,19 +3,18 @@
 *
 * MODULE      : upsert_documents_reference_data
 *
-* DESCRIPTION : Upsert Document Generation Reference Data from the latest Markdown catalogue
-*               in all environments. The 20 legacy deletions remain disabled pending
-*               client confirmation.
+* DESCRIPTION : Remove the approved out-of-scope legacy documents and their result links,
+*               then upsert Document Generation Reference Data in all environments.
 *
 * VERSION HISTORY:
 * Date          Author         Version     Nature of Change
 * ----------    -----------    --------    ----------------------------------------------------------------------------
-* 05/12/2026    TT             1.1         PO-11359 / PO-11916 - Refresh from latest Markdown catalogue
+* 07/12/2026    TT             1.0         PO-11359 / PO-11916 - Removed the 20 documents not found in the Document Generation Reference Data catalogue,
+*                                          then upsert documents records from the Document Generation Reference Data catalogue.
+*
 **/
 
--- Keep this block commented out for now pending client confirmation:
---   Delete 20 documents and result_documents records that do not exist in the Document Generation Reference Data confluence page.
-/*
+-- Delete the 20 approved out-of-scope documents and their result_documents references.
 DO $cleanup$
 DECLARE
     v_retired_document_ids CONSTANT varchar(12)[] := ARRAY[
@@ -49,7 +48,6 @@ BEGIN
     WHERE d.document_id = ANY (v_retired_document_ids);
 END;
 $cleanup$;
-*/
 
 -- The catalogue's CY_AEOFD element cell concatenates "debtor" and "document";
 -- these are represented as the two corresponding enum values.
