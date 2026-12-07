@@ -11,6 +11,7 @@ import io.restassured.specification.RequestSpecification;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import net.serenitybdd.core.Serenity;
 
@@ -28,6 +29,20 @@ public class ProsecutorApiFixture {
 
     public Optional<JsonNode> find(String prosecutorCode) {
         return find(prosecutorCode, REQUEST_TIMEOUT);
+    }
+
+    /** Allocate an absent three-character numeric business key matching the publication fixture. */
+    public String allocate() {
+        int limit = 1_000;
+        int start = ThreadLocalRandom.current().nextInt(1, limit);
+        for (int offset = 0; offset < limit - 1; offset++) {
+            String code = String.format("%03d", 1 + (start - 1 + offset) % (limit - 1));
+            if (find(code).isEmpty()) {
+                return code;
+            }
+        }
+        throw new IllegalStateException("No absent three-digit prosecutor code available; "
+            + "use serial functional execution");
     }
 
     private Optional<JsonNode> find(String prosecutorCode, Duration requestTimeout) {
