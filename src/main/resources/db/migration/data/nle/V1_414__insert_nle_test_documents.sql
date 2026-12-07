@@ -87,7 +87,7 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         GET STACKED DIAGNOSTICS v_pg_exception_detail = PG_EXCEPTION_DETAIL;
-        RAISE NOTICE 'Error in V1_412__insert_nle_test_documents: % - %', SQLSTATE, SQLERRM;
+        RAISE NOTICE 'Error in insert_nle_test_documents: % - %', SQLSTATE, SQLERRM;
         RAISE NOTICE 'Error details: %', v_pg_exception_detail;
         RAISE;
 END;
