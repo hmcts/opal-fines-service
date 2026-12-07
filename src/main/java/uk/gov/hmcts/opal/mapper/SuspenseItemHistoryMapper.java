@@ -113,9 +113,6 @@ public class SuspenseItemHistoryMapper {
         }
         if ("UN".equals(row.getTransactionType()) && "UN".equals(row.getSuspenseItemType())) {
             if (!StringUtils.isEmpty(row.getOriginatorReference())) {
-                Long defendantAccountNumber = StringUtils.isEmpty(row.getDefendantAccountNumber())
-                    ? Long.valueOf(0) : toAccountNumber(row.getDefendantAccountNumber());
-
                 return new AutoPaymentDetailsCommonStrict()
                     .originatorReference(row.getOriginatorReference())
                     .paymentSource(row.getPaymentSource());

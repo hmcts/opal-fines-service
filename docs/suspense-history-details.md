@@ -26,10 +26,10 @@ its details shape, it does not fall through to generic payer details.
 | 3 | Transaction type `RP`, associated type `creditor_accounts` or `creditor_transactions`, resolving to a creditor with `repayment = true` and identity/address | `ThirdPartyRepayDetailsCommonStrict`: creditor account number, summary/address, and `Pay by BACS` when `pay_by_bacs` is true, otherwise `Pay by Cheque`. |
 | 3 | Transaction type `RP`, associated type `defendant_accounts`, with a resolvable defendant identity/numeric account number | `DefendantDetailsCommonStrict`: defendant account number and individual or organisation name. |
 | 4 | Linked payment, transaction type `CF` or `OC`, with exactly one resolvable court-fee record and an identified payer | `ManualPaymentCourtFeeDetailsCommonStrict`: linked fee code, payment information and payer details. Missing fee code or payer leaves details null. |
-| 5 | Linked payment, transaction type `UN`, suspense item type `UN` and a nonempty originator reference | `AutoPaymentDetailsCommonStrict`: defendant account number, originator reference and payment source. |
+| 5 | Linked payment, transaction type `UN`, suspense item type `UN` and a nonempty originator reference | `AutoPaymentDetailsCommonStrict`: originator reference and payment source; defendant account number is omitted. |
 | 5 | Linked payment, transaction type `UN`, suspense item type `UN` and a null or empty originator reference | `ManualPaymentUnidentifiedDetailsCommonStrict`: payment information and `suspense_reason_detail`, even when the payment has an identified payer. |
 | 6 | Linked payment, transaction type `OF`, suspense item type `OF` and payment associated type `miscellaneous_accounts` | `ManualPaymentPayerDetailsCommonStrict`: payment information and the linked miscellaneous-account payer. |
-| 6 | Linked payment, transaction type `OF`, suspense item type `OF` and any other payment associated type (including null) | `AutoPaymentDetailsCommonStrict`: defendant account number, originator reference and payment source. |
+| 6 | Linked payment, transaction type `OF`, suspense item type `OF` and any other payment associated type (including null) | `AutoPaymentDetailsCommonStrict`: defendant account number and payment source; originator reference is omitted. |
 | 7 | Other linked payment with an identified payer | `ManualPaymentPayerDetailsCommonStrict`: payment information and payer details. Includes `UN` transactions on miscellaneous items and `OF` transactions on non-OF items. No identified payer leaves details null. |
 | 8 | Associated type `creditor_accounts` or `creditor_transactions`, resolving to a creditor identity/address | `CreditorDetailsCommonStrict`: creditor account number and summary/address. |
 | 9 | Associated type `defendant_accounts` or `defendant_transactions`, resolving to one defendant identity and a numeric account number | `DefendantDetailsCommonStrict`: defendant account number and name. |
@@ -93,13 +93,19 @@ and postcodes are preserved. This resolves the creditor-address failures found
 when full-response validation was enabled, without changing the shared address
 model's Java getter types.
 
-Automatic details default a missing or empty defendant account number to `0`.
-An existing account number that is nonnumeric or outside int64 now throws
+Automatic OF details default a missing or empty defendant account number to `0`.
+Automatic UN details omit the defendant account number and do not parse or validate
+it: a nonnumeric or out-of-int64 linked account number does not reject that payment.
+For OF automatic details and defendant, repayment or adjustment details that map
+a defendant account number, a nonnumeric or out-of-int64 value throws
 `UnsupportedMappingTypeException` and returns the existing `400` problem response
 with `mapping_type` set to `Invalid account number`. Invalid-number fixture cases
 use separate items so one rejected transaction does not prevent successful
-history cases from being tested. Originator references may also be null
-in OF automatic details.
+history cases from being tested. OF automatic details omit the originator reference
+even when the transaction snapshot contains one. These omitted automatic-detail
+fields are absent from the JSON response rather than present with null values.
+Integration cases cover automatic UN payments linked to both nonnumeric and
+out-of-int64 defendant account numbers, alongside the existing OF rejection cases.
 
 Nested manual payment source codes are represented by a generated Java `String`,
 including `VARIANT_BANKING`. Each documented `oneOf` option has an anchored pattern
@@ -192,11 +198,6 @@ or nonnumeric values are rejected before lookup using the shared Opal
   are current linked records rather than immutable historical snapshots. JSON
   payer data without a miscellaneous-account association comes from the stored
   transaction snapshot.
-- The database stores defendant account numbers as strings, while these generated
-  API detail models require int64. Conversion happens at mapping time. A number
-  that is nonnumeric or outside int64 rejects the request with the existing
-  invalid-account-number `400` response.
-  A missing or empty number defaults to `0` in automatic details.
 - Every account, payment, fee, imposition and business-unit-scoped reference must
   belong to the suspense account's business unit. Cross-unit references do not
   populate details. Outer joins preserve unmatched transactions and ordering.

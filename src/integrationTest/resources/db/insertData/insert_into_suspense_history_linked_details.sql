@@ -325,3 +325,13 @@ INSERT INTO suspense_transactions (
      '{"payer_type":"Organisation","payer_details":{"organisation":{"organisation_name":"Must not fall back"}}}'),
     (99000000979883, 99000000979802, '2026-11-03', 'OF', 10, NULL, '99000000979819',
      '{"originator_reference":"DEFENDANT-MANUAL"}');
+
+-- UN automatic details ignore the same invalid account numbers that OF automatic details reject.
+INSERT INTO suspense_transactions (
+    suspense_transaction_id, suspense_item_id, posted_date, transaction_type, amount, associated_record_type,
+    associated_record_id, additional_information
+) VALUES
+    (99000000979884, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979817',
+     '{"originator_reference":"NONNUMERIC-ACCOUNT"}'),
+    (99000000979885, 99000000979800, '2026-11-03', 'UN', 10, NULL, '99000000979818',
+     '{"originator_reference":"OVERFLOW-ACCOUNT-NUMBER"}');

@@ -283,6 +283,21 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath(details + ".payment_details").doesNotExist());
     }
 
+    @ParameterizedTest
+    @CsvSource({"99000000979884, NONNUMERIC-ACCOUNT", "99000000979885, OVERFLOW-ACCOUNT-NUMBER"})
+    @JiraStory("PO-9026")
+    @JiraEpic("PO-9026")
+    @DisplayName("UN automatic details ignore nonnumeric and out-of-int64 defendant account numbers")
+    void getHistory_ignoresInvalidAutomaticUnAccount(long id, String reference) throws Exception {
+        String payment = transaction(id);
+        history()
+            .andExpect(jsonPath(payment, hasSize(1)))
+            .andExpect(jsonPath(payment + ".details.defendant_account_number").doesNotHaveJsonPath())
+            .andExpect(jsonPath(payment + ".details.originator_reference", contains(reference)))
+            .andExpect(jsonPath(payment + ".details.payment_source", contains("NATWEST")))
+            .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist());
+    }
+
     @Test
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
@@ -689,7 +704,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     }
 
     private ResultActions history() throws Exception {
-        return history(99000000979800L).andExpect(jsonPath("$.suspense_transactions", hasSize(67)));
+        return history(99000000979800L).andExpect(jsonPath("$.suspense_transactions", hasSize(69)));
     }
 
     private ResultActions history(long itemId) throws Exception {
