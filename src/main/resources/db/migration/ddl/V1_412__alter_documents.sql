@@ -1,7 +1,7 @@
 /**
 * OPAL Program
 *
-* MODULE      : rename_add_and_drop_documents_columns
+* MODULE      : alter_documents
 *
 * DESCRIPTION : Apply documents table schema changes for PO-11359 / PO-11916.
 *               New catalogue columns remain nullable in this migration because
