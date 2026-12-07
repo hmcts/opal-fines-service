@@ -202,7 +202,7 @@ class LegacyLocalJusticeAreaControllerIntegrationTest extends AbstractIntegratio
     @JiraEpic("PO-2750")
     void getLocalJusticeAreaRefData_rejectsUnknownType() throws Exception {
         mockMvc.perform(get(URL_BASE).param(LJA_TYPE_PARAM, "UNKNOWN"))
-            .andExpect(status().isNotAcceptable());
+            .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -210,7 +210,7 @@ class LegacyLocalJusticeAreaControllerIntegrationTest extends AbstractIntegratio
     @JiraEpic("PO-2750")
     void getLocalJusticeAreaRefData_rejectsKnownAndUnknownTypes() throws Exception {
         mockMvc.perform(get(URL_BASE).param(LJA_TYPE_PARAM, "UNKNOWN", "LJA"))
-            .andExpect(status().isNotAcceptable());
+            .andExpect(status().isBadRequest());
     }
 
     @ParameterizedTest(name = "getLocalJusticeAreaRefData_filtersByMultipleTypes [{index}]")

@@ -65,7 +65,7 @@ Feature: Delete manual tills for test support
   @JIRA-STORY:PO-10810
   Scenario: E2E.07 Deleting manual tills with a malformed IDs value returns a standard error
     When I delete manual tills using testing support with a malformed IDs value
-    Then the manual-till deletion error matches the standard problem detail contract for status 406
+    Then the manual-till deletion error matches the standard problem detail contract for status 400
 
   # AC5 — A failed request containing a valid ID must leave its till and linked payment intact.
   @Ignore @JIRA-DEFECT:PO-10560 @JIRA-STORY:PO-10810
@@ -76,5 +76,5 @@ Feature: Delete manual tills for test support
     And I can retrieve the newly created till
     And the till belongs to business unit 78 and contains one linked criminal payment
     When I attempt to delete the created manual till with an additional malformed ID
-    Then the manual-till deletion error matches the standard problem detail contract for status 406
+    Then the manual-till deletion error matches the standard problem detail contract for status 400
     And the created manual till and its linked payment remain available
