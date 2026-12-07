@@ -51,12 +51,9 @@ $cleanup$;
 
 -- The catalogue's CY_AEOFD element cell concatenates "debtor" and "document";
 -- these are represented as the two corresponding enum values.
-DO $migration$
-DECLARE
-    v_pg_exception_detail TEXT;
-BEGIN
-    MERGE INTO documents AS target
-    USING (
+INSERT INTO documents (
+        document_id, document_name, document_type, supported_file_types, document_subject, document_language, template_name, document_elements, document_parameters, document_category, document_group
+    )
     VALUES
     ('ABD', 'Application for Benefit Deductions', 'ORDERS_AND_NOTICES'::t_document_type_enum, ARRAY['PDF']::r_supported_file_type_enum[], 'DEBTOR'::t_document_subject_enum, 'EN'::t_language_enum, 'CR-OPL-ENO-ENG-ABD-v1.docx', ARRAY['HEADER', 'ENFORCEMENT', 'ACCOUNT', 'DEBTOR', 'IMPOSITIONS', 'DOCUMENT']::t_document_element_enum[], NULL, 'ENFORCEMENT_ORDER'::t_document_category_enum, 'DEDUCTION_OF_BENEFITS'::t_document_group_enum),
     ('ABDCRT', 'Failure of Deductions from Benefits Order', 'STANDARD_LETTER'::t_document_type_enum, ARRAY['PDF']::r_supported_file_type_enum[], 'DEBTOR'::t_document_subject_enum, 'EN'::t_language_enum, 'CR-OPL-ENL-ENG-ABDCRT-v1.docx', ARRAY['HEADER', 'ACCOUNT', 'DEBTOR', 'DOCUMENT', 'DOCUMENT_PARAMETERS_VALUES']::t_document_element_enum[], '[{"name":"within_days","prompt":"Number of days until payment in full is required - up to 2 digits","type":"integer","mandatory":true,"min":1,"max":99,"language_dependent":false,"hint":"For example, 14"},{"name":"by_date","prompt":"Date when payment in full is required - dd/mm/yyyy","type":"date","mandatory":true,"min":0,"max":0,"language_dependent":false,"hint":"For example, 31/01/2027"}]'::json, 'ENFORCEMENT_LETTER'::t_document_category_enum, 'DEDUCTION_OF_BENEFITS'::t_document_group_enum),
@@ -109,26 +106,14 @@ BEGIN
     ('AEOCON', 'AEOC CONSOLIDATION LETTER', 'STANDARD_LETTER'::t_document_type_enum, ARRAY['PDF']::r_supported_file_type_enum[], 'DEBTOR'::t_document_subject_enum, 'EN'::t_language_enum, 'CR-OPL-ENL-ENG-AEOCON-v1.docx', ARRAY['HEADER', 'ACCOUNT', 'DEBTOR', 'DOCUMENT', 'DOCUMENT_PARAMETERS_VALUES']::t_document_element_enum[], '[{"name":"amount_of_consolidation","prompt":"Additional amount following consolidation","type":"text-60","mandatory":true,"min":1,"max":60,"language_dependent":false,"hint":"For example, £100.00"}]'::json, 'ENFORCEMENT_LETTER'::t_document_category_enum, 'ATTACHMENT_OF_EARNINGS'::t_document_group_enum),
     ('AEOENF', 'Attachment of Earnings Order Chase Letter - No payments made', 'STANDARD_LETTER'::t_document_type_enum, ARRAY['PDF']::r_supported_file_type_enum[], 'DEBTOR'::t_document_subject_enum, 'EN'::t_language_enum, 'CR-OPL-ENL-ENG-AEOENF-v1.docx', ARRAY['HEADER', 'ACCOUNT', 'DEBTOR', 'DOCUMENT', 'DOCUMENT_PARAMETERS_VALUES']::t_document_element_enum[], '[{"name":"date_order_sent","prompt":"Date that attachment of earnings order sent","type":"date","mandatory":true,"min":0,"max":0,"language_dependent":false,"hint":"For example, 31/01/2026"},{"name":"email_address","prompt":"Court email address","type":"text-60","mandatory":true,"min":1,"max":60,"language_dependent":false,"hint":"For example, contactcrime@justice.gov.uk"}]'::json, 'ENFORCEMENT_LETTER'::t_document_category_enum, 'ATTACHMENT_OF_EARNINGS'::t_document_group_enum),
     ('CANAEO', 'Cancellation notice for attachment of earnings order', 'STANDARD_LETTER'::t_document_type_enum, ARRAY['PDF']::r_supported_file_type_enum[], 'DEBTOR'::t_document_subject_enum, 'EN'::t_language_enum, 'CR-OPL-ENL-ENG-CANAEO-v1.docx', ARRAY['HEADER', 'ACCOUNT', 'DEBTOR', 'DOCUMENT', 'DOCUMENT_PARAMETERS_VALUES']::t_document_element_enum[], '[{"name":"date_order_made","prompt":"Date that attachment of earnings order made","type":"date","mandatory":true,"min":0,"max":0,"language_dependent":false,"hint":"For example, 31/01/2026"}]'::json, 'ENFORCEMENT_LETTER'::t_document_category_enum, 'ATTACHMENT_OF_EARNINGS'::t_document_group_enum)
-    ) AS source (document_id, document_name, document_type, supported_file_types, document_subject, document_language, template_name, document_elements, document_parameters, document_category, document_group)
-    ON target.document_id = source.document_id
-    WHEN MATCHED THEN UPDATE SET
-        document_name = source.document_name,
-        document_type = source.document_type,
-        supported_file_types = source.supported_file_types,
-        document_subject = source.document_subject,
-        document_language = source.document_language,
-        template_name = source.template_name,
-        document_elements = source.document_elements,
-        document_parameters = source.document_parameters,
-        document_category = source.document_category,
-        document_group = source.document_group
-    WHEN NOT MATCHED THEN INSERT (document_id, document_name, document_type, supported_file_types, document_subject, document_language, template_name, document_elements, document_parameters, document_category, document_group)
-    VALUES (source.document_id, source.document_name, source.document_type, source.supported_file_types, source.document_subject, source.document_language, source.template_name, source.document_elements, source.document_parameters, source.document_category, source.document_group);
-EXCEPTION
-    WHEN OTHERS THEN
-        GET STACKED DIAGNOSTICS v_pg_exception_detail = PG_EXCEPTION_DETAIL;
-        RAISE NOTICE 'Error in upsert_documents_reference_data: % - %', SQLSTATE, SQLERRM;
-        RAISE NOTICE 'Error details: %', v_pg_exception_detail;
-        RAISE;
-END;
-$migration$;
+    ON CONFLICT (document_id) DO UPDATE SET
+        document_name = EXCLUDED.document_name,
+        document_type = EXCLUDED.document_type,
+        supported_file_types = EXCLUDED.supported_file_types,
+        document_subject = EXCLUDED.document_subject,
+        document_language = EXCLUDED.document_language,
+        template_name = EXCLUDED.template_name,
+        document_elements = EXCLUDED.document_elements,
+        document_parameters = EXCLUDED.document_parameters,
+        document_category = EXCLUDED.document_category,
+        document_group = EXCLUDED.document_group;
