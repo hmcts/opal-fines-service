@@ -47,6 +47,8 @@
 *                                       PO-11919 - DB - Fines - Alter DOCUMENT_INSTANCES table for Docs Download & Reprint
 **/
 
+BEGIN;
+
 -- Clear out tables - Added in v2.0
 DO LANGUAGE 'plpgsql' $$
 DECLARE
@@ -74,13 +76,14 @@ BEGIN
     DELETE FROM defendant_account_parties WHERE defendant_account_party_id >= 60000000000000;
     DELETE FROM parties WHERE party_id >= 60000000000000;
     DELETE FROM payment_card_requests WHERE defendant_account_id >= 60000000000000;
+    DELETE FROM alternate_payment_references;
     DELETE FROM defendant_accounts WHERE defendant_account_id >= 60000000000000;
     DELETE FROM account_number_index WHERE account_number_index_id >= 60000000000000;
 
     --Set sequence for tables that already contain data
     PERFORM setval('creditor_account_id_seq', 60000000000000, false);
 
-    COMMIT;
+    --COMMIT;
 
     RAISE NOTICE 'Data cleanup before tests completed';
 END $$;
@@ -936,7 +939,7 @@ BEGIN
             RAISE; -- Re-throw the error
     END;
 
-    COMMIT;  --Commit here so data is retained and can be checked
+    --COMMIT;  --Commit here so data is retained and can be checked
 
     -- Verify results
     ASSERT v_defendant_account_id IS NOT NULL, 'Defendant account ID should not be NULL';
@@ -1129,11 +1132,11 @@ BEGIN
     ASSERT (SELECT last_changed_date FROM parties WHERE party_id = v_party_id_pg)          IS NULL,        'PARTIES - Parent/Guardian - last_changed_date should be NULL';
 
     --Verify the minor creditor party record exists 
-    ASSERT (SELECT COUNT(*) FROM parties WHERE account_type = 'Creditor') = 1, 'PARTIES - There should be one minor creditor record';
+    ASSERT (SELECT COUNT(*) FROM parties WHERE account_type = 'Creditor' AND surname = 'MC-Surname2') = 1, 'PARTIES - There should be one minor creditor record';
     
     SELECT party_id INTO v_party_id_minor_creditor
       FROM parties 
-     WHERE account_type = 'Creditor';
+     WHERE account_type = 'Creditor' AND surname = 'MC-Surname2';
 
     -- Verify fields for the minor creditor (related to the impositions where result_id = 'FCOMP')
     ASSERT (SELECT account_type FROM parties WHERE party_id = v_party_id_minor_creditor)               = 'Creditor',     'PARTIES - minor creditor - account_type should match';
@@ -1769,7 +1772,7 @@ BEGIN
 
     BEGIN
         DELETE FROM account_number_index WHERE business_unit_id = v_business_unit_id;
-        COMMIT;
+        --COMMIT;
     END;
 
     -- Insert test draft account
@@ -4166,5 +4169,7 @@ BEGIN
     RAISE NOTICE 'Test data cleanup completed';
 END $$;
 */
+
+ROLLBACK;
 
 \timing
