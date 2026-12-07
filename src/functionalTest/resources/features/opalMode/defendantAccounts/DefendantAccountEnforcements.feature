@@ -74,16 +74,21 @@ Feature: Defendant Account Enforcements
     When I submit the enforcement parameter fixture for business unit "<business_unit>"
     Then the exposed enforcement parameters match the submitted content and lengths
 
-    Examples:
+    Examples: Representative actions
       | result | business_unit | court_id     | notes |
       | ABDC   | 77            | 770000000001 |  |
+      | COLLO  | 77            | 770000000001 | Legacy accepts reserveterms but does not return it for checking. |
+      | CW     | 78            | 780000000001 | Legacy accepts detailsconsecutive, processserver, basisofcommital and reasonnoaltused but does not return them for checking. |
+      | PRIS   | 77            | 770000000001 | Legacy accepts prisonandprisonnumber but does not return it for checking. The release date is checked in account history. |
+
+    @ExtendedTest
+    Examples: Remaining enforcement actions
+      | result | business_unit | court_id     | notes |
       | AEO    | 77            | 770000000001 |  |
       | AEOC   | 77            | 770000000001 |  |
       | BWTU   | 77            | 770000000001 | Legacy accepts baildirection and courtdetails but does not return them for checking. |
       | CLAMPO | 77            | 770000000001 |  |
-      | COLLO  | 77            | 770000000001 | Legacy accepts reserveterms but does not return it for checking. |
       | CONF   | 77            | 770000000001 |  |
-      | CW     | 78            | 780000000001 | Legacy accepts detailsconsecutive, processserver, basisofcommital and reasonnoaltused but does not return them for checking. |
       | DW     | 77            | 770000000001 |  |
       | FSN    | 77            | 770000000001 |  |
       | HTT    | 77            | 770000000001 |  |
@@ -92,7 +97,6 @@ Feature: Defendant Account Enforcements
       | NAP    | 77            | 770000000001 |  |
       | NBWT   | 77            | 770000000001 | Legacy accepts courtdetails but does not return it for checking. |
       | NOENF  | 77            | 770000000001 |  |
-      | PRIS   | 77            | 770000000001 | Legacy accepts prisonandprisonnumber but does not return it for checking. The release date is checked in account history. |
       | REGF   | 77            | 770000000001 |  |
       | REM    | 77            | 770000000001 |  |
       | S136   | 77            | 770000000001 | Legacy accepts timeofrelease but does not return it for checking. |
