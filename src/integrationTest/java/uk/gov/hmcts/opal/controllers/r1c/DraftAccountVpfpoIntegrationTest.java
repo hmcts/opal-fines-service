@@ -482,7 +482,7 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
               "account_type": "Fine",
               "defendant_type": "Adult",
               "originator_name": "Draft Account Validation LJA",
-              "originator_id": "32001",
+              "originator_id": 32001,
               "originator_type": "NEW",
               "enforcement_court_id": 260000000048,
               "payment_card_request": true,

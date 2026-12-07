@@ -34,7 +34,7 @@ class Release1bFeatureToggleAnnotationTest {
             NotesApiController.class,
             OffenceController.class,
             PrintRequestController.class,
-            ProsecutorController.class,
+            ProscutorController.class,
             ResultsApiController.class,
             RootController.class,
             TestingSupportController.class

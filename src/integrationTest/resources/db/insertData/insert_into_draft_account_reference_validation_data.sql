@@ -87,31 +87,18 @@ INSERT INTO prosecutors_legacy (
     postcode,
     end_date
 )
-VALUES
-    (
-        9210,
-        'Legacy Draft Account Validation Prosecutor',
-        '9210',
-        '4 Validation Street',
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        'VP1 1VP',
-        NULL
-    ),
-    (
-        9211,
-        'Legacy Only Draft Account Prosecutor',
-        '9211',
-        '5 Validation Street',
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        'VP2 2VP',
-        NULL
-    );
+VALUES (
+    9210,
+    'Draft Account Validation Prosecutor',
+    '9210',
+    '4 Validation Street',
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    'VP1 1VP',
+    NULL
+);
 
 INSERT INTO prosecutors
 (
@@ -125,26 +112,16 @@ INSERT INTO prosecutors
     postcode,
     end_date
 )
-VALUES
-    (
-        '9210',
-        'Draft Account Validation Prosecutor',
-        '6 Validation Street',
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        'VP3 3VP',
-        NULL
-    ),
-    (
-        '9212',
-        'Opal Only Draft Account Prosecutor',
-        '7 Validation Street',
-        NULL,
-        NULL,
-        NULL,
-        NULL,
-        'VP4 4VP',
-        NULL
-    );
+SELECT
+    prosecutor_code,
+    name,
+    address_line_1,
+    address_line_2,
+    address_line_3,
+    address_line_4,
+    address_line_5,
+    postcode,
+    end_date
+FROM prosecutors_legacy
+WHERE prosecutor_id = 9210
+ON CONFLICT (prosecutor_code) DO NOTHING;
