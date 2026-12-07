@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -87,7 +88,7 @@ public class CreateTillService {
 
     private String resolveOwnedBy(UserStateV2 userState, Short businessUnitId) {
         String businessUnitUserId = getRequiredBusinessUnitUser(userState, businessUnitId).getBusinessUnitUserId();
-        if (businessUnitUserId == null || businessUnitUserId.isBlank()) {
+        if (StringUtils.isBlank(businessUnitUserId)) {
             throw new AccessDeniedException("Business unit user ID is required to create a till");
         }
         return businessUnitUserId;

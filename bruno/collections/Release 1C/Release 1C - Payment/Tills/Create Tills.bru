@@ -1,7 +1,7 @@
 meta {
-  name: Create Till
+  name: Create Tills
   type: http
-  seq: 2
+  seq: 1
 }
 
 post {
@@ -11,16 +11,16 @@ post {
 }
 
 headers {
-  Accept: application/json
   Content-Type: application/json
+  ~Accept: application/json
 }
 
 body:json {
   {
-    "business_unit_id": {{business_unit_id}},
+    "business_unit_id": 77,
     "payments_in": [
       {
-        "defendant_account_id": {{defendant_account_id}},
+        "defendant_account_id": 99000000000015,
         "payment_details": {
           "amount": 12.34,
           "method": "Notes & Coins",

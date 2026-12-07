@@ -1,7 +1,7 @@
 meta {
   name: Get Tills
   type: http
-  seq: 3
+  seq: 2
 }
 
 get {
@@ -10,14 +10,14 @@ get {
   auth: inherit
 }
 
-headers {
-  Accept: application/json
-}
-
 params:query {
   business_unit_ids: {{business_unit_id}}
   statuses: CREATED
   auto_payments: false
+}
+
+headers {
+  Accept: application/json
 }
 
 vars:pre-request {
