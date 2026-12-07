@@ -275,7 +275,7 @@ BEGIN
                         , pi_business_unit_id
                         , pi_posted_by
                         , pi_posted_by_name
-                        , CURRENT_TIMESTAMP
+                        , CLOCK_TIMESTAMP()::TIMESTAMP WITHOUT TIME ZONE
                         , 'impositions'
                         , v_imposition_id::VARCHAR
                         , NULL
