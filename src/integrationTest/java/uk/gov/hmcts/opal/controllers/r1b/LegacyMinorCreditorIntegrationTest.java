@@ -47,7 +47,11 @@ public class LegacyMinorCreditorIntegrationTest extends MinorCreditorControllerI
     @JiraEpic("PO-812")
     @JiraTestKey("PO-5956")
     void testGetMinorCreditorAtAGlanceSuccess() throws Exception {
-        super.getMinorCreditorAtAGlanceImpl_Success(log, "Parking Enforcement Corp");
+        super.getMinorCreditorAtAGlanceImpl_Success(
+            log,
+            true,
+            "Parking Enforcement Corp"
+        );
     }
 
     @Test

@@ -1444,7 +1444,11 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.retriable").value(false));
     }
 
-    void getMinorCreditorAtAGlanceImpl_Success(Logger log, String defendantOrganisationName) throws Exception {
+    void getMinorCreditorAtAGlanceImpl_Success(
+        Logger log,
+        boolean defendantOrganisation,
+        String defendantOrganisationName
+    ) throws Exception {
         ResultActions resultActions = mockMvc.perform(
             get(URL_BASE + "/{id}/at-a-glance", minorCreditorAccountId())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -1484,12 +1488,22 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.defendant.title").value("Mr"))
             .andExpect(jsonPath("$.defendant.forenames").value("Michael James"))
             .andExpect(jsonPath("$.defendant.surname").value("Johnson"))
-            .andExpect(jsonPath("$.defendant.organisation").value(true))
-            .andExpect(jsonPath("$.defendant.organisation_name").value(defendantOrganisationName))
+            .andExpect(jsonPath("$.defendant.organisation").value(defendantOrganisation))
 
             // payment
             .andExpect(jsonPath("$.payment.is_bacs").value(true))
             .andExpect(jsonPath("$.payment.hold_payment").value(false));
+
+        if (defendantOrganisationName == null) {
+            resultActions.andExpect(
+                jsonPath("$.defendant.organisation_name").value(nullValue())
+            );
+        } else {
+            resultActions.andExpect(
+                jsonPath("$.defendant.organisation_name")
+                    .value(defendantOrganisationName)
+            );
+        }
 
         assertGet200JsonResponseMatchesBundledSpec(json, "/minor-creditor-accounts/{id}/at-a-glance");
     }

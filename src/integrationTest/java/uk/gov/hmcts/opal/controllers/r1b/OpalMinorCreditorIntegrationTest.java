@@ -802,10 +802,15 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
 
     @Test
     @JiraStory("PO-1914")
+    @JiraStory("PO-11679")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6175")
     void getAtAGlance_Success() throws Exception {
-        super.getMinorCreditorAtAGlanceImpl_Success(log, "Speed Camera Services Ltd");
+        super.getMinorCreditorAtAGlanceImpl_Success(
+            log,
+            false,
+            null
+        );
     }
 
     @Test
