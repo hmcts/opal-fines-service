@@ -36,7 +36,7 @@ plugins {
   id 'uk.gov.hmcts.java' version '0.12.70'
   id 'org.flywaydb.flyway' version '13.13.0'
   id 'net.serenity-bdd.serenity-gradle-plugin' version '5.4.2'
-  id "org.openapi.generator" version "7.27.0"
+  id "org.openapi.generator" version "7.28.0"
 }
 
 ext {
@@ -1437,7 +1437,7 @@ dependencies {
 
   implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
   implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.9'
-  implementation 'com.azure:azure-identity:1.17.0'
+  implementation 'com.azure:azure-identity:1.19.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'
 
 
