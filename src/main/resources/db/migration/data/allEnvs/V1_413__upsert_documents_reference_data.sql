@@ -3,18 +3,17 @@
 *
 * MODULE      : upsert_documents_reference_data
 *
-* DESCRIPTION : Remove the approved out-of-scope legacy documents and their result links,
-*               then upsert Document Generation Reference Data in all environments.
+* DESCRIPTION : Remove approved out-of-scope legacy documents and dependent
+*               document_instances/result_documents rows, then upsert the catalogue.
 *
 * VERSION HISTORY:
 * Date          Author         Version     Nature of Change
 * ----------    -----------    --------    ----------------------------------------------------------------------------
-* 07/12/2026    TT             1.0         PO-11359 / PO-11916 - Removed the 20 documents not found in the Document Generation Reference Data catalogue,
-*                                          then upsert documents records from the Document Generation Reference Data catalogue.
+* 07/12/2026    TT             1.0         PO-11359 / PO-11916 - Remove 20 out-of-catalogue documents and dependent rows; upsert catalogue records.
 *
 **/
 
--- Delete the 20 approved out-of-scope documents and their result_documents references.
+-- Delete the 20 approved out-of-scope documents and their dependent records.
 DO $cleanup$
 DECLARE
     v_retired_document_ids CONSTANT varchar(12)[] := ARRAY[
@@ -40,6 +39,9 @@ DECLARE
         'UPWO'
     ]::varchar(12)[];
 BEGIN
+    DELETE FROM document_instances AS di
+    WHERE di.document_id = ANY (v_retired_document_ids);
+
     DELETE FROM result_documents AS rd
     WHERE rd.document_id = ANY (v_retired_document_ids)
        OR rd.cy_document_id = ANY (v_retired_document_ids);
