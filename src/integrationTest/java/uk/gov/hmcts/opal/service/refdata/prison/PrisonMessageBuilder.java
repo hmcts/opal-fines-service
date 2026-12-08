@@ -34,31 +34,6 @@ final class PrisonMessageBuilder {
         return message(name, "PRIS", "Test prison line", "PR3 3CC");
     }
 
-    static String messageWithFullAddresses(List<String> names, String marker, String postcode) {
-        return buildMessage(names.stream().map(name -> {
-            ObjectNode record = record(name, "PRIS", marker + " line 1", postcode);
-            ObjectNode address = (ObjectNode) record.withArray("addresses").get(0);
-            for (int line = 2; line <= 5; line++) {
-                address.put("address_line_" + line, marker + " line " + line);
-            }
-            return record;
-        }).toList());
-    }
-
-    static String messageClearingOptionalAddressLines(String name, boolean omit) {
-        ObjectNode record = record(name, "PRIS", "Cleared line 1", "PR2 2BB");
-        ObjectNode address = (ObjectNode) record.withArray("addresses").get(0);
-        for (int line = 2; line <= 5; line++) {
-            String field = "address_line_" + line;
-            if (omit) {
-                address.remove(field);
-            } else {
-                address.putNull(field);
-            }
-        }
-        return buildMessage(List.of(record));
-    }
-
     private static ObjectNode record(String name, String addressType, String addressLine1, String postcode) {
         ObjectNode record = OBJECT_MAPPER.createObjectNode();
         record.put("name", name);
