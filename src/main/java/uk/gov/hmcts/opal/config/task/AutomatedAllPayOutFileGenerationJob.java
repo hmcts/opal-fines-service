@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @ConditionalOnExpression(
-    "'${opal.automated-task}'.equals('AllPayOutFileGenerationJob”') or ${opal.testing-support-endpoints.enabled}"
+    "'${opal.automated-task}'.equals('AllPayOutFileGenerationJob') or ${opal.testing-support-endpoints.enabled}"
 )
 @Slf4j
 
