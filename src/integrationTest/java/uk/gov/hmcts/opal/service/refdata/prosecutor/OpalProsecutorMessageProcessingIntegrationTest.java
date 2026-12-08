@@ -39,6 +39,7 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
     private static final String UPDATE_CODE = "902";
     private static final String ROLLBACK_VALID_CODE = "903";
     private static final String ROLLBACK_INVALID_CODE = "904";
+    private static final String ROLLBACK_SECOND_VALID_CODE = "907";
     private static final String DELETE_CODE = "905";
     private static final String CACHE_INVALIDATION_CODE = "906";
     private static final String CACHE_TEST_KEY = "prosecutor-cache-invalidation-test";
@@ -153,15 +154,17 @@ class OpalProsecutorMessageProcessingIntegrationTest extends AbstractIntegration
         try {
             assertThatThrownBy(() -> processor.processMessage(
                 OpalProsecutorMessageBuilder.messageWithProcessingFailure(
-                    ROLLBACK_VALID_CODE, ROLLBACK_INVALID_CODE)))
+                    ROLLBACK_VALID_CODE, ROLLBACK_INVALID_CODE, ROLLBACK_SECOND_VALID_CODE)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("addresses must contain exactly one Prosecutor address");
+                .hasMessage("name must not exceed 200 characters");
 
             assertThat(repository.findById(ROLLBACK_VALID_CODE)).isEmpty();
             assertThat(repository.findById(ROLLBACK_INVALID_CODE)).isEmpty();
+            assertThat(repository.findById(ROLLBACK_SECOND_VALID_CODE)).isEmpty();
         } finally {
             repository.deleteById(ROLLBACK_VALID_CODE);
             repository.deleteById(ROLLBACK_INVALID_CODE);
+            repository.deleteById(ROLLBACK_SECOND_VALID_CODE);
         }
     }
 
