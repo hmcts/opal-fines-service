@@ -19,12 +19,12 @@ Error in p_insert_defendant_transactions: P3403 - Payment amount cannot be null
 Expected error caught: P3403 - Payment amount cannot be null
 TEST 5 PASSED
 === TEST 6: zero payment ===
-Error in p_insert_defendant_transactions: P3404 - Payment amount must be greater than zero
-Expected error caught: P3404 - Payment amount must be greater than zero
+Error in p_insert_defendant_transactions: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
+Expected error caught: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
 TEST 6 PASSED
 === TEST 7: negative payment ===
-Error in p_insert_defendant_transactions: P3404 - Payment amount must be greater than zero
-Expected error caught: P3404 - Payment amount must be greater than zero
+Error in p_insert_defendant_transactions: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
+Expected error caught: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
 TEST 7 PASSED
 === TEST 8: null payment method ===
 Error in p_insert_defendant_transactions: P3405 - Payment method cannot be null
@@ -60,9 +60,15 @@ TEST 15 PASSED
 TEST 16 PASSED
 === TEST 17: null payment method for XFER transaction type ===
 TEST 17 PASSED
-=== TEST 18: positive payment amount check for XFER transaction type ===
-Error in p_insert_defendant_transactions: P3404 - Payment amount must be greater than zero
-Expected error caught: P3404 - Payment amount must be greater than zero
+=== TEST 18: Reject positive payment amount check for XFER transaction type ===
+Error in p_insert_defendant_transactions: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
+Expected error caught: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
 TEST 18 PASSED
+=== TEST 19: Reject zero payment amount check for XFER transaction type ===
+Error in p_insert_defendant_transactions: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
+Expected error caught: P3404 - Payment amount must be greater than zero for none XFER and negative for XFER transaction
+TEST 19 PASSED
+=== TEST 20: Accept null payment method and source for XFER payment ===
+TEST 20 PASSED
 === Cleanup test data ===
 Test data cleanup completed
