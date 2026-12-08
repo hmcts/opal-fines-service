@@ -129,6 +129,7 @@ Feature: Update Draft Accounts
 
     Then the request is rejected as forbidden
 
+  # DraftAccountWriteSecurityIT verifies that an invalid token prevents PDPO publication.
   @JIRA-STORY:PO-2358 @JIRA-LABEL:personal-data-processing-logging @cleanUpData @JIRA-EPIC:PO-2355 @JIRA-TEST-KEY:PO-5690
   Scenario: Reject updating a draft account with an invalid token
     And a draft account exists with the following details
@@ -142,16 +143,12 @@ Feature: Update Draft Accounts
     When I attempt to update the draft account with an invalid token
     Then the request is rejected as unauthorized
 
-    Then no PDPO logs exist for the created draft account and business_identifier "Re-submit Draft Account - Defendant"
-
+  # DraftAccountControllerIntegrationTest verifies that the malformed ID queues no PDPO log.
   @JIRA-STORY:PO-2358 @JIRA-LABEL:personal-data-processing-logging @JIRA-EPIC:PO-2355 @cleanUpData @JIRA-TEST-KEY:PO-5691
-  Scenario: Reject updating an unknown draft account id
-
+  Scenario: Reject updating a draft account with a malformed ID
     When I patch the "00000000-0000-0000-0000-000000000000" draft account with the following details
       | business_unit_id | 73                 |
       | account_status   | Publishing Pending |
       | validated_by     | PATCH007           |
       | If-Match         | 0                  |
     Then the request is rejected as not acceptable
-
-    Then no PDPO logs exist for draft account "00000000-0000-0000-0000-000000000000" and business_identifier "Re-submit Draft Account - Defendant"
