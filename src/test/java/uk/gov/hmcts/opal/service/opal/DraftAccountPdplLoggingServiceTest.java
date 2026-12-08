@@ -60,6 +60,16 @@ class DraftAccountPdplLoggingServiceTest {
         verify(loggingService).personalDataAccessLogAsync(any());
     }
 
+    @Test
+    void pdplForDraftAccount_rejectsUnknownDefendantType() {
+        DraftAccountEntity entity = makeEntity(1L, "user", "{\"defendant_type\":\"weirdType\"}");
+        DraftAccountPdplLoggingService service = serviceWithNow(OffsetDateTime.parse("2026-11-17T12:00:00Z"));
+
+        assertThrows(PdplLoggingException.class, () -> service.pdplForDraftAccount(entity, Action.GET,
+            UserState.builder().userId(TEST_USER_ID).build()));
+        verify(loggingService, times(0)).personalDataAccessLogAsync(any());
+    }
+
     private DraftAccountEntity makeEntity(Long draftId, String submittedBy, String accountJson) {
         return DraftAccountEntity.builder()
             .draftAccountId(draftId)
@@ -145,7 +155,7 @@ class DraftAccountPdplLoggingServiceTest {
 
         List<ParticipantIdentifier> individuals = pdpl.getIndividuals();
         assertThat(individuals).hasSize(1);
-        ParticipantIdentifier ind = individuals.get(0);
+        ParticipantIdentifier ind = individuals.getFirst();
         assertEquals(expectedIndividualIdentifier, ind.getIdentifier());
         assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, ind.getType());
     }
@@ -171,7 +181,7 @@ class DraftAccountPdplLoggingServiceTest {
         List<PersonalDataProcessingLogDetails> calls =
             runAndCapturePdpl(entity, Action.SUBMIT, expectedIp, expectedNow, 1);
 
-        PersonalDataProcessingLogDetails details = calls.get(0);
+        PersonalDataProcessingLogDetails details = calls.getFirst();
 
         assertPdplCommon(details,
             "Submit Draft Account - Defendant",
@@ -291,7 +301,7 @@ class DraftAccountPdplLoggingServiceTest {
         List<PersonalDataProcessingLogDetails> calls =
             runAndCapturePdpl(entity, Action.RESUBMIT, expectedIp, expectedNow, 1);
 
-        PersonalDataProcessingLogDetails details = calls.get(0);
+        PersonalDataProcessingLogDetails details = calls.getFirst();
 
         assertPdplCommon(details,
             "Re-submit Draft Account - Defendant",
@@ -361,7 +371,7 @@ class DraftAccountPdplLoggingServiceTest {
         List<PersonalDataProcessingLogDetails> calls =
             runAndCapturePdpl(entity, Action.REPLACE, expectedIp, expectedNow, 1);
 
-        PersonalDataProcessingLogDetails details = calls.get(0);
+        PersonalDataProcessingLogDetails details = calls.getFirst();
 
         assertPdplCommon(details,
             "Update Draft Account - Defendant",
@@ -431,7 +441,7 @@ class DraftAccountPdplLoggingServiceTest {
         List<PersonalDataProcessingLogDetails> calls =
             runAndCapturePdpl(entity, Action.GET, expectedIp, expectedNow, 1);
 
-        PersonalDataProcessingLogDetails details = calls.get(0);
+        PersonalDataProcessingLogDetails details = calls.getFirst();
 
         // updated: createdBy now expected to be present and equal to TEST_USER_ID_STR
         assertPdplCommon(details,
@@ -616,19 +626,19 @@ class DraftAccountPdplLoggingServiceTest {
         assertThat(pgCall).isNotNull();
         assertEquals(PersonalDataProcessingCategory.CONSULTATION, pgCall.getCategory());
         assertThat(pgCall.getIndividuals()).hasSize(1);
-        assertEquals("2", pgCall.getIndividuals().get(0).getIdentifier());
+        assertEquals("2", pgCall.getIndividuals().getFirst().getIdentifier());
 
         // MINOR_CREDITOR should contain only id 3
         PersonalDataProcessingLogDetails minorCall = byBusiness.get("Get Draft Account - Minor Creditor");
         assertThat(minorCall).isNotNull();
         assertEquals(PersonalDataProcessingCategory.CONSULTATION, minorCall.getCategory());
         assertThat(minorCall.getIndividuals()).hasSize(1);
-        assertEquals("3", minorCall.getIndividuals().get(0).getIdentifier());
+        assertEquals("3", minorCall.getIndividuals().getFirst().getIdentifier());
     }
 
     @Test
-    @DisplayName("logForMultipleGets - company skipped and unknown defendant_type produces no logs")
-    void logForMultipleGets_company_and_unknown_type_skipped() {
+    @DisplayName("logForMultipleGets rejects unknown defendant_type")
+    void logForMultipleGets_rejectsUnknownType() {
         DraftAccountEntity company = makeEntity(10L, "u10", """
         {
           "account_type":"Fine",
@@ -645,22 +655,21 @@ class DraftAccountPdplLoggingServiceTest {
         }
             """);
 
-        List<DraftAccountEntity> inputs = Arrays.asList(company, unknown);
+        DraftAccountEntity known = makeEntity(12L, "u12", "{\"defendant_type\":\"adultOrYouthOnly\"}");
+        List<DraftAccountEntity> inputs = Arrays.asList(company, known, unknown);
 
         String expectedIp = "203.0.113.201";
         OffsetDateTime expectedNow = OffsetDateTime.parse("2025-09-09T09:09:09Z");
 
-        // Do NOT stub loggingService or userState here – the code path should not call the logger.
         UserState userState = Mockito.mock(UserState.class);
 
         DraftAccountPdplLoggingService svc = serviceWithNow(expectedNow);
 
         try (MockedStatic<LogUtil> logUtilMock = Mockito.mockStatic(LogUtil.class)) {
             logUtilMock.when(LogUtil::getIpAddress).thenReturn(expectedIp);
-            svc.logForMultipleGets(inputs, Action.GET, userState);
+            assertThrows(PdplLoggingException.class, () -> svc.logForMultipleGets(inputs, Action.GET, userState));
         }
 
-        // verify no calls were made to the logging service
         verify(loggingService, times(0)).personalDataAccessLogAsync(any());
     }
 }
