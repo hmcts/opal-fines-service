@@ -655,6 +655,13 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
     }
 
     @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422() throws Exception {
+        super.patchMinorCreditor_bacsPaymentMissingBankDetails_returns422();
+    }
+
+    @Test
     @JiraStory("PO-1915")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6191")

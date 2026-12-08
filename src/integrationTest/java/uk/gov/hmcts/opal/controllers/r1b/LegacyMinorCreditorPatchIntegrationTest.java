@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
@@ -120,6 +121,27 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         assertEquals("Ref-01", legacyRequest.getPayment().getAccountReference());
         assertEquals(Boolean.TRUE, legacyRequest.getPayment().getPayByBacs());
         assertEquals(Boolean.TRUE, legacyRequest.getPayment().getHoldPayment());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422WithoutGatewayCall() throws Exception {
+        authorisePatchUser();
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(true));
+
+        performLegacyPatch(PATCH_MINOR_CREDITOR_ACCOUNT_ID, "\"1\"", request)
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.detail").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"))
+            .andExpect(jsonPath("$.unprocessableReason").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"));
+
+        verifyNoInteractions(gatewayService);
     }
 
     @Test

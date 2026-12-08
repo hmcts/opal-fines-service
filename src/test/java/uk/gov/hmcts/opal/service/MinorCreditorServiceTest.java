@@ -42,6 +42,7 @@ import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryItemType;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
+import uk.gov.hmcts.opal.exception.UnprocessableException;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
@@ -816,7 +817,12 @@ class MinorCreditorServiceTest {
     @Test
     void updateMinorCreditorAccount_paymentOnly_isAllowed() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(true));
+            .payment(new CreditorAccountPaymentDetailsCommon()
+                .accountName("Account Name")
+                .sortCode("112233")
+                .accountNumber("12345678")
+                .accountReference("PAY-REF")
+                .payByBacs(true));
 
         UserState userState = UserStateUtil.permissionUser((short) 10,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
@@ -828,6 +834,16 @@ class MinorCreditorServiceTest {
 
         verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
             any(), eq((short) 10));
+    }
+
+    @Test
+    void updateMinorCreditorAccount_bacsPaymentRequiresNonBlankBankDetails() {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(true));
+
+        assertThrows(UnprocessableException.class,
+            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
+        verifyNoInteractions(userStateService, minorCreditorSearchProxy);
     }
 
     @Test

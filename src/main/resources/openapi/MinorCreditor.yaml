@@ -111,6 +111,7 @@ paths:
                 address:
                   $ref: './common.yaml#/components/schemas/addressDetails'
                 payment:
+                  description: When pay_by_bacs is true, account_name, sort_code, account_number, and account_reference are required and must be non-blank.
                   $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
                 payment_hold:
                   $ref: './common.yaml#/components/schemas/paymentHold'
@@ -128,6 +129,12 @@ paths:
                 $ref: "#/components/schemas/minorCreditorAccountResponse"
         400:
           description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        422:
+          description: Unprocessable content
           content:
             application/json+problem:
               schema:

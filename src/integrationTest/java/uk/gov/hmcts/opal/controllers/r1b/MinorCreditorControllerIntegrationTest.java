@@ -706,27 +706,42 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.title").value("Bad Request"));
     }
 
-    private String patchMinorCreditorRequestJson(boolean holdPayment) {
-        return """
-            {
-              "party_details": {
-                "party_id": "99008",
-                "organisation_flag": false,
-                "individual_details": {
-                  "surname": "Updated",
-                  "forenames": "Creditor"
-                }
-              },
-              "address": {
-                "address_line_1": "99 Updated Road",
-                "postcode": "NW1 1AA"
-              },
-              "payment": {
-                        "pay_by_bacs": true
-                      },
-                      "payment_hold": {"hold_payment": %s}
-            }
-            """.formatted(holdPayment);
+    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422() throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+
+        final Integer currentVersion = getCurrentCreditorAccountVersion();
+        final String currentAccountName = getCurrentCreditorAccountBankAccountName();
+        final String currentSortCode = getCurrentCreditorAccountBankSortCode();
+        final String currentAccountNumber = getCurrentCreditorAccountBankAccountNumber();
+        final String currentAccountReference = getCurrentCreditorAccountBankAccountReference();
+        final boolean currentPayByBacs = getCurrentCreditorAccountPayByBacs();
+
+        mockMvc.perform(patch(URL_BASE + "/" + PATCH_MINOR_CREDITOR_ACCOUNT_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", "\"" + currentVersion + "\"")
+                .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
+                .content("""
+                    {"payment":{"pay_by_bacs":true}}
+                    """))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.detail").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"))
+            .andExpect(jsonPath("$.unprocessableReason").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"));
+
+        assertEquals(currentVersion, getCurrentCreditorAccountVersion());
+        assertEquals(currentAccountName, getCurrentCreditorAccountBankAccountName());
+        assertEquals(currentSortCode, getCurrentCreditorAccountBankSortCode());
+        assertEquals(currentAccountNumber, getCurrentCreditorAccountBankAccountNumber());
+        assertEquals(currentAccountReference, getCurrentCreditorAccountBankAccountReference());
+        assertEquals(currentPayByBacs, getCurrentCreditorAccountPayByBacs());
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorPayoutHoldRequest() {

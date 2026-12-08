@@ -16,6 +16,7 @@ import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
+import uk.gov.hmcts.opal.exception.UnprocessableException;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
@@ -143,6 +144,15 @@ public class MinorCreditorService {
         if (request == null || request.getPartyDetails() == null && request.getAddress() == null
             && request.getPayment() == null && request.getPaymentHold() == null) {
             throw new IllegalArgumentException("At least one update section must be provided");
+        }
+
+        if (request.getPayment() != null && Boolean.TRUE.equals(request.getPayment().getPayByBacs())
+            && (!hasText(request.getPayment().getAccountName()) || !hasText(request.getPayment().getSortCode())
+                || !hasText(request.getPayment().getAccountNumber())
+                || !hasText(request.getPayment().getAccountReference()))) {
+            throw new UnprocessableException(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank");
         }
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
