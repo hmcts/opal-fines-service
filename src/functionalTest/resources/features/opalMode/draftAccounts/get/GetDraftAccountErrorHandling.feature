@@ -25,7 +25,7 @@ Feature: Get Draft Account Error Handling
   @JIRA-STORY:PO-690 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5648
   Scenario: Retrieving a draft account with an invalid identifier is rejected
     When I get the draft account "not A Long"
-    Then the request is rejected as not acceptable
+    Then the request is rejected as bad request
 
   @JIRA-STORY:PO-690 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5649
   Scenario: Retrieving a draft account with a malformed request fails

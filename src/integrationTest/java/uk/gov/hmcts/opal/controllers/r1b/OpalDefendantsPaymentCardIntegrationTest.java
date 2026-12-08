@@ -117,7 +117,7 @@ class OpalDefendantsPaymentCardIntegrationTest extends AbstractOpalDefendantsInt
     }
 
     @Test
-    @DisplayName("OPAL: Add Payment Card Request – Not acceptable when Business-Unit-Id is non-numeric [@PO-6449]")
+    @DisplayName("OPAL: Add Payment Card Request – Bad request when Business-Unit-Id is non-numeric [@PO-6449]")
     @JiraStory("PO-6449")
     @JiraEpic("PO-977")
     void opalAddPaymentCardRequest_InvalidBusinessUnitHeader_returnsTypeMismatch() throws Exception {
@@ -133,11 +133,11 @@ class OpalDefendantsPaymentCardIntegrationTest extends AbstractOpalDefendantsInt
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{}")
             )
-            .andExpect(status().isNotAcceptable())
+            .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/type-mismatch"))
-            .andExpect(jsonPath("$.title").value("Not Acceptable"))
-            .andExpect(jsonPath("$.status").value(406))
+            .andExpect(jsonPath("$.title").value("Bad Request"))
+            .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.detail").value("Invalid parameter value format"))
             .andExpect(jsonPath("$.reason").exists());
     }
