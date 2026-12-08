@@ -4,9 +4,8 @@
 * MODULE      : alter_documents
 *
 * DESCRIPTION : Apply documents table schema changes for PO-11359 / PO-11916.
-*               New catalogue columns remain nullable in this migration because
-*               legacy records are retained pending client confirmation. NOT NULL
-*               enforcement must follow after those records are resolved.
+*               New catalogue columns are added nullable for data population;
+*               amend_documents_columns_not_null.sql applies the required NOT NULL constraints afterwards.
 *
 * VERSION HISTORY:
 * Date          Author         Version     Nature of Change
@@ -38,6 +37,9 @@ ALTER TABLE documents
     DROP COLUMN signature_source,
     DROP COLUMN recipient;
 
+COMMENT ON COLUMN documents.template_name IS 'The name of the template that will be associated with a document.';
+COMMENT ON COLUMN documents.document_parameters IS 'A JSON object containing user-definable document parameters.';
+COMMENT ON COLUMN documents.document_elements IS 'Payload objects included in document content.';
 COMMENT ON COLUMN documents.document_name IS 'The name of the document.';
 COMMENT ON COLUMN documents.document_type IS 'The type of the document.';
 COMMENT ON COLUMN documents.supported_file_types IS 'Supported output file types.';
