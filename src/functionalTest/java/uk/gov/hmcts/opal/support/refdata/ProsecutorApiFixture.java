@@ -31,20 +31,6 @@ public class ProsecutorApiFixture {
         return find(prosecutorCode, REQUEST_TIMEOUT);
     }
 
-    /** Allocate an absent three-character numeric business key matching the publication fixture. */
-    public String allocate() {
-        int limit = 1_000;
-        int start = ThreadLocalRandom.current().nextInt(1, limit);
-        for (int offset = 0; offset < limit - 1; offset++) {
-            String code = String.format("%03d", 1 + (start - 1 + offset) % (limit - 1));
-            if (find(code).isEmpty()) {
-                return code;
-            }
-        }
-        throw new IllegalStateException("No absent three-digit prosecutor code available; "
-            + "use serial functional execution");
-    }
-
     private Optional<JsonNode> find(String prosecutorCode, Duration requestTimeout) {
         Response response = withoutCredentialLogging(requests.get(), requestTimeout)
             .get(baseUrl + "/prosecutors/" + prosecutorCode);
@@ -64,6 +50,20 @@ public class ProsecutorApiFixture {
         } catch (JsonProcessingException exception) {
             throw new AssertionError("Cannot parse prosecutor GET response", exception);
         }
+    }
+
+    /** Allocate an absent three-character numeric business key matching the publication fixture. */
+    public String allocate() {
+        int limit = 1_000;
+        int start = ThreadLocalRandom.current().nextInt(1, limit);
+        for (int offset = 0; offset < limit - 1; offset++) {
+            String code = String.format("%03d", 1 + (start - 1 + offset) % (limit - 1));
+            if (find(code).isEmpty()) {
+                return code;
+            }
+        }
+        throw new IllegalStateException("No absent three-digit prosecutor code available; "
+            + "use serial functional execution");
     }
 
     public JsonNode await(String prosecutorCode, Duration timeout, Duration pollInterval) {
