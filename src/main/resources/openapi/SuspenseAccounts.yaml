@@ -26,6 +26,7 @@ paths:
           required: true
           schema:
             type: integer
+            format: int16
         - name: suspense_item_number
           in: path
           required: true
@@ -62,6 +63,12 @@ paths:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         '404':
           description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '408':
+          description: Request Timeout
           content:
             application/problem+json:
               schema:

@@ -2,8 +2,12 @@ package uk.gov.hmcts.opal.controllers;
 
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_ENABLED_PROPERTY;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_SUSPENSE;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_SUSPENSE_ENABLED_PROPERTY;
+import static uk.gov.hmcts.opal.util.HttpUtil.buildResponse;
 
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigInteger;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -25,16 +29,16 @@ public class SuspenseAccountsApiController implements SuspenseAccountsApi {
     private final SuspenseAccountsSummaryService suspenseAccountsSummaryService;
     private final SuspenseAccountsHistoryService suspenseAccountsHistoryService;
 
-    @FeatureToggle(feature = RELEASE_1C, defaultValueProperty = RELEASE_1C_ENABLED_PROPERTY)
+    @FeatureToggle(feature = RELEASE_1C_SUSPENSE, defaultValueProperty = RELEASE_1C_SUSPENSE_ENABLED_PROPERTY)
     @Override
-    public ResponseEntity<SuspenseItemSummaryCommonStrict> getSuspenseItemSummary(Integer businessUnitId,
+    public ResponseEntity<SuspenseItemSummaryCommonStrict> getSuspenseItemSummary(Short businessUnitId,
         Long suspenseItemNumber) {
 
         log.debug("GET: getSuspenseItemSummary: businessUnitId: {}, suspenseItemNumber: {}",
             businessUnitId, suspenseItemNumber);
 
         SuspenseItemSummaryCommonStrict response = suspenseAccountsSummaryService
-            .getSuspenseAccountsSummary(businessUnitId.shortValue(), suspenseItemNumber);
+            .getSuspenseAccountsSummary(businessUnitId, BigInteger.valueOf(suspenseItemNumber));
 
         if (response == null) {
             throw new EntityNotFoundException("Suspense item summary not found");

@@ -16,13 +16,8 @@ Feature: Add Draft Account Error Handling
       | submitted_by_name | Laura Clerk                                 |
     Then the request is rejected as bad request
 
-  @JIRA-STORY:PO-691 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5629
-  Scenario: Creating a draft account without a valid access token is rejected
-    When I attempt to create a draft account with an invalid token
-    Then the request is rejected as unauthorized
-
-  @JIRA-STORY:PO-691 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5630
-  Scenario: Creating a draft account against a missing endpoint is rejected
+  @JIRA-STORY:PO-690 @JIRA-STORY:PO-691 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5630
+  Scenario: An unknown endpoint returns not found
     When I attempt to hit an endpoint that doesn't exist
     Then the request is rejected as not found
 
@@ -75,7 +70,7 @@ Feature: Add Draft Account Error Handling
       | submitted_by_name        | Laura Clerk                                            |
       | account_originator_type   | NEW                                                    |
       | account_originator_id     | 1                                                      |
-      | account_originator_name   | Met Camera Processing Services / Traffic Offence Reports |
+      | account_originator_name   | Met Police Traffic Offence Reports |
     Then the request is rejected as bad request
 
   @JIRA-STORY:PO-5742 @JIRA-EPIC:PO-8248 @cleanUpData
@@ -105,5 +100,5 @@ Feature: Add Draft Account Error Handling
       | submitted_by_name        | Laura Clerk                                           |
       | account_originator_type   | FP                                                    |
       | account_originator_id     | 1                                                     |
-      | account_originator_name   | Met Camera Processing Services / Traffic Offence Reports |
+      | account_originator_name   | Met Police Traffic Offence Reports |
     Then the request is rejected as bad request

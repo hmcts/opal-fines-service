@@ -1,4 +1,4 @@
-INSERT INTO results (
+INSERT INTO results_legacy (
     result_id, result_title, result_title_cy, result_type, active, imposition, imposition_accruing,
     enforcement, enforcement_override, further_enforcement_warn, further_enforcement_disallow,
     enforcement_hold, requires_enforcer, generates_hearing, generates_warrant, collection_order,
@@ -11,6 +11,20 @@ INSERT INTO results (
     FALSE, FALSE, FALSE, FALSE, FALSE
 ) ON CONFLICT (result_id) DO NOTHING;
 
+INSERT INTO results (
+    result_id, result_title, result_title_cy, result_type, active, imposition, imposition_accruing,
+    enforcement, enforcement_override, further_enforcement_warn, further_enforcement_disallow,
+    enforcement_hold, requires_enforcer, generates_hearing, generates_warrant, collection_order,
+    extend_ttp_disallow, extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies,
+    manual_enforcement, allow_payment_terms, requires_employment_data, allow_additional_action,
+    requires_lja
+) VALUES (
+    'HST01', 'History enforcement', 'History enforcement', 'Result', TRUE, FALSE, FALSE,
+    TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE,
+    FALSE, FALSE, FALSE, FALSE, FALSE
+)
+ON CONFLICT (result_id) DO NOTHING;
+
 INSERT INTO defendant_accounts (
     defendant_account_id, version_number, business_unit_id, account_number, amount_paid,
     account_balance, amount_imposed, account_status, allow_writeoffs, allow_cheques, account_type,
@@ -20,8 +34,12 @@ INSERT INTO defendant_accounts (
     'History Sending Court'
 ) ON CONFLICT (defendant_account_id) DO NOTHING;
 
-INSERT INTO courts (court_id, business_unit_id, court_code, name)
+INSERT INTO courts_legacy (court_id, business_unit_id, court_code, name)
 VALUES (262200, 78, 2200, 'History Magistrates Court')
+ON CONFLICT (court_id) DO NOTHING;
+
+INSERT INTO courts
+SELECT * FROM courts_legacy WHERE court_id = 262200
 ON CONFLICT (court_id) DO NOTHING;
 
 INSERT INTO amendments (

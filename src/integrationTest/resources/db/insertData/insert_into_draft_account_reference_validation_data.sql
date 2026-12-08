@@ -1,11 +1,10 @@
-INSERT INTO local_justice_areas (
+INSERT INTO local_justice_areas_legacy (
     local_justice_area_id,
     name,
     address_line_1,
     address_line_2,
     address_line_3,
     postcode,
-    lja_code,
     lja_type,
     address_line_4,
     address_line_5,
@@ -19,7 +18,6 @@ VALUES
         NULL,
         NULL,
         'VA1 1AA',
-        'V001',
         'LJA',
         NULL,
         NULL,
@@ -32,7 +30,6 @@ VALUES
         NULL,
         NULL,
         'VA2 2BB',
-        'V002',
         'CRWCRT',
         NULL,
         NULL,
@@ -45,14 +42,40 @@ VALUES
         NULL,
         NULL,
         'VA3 3CC',
-        'V003',
         'SJCRT',
         NULL,
         NULL,
         NULL
     );
 
-INSERT INTO prosecutors (
+INSERT INTO local_justice_areas (
+    local_justice_area_id,
+    name,
+    address_line_1,
+    address_line_2,
+    address_line_3,
+    postcode,
+    address_line_4,
+    address_line_5,
+    end_date,
+    lja_type
+)
+SELECT
+    local_justice_area_id,
+    name,
+    address_line_1,
+    address_line_2,
+    address_line_3,
+    postcode,
+    address_line_4,
+    address_line_5,
+    end_date,
+    lja_type
+FROM local_justice_areas_legacy
+WHERE local_justice_area_id IN (32001, 32002, 32003)
+ON CONFLICT (local_justice_area_id) DO NOTHING;
+
+INSERT INTO prosecutors_legacy (
     prosecutor_id,
     name,
     prosecutor_code,
@@ -64,15 +87,64 @@ INSERT INTO prosecutors (
     postcode,
     end_date
 )
-VALUES (
-    32010,
-    'Draft Account Validation Prosecutor',
-    'VP01',
-    '4 Validation Street',
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    'VP1 1VP',
-    NULL
-);
+VALUES
+    (
+        9210,
+        'Legacy Draft Account Validation Prosecutor',
+        '9210',
+        '4 Validation Street',
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        'VP1 1VP',
+        NULL
+    ),
+    (
+        9211,
+        'Legacy Only Draft Account Prosecutor',
+        '9211',
+        '5 Validation Street',
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        'VP2 2VP',
+        NULL
+    );
+
+INSERT INTO prosecutors
+(
+    prosecutor_code,
+    name,
+    address_line_1,
+    address_line_2,
+    address_line_3,
+    address_line_4,
+    address_line_5,
+    postcode,
+    end_date
+)
+VALUES
+    (
+        '9210',
+        'Draft Account Validation Prosecutor',
+        '6 Validation Street',
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        'VP3 3VP',
+        NULL
+    ),
+    (
+        '9212',
+        'Opal Only Draft Account Prosecutor',
+        '7 Validation Street',
+        NULL,
+        NULL,
+        NULL,
+        NULL,
+        'VP4 4VP',
+        NULL
+    );

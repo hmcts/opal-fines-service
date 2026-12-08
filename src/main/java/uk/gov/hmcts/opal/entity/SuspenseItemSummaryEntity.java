@@ -22,21 +22,21 @@ public class SuspenseItemSummaryEntity {
     private Long id;
 
     @Column(name = "suspense_item_number")
-    private Short suspenseItemNumber;
+    private BigInteger suspenseItemNumber;
 
     @Column(name = "business_unit_id")
-    private Long businessUnitId;
+    private Short businessUnitId;
 
     @Column(name = "business_unit_name")
     private String businessUnitName;
 
     @Column(name = "created_date")
-    private String createdDate;
+    private LocalDateTime createdDate;
 
     @Column(name = "suspense_item_type")
     private String suspenseItemType;
 
     @Column(name = "balance")
-    private Double balance;
+    private BigDecimal balance;
 
 }

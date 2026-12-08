@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
@@ -22,14 +23,25 @@ public class MinorCreditorAccountAtAGlanceStepDef extends BaseStepDef {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String AT_A_GLANCE_PATH = "/minor-creditor-accounts/%d/at-a-glance";
-    private static final long LEGACY_MINOR_CREDITOR_ACCOUNT_ID = 20730000000836L; //JCDE
+    // Verified JCDE creditor 26005061I, linked to company defendant account 26005059A.
+    private static final long LEGACY_MINOR_CREDITOR_ACCOUNT_ID = 20770000008527L;
 
     /**
-     * Requests the account seeded in the legacy API stub.
+     * Requests the known JCDE minor creditor account.
      */
     @When("I request minor creditor account at a glance for the seeded legacy minor creditor account")
     public void requestSeededLegacyMinorCreditorAccountAtAGlance() {
         getAtAGlance(BearerTokenStepDef.getToken(), LEGACY_MINOR_CREDITOR_ACCOUNT_ID);
+    }
+
+    /**
+     * Requests a specified legacy minor creditor account.
+     *
+     * @param accountId legacy creditor account identifier.
+     */
+    @When("I request minor creditor account at a glance for legacy account {long}")
+    public void requestLegacyMinorCreditorAccountAtAGlance(long accountId) {
+        getAtAGlance(BearerTokenStepDef.getToken(), accountId);
     }
 
     /**
@@ -95,6 +107,20 @@ public class MinorCreditorAccountAtAGlanceStepDef extends BaseStepDef {
         JsonNode defendant = latestJsonBody().path("defendant");
         assertTrue(defendant.path("organisation").asBoolean(), "Expected an organisation defendant");
         assertEquals(organisationName, defendant.path("organisation_name").asText());
+    }
+
+    /**
+     * Asserts the individual discriminator and associated defendant details.
+     *
+     * @param expectedDetails expected defendant fields and values.
+     */
+    @Then("the minor creditor account at a glance defendant is an individual with details")
+    public void minorCreditorAccountAtAGlanceDefendantIsIndividual(DataTable expectedDetails) {
+        JsonNode defendant = latestJsonBody().path("defendant");
+        assertTrue(defendant.path("organisation").isBoolean(), "defendant.organisation should be a boolean");
+        assertFalse(defendant.path("organisation").asBoolean(), "Expected an individual defendant");
+        expectedDetails.asMap(String.class, String.class).forEach((field, expected) ->
+            assertEquals(expected, defendant.path(field).asText(), "Unexpected defendant." + field));
     }
 
     /**

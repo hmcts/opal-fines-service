@@ -18,19 +18,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
+import uk.gov.hmcts.opal.entity.ProsecutorOpalEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
 import uk.gov.hmcts.opal.entity.result.ImpositionCreditor;
-import uk.gov.hmcts.opal.entity.result.ResultEntity;
-import uk.gov.hmcts.opal.entity.LocalJusticeAreaEntity;
-import uk.gov.hmcts.opal.entity.LocalJusticeAreaType;
-import uk.gov.hmcts.opal.entity.ProsecutorEntity;
+import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaType;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
 import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
-import uk.gov.hmcts.opal.repository.LocalJusticeAreaRepository;
+import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.repository.OffenceRepository;
-import uk.gov.hmcts.opal.repository.ProsecutorRepository;
+import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
 import uk.gov.hmcts.opal.repository.ResultRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,10 +53,10 @@ class OpalDraftAccountReferenceValidationServiceTest {
     private CreditorAccountRepository creditorAccountRepository;
 
     @Mock
-    private LocalJusticeAreaRepository localJusticeAreaRepository;
+    private OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
 
     @Mock
-    private ProsecutorRepository prosecutorRepository;
+    private OpalProsecutorRepository opalProsecutorRepository;
 
     @InjectMocks
     private OpalDraftAccountReferenceValidationService service;
@@ -378,7 +378,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
     private void stubResult(String resultId, ImpositionCreditor impositionCreditor) {
         when(resultRepository.findById(resultId)).thenReturn(
             Optional.of(
-                ResultEntity.builder()
+                ResultLegacyEntity.builder()
                     .resultId(resultId)
                     .active(true)
                     .imposition(true)
@@ -392,7 +392,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
     void validateReferences_whenPaymentTermsEnforcementResultIsNotAnEnforcement_shouldFail() {
         when(resultRepository.findById("FO")).thenReturn(Optional.of(activeImpositionResult("FO")));
         when(resultRepository.findById("FVS")).thenReturn(Optional.of(activeImpositionResult("FVS")));
-        when(resultRepository.findById("COLLO")).thenReturn(Optional.of(ResultEntity.builder()
+        when(resultRepository.findById("COLLO")).thenReturn(Optional.of(ResultLegacyEntity.builder()
             .resultId("COLLO")
             .enforcement(false)
             .active(true)
@@ -413,7 +413,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
     void validateReferences_whenPaymentTermsEnforcementResultIsInactive_shouldFail() {
         when(resultRepository.findById("FO")).thenReturn(Optional.of(activeImpositionResult("FO")));
         when(resultRepository.findById("FVS")).thenReturn(Optional.of(activeImpositionResult("FVS")));
-        when(resultRepository.findById("COLLO")).thenReturn(Optional.of(ResultEntity.builder()
+        when(resultRepository.findById("COLLO")).thenReturn(Optional.of(ResultLegacyEntity.builder()
             .resultId("COLLO")
             .enforcement(true)
             .active(false)
@@ -432,9 +432,9 @@ class OpalDraftAccountReferenceValidationServiceTest {
 
     @Test
     void validateReferences_whenNewFineOriginatorMatchesLja_shouldPass() {
-        when(localJusticeAreaRepository.findById((short)32001))
+        when(opalLocalJusticeAreaRepository.findById((short)32001))
             .thenReturn(Optional.of(localJusticeArea((short)32001, "Draft Account Validation LJA",
-                LocalJusticeAreaType.LJA)));
+                OpalLocalJusticeAreaType.LJA)));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.FINE,
@@ -443,15 +443,15 @@ class OpalDraftAccountReferenceValidationServiceTest {
             "Draft Account Validation LJA"
         )));
 
-        verify(localJusticeAreaRepository).findById((short)32001);
-        verifyNoInteractions(prosecutorRepository);
+        verify(opalLocalJusticeAreaRepository).findById((short)32001);
+        verifyNoInteractions(opalProsecutorRepository);
     }
 
     @Test
     void validateReferences_whenNewFineOriginatorMatchesCrwcrt_shouldPass() {
-        when(localJusticeAreaRepository.findById((short)32002))
+        when(opalLocalJusticeAreaRepository.findById((short)32002))
             .thenReturn(Optional.of(localJusticeArea((short)32002, "Draft Account Validation Crown Court",
-                LocalJusticeAreaType.CRWCRT)));
+                OpalLocalJusticeAreaType.CRWCRT)));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.FINE,
@@ -460,15 +460,15 @@ class OpalDraftAccountReferenceValidationServiceTest {
             "Draft Account Validation Crown Court"
         )));
 
-        verify(localJusticeAreaRepository).findById((short)32002);
-        verifyNoInteractions(prosecutorRepository);
+        verify(opalLocalJusticeAreaRepository).findById((short)32002);
+        verifyNoInteractions(opalProsecutorRepository);
     }
 
     @Test
     void validateReferences_whenNewConfiscationOriginatorMatchesLja_shouldPass() {
-        when(localJusticeAreaRepository.findById((short)32001))
+        when(opalLocalJusticeAreaRepository.findById((short)32001))
             .thenReturn(Optional.of(localJusticeArea((short)32001, "Draft Account Validation LJA",
-                LocalJusticeAreaType.LJA)));
+                OpalLocalJusticeAreaType.LJA)));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.CONFISCATION,
@@ -477,31 +477,47 @@ class OpalDraftAccountReferenceValidationServiceTest {
             "Draft Account Validation LJA"
         )));
 
-        verify(localJusticeAreaRepository).findById((short)32001);
-        verifyNoInteractions(prosecutorRepository);
+        verify(opalLocalJusticeAreaRepository).findById((short)32001);
+        verifyNoInteractions(opalProsecutorRepository);
     }
 
     @Test
     void validateReferences_whenNewConditionalCautionOriginatorMatchesProsecutor_shouldPass() {
-        when(prosecutorRepository.findById(32010L))
-            .thenReturn(Optional.of(prosecutor(32010L, "Draft Account Validation Prosecutor")));
+        when(opalProsecutorRepository.findById("32010"))
+            .thenReturn(Optional.of(prosecutor("32010", "Draft Account Validation Prosecutor")));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.CONDITIONAL_CAUTION,
             "NEW",
-            32010L,
+            "32010",
             "Draft Account Validation Prosecutor"
         )));
 
-        verify(prosecutorRepository).findById(32010L);
-        verifyNoInteractions(localJusticeAreaRepository);
+        verify(opalProsecutorRepository).findById("32010");
+        verifyNoInteractions(opalLocalJusticeAreaRepository);
+    }
+
+    @Test
+    void validateReferences_whenProsecutorCodeHasLeadingZeros_shouldPreserveCode() {
+        when(opalProsecutorRepository.findById("0012"))
+            .thenReturn(Optional.of(prosecutor("0012", "Draft Account Validation Prosecutor")));
+
+        assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
+            DraftAccountType.FIXED_PENALTY,
+            "FP",
+            "0012",
+            "Draft Account Validation Prosecutor"
+        )));
+
+        verify(opalProsecutorRepository).findById("0012");
+        verifyNoInteractions(opalLocalJusticeAreaRepository);
     }
 
     @Test
     void validateReferences_whenTfoFineOriginatorMatchesLja_shouldPass() {
-        when(localJusticeAreaRepository.findById((short)32001))
+        when(opalLocalJusticeAreaRepository.findById((short)32001))
             .thenReturn(Optional.of(localJusticeArea((short)32001, "Draft Account Validation LJA",
-                LocalJusticeAreaType.LJA)));
+                OpalLocalJusticeAreaType.LJA)));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.FINE,
@@ -510,15 +526,15 @@ class OpalDraftAccountReferenceValidationServiceTest {
             "Draft Account Validation LJA"
         )));
 
-        verify(localJusticeAreaRepository).findById((short)32001);
-        verifyNoInteractions(prosecutorRepository);
+        verify(opalLocalJusticeAreaRepository).findById((short)32001);
+        verifyNoInteractions(opalProsecutorRepository);
     }
 
     @Test
     void validateReferences_whenTfoConfiscationOriginatorMatchesCrwcrt_shouldPass() {
-        when(localJusticeAreaRepository.findById((short)32002))
+        when(opalLocalJusticeAreaRepository.findById((short)32002))
             .thenReturn(Optional.of(localJusticeArea((short)32002, "Draft Account Validation Crown Court",
-                LocalJusticeAreaType.CRWCRT)));
+                OpalLocalJusticeAreaType.CRWCRT)));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.CONFISCATION,
@@ -527,45 +543,45 @@ class OpalDraftAccountReferenceValidationServiceTest {
             "Draft Account Validation Crown Court"
         )));
 
-        verify(localJusticeAreaRepository).findById((short)32002);
-        verifyNoInteractions(prosecutorRepository);
+        verify(opalLocalJusticeAreaRepository).findById((short)32002);
+        verifyNoInteractions(opalProsecutorRepository);
     }
 
     @Test
     void validateReferences_whenFixedPenaltyOriginatorMatchesProsecutor_shouldPass() {
-        when(prosecutorRepository.findById(32010L))
-            .thenReturn(Optional.of(prosecutor(32010L, "Draft Account Validation Prosecutor")));
+        when(opalProsecutorRepository.findById("32010"))
+            .thenReturn(Optional.of(prosecutor("32010", "Draft Account Validation Prosecutor")));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.FIXED_PENALTY,
             "FP",
-            32010L,
+            "32010",
             "Draft Account Validation Prosecutor"
         )));
 
-        verify(prosecutorRepository).findById(32010L);
-        verifyNoInteractions(localJusticeAreaRepository);
+        verify(opalProsecutorRepository).findById("32010");
+        verifyNoInteractions(opalLocalJusticeAreaRepository);
     }
 
     @Test
     void validateReferences_whenTfoFixedPenaltyOriginatorMatchesProsecutor_shouldPass() {
-        when(prosecutorRepository.findById(32010L))
-            .thenReturn(Optional.of(prosecutor(32010L, "Draft Account Validation Prosecutor")));
+        when(opalProsecutorRepository.findById("32010"))
+            .thenReturn(Optional.of(prosecutor("32010", "Draft Account Validation Prosecutor")));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
             DraftAccountType.FIXED_PENALTY,
             "TFO",
-            32010L,
+            "32010",
             "Draft Account Validation Prosecutor"
         )));
 
-        verify(prosecutorRepository).findById(32010L);
-        verifyNoInteractions(localJusticeAreaRepository);
+        verify(opalProsecutorRepository).findById("32010");
+        verifyNoInteractions(opalLocalJusticeAreaRepository);
     }
 
     @Test
     void validateReferences_whenOriginatorIdIsUnknown_shouldFail() {
-        when(localJusticeAreaRepository.findById((short)32004)).thenReturn(Optional.empty());
+        when(opalLocalJusticeAreaRepository.findById((short)32004)).thenReturn(Optional.empty());
 
         InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
             () -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
@@ -576,13 +592,13 @@ class OpalDraftAccountReferenceValidationServiceTest {
             )));
 
         assertContains(exception.getMessage(), "$.originator_id: local justice area id 32004 does not exist");
-        verify(localJusticeAreaRepository).findById((short)32004);
-        verifyNoInteractions(prosecutorRepository);
+        verify(opalLocalJusticeAreaRepository).findById((short)32004);
+        verifyNoInteractions(opalProsecutorRepository);
     }
 
     @Test
     void validateReferences_whenOriginatorExistsInWrongSource_shouldFail() {
-        when(localJusticeAreaRepository.findById((short)1111)).thenReturn(Optional.empty());
+        when(opalLocalJusticeAreaRepository.findById((short)1111)).thenReturn(Optional.empty());
 
         InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
             () -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
@@ -593,15 +609,15 @@ class OpalDraftAccountReferenceValidationServiceTest {
             )));
 
         assertContains(exception.getMessage(), "$.originator_id: local justice area id 1111 does not exist");
-        verify(localJusticeAreaRepository).findById((short)1111);
-        verifyNoInteractions(prosecutorRepository);
+        verify(opalLocalJusticeAreaRepository).findById((short)1111);
+        verifyNoInteractions(opalProsecutorRepository);
     }
 
     @Test
     void validateReferences_whenOriginatorIdMatchesDisallowedLjaType_shouldFail() {
-        when(localJusticeAreaRepository.findById((short)32003))
+        when(opalLocalJusticeAreaRepository.findById((short)32003))
             .thenReturn(Optional.of(localJusticeArea((short)32003, "Draft Account Validation SJ Court",
-                LocalJusticeAreaType.SJCRT)));
+                OpalLocalJusticeAreaType.SJCRT)));
 
         InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
             () -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
@@ -616,9 +632,9 @@ class OpalDraftAccountReferenceValidationServiceTest {
 
     @Test
     void validateReferences_whenOriginatorNameDoesNotMatch_shouldFail() {
-        when(localJusticeAreaRepository.findById((short)32001))
+        when(opalLocalJusticeAreaRepository.findById((short)32001))
             .thenReturn(Optional.of(localJusticeArea((short)32001, "Draft Account Validation LJA",
-                LocalJusticeAreaType.LJA)));
+                OpalLocalJusticeAreaType.LJA)));
 
         InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
             () -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
@@ -635,14 +651,14 @@ class OpalDraftAccountReferenceValidationServiceTest {
 
     @Test
     void validateReferences_whenProsecutorOriginatorNameDoesNotMatch_shouldFail() {
-        when(prosecutorRepository.findById(32010L))
-            .thenReturn(Optional.of(prosecutor(32010L, "Draft Account Validation Prosecutor")));
+        when(opalProsecutorRepository.findById("32010"))
+            .thenReturn(Optional.of(prosecutor("32010", "Draft Account Validation Prosecutor")));
 
         InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
             () -> service.validateReferences(BUSINESS_UNIT_ID, originatorAccountJson(
                 DraftAccountType.FIXED_PENALTY,
                 "TFO",
-                32010L,
+                "32010",
                 "Wrong Prosecutor Name"
             )));
 
@@ -664,7 +680,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
         assertContains(exception.getMessage(),
             "$.originator_type: unsupported originator/account type combination: originator_type FP, "
                 + "account_type Fine");
-        verifyNoInteractions(localJusticeAreaRepository, prosecutorRepository);
+        verifyNoInteractions(opalLocalJusticeAreaRepository, opalProsecutorRepository);
     }
 
     @Test
@@ -678,7 +694,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
             )));
 
         assertContains(exception.getMessage(), "$.account_type: unsupported account type 'Unknown'");
-        verifyNoInteractions(localJusticeAreaRepository, prosecutorRepository);
+        verifyNoInteractions(opalLocalJusticeAreaRepository, opalProsecutorRepository);
     }
 
     @Test
@@ -692,7 +708,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
             )));
 
         assertContains(exception.getMessage(), "$.originator_type: unsupported originator type 'CASE'");
-        verifyNoInteractions(localJusticeAreaRepository, prosecutorRepository);
+        verifyNoInteractions(opalLocalJusticeAreaRepository, opalProsecutorRepository);
     }
 
     private static void assertContains(String message, String fragment) {
@@ -767,32 +783,32 @@ class OpalDraftAccountReferenceValidationServiceTest {
             """.formatted(resultId, majorCreditorValue, minorCreditorValue);
     }
 
-    private static ResultEntity activeImpositionResult(String resultId) {
-        return ResultEntity.builder()
+    private static ResultLegacyEntity activeImpositionResult(String resultId) {
+        return ResultLegacyEntity.builder()
             .resultId(resultId)
             .active(true)
             .imposition(true)
             .build();
     }
 
-    private static ResultEntity activeNonImpositionResult(String resultId) {
-        return ResultEntity.builder()
+    private static ResultLegacyEntity activeNonImpositionResult(String resultId) {
+        return ResultLegacyEntity.builder()
             .resultId(resultId)
             .active(true)
             .imposition(false)
             .build();
     }
 
-    private static ResultEntity inactiveImpositionResult(String resultId) {
-        return ResultEntity.builder()
+    private static ResultLegacyEntity inactiveImpositionResult(String resultId) {
+        return ResultLegacyEntity.builder()
             .resultId(resultId)
             .active(false)
             .imposition(true)
             .build();
     }
 
-    private static ResultEntity activeEnforcementResult(String resultId) {
-        return ResultEntity.builder()
+    private static ResultLegacyEntity activeEnforcementResult(String resultId) {
+        return ResultLegacyEntity.builder()
             .resultId(resultId)
             .active(true)
             .enforcement(true)
@@ -810,27 +826,43 @@ class OpalDraftAccountReferenceValidationServiceTest {
                                                 String originatorType,
                                                 Long originatorId,
                                                 String originatorName) {
+        return originatorAccountJson(accountType, originatorType, originatorId.toString(), originatorName);
+    }
+
+    private static String originatorAccountJson(DraftAccountType accountType,
+                                                String originatorType,
+                                                String originatorId,
+                                                String originatorName) {
+        return originatorAccountJson(accountType.getLabel(), originatorType, originatorId, originatorName);
+    }
+
+    private static String originatorAccountJson(String accountType,
+                                                String originatorType,
+                                                String originatorId,
+                                                String originatorName) {
         return """
             {
               "account_type": "%s",
               "originator_type": "%s",
-              "originator_id": %d,
+              "originator_id": "%s",
               "originator_name": "%s"
             }
             """.formatted(accountType, originatorType, originatorId, originatorName);
     }
 
-    private static LocalJusticeAreaEntity localJusticeArea(Short id, String name, LocalJusticeAreaType type) {
-        return LocalJusticeAreaEntity.builder()
+    private static OpalLocalJusticeAreaEntity localJusticeArea(
+        Short id, String name, OpalLocalJusticeAreaType type) {
+
+        return OpalLocalJusticeAreaEntity.builder()
             .localJusticeAreaId(id)
             .name(name)
             .ljaType(type)
             .build();
     }
 
-    private static ProsecutorEntity prosecutor(Long id, String name) {
-        return ProsecutorEntity.builder()
-            .prosecutorId(id)
+    private static ProsecutorOpalEntity prosecutor(String code, String name) {
+        return ProsecutorOpalEntity.builder()
+            .prosecutorCode(code)
             .name(name)
             .build();
     }
