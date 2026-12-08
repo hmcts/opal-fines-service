@@ -868,7 +868,7 @@ BEGIN
   
      ASSERT (SELECT COUNT(*) FROM defendant_transactions)=v_count + 1,'One XFER record is expected to be inserted';
      ASSERT (SELECT transaction_type FROM defendant_transactions where defendant_transaction_id=v_transaction_id)='XFER','Transaction type created must be XFER';
-     ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -10.00,'Negative bpayment amount is expected to be inserted';
+     ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -10.00,'Negative payment amount is expected to be inserted';
 
     RAISE NOTICE 'TEST 15 PASSED';
 EXCEPTION
@@ -919,7 +919,7 @@ BEGIN
   
      ASSERT (SELECT COUNT(*) FROM defendant_transactions)=v_count + 1,'Two XFER record is expected to be inserted';
      ASSERT (SELECT transaction_type FROM defendant_transactions where defendant_transaction_id=v_transaction_id)='XFER','Transaction type created must be XFER';
-     ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -10.00,'Negative bpayment amount is expected to be inserted';
+     ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -10.00,'Negative payment amount is expected to be inserted';
 
     RAISE NOTICE 'TEST 16 PASSED';
 EXCEPTION
@@ -970,7 +970,7 @@ BEGIN
   
      ASSERT (SELECT COUNT(*) FROM defendant_transactions)=v_count + 1,'Three XFER record is expected to be inserted';
      ASSERT (SELECT transaction_type FROM defendant_transactions where defendant_transaction_id=v_transaction_id)='XFER','Transaction type created must be XFER';
-     ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -10.00,'Negative bpayment amount is expected to be inserted';
+     ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -10.00,'Negative payment amount is expected to be inserted';
 
     RAISE NOTICE 'TEST 17 PASSED';
 EXCEPTION
@@ -983,7 +983,7 @@ EXCEPTION
 END $$;
 
 ----------------------------------------------------------------------------------------------------------------------
--- Test 18: Positive payment amount for XFER transaction type
+-- Test 18: Reject Positive payment amount for XFER transaction type
 ----------------------------------------------------------------------------------------------------------------------
 DO LANGUAGE 'plpgsql' $$
 DECLARE
@@ -993,12 +993,12 @@ DECLARE
     v_count             BIGINT;
     v_account_id        defendant_transactions.defendant_account_id%TYPE := 999900003447;
     v_transaction_type  defendant_transactions.transaction_type%TYPE := 'XFER';
-    v_payment_amount    defendant_transactions.transaction_amount%TYPE := 0.00;
+    v_payment_amount    defendant_transactions.transaction_amount%TYPE := 10.00;
     v_payment_method    defendant_transactions.payment_method%TYPE :=NULL;
     v_associated_id     defendant_transactions.associated_record_id%TYPE := 'UT3446-VALID';
     v_source            defendant_transactions.source%TYPE := 'BACS';
 BEGIN
-    RAISE NOTICE '=== TEST 18: positive payment amount check for XFER transaction type ===';
+    RAISE NOTICE '=== TEST 18: Reject positive payment amount check for XFER transaction type ===';
 
 BEGIN
        SELECT COUNT(*) INTO v_count FROM defendant_transactions;
@@ -1036,6 +1036,109 @@ EXCEPTION
         RAISE;
 END $$;
 
+----------------------------------------------------------------------------------------------------------------------
+-- Test 19: Reject zero payment amount for XFER transaction type
+----------------------------------------------------------------------------------------------------------------------
+DO LANGUAGE 'plpgsql' $$
+DECLARE
+    v_transaction_id    BIGINT;
+    v_error_caught      BOOLEAN := FALSE;
+    v_detail            TEXT;
+    v_count             BIGINT;
+    v_account_id        defendant_transactions.defendant_account_id%TYPE := 999900003447;
+    v_transaction_type  defendant_transactions.transaction_type%TYPE := 'XFER';
+    v_payment_amount    defendant_transactions.transaction_amount%TYPE := 0.00;
+    v_payment_method    defendant_transactions.payment_method%TYPE :=NULL;
+    v_associated_id     defendant_transactions.associated_record_id%TYPE := 'UT3446-VALID';
+    v_source            defendant_transactions.source%TYPE := 'BACS';
+BEGIN
+    RAISE NOTICE '=== TEST 19: Reject zero payment amount check for XFER transaction type ===';
+
+BEGIN
+       SELECT COUNT(*) INTO v_count FROM defendant_transactions;
+   
+        CALL p_insert_defendant_transactions(
+            pi_defendant_account_id := v_account_id,
+            pi_posted_by := 'UT3446'::VARCHAR,
+            pi_posted_by_name := 'Unit Test User'::VARCHAR,
+            pi_transaction_type := v_transaction_type,
+            pi_payment_amount := v_payment_amount,
+            pi_payment_method := v_payment_method,
+            pi_payment_reference := 'REF'::VARCHAR,
+            pi_third_party_payer_name := 'Payer'::VARCHAR,
+            pi_associated_record_id := v_associated_id,
+            pi_source := v_source,
+            po_defendant_transaction_id := v_transaction_id
+        );
+     EXCEPTION
+        WHEN SQLSTATE 'P3404' THEN
+            RAISE NOTICE 'Expected error caught: % - %', SQLSTATE, SQLERRM;
+            GET STACKED DIAGNOSTICS v_detail = PG_EXCEPTION_DETAIL;
+            v_error_caught := TRUE;
+    END;
+    ASSERT v_error_caught = TRUE, 'Expected SQLSTATE P3404 was not raised';
+    ASSERT v_detail = 'p_insert_defendant_transactions: pi_payment_amount must be a positive value', 'Validation DETAIL must be preserved';
+    ASSERT (SELECT COUNT(*) FROM defendant_transactions) = v_count, 'Invalid inputs must not insert a row';
+
+    RAISE NOTICE 'TEST 19 PASSED';
+EXCEPTION
+    WHEN ASSERT_FAILURE THEN
+        RAISE NOTICE 'TEST 19 FAILED: % - %', SQLSTATE, SQLERRM;
+        RAISE;
+    WHEN OTHERS THEN
+        RAISE NOTICE 'TEST 19 FAILED: % - %', SQLSTATE, SQLERRM;
+        RAISE;
+END $$;
+
+----------------------------------------------------------------------------------------------------------------------
+-- Test 20: Accept null payment method and source for XFER payment
+----------------------------------------------------------------------------------------------------------------------
+DO LANGUAGE 'plpgsql' $$
+DECLARE
+    v_transaction_id    BIGINT;
+    v_error_caught      BOOLEAN := FALSE;
+    v_detail            TEXT;
+    v_count             BIGINT;
+    v_account_id        defendant_transactions.defendant_account_id%TYPE := 999900003447;
+    v_transaction_type  defendant_transactions.transaction_type%TYPE := 'XFER';
+    v_payment_amount    defendant_transactions.transaction_amount%TYPE := -20.00;
+    v_payment_method    defendant_transactions.payment_method%TYPE :=NULL;
+    v_associated_id     defendant_transactions.associated_record_id%TYPE := 'UT3446-VALID';
+    v_source            defendant_transactions.source%TYPE := NULL;
+BEGIN
+    RAISE NOTICE '=== TEST 20: Accept null payment method and source for XFER payment ===';
+
+
+       SELECT COUNT(*) INTO v_count FROM defendant_transactions;
+   
+        CALL p_insert_defendant_transactions(
+            pi_defendant_account_id := v_account_id,
+            pi_posted_by := 'UT3446'::VARCHAR,
+            pi_posted_by_name := 'Unit Test User'::VARCHAR,
+            pi_transaction_type := v_transaction_type,
+            pi_payment_amount := v_payment_amount,
+            pi_payment_method := v_payment_method,
+            pi_payment_reference := 'REF'::VARCHAR,
+            pi_third_party_payer_name := 'Payer'::VARCHAR,
+            pi_associated_record_id := v_associated_id,
+            pi_source := v_source,
+            po_defendant_transaction_id := v_transaction_id
+        );
+     
+     ASSERT (SELECT COUNT(*) FROM defendant_transactions)=v_count + 1,'Three XFER record is expected to be inserted';
+     ASSERT (SELECT transaction_type FROM defendant_transactions where defendant_transaction_id=v_transaction_id)='XFER','Transaction type created must be XFER';
+     ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -20.00,'Negative payment amount is expected to be inserted';
+     ASSERT (SELECT source FROM defendant_transactions where defendant_transaction_id=v_transaction_id) IS NULL,'Source is expected to be null';
+     ASSERT (SELECT payment_method FROM defendant_transactions where defendant_transaction_id=v_transaction_id) IS NULL,'Payment method is expected to be null';
+    RAISE NOTICE 'TEST 20 PASSED';
+EXCEPTION
+    WHEN ASSERT_FAILURE THEN
+        RAISE NOTICE 'TEST 20 FAILED: % - %', SQLSTATE, SQLERRM;
+        RAISE;
+    WHEN OTHERS THEN
+        RAISE NOTICE 'TEST 20 FAILED: % - %', SQLSTATE, SQLERRM;
+        RAISE;
+END $$;
 
 
 ----------------------------------------------------------------------------------------------------------------------
@@ -1055,4 +1158,4 @@ BEGIN
     RAISE NOTICE 'Test data cleanup completed';
 END $$;
 
---\timing
+\timing

@@ -63,7 +63,7 @@ BEGIN
 
     IF ((pi_payment_amount <= 0 AND pi_transaction_type!=c_xfer_def_trans_type) 
         OR (pi_payment_amount >= 0 AND pi_transaction_type=c_xfer_def_trans_type))  THEN
-        RAISE EXCEPTION 'Payment amount must be greater than zero'
+        RAISE EXCEPTION 'Payment amount must be greater than zero for none XFER and negative for XFER transaction'
             USING ERRCODE = 'P3404',
                   DETAIL = 'p_insert_defendant_transactions: pi_payment_amount must be a positive value';
     END IF;
