@@ -4,7 +4,7 @@ Feature: Prosecutor reference data
   Background:
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
-  @JIRA-STORY:PO-312 @JIRA-EPIC:PO-304 
+  @JIRA-STORY:PO-312 @JIRA-EPIC:PO-304
   Scenario: Prosecutor can be retrieved by prosecutor code
     When I request prosecutor "001"
     Then the prosecutor response has status 200
