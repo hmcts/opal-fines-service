@@ -5,15 +5,15 @@ meta {
 }
 
 get {
-  url: {{baseURL}}/tills?business_unit_ids={{business_unit_id}}&statuses=CREATED&auto_payments=false
+  url: {{baseURL}}/tills
   body: none
   auth: inherit
 }
 
 params:query {
-  business_unit_ids: {{business_unit_id}}
-  statuses: CREATED
-  auto_payments: false
+  ~business_unit_ids: 77
+  ~statuses: CREATED
+  ~auto_payments: false
 }
 
 headers {
