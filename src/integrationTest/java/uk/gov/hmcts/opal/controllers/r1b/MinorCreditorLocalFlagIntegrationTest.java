@@ -201,6 +201,10 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
                 .addressLine1("99 Updated Road")
                 .postcode("NW1 1AA"))
             .payment(new CreditorAccountPaymentDetailsCommon()
+                .accountName("Creditor Updated")
+                .sortCode("112233")
+                .accountNumber("12345678")
+                .accountReference("MC-REF-01")
                 .payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
