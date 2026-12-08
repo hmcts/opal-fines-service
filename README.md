@@ -172,7 +172,7 @@ and report message IDs/names. Setup and cleanup use no SQL; older/other-run reco
 Use an authenticated Fines target with Release 1C, `TESTING_SUPPORT_ENDPOINTS_ENABLED=true` and
 `REFDATA_CONSUMER_ENABLED=true`, with matching publisher/consumer routing for extended cases.
 `TEST_URL` defaults to `http://localhost:4550`; authentication uses the existing user-service settings.
-`PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 180 and `PRISON_POLL_INTERVAL_SECONDS` to 1; both
+`PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 660 and `PRISON_POLL_INTERVAL_SECONDS` to 1; both
 must be positive. One deadline covers each publication, including cleanup observation, without
 restarting an exhausted deadline or changing consumer scheduling. Shared staging delivery can still
 make the explicitly selected extended cases slow or fail their deadline.

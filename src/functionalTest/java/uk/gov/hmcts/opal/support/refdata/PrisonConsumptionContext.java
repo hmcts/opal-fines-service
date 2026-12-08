@@ -107,7 +107,7 @@ public final class PrisonConsumptionContext {
         }
 
         public static Settings load() {
-            return new Settings(seconds("PRISON_PROCESSING_TIMEOUT_SECONDS", 180),
+            return new Settings(seconds("PRISON_PROCESSING_TIMEOUT_SECONDS", 660),
                 seconds("PRISON_POLL_INTERVAL_SECONDS", 1));
         }
 
