@@ -255,9 +255,7 @@ def runIntegrationStage = { stageName, shouldRunWithZephyr ->
 
       try {
         authenticateHmctsProdAcr()
-        steps.withEnv(['REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED=true']) {
-          builder.gradle('integration')
-        }
+        builder.gradle('integration')
       } catch (error) {
         recordStageFailure(stageName, "failed. Error: ${error.message}")
       } finally {
