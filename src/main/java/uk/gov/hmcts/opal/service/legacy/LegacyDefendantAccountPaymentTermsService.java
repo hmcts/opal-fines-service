@@ -2,11 +2,15 @@ package uk.gov.hmcts.opal.service.legacy;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openapitools.jackson.nullable.JsonNullable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
@@ -360,6 +364,11 @@ public class LegacyDefendantAccountPaymentTermsService implements DefendantAccou
     private void handleGatewayError(Response<?> gw) {
 
         log.error(":addPaymentCardRequest: Legacy Gateway error {}", gw.code);
+
+        if (gw.code != null && gw.code.value() == HttpStatus.CONFLICT.value()) {
+            throw HttpClientErrorException.create(gw.code, HttpStatus.CONFLICT.getReasonPhrase(), HttpHeaders.EMPTY,
+                gw.body == null ? null : gw.body.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+        }
 
         if (gw.isException()) {
             log.error(":addPaymentCardRequest: exception", gw.exception);

@@ -8,6 +8,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
+import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -39,6 +41,8 @@ class LegacyPaymentCardBalanceIntegrationTest extends AbstractLegacyDefendantsIn
 
     private static final String HEADER_SUMMARY = "getDefendantAccountHeaderSummary";
     private static final String ADD_PAYMENT_CARD_REQUEST = "addDefendantAccountPaymentCard";
+    private static final String PAYMENT_CARD_SCENARIO = "payment card balance checked";
+    private static final String BALANCE_CHECKED = "balance checked";
     private static final long ACCOUNT_ID = 901L;
 
     @Test
@@ -46,13 +50,30 @@ class LegacyPaymentCardBalanceIntegrationTest extends AbstractLegacyDefendantsIn
     @JiraStory("PO-11614")
     @JiraEpic("PO-977")
     void addPaymentCardRequest_whenBalanceIsNegative_checksBalanceAndSubmitsRequest() throws Exception {
-        stubHeaderSummary(200, "-12.34");
-        stubPaymentCardRequest(200, """
+        stubFor(post(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(HEADER_SUMMARY))
+            .withRequestBody(matchingJsonPath("$[?(@.defendant_account_id == '901')]"))
+            .inScenario(PAYMENT_CARD_SCENARIO)
+            .whenScenarioStateIs(STARTED)
+            .willSetStateTo(BALANCE_CHECKED)
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", MediaType.APPLICATION_XML_VALUE)
+                .withBody("<response><payment_state_summary><account_balance>-12.34</account_balance>"
+                    + "</payment_state_summary></response>")));
+        stubFor(post(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(ADD_PAYMENT_CARD_REQUEST))
+            .inScenario(PAYMENT_CARD_SCENARIO)
+            .whenScenarioStateIs(BALANCE_CHECKED)
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", MediaType.APPLICATION_XML_VALUE)
+                .withBody("""
             <response>
               <defendant_account_id>901</defendant_account_id>
               <version>4</version>
             </response>
-            """);
+            """)));
 
         mockMvc.perform(MockMvcRequestBuilders.post("/defendant-accounts/{id}/payment-card-request", ACCOUNT_ID)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -67,7 +88,11 @@ class LegacyPaymentCardBalanceIntegrationTest extends AbstractLegacyDefendantsIn
         verify(1, postRequestedFor(urlPathEqualTo("/opal"))
             .withQueryParam("actionType", equalTo(HEADER_SUMMARY)));
         verify(1, postRequestedFor(urlPathEqualTo("/opal"))
-            .withQueryParam("actionType", equalTo(ADD_PAYMENT_CARD_REQUEST)));
+            .withQueryParam("actionType", equalTo(ADD_PAYMENT_CARD_REQUEST))
+            .withRequestBody(matchingJsonPath("$.defendant_account_id", equalTo("901")))
+            .withRequestBody(matchingJsonPath("$.business_unit_id", equalTo("78")))
+            .withRequestBody(matchingJsonPath("$.business_unit_user_id", equalTo("L078JG")))
+            .withRequestBody(matchingJsonPath("$.version", equalTo("3"))));
     }
 
     @ParameterizedTest
@@ -130,10 +155,38 @@ class LegacyPaymentCardBalanceIntegrationTest extends AbstractLegacyDefendantsIn
                 .header(HttpHeaders.IF_MATCH, "3")
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().is5xxServerError())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(500))
+            .andExpect(jsonPath("$.detail", containsString("Legacy account header summary has no account balance")));
 
         verify(0, postRequestedFor(urlPathEqualTo("/opal"))
             .withQueryParam("actionType", equalTo(ADD_PAYMENT_CARD_REQUEST)));
+    }
+
+    @Test
+    @DisplayName("LEGACY: Legacy version conflict is returned to the caller")
+    @JiraStory("PO-11614")
+    @JiraEpic("PO-977")
+    void addPaymentCardRequest_whenLegacyRejectsStaleVersion_returns409() throws Exception {
+        stubHeaderSummary(200, "-12.34");
+        stubPaymentCardRequest(409, "<error><message>Account version conflict</message></error>");
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/defendant-accounts/{id}/payment-card-request", ACCOUNT_ID)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+                .header("Business-Unit-Id", "78")
+                .header(HttpHeaders.IF_MATCH, "3")
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isConflict())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(409))
+            .andExpect(jsonPath("$.title").value("Conflict"));
+
+        verify(1, postRequestedFor(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(HEADER_SUMMARY)));
+        verify(1, postRequestedFor(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(ADD_PAYMENT_CARD_REQUEST))
+            .withRequestBody(matchingJsonPath("$.version", equalTo("3"))));
     }
 
     @Test
@@ -156,7 +209,10 @@ class LegacyPaymentCardBalanceIntegrationTest extends AbstractLegacyDefendantsIn
                 .header(HttpHeaders.IF_MATCH, "3")
                 .contentType(MediaType.APPLICATION_JSON))
             .andExpect(status().is5xxServerError())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(500))
+            .andExpect(jsonPath("$.detail", containsString(
+                "Legacy account header summary has an invalid account balance")));
 
         verify(0, postRequestedFor(urlPathEqualTo("/opal"))
             .withQueryParam("actionType", equalTo(ADD_PAYMENT_CARD_REQUEST)));

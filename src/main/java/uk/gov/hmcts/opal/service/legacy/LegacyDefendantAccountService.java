@@ -181,8 +181,10 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
         try {
             return new BigDecimal(accountBalance.trim());
         } catch (NumberFormatException exception) {
+            IllegalArgumentException invalidBalance = new IllegalArgumentException(
+                "Legacy account header summary has an invalid account balance", exception);
             throw createGatewayException(HttpStatus.BAD_GATEWAY,
-                "Legacy account header summary has an invalid account balance", null, exception);
+                "Legacy account header summary has an invalid account balance", null, invalidBalance);
         }
     }
 
