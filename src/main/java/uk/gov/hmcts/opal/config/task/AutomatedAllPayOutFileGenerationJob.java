@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnExpression(
     "'${opal.automated-task}'.equals('AllPayOutFileGenerationJob') or ${opal.testing-support-endpoints.enabled}"
 )
-@Slf4j
+@Slf4j(topic = "opal.AutomatedAllPayOutFileGenerationJob")
 
 public class AutomatedAllPayOutFileGenerationJob  implements TaskConfiguration {
 
