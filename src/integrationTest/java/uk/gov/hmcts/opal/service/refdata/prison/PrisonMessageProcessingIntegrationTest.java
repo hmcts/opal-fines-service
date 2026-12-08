@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -85,23 +86,13 @@ class PrisonMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-11022")
     @JiraEpic("PO-10769")
     void processesValidPrisonMessage() {
-        // Given
-        String name = "Processed Prison";
-
-        // When
-        processor.processMessage(PrisonMessageBuilder.message(name, "PRIS", "Prison line 1", "PR1 1AA"));
-
-        // Then
+        List<String> names = List.of("First Published Prison", "Second Published Prison");
         try {
-            assertThat(repository.findByName(name))
-                .get()
-                .satisfies(entity -> {
-                    assertThat(entity.getName()).isEqualTo(name);
-                    assertThat(entity.getAddressLine1()).isEqualTo("Prison line 1");
-                    assertThat(entity.getPostcode()).isEqualTo("PR1 1AA");
-                });
+            processor.processMessage(PrisonMessageBuilder.messageWithFullAddresses(names, "Initial", "PR1 1AA"));
+
+            names.forEach(name -> assertPersistedAddress(name, "Initial", "PR1 1AA"));
         } finally {
-            repository.findByName(name).ifPresent(repository::delete);
+            deletePrisons(names);
         }
     }
 
@@ -130,24 +121,90 @@ class PrisonMessageProcessingIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-11022")
     @JiraEpic("PO-10769")
     void updatesExistingPrison() {
-        // Given
         String name = "Existing Prison";
-        repository.saveAndFlush(PrisonEntity.builder().name(name).addressLine1("Old line").build());
-
-        // When
-        processor.processMessage(PrisonMessageBuilder.message(name, "PRIS", "Updated line", "PR4 4DD"));
-
-        // Then
         try {
-            assertThat(repository.findByName(name))
-                .get()
-                .satisfies(entity -> {
-                    assertThat(entity.getAddressLine1()).isEqualTo("Updated line");
-                    assertThat(entity.getPostcode()).isEqualTo("PR4 4DD");
-                });
+            PrisonEntity original = repository.saveAndFlush(PrisonEntity.builder().name(name)
+                .addressLine1("Old line 1").addressLine2("Old line 2").addressLine3("Old line 3")
+                .addressLine4("Old line 4").addressLine5("Old line 5").postcode("PR1 1AA").build());
+
+            processor.processMessage(PrisonMessageBuilder.messageWithFullAddresses(
+                List.of(name), "Updated", "PR4 4DD"));
+
+            assertThat(assertPersistedAddress(name, "Updated", "PR4 4DD")).isEqualTo(original.getPrisonId());
         } finally {
-            repository.findByName(name).ifPresent(repository::delete);
+            deletePrisons(List.of(name));
         }
+    }
+
+    @Test
+    @JiraStory("PO-11091")
+    @JiraEpic("PO-10769")
+    void clearsOptionalAddressLinesWithExplicitNulls() {
+        assertOptionalAddressClearing("Explicit Null Prison", false);
+    }
+
+    @Test
+    @JiraStory("PO-11091")
+    @JiraEpic("PO-10769")
+    void clearsOptionalAddressLinesWhenOmitted() {
+        assertOptionalAddressClearing("Omitted Address Prison", true);
+    }
+
+    @Test
+    @JiraStory("PO-11091")
+    @JiraEpic("PO-10769")
+    void republishesTwoPrisonsWithoutChangingIdsOrCreatingDuplicates() {
+        List<String> names = List.of("First Republished Prison", "Second Republished Prison");
+        try {
+            processor.processMessage(PrisonMessageBuilder.messageWithFullAddresses(names, "Initial", "PR1 1AA"));
+            List<Long> originalIds = names.stream()
+                .map(name -> assertPersistedAddress(name, "Initial", "PR1 1AA")).toList();
+
+            processor.processMessage(PrisonMessageBuilder.messageWithFullAddresses(names, "Republished", "PR2 2BB"));
+
+            assertThat(names.stream().map(name -> assertPersistedAddress(name, "Republished", "PR2 2BB")).toList())
+                .containsExactlyElementsOf(originalIds);
+        } finally {
+            deletePrisons(names);
+        }
+    }
+
+    private void assertOptionalAddressClearing(String name, boolean omit) {
+        try {
+            processor.processMessage(PrisonMessageBuilder.messageWithFullAddresses(
+                List.of(name), "Initial", "PR1 1AA"));
+            Long originalId = assertPersistedAddress(name, "Initial", "PR1 1AA");
+
+            processor.processMessage(PrisonMessageBuilder.messageClearingOptionalAddressLines(name, omit));
+
+            var row = persistedRow(name);
+            assertThat(row).containsEntry("prison_id", originalId).containsEntry("name", name)
+                .containsEntry("address_line_1", "Cleared line 1").containsEntry("postcode", "PR2 2BB");
+            for (int line = 2; line <= 5; line++) {
+                assertThat(row).containsEntry("address_line_" + line, null);
+            }
+        } finally {
+            deletePrisons(List.of(name));
+        }
+    }
+
+    private Long assertPersistedAddress(String name, String marker, String postcode) {
+        var row = persistedRow(name);
+        assertThat(row).containsEntry("name", name).containsEntry("postcode", postcode);
+        for (int line = 1; line <= 5; line++) {
+            assertThat(row).containsEntry("address_line_" + line, marker + " line " + line);
+        }
+        return (Long) row.get("prison_id");
+    }
+
+    private Map<String, Object> persistedRow(String name) {
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM prisons WHERE name = ?", Long.class, name))
+            .as("Exactly one persisted prison named %s", name).isEqualTo(1L);
+        return jdbcTemplate.queryForMap("SELECT * FROM prisons WHERE name = ?", name);
+    }
+
+    private void deletePrisons(List<String> names) {
+        names.forEach(name -> repository.findByName(name).ifPresent(repository::delete));
     }
 
     @Test

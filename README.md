@@ -148,32 +148,34 @@ the configured environment and inspect each scenario and its cleanup evidence.
 
 ## Prisons publication regression (PO-11091)
 
-The five `@PrisonMessageConsumption` cases cover two-record creation, same-name amendment,
-explicit-null and omitted-field clearing, repeat publication without duplicates, and publisher
-schema rejection of an invalid batch. Each update uses a fresh address marker, compares all exposed
-address fields, and retains the original ID and exactly one name match. These controlled publications
-do not establish national-load reconciliation, broker redelivery or asynchronous consumer rollback.
+Prison business behaviour is verified in the existing `PrisonMessageProcessingIntegrationTest`
+against the isolated Testcontainers database, with the Service Bus consumer disabled. Tests call
+`RefDataMessageProcessor` directly and inspect persisted rows. Coverage includes two-record creation,
+all address lines, same-name amendment with stable identity, explicit-null and omitted-field clearing,
+and two-record republication without duplicates. Existing rollback and cache-eviction tests remain.
+These tests do not establish national-load reconciliation, deployed broker delivery or recovery.
 
-Use an authenticated Fines target with Release 1C, `TESTING_SUPPORT_ENDPOINTS_ENABLED=true` and
-`REFDATA_CONSUMER_ENABLED=true`, with matching publisher/consumer routing. `TEST_URL` defaults to
-`http://localhost:4550`; authentication uses the existing user-service configuration.
-Run serially. `PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 180 and
-`PRISON_POLL_INTERVAL_SECONDS` to 1; both must be positive. The timeout covers each publication and
-its cleanup observation without changing the consumer schedule or restarting an exhausted deadline.
+The single `@PrisonMessageConsumption` functional case checks the immediate publisher rejection of a
+batch with a valid first record and invalid final address type. It expects HTTP 400 with the schema
+validation problem type and verifies both unique scenario names are absent through GET `/prisons`.
+It publishes no valid messages, performs no consumer polling and needs no DELETE cleanup. It uses
+only application APIs; integration database setup and cleanup are confined to Testcontainers.
 
-Setup uses POST `/testing-support/ref-data/topic`. GET `/prisons` discovers unique scenario-owned
-names and GET `/prisons/{id}` checks their values. Cleanup resolves the active publication, checks
-ownership, then DELETEs `/testing-support/ref-data/Prison/{name}` and verifies ID and name absence.
-Unresolved publications retain their records and report their message ID and names. No SQL is used.
+For the functional case, configure an authenticated Fines target with Release 1C and
+`TESTING_SUPPORT_ENDPOINTS_ENABLED=true`. `TEST_URL` defaults to `http://localhost:4550`;
+authentication uses the existing user-service configuration. Consumer scheduling is unchanged.
+The removed `PRISON_PROCESSING_TIMEOUT_SECONDS` and `PRISON_POLL_INTERVAL_SECONDS` settings are no
+longer used. Logs include generated names, message IDs, HTTP status, request timing and absence
+confirmation, excluding tokens and full payloads.
 
 ```bash
-./gradlew test --tests 'uk.gov.hmcts.opal.support.refdata.Prison*Test' --tests 'uk.gov.hmcts.opal.steps.refdata.Prison*Test'
-./gradlew compileFunctionalTestJava checkstyleMain checkstyleFunctionalTest checkstyleTest checkTestJiraAnnotations
+./gradlew integration --tests 'uk.gov.hmcts.opal.service.refdata.prison.PrisonMessageProcessingIntegrationTest'
+./gradlew test --tests 'uk.gov.hmcts.opal.support.refdata.PrisonMessageFixtureTest'
+./gradlew compileFunctionalTestJava checkstyleMain checkstyleFunctionalTest checkstyleIntegrationTest checkstyleTest checkTestJiraAnnotations
 ./gradlew functionalOpalTags -Ptags='@PrisonMessageConsumption and not @Ignore'
 ```
 
-Compilation and helper checks do not establish live success. Inspect the five cases and cleanup
-in `functional-output-demo/report` and preserve `target/zephyr-reports/cucumber-opal-tags.json`.
-
-Stage logs include the target URL, run and message IDs, generated names, HTTP statuses,
-processing duration, assigned IDs, and cleanup verification. Tokens and full payloads are not logged.
+Compilation and dry runs do not establish live validation of the functional endpoint. Inspect the
+invalid-batch result in `functional-output-demo/report` and preserve
+`target/zephyr-reports/cucumber-opal-tags.json`. Any deployed Service Bus wiring smoke check is a
+separate concern and is not introduced by these tests.

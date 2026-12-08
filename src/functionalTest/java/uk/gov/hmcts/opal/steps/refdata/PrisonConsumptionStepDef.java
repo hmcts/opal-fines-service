@@ -1,159 +1,75 @@
 package uk.gov.hmcts.opal.steps.refdata;
 
+import static io.restassured.config.HttpClientConfig.httpClientConfig;
+import static io.restassured.config.LogConfig.logConfig;
+import static io.restassured.config.RestAssuredConfig.config;
 import static org.assertj.core.api.Assertions.assertThat;
-import static uk.gov.hmcts.opal.support.refdata.PrisonApiFixture.withoutCredentialLogging;
-import static uk.gov.hmcts.opal.support.refdata.PrisonConsumptionContext.current;
 
-import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import java.util.LinkedHashMap;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+import java.time.Duration;
 import java.util.List;
-import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.gov.hmcts.opal.steps.BaseStepDef;
 import uk.gov.hmcts.opal.support.refdata.PrisonMessageFixture;
-import uk.gov.hmcts.opal.support.refdata.PrisonMessageFixture.Message;
-import uk.gov.hmcts.opal.support.refdata.PrisonMessageFixture.RecordData;
 
-/** Publishes scenario-owned prisons and verifies the current publication through production APIs. */
+/** Checks immediate publisher validation without enqueueing or awaiting a valid publication. */
 public class PrisonConsumptionStepDef extends BaseStepDef {
     private static final Logger LOGGER = LoggerFactory.getLogger(PrisonConsumptionStepDef.class);
+    private List<String> names;
+    private PrisonMessageFixture.Message message;
+    private Response response;
 
     @Given("a two-prison publication is loaded from the JSON fixture")
     public void loadBatch() {
-        assertThat(current().expected).as("Load one fixture per scenario").isEmpty();
-        List<RecordData> records = List.of(PrisonMessageFixture.baseline(current().name("A")),
-            PrisonMessageFixture.baseline(current().name("B")));
-        records.forEach(record -> assertThat(current().api.findByName(record.name()))
-            .as("Generated name must be absent before creation: %s", record.name()).isEmpty());
-        records.forEach(record -> current().expected.put(record.name(), record));
-    }
-
-    @Given("a prison from the publication fixture has been created and verified")
-    public void createBaseline() {
-        loadSingle();
-        publish();
-        assertAccepted();
-        assertExpectedRows();
-    }
-
-    @Given("a two-prison publication has been created and verified")
-    public void createBatchBaseline() {
-        loadBatch();
-        publish();
-        assertAccepted();
-        assertExpectedRows();
-    }
-
-    @When("I republish the same Prisons dataset with updated addresses")
-    public void republishBatch() {
-        assertThat(current().expected).as("Repeat the controlled two-prison dataset").hasSize(2);
-        assertStableIdentities();
-        List<RecordData> records = current().expected.values().stream().map(before -> {
-            RecordData changed = PrisonMessageFixture.withOverrides(before,
-                Map.of("address_line_1", "Republished " + current().runId));
-            assertThat(changed.address().line1()).as("Fresh repeat-publication processing marker")
-                .isNotEqualTo(before.address().line1());
-            return changed;
-        }).toList();
-        sendPublication(PrisonMessageFixture.create(records), records);
+        String runId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        names = List.of("P11091-" + runId + "-A", "P11091-" + runId + "-B");
+        assertNamesAbsent();
+        LOGGER.info("[Prisons] Invalid-batch target={} names={}", getTestUrl(), names);
     }
 
     @When("I publish the Prisons batch with an empty address type in its last record")
     public void publishWithEmptyAddressType() {
-        List<RecordData> records = List.copyOf(current().expected.values());
-        assertThat(records).as("One valid and one invalid record").hasSize(2);
-        sendPublication(PrisonMessageFixture.withEmptyAddressType(records), records);
+        message = PrisonMessageFixture.invalidBatch(names);
+        final long started = System.nanoTime();
+        response = request().body(message.body()).post(getTestUrl() + "/testing-support/ref-data/topic");
+        LOGGER.info("[Prisons] Invalid-batch message={} status={} elapsedMs={} names={}",
+            message.id(), response.statusCode(), (System.nanoTime() - started) / 1_000_000, names);
     }
 
     @Then("the Prisons publication is rejected by schema validation")
     public void assertRejected() {
-        assertThat(current().lastResponse).as("Rejection response; " + current().evidence()).isNotNull();
-        assertThat(current().lastResponse.statusCode()).as(current().evidence()).isEqualTo(400);
-        assertThat(current().lastResponse.jsonPath().getString("type")).as("Publisher schema rejection")
+        assertThat(response).as("Invalid-batch response").isNotNull();
+        assertThat(response.statusCode()).as("Publisher rejection for message %s", message.id()).isEqualTo(400);
+        assertThat(response.jsonPath().getString("type")).as("Publisher schema rejection")
             .isEqualTo("https://hmcts.gov.uk/problems/json-schema-validation");
     }
 
     @Then("neither intended prison has been created")
     public void assertNoPublishedRows() {
-        // The publisher validates the entire message before enqueueing any records.
         assertRejected();
-        current().expected.keySet().forEach(name -> assertThat(current().api.findByName(name))
-            .as("Schema-rejected batch must not create %s", name).isEmpty());
-        current().publicationPending = false;
+        assertNamesAbsent();
+        LOGGER.info("[Prisons] Rejected message={} names={} absence confirmed", message.id(), names);
     }
 
-    @When("I publish the Prisons request to the reference data topic")
-    public void publish() {
-        List<RecordData> records = List.copyOf(current().expected.values());
-        sendPublication(PrisonMessageFixture.create(records), records);
+    private void assertNamesAbsent() {
+        Response listed = request().get(getTestUrl() + "/prisons");
+        assertThat(listed.statusCode()).as("Prison list status").isEqualTo(200);
+        List<String> existing = listed.jsonPath().getList("prisons.name", String.class);
+        assertThat(existing).as("Prison list names").isNotNull();
+        assertThat(listed.jsonPath().getInt("count")).as("Count matches list size").isEqualTo(existing.size());
+        assertThat(existing).as("Schema-rejected batch names must be absent").doesNotContainAnyElementsOf(names);
     }
 
-    @When("I publish these changes for the same prison name")
-    public void publishChanges(DataTable changes) {
-        assertThat(current().expected).as("Update one scenario-created prison").hasSize(1);
-        RecordData before = current().expected.values().iterator().next();
-        assertStableIdentities();
-        Map<String, String> overrides = new LinkedHashMap<>();
-        changes.asMaps().forEach(row -> overrides.put(row.get("field"), row.get("value")
-            .replace("<runId>", current().runId)));
-        RecordData changed = PrisonMessageFixture.withOverrides(before, overrides);
-        assertThat(changed.address().line1()).as("Each update needs a fresh processing marker")
-            .isNotEqualTo(before.address().line1());
-        List<RecordData> records = List.of(changed);
-        sendPublication(PrisonMessageFixture.create(records), records);
-    }
-
-    @Then("the Prisons publication is accepted")
-    public void assertAccepted() {
-        assertThat(current().lastResponse).as("Publication response; " + current().evidence()).isNotNull();
-        assertThat(current().lastResponse.statusCode()).as(current().evidence()).isEqualTo(202);
-    }
-
-    @Then("every published prison has the expected values")
-    public void assertExpectedRows() {
-        assertAccepted();
-        current().observe();
-        current().expected.forEach((name, record) -> current().api.assertRow(current().created.get(name), record));
-    }
-
-    @Then("the prison keeps its original ID and single name match")
-    public void assertStableIdentity() {
-        assertThat(current().expected).as("One amended prison").hasSize(1);
-        assertStableIdentities();
-    }
-
-    @Then("the prisons keep their original IDs and single name matches")
-    public void assertStableIdentities() {
-        assertThat(current().expected).as("Scenario-created prisons").isNotEmpty();
-        current().expected.keySet().forEach(name -> {
-            assertThat(current().api.findByName(name)).as("Single exact-name match retains the original ID")
-                .contains(current().created.get(name));
-        });
-    }
-
-    private void loadSingle() {
-        assertThat(current().expected).as("Load one fixture per scenario").isEmpty();
-        RecordData record = PrisonMessageFixture.baseline(current().name("A"));
-        assertThat(current().api.findByName(record.name())).as("Generated baseline name must be absent").isEmpty();
-        current().expected.put(record.name(), record);
-    }
-
-    private void sendPublication(Message message, List<RecordData> records) {
-        // Register before POST: asynchronous acceptance may precede a transport failure.
-        current().register(message, records);
-        long started = System.nanoTime();
-        try {
-            current().lastResponse = withoutCredentialLogging(authorisedJsonRequest()).body(message.body())
-                .post(getTestUrl() + "/testing-support/ref-data/topic");
-            LOGGER.info("[Prisons] Publish response message={} status={} elapsedMs={}", message.id(),
-                current().lastResponse.statusCode(), (System.nanoTime() - started) / 1_000_000);
-        } catch (Exception | AssertionError failure) {
-            LOGGER.warn("[Prisons] Publish failed; {}", current().evidence());
-            throw failure;
-        }
+    private RequestSpecification request() {
+        Duration timeout = Duration.ofSeconds(10);
+        return authorisedJsonRequest().config(config().logConfig(logConfig().blacklistHeader("Authorization"))
+            .httpClient(httpClientConfig().connectTimeout(timeout).readTimeout(timeout)
+                .connectionRequestTimeout(timeout)));
     }
 }
