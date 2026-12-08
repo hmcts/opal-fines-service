@@ -1,8 +1,9 @@
 @Opal @JIRA-LABEL:manual-account-creation @JIRA-LABEL:authorisation @R1A
 Feature: Replace Draft Account Authorisation
 
+  # DraftAccountWriteSecurityIT verifies that the rejected replacement queues no PDPO log.
   @JIRA-STORY:PO-830 @JIRA-EPIC:PO-2220 @cleanUpData @JIRA-TEST-KEY:PO-5671
-  Scenario: Update draft account - no auth
+  Scenario: Reject replacing a draft account with an invalid token
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a draft account exists with the following details
       | source            | MAC                                     |
@@ -23,8 +24,6 @@ Feature: Replace Draft Account Authorisation
       | If-Match          | 0                                           |
 
     Then the request is rejected as unauthorized
-
-    And no PDPO logs exist for the created draft account and business_identifier "Update Draft Account - Defendant"
 
   @JIRA-STORY:PO-830 @JIRA-EPIC:PO-2220 @cleanUpData @JIRA-NFR:PO-2507 @JIRA-TEST-KEY:PO-5672
   Scenario: Replace draft account - user with no permissions

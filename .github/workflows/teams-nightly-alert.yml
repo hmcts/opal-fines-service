@@ -20,5 +20,6 @@ jobs:
           BUILD_URL: ${{ github.event.client_payload.build_url }}
           BUILD_RESULT: ${{ github.event.client_payload.result }}
           BUILD_SHA: ${{ github.event.client_payload.sha }}
+          BUILD_DURATION_MS: ${{ github.event.client_payload.duration_ms }}
           NIGHTLY_WEBHOOK_URL: ${{ secrets.OPAL_NIGHTLY_BUILDS_TEAMS_WEBHOOK }}
         run: python3 bin/ci/teams-nightly-alert.py

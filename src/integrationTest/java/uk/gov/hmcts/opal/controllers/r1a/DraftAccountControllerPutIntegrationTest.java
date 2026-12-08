@@ -20,6 +20,7 @@ import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectBadRequestWit
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -134,6 +135,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             jsonSchemaValidationService.validateOrError(request, SchemaPaths.REPLACE_DRAFT_ACCOUNT_REQUEST));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when originator_type is missing")
     @JiraStory("PO-747")
@@ -152,6 +154,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when originator_type is blank")
     @JiraStory("PO-747")
@@ -170,6 +173,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when originator_type has invalid value")
     @JiraStory("PO-747")
@@ -188,6 +192,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when timeline_data is supplied")
     @JiraStory("PO-747")
@@ -478,6 +483,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Put Draft Account : Deterministic and includes originator type")
     @JiraStory("PO-746")
@@ -515,6 +521,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .isEqualTo(r2);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when imposition result is not an imposition")
     @JiraStory("PO-5747")
@@ -600,6 +607,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5742: Replace draft account - Should reject TFO confiscation originator from prosecutors")
     @JiraStory("PO-5742")
@@ -664,6 +672,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5742: Replace draft account - Should reject confiscation LJA name mismatch")
     @JiraStory("PO-5742")
@@ -717,6 +726,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5746: Replace draft account - Should return 400 for an invalid offence ID")
     @JiraStory("PO-5746")
@@ -831,6 +841,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when payment term enforcement result is missing")
     @JiraStory("PO-5752")
@@ -898,6 +909,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals(before.getTimelineData(), after.getTimelineData());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when payment term enforcement result is not an enforcement")
     @JiraStory("PO-5752")
@@ -925,6 +937,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when payment term enforcement result is inactive")
     @JiraStory("PO-5752")
