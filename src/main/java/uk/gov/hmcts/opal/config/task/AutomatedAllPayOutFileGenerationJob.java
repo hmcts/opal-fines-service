@@ -16,8 +16,8 @@ public class AutomatedAllPayOutFileGenerationJob  implements TaskConfiguration {
 
     @Override
     public void run() {
-        log.info("Starting Allpay File Generation Job - service call here");
+        log.info("Starting Allpay File Generation Job - service call here.");
 
-        log.info("Completed Allpay File Generation Job - service call completion");
+        log.info("Completed Allpay File Generation Job - service call completion.");
     }
 }
