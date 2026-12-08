@@ -12,7 +12,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.AliasEntity;
 import uk.gov.hmcts.opal.entity.amendment.AmendmentEntity;
 import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
@@ -146,7 +146,7 @@ public abstract class AbstractOpalDefendantsIntegrationTest extends AbstractInte
         return defendantAccountRepository.findById(defendantAccountId).orElseThrow().getLastChangedDate();
     }
 
-    protected void authorise(short businessUnitId, FinesPermission permission) {
+    protected void authorise(short businessUnitId, PermissionV2 permission) {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(businessUnitId, permission);
     }

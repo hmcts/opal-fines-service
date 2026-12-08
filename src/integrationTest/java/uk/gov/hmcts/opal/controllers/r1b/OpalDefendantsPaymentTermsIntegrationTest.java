@@ -14,7 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.result.MockMvcResultHandlers;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -30,7 +30,7 @@ class OpalDefendantsPaymentTermsIntegrationTest extends AbstractOpalDefendantsIn
     @JiraTestKey("PO-9447")
     void test_Opal_AddPaymentTerms_returns422_whenBlockedByAccountControls() throws Exception {
         // Arrange
-        authorise((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+        authorise((short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         long defendantAccountId = 78L;
         Integer currentVersion = versionFor(defendantAccountId);
@@ -97,7 +97,7 @@ class OpalDefendantsPaymentTermsIntegrationTest extends AbstractOpalDefendantsIn
     @JiraTestKey("PO-9448")
     void test_Opal_AddPaymentTerms_returns422_withAllAccountControlFailures() throws Exception {
         // Arrange
-        authorise((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+        authorise((short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         long defendantAccountId = 575700L;
         Integer currentVersion = versionFor(defendantAccountId);
@@ -164,7 +164,7 @@ class OpalDefendantsPaymentTermsIntegrationTest extends AbstractOpalDefendantsIn
     @JiraEpic("PO-977")
     @JiraTestKey("PO-6049")
     void test_Opal_AddPaymentTerms_Happy() throws Exception {
-        authorise((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+        authorise((short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         Integer currentVersion = versionFor(77L);
         HttpHeaders headers = authorisedHeaders(userStateStub.getBearerToken(), "78", "\"" + currentVersion + "\"");
@@ -220,7 +220,7 @@ class OpalDefendantsPaymentTermsIntegrationTest extends AbstractOpalDefendantsIn
     @JiraStory("PO-8988")
     @JiraEpic("PO-977")
     void test_Opal_AddPaymentTerms_NullableInstalmentPayload() throws Exception {
-        authorise((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+        authorise((short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         Integer currentVersion = versionFor(77L);
         HttpHeaders headers = authorisedHeaders(userStateStub.getBearerToken(), "78", "\"" + currentVersion + "\"");
@@ -387,7 +387,7 @@ class OpalDefendantsPaymentTermsIntegrationTest extends AbstractOpalDefendantsIn
     @JiraEpic("PO-977")
     @JiraTestKey("PO-6044")
     void test_Opal_AddPaymentTerms_NotFound_WrongBU() throws Exception {
-        authorise((short) 99, FinesPermission.AMEND_PAYMENT_TERMS);
+        authorise((short) 99, PermissionV2.AMEND_PAYMENT_TERMS);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(userStateStub.getBearerToken());

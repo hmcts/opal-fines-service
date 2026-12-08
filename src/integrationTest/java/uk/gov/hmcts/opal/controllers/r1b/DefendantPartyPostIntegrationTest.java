@@ -23,7 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.debtordetail.Language;
 import uk.gov.hmcts.opal.entity.defendantaccount.AssociationType;
@@ -126,7 +126,7 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
         log.info("POST DAP account controls resp:\n{}", res.andReturn().getResponse().getContentAsString());
 
         // Assert
-        res.andExpect(status().isUnprocessableEntity())
+        res.andExpect(status().isUnprocessableContent())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.title").value("Unprocessable Content"))
             .andExpect(jsonPath("$.status").value(422))
@@ -144,7 +144,7 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
     @JiraTestKey("PO-6055")
     void post_notFound_whenAccountNotInHeaderBU() throws Exception {
         Integer currentVersion = versionFor(ACCOUNT_ID);
-        userStateStub.addPermissions((short)99, FinesPermission.values());
+        userStateStub.addPermissions((short)99, PermissionV2.values());
 
         HttpHeaders headers = buildHttpHeaders("99", "\"" + currentVersion + "\"");
 
@@ -305,7 +305,7 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
     void post_nonPayingParentGuardian_permissionFailureDoesNotLogPdpo() throws Exception {
         Integer currentVersion = versionFor(ACCOUNT_ID);
         final int associationsBefore = partyAssociationCountFor(ACCOUNT_ID, AssociationType.PARENT_GUARDIAN);
-        authorise((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        authorise((short) 78, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         mockMvc.perform(post(URI_DEFENDANT_ACCOUNT_PARTIES)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -328,7 +328,7 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
         Integer currentVersion = versionFor(ACCOUNT_ID);
         final int associationsBefore = partyAssociationCountFor(ACCOUNT_ID, AssociationType.PARENT_GUARDIAN);
         short otherBusinessUnitId = 99;
-        userStateStub.addPermissions(otherBusinessUnitId, FinesPermission.ACCOUNT_MAINTENANCE);
+        userStateStub.addPermissions(otherBusinessUnitId, PermissionV2.ACCOUNT_MAINTENANCE);
 
         mockMvc.perform(post(URI_DEFENDANT_ACCOUNT_PARTIES)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())

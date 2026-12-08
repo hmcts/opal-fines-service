@@ -20,9 +20,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.ToJsonString;
@@ -88,7 +88,6 @@ class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private DynamicConfigService dynamicConfigService;
 
-    //TODO FeatureToggleApi more appropriate for an MVC Slice ot Unit test
     @MockitoBean
     private FeatureToggleApi featureToggleApi;
 
@@ -153,14 +152,17 @@ class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2233")
     @JiraTestKey("PO-6282")
     void testGetUserState() throws Exception {
-        UserStateV2 userStateV2 = UserStateUtil.permissionUserStateV2((short) 5, FinesPermission.ACCOUNT_ENQUIRY);
-        when(userStateClientService.getUserStateByAuthenticatedUser()).thenReturn(Optional.of(userStateV2));
+        UserStateV2 userState = UserStateUtil.permissionUserStateV2((short) 5, PermissionV2.ACCOUNT_ENQUIRY);
+        when(userStateClientService.getUserStateByAuthenticatedUser()).thenReturn(Optional.of(userState));
 
         mockMvc.perform(get("/testing-support/user-client/0"))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.user_name").value(userStateV2.getUsername()))
-            .andExpect(jsonPath("$.user_id").value(userStateV2.getUserId()));
+            .andExpect(jsonPath("$.username").value(userState.getUsername()))
+            .andExpect(jsonPath("$.name").value(userState.getName()))
+            .andExpect(jsonPath("$.user_id").value(userState.getUserId()))
+            .andExpect(jsonPath("$.user_name").value(userState.getUsername()))
+            .andExpect(jsonPath("$.user_id").value(userState.getUserId()));
     }
 
     @Test

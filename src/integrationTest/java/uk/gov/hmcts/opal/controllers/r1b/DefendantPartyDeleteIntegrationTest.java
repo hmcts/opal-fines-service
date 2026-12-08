@@ -18,7 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -268,7 +268,7 @@ class DefendantPartyDeleteIntegrationTest extends AbstractOpalDefendantsIntegrat
     @JiraEpic("PO-1970")
     @JiraTestKey("PO-6018")
     void delete_notFound_whenAccountNotInHeaderBU() throws Exception {
-        userStateStub.addPermissions((short) 99, FinesPermission.values());
+        userStateStub.addPermissions((short) 99, PermissionV2.values());
         Integer currentVersion = versionFor(2006L);
 
         HttpHeaders headers = new HttpHeaders();

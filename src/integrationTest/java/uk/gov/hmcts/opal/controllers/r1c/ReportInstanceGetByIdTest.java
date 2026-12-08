@@ -19,7 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -58,7 +58,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8275")
     void getReportInstance_success_singleBUInstance() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_READY)
@@ -98,8 +98,8 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8280")
     void getReportInstance_success_multiBUInstance() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
-        userStateStub.addPermissions(BU_ID_2_WELSH_LANGUAGE, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_2_WELSH_LANGUAGE, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_IN_PROGRESS)
@@ -130,8 +130,8 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8279")
     void getReportInstance_success_useReportInstanceNameOverride() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
-        userStateStub.addPermissions(BU_ID_2_WELSH_LANGUAGE, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_2_WELSH_LANGUAGE, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_IN_PROGRESS)
@@ -154,7 +154,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8272")
     void getReportInstance_success_butReportInstanceDataHasErrors() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_ERROR)
@@ -182,7 +182,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8273")
     void getReportInstance_success_allSupportedTypes() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_READY)
@@ -206,7 +206,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8276")
     void getReportInstance_success_reportParameters() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_READY)
@@ -227,7 +227,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8281")
     void getReportInstance_success_notReady_notDownloadable() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_REQUESTED)
@@ -254,7 +254,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8277")
     void getReportInstance_success_readyNoTypes_notDownloadable() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_NO_SUPPORTED_TYPES)
@@ -278,7 +278,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraStory("PO-2254")
     @JiraEpic("PO-2248")
     void getReportInstance_success_whenUserHasAccessToOneOfMultipleBusinessUnits() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_IN_PROGRESS)
@@ -300,7 +300,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8274")
     void getReportInstance_whenUserHasNoAccessToAssociatedBusinessUnits_returnsForbidden() throws Exception {
-        userStateStub.addPermissions((short) 3, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions((short) 3, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + REPORT_INSTANCE_ID_IN_PROGRESS)
@@ -319,7 +319,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8271")
     void getReportInstance_404_reportInstanceNotFound() throws Exception {
-        userStateStub.addPermissions(BU_ID_1, FinesPermission.ACCOUNT_ENQUIRY);
+        userStateStub.addPermissions(BU_ID_1, PermissionV2.ACCOUNT_ENQUIRY);
 
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/-1")

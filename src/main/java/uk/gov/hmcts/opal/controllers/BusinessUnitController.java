@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggle;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceData;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceDataResults;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
@@ -55,7 +55,7 @@ public class BusinessUnitController {
     @Operation(summary = "Returns Business Units as reference data with an optional filter applied")
     @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<BusinessUnitReferenceDataResults> getBusinessUnitRefData(
-        @RequestParam("q") Optional<String> filter, @RequestParam Optional<FinesPermission> permission) {
+        @RequestParam("q") Optional<String> filter, @RequestParam Optional<PermissionV2> permission) {
 
         log.debug(":GET:getBusinessUnitRefData: permission: {}, query: \n{}", permission, filter);
 

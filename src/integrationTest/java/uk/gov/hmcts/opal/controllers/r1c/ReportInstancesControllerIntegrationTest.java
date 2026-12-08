@@ -121,7 +121,7 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
         assertEquals(USER_NAME, reportInstanceEntity.getRequestedByName());
         assertEquals(REQUESTED, reportInstanceEntity.getGenerationStatus());
 
-        Map dtoParameters = objectMapper.readValue(reportInstanceEntity.getReportParameters(), Map.class);
+        var dtoParameters = objectMapper.readValue(reportInstanceEntity.getReportParameters(), Map.class);
         assertEquals(parameterMap.get("date-param"), dtoParameters.get("date-param"));
         assertEquals(parameterMap.get("decimal-param"), dtoParameters.get("decimal-param"));
         assertEquals(parameterMap.get("integer-param"), dtoParameters.get("integer-param"));

@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.MANAGE_SUSPENSE_ITEMS;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.VIEW_SUSPENSE_ITEMS;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.MANAGE_SUSPENSE_ITEMS;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.VIEW_SUSPENSE_ITEMS;
 
 import java.math.BigInteger;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,10 +20,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
 import uk.gov.hmcts.opal.service.proxy.SuspenseAccountSummaryServiceProxy;
 
@@ -38,9 +42,9 @@ class SuspenseAccountsSummaryServiceTest {
     private SuspenseAccountsSummaryService service;
 
     @ParameterizedTest
-    @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
-    void getSummary_allowsEitherPermission(FinesPermission permission) {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userWith(permission));
+    @EnumSource(value = PermissionV2.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
+    void getSummary_allowsEitherPermission(PermissionV2 permission) {
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userWith(permission));
         SuspenseItemSummaryCommonStrict expected =
             SuspenseItemSummaryCommonStrict.builder().suspenseItemId(1L).balance("100.0").build();
         when(proxy.getSuspenseAccountsSummary((short) 123, BigInteger.valueOf(12345))).thenReturn(expected);
@@ -53,18 +57,27 @@ class SuspenseAccountsSummaryServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = FinesPermission.class, mode = EnumSource.Mode.EXCLUDE,
+    @EnumSource(value = PermissionV2.class, mode = EnumSource.Mode.EXCLUDE,
         names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
-    void getSummary_rejectsUnrelatedPermission(FinesPermission permission) {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userWith(permission));
+    void getSummary_rejectsUnrelatedPermission(PermissionV2 permission) {
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userWith(permission));
 
         assertAccessDenied();
     }
 
     @Test
     void getSummary_rejectsUserWithoutBusinessUnits() {
-        UserState user = UserState.builder().userId(1L).userName("test-user").businessUnitUser(Set.of()).build();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(user);
+        UserStateV2 user = UserStateV2
+            .builder()
+            .userId(1L)
+            .username("test-user")
+            .domains(Map.of(Domain.FINES, DomainBusinessUnitUsersV2
+                .builder()
+                .businessUnitUsers(List.of())
+                .build()))
+            .build();
+
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(user);
 
         assertAccessDenied();
     }
@@ -73,20 +86,24 @@ class SuspenseAccountsSummaryServiceTest {
         PermissionNotAllowedException exception = assertThrows(PermissionNotAllowedException.class,
             () -> service.getSuspenseAccountsSummary((short) 123, BigInteger.valueOf(12345)));
 
-        assertArrayEquals(new FinesPermission[] { VIEW_SUSPENSE_ITEMS, MANAGE_SUSPENSE_ITEMS },
+        assertArrayEquals(new PermissionV2[] { VIEW_SUSPENSE_ITEMS, MANAGE_SUSPENSE_ITEMS },
             exception.getPermission());
         verifyNoInteractions(proxy);
     }
 
-    private UserState userWith(FinesPermission permission) {
-        BusinessUnitUser businessUnitUser = BusinessUnitUser.builder()
+    private UserStateV2 userWith(PermissionV2 permission) {
+        BusinessUnitUserV2 businessUnitUser = BusinessUnitUserV2.builder()
             .businessUnitId((short) 123)
-            .permissions(Set.of(permission.toCommonPermission()))
+            .permissions(Set.of(permission))
             .build();
-        return UserState.builder()
+
+        return UserStateV2.builder()
             .userId(1L)
-            .userName("test-user")
-            .businessUnitUser(Set.of(businessUnitUser))
+            .username("test-user")
+            .domains(Map.of(Domain.FINES, DomainBusinessUnitUsersV2
+                .builder()
+                .businessUnitUsers(List.of(businessUnitUser))
+                .build()))
             .build();
     }
 }

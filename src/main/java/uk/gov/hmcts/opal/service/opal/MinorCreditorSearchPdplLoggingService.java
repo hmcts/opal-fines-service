@@ -9,7 +9,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchDefendant;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchResultMinorCreditor;
@@ -29,7 +29,7 @@ public class MinorCreditorSearchPdplLoggingService extends AbstractPdplLoggingSe
         super(loggingService, clock);
     }
 
-    public void logSearchResults(UserState userState, MinorCreditorAccountsSearchResponse response) {
+    public void logSearchResults(UserStateV2 userState, MinorCreditorAccountsSearchResponse response) {
         if (response == null || response.getCreditorAccounts() == null) {
             return;
         }

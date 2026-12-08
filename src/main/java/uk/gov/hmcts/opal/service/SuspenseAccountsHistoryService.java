@@ -1,13 +1,13 @@
 package uk.gov.hmcts.opal.service;
 
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.MANAGE_SUSPENSE_ITEMS;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.VIEW_SUSPENSE_ITEMS;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.MANAGE_SUSPENSE_ITEMS;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.VIEW_SUSPENSE_ITEMS;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemHistoryCommonStrict;
 import uk.gov.hmcts.opal.service.iface.SuspenseAccountsHistoryServiceInterface;
 import uk.gov.hmcts.opal.service.proxy.SuspenseAccountsHistoryServiceProxy;
@@ -27,7 +27,7 @@ public class SuspenseAccountsHistoryService implements SuspenseAccountsHistorySe
         log.debug("getSuspenseItemHistory businessUnitId: {}, suspenseItemNumber: {}",
             businessUnitId, suspenseItemNumber);
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
         if (userState.anyBusinessUnitUserHasAnyPermission(VIEW_SUSPENSE_ITEMS, MANAGE_SUSPENSE_ITEMS)) {
             return suspenseAccountHistoryServiceProxy.getSuspenseItemHistory(businessUnitId, suspenseItemNumber);

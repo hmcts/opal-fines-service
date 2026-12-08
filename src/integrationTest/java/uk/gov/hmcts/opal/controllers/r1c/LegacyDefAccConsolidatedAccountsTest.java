@@ -37,11 +37,11 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.user.authentication.service.AccessTokenService;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.legacy.LegacyConsolidatedAccount;
@@ -85,7 +85,7 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setupUserState() {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         when(gatewayService.postToGateway(
             eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
@@ -198,8 +198,8 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9411")
     void getConsolidatedAccounts_whenPermissionInSameBusinessUnit_returnsOk() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        when(userStateService.getUserStateFromSecurityContext())
+            .thenReturn(UserStateUtil.permissionUser((short) 78, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS));
         mockLegacyResponse(legacyResponse());
 
         performGetConsolidatedAccounts(233300L)
@@ -213,8 +213,8 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9406")
     void getConsolidatedAccounts_whenPermissionInDifferentBusinessUnit_returnsOk() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        when(userStateService.getUserStateFromSecurityContext())
+            .thenReturn(UserStateUtil.permissionUser((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS));
         mockLegacyResponse(legacyResponse());
 
         performGetConsolidatedAccounts(233300L)
@@ -279,7 +279,7 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9412")
     void getConsolidatedAccounts_whenUserLacksPermission_returnsForbidden() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.noPermissionsUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.noPermissionsUser());
 
         performGetConsolidatedAccounts(233300L)
             .andExpect(status().isForbidden())
@@ -299,7 +299,7 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-9407")
     void getConsolidatedAccounts_whenCredentialsMissing_returnsUnauthorized() throws Exception {
         doThrow(new ResponseStatusException(UNAUTHORIZED, "Unauthorized"))
-            .when(userStateService).getUserStateV1FromSecurityContext();
+            .when(userStateService).getUserStateFromSecurityContext();
 
         mockMvc.perform(get(URL_BASE + "/233300/consolidated-accounts"))
             .andExpect(status().isUnauthorized())

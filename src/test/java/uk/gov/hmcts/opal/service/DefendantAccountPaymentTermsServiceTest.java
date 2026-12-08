@@ -24,10 +24,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.controllers.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
@@ -52,7 +51,7 @@ class DefendantAccountPaymentTermsServiceTest {
     private BusinessUnitService businessUnitService;
 
     @Mock
-    private UserState userState;
+    private UserStateV2 userState;
 
     @InjectMocks
     private DefendantAccountPaymentTermsService defendantAccountPaymentTermsService;
@@ -62,7 +61,7 @@ class DefendantAccountPaymentTermsServiceTest {
         // Arrange
         Long defendantAccountId = 77L;
         DefendantAccountPaymentTermsResponse proxyResponse = new DefendantAccountPaymentTermsResponse();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(defendantAccountPaymentTermsServiceProxy.getPaymentTerms(defendantAccountId)).thenReturn(proxyResponse);
 
@@ -74,7 +73,7 @@ class DefendantAccountPaymentTermsServiceTest {
         assertSame(proxyResponse, result, "Should return exactly the proxy response");
 
         // verify interactions
-        verify(userStateService).getUserStateV1FromSecurityContext();
+        verify(userStateService).getUserStateFromSecurityContext();
         verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
         verify(defendantAccountPaymentTermsServiceProxy).getPaymentTerms(defendantAccountId);
         verifyNoMoreInteractions(userStateService, userState, defendantAccountPaymentTermsServiceProxy);
@@ -84,7 +83,7 @@ class DefendantAccountPaymentTermsServiceTest {
     void getPaymentTerms_whenUserLacksPermission_throwsPermissionNotAllowed() {
         // arrange
         Long defendantAccountId = 77L;
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
 
         // act + assert
@@ -98,7 +97,7 @@ class DefendantAccountPaymentTermsServiceTest {
         );
 
         // proxy must not be called
-        verify(userStateService).getUserStateV1FromSecurityContext();
+        verify(userStateService).getUserStateFromSecurityContext();
         verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(defendantAccountPaymentTermsServiceProxy);
         verifyNoMoreInteractions(userStateService, userState);
@@ -111,7 +110,7 @@ class DefendantAccountPaymentTermsServiceTest {
         Short businessUnitId = (short) 10;
         String derivedBusinessUnitUserId = "USER01";
         String ifMatch = "\"1\"";
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 10, derivedBusinessUnitUserId, FinesPermission.AMEND_PAYMENT_TERMS));
         AddPaymentCardRequestResponse proxyResponse = new AddPaymentCardRequestResponse(defendantAccountId);
 
@@ -146,8 +145,8 @@ class DefendantAccountPaymentTermsServiceTest {
         String businessUnitId = "78";
         String ifMatch = "\"1\"";
 
-        UserState userWithPerm = UserStateUtil.permissionUser((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userWithPerm);
+        UserStateV2 userWithPerm = UserStateUtil.permissionUser((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userWithPerm);
 
         AddPaymentTermsRequestDefendantAccount request = AddPaymentTermsRequestDefendantAccount.builder()
             .paymentTerms(PaymentTermsDefendantAccount.builder()
@@ -198,7 +197,7 @@ class DefendantAccountPaymentTermsServiceTest {
         String businessUnitUserId = "L080JG";
         String ifMatch = "\"4\"";
         AddPaymentCardRequestResponse proxyResponse = new AddPaymentCardRequestResponse(defendantAccountId);
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 78, businessUnitUserId, FinesPermission.AMEND_PAYMENT_TERMS));
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userStateV2(businessUnitUsers));
@@ -242,7 +241,7 @@ class DefendantAccountPaymentTermsServiceTest {
     void addPaymentCardRequest_permissionDenied_throws403() {
         // Arrange
         short businessUnitId = 10;
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser(businessUnitId, "L010JG")
         );
 
@@ -263,7 +262,7 @@ class DefendantAccountPaymentTermsServiceTest {
         verify(businessUnitService).hasBusinessUnitUserWithPermission(
             businessUnitUsers, businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS);
         verify(businessUnitService, never()).getBusinessUnitUserIdForBusinessUnit(
-            any(DomainBusinessUnitUsers.class), eq(businessUnitId), eq(FinesPermission.AMEND_PAYMENT_TERMS));
+            any(DomainBusinessUnitUsersV2.class), eq(businessUnitId), eq(FinesPermission.AMEND_PAYMENT_TERMS));
         verifyNoInteractions(defendantAccountPaymentTermsServiceProxy);
         verifyNoMoreInteractions(userStateService, businessUnitService);
     }
@@ -272,7 +271,7 @@ class DefendantAccountPaymentTermsServiceTest {
     void addPaymentCardRequest_missingBusinessUnitUser_throws403Exception() {
         // Arrange
         short businessUnitId = 10;
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers();
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers();
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userStateV2(businessUnitUsers));
         when(businessUnitService.hasBusinessUnitUserWithPermission(
@@ -291,7 +290,7 @@ class DefendantAccountPaymentTermsServiceTest {
         verify(businessUnitService).hasBusinessUnitUserWithPermission(
             businessUnitUsers, businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS);
         verify(businessUnitService, never()).getBusinessUnitUserIdForBusinessUnit(
-            any(DomainBusinessUnitUsers.class), eq(businessUnitId), eq(FinesPermission.AMEND_PAYMENT_TERMS));
+            any(DomainBusinessUnitUsersV2.class), eq(businessUnitId), eq(FinesPermission.AMEND_PAYMENT_TERMS));
         verifyNoInteractions(defendantAccountPaymentTermsServiceProxy);
         verifyNoMoreInteractions(userStateService, businessUnitService);
     }
@@ -299,7 +298,7 @@ class DefendantAccountPaymentTermsServiceTest {
     @Test
     void addPaymentCardRequest_permissionInDifferentBusinessUnit_throws403AndDoesNotCallProxy() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 77, "L077JG", FinesPermission.AMEND_PAYMENT_TERMS));
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userStateV2(businessUnitUsers));
 
@@ -322,7 +321,7 @@ class DefendantAccountPaymentTermsServiceTest {
     @Test
     void addPaymentCardRequest_selectedBusinessUnitWithoutPermission_throws403AndDoesNotCallProxy() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = businessUnitUsers(
+        DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
             businessUnitUser((short) 78, "L078JG"),
             businessUnitUser((short) 77, "L077JG", FinesPermission.AMEND_PAYMENT_TERMS));
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userStateV2(businessUnitUsers));
@@ -364,8 +363,8 @@ class DefendantAccountPaymentTermsServiceTest {
         assertThat(ex.getPermission()).containsExactly(FinesPermission.AMEND_PAYMENT_TERMS);
         assertEquals((short) 78, ex.getBusinessUnitId());
 
-        ArgumentCaptor<DomainBusinessUnitUsers> businessUnitUsersCaptor =
-            ArgumentCaptor.forClass(DomainBusinessUnitUsers.class);
+        ArgumentCaptor<DomainBusinessUnitUsersV2> businessUnitUsersCaptor =
+            ArgumentCaptor.forClass(DomainBusinessUnitUsersV2.class);
         verify(userStateService).getUserStateFromSecurityContext();
         verify(businessUnitService).hasBusinessUnitUserWithPermission(
             businessUnitUsersCaptor.capture(), eq((short) 78), eq(FinesPermission.AMEND_PAYMENT_TERMS));
@@ -377,7 +376,7 @@ class DefendantAccountPaymentTermsServiceTest {
     @Test
     void addPaymentCardRequest_nullFinesBusinessUnitUsers_throws403AndDoesNotCallProxy() {
         // Arrange
-        DomainBusinessUnitUsers businessUnitUsers = DomainBusinessUnitUsers.builder().build();
+        DomainBusinessUnitUsersV2 businessUnitUsers = DomainBusinessUnitUsersV2.builder().build();
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userStateV2(businessUnitUsers));
 
         // Act
@@ -396,7 +395,7 @@ class DefendantAccountPaymentTermsServiceTest {
         verifyNoMoreInteractions(userStateService, businessUnitService);
     }
 
-    private static UserStateV2 userStateV2(DomainBusinessUnitUsers businessUnitUsers) {
+    private static UserStateV2 userStateV2(DomainBusinessUnitUsersV2 businessUnitUsers) {
         return UserStateV2.builder()
             .userId(1L)
             .username("normal@users.com")
@@ -405,16 +404,16 @@ class DefendantAccountPaymentTermsServiceTest {
             .build();
     }
 
-    private static DomainBusinessUnitUsers businessUnitUsers(BusinessUnitUser... businessUnitUsers) {
-        return DomainBusinessUnitUsers.builder()
+    private static DomainBusinessUnitUsersV2 businessUnitUsers(BusinessUnitUserV2... businessUnitUsers) {
+        return DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUsers))
             .build();
     }
 
-    private static BusinessUnitUser businessUnitUser(
+    private static BusinessUnitUserV2 businessUnitUser(
         short businessUnitId, String businessUnitUserId, FinesPermission... permissions) {
 
-        return BusinessUnitUser.builder()
+        return BusinessUnitUserV2.builder()
             .businessUnitId(businessUnitId)
             .businessUnitUserId(businessUnitUserId)
             .permissions(UserStateUtil.permissionsFor(permissions))

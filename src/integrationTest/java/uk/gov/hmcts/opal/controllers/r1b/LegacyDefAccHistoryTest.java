@@ -27,8 +27,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.dto.legacy.GetDefendantAccountHistoryLegacyRequest;
 import uk.gov.hmcts.opal.dto.legacy.GetDefendantAccountHistoryLegacyResponse;
@@ -68,7 +68,7 @@ class LegacyDefAccHistoryTest extends AbstractLegacyDefendantsIntegrationTest {
     @JiraTestKey("PO-8619")
     void getDefendantAccountHistory_successReturnsMappedResponse() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         ResultActions resultActions = mockMvc.perform(get(HISTORY_URL, DEFENDANT_ACCOUNT_ID)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -116,7 +116,7 @@ class LegacyDefAccHistoryTest extends AbstractLegacyDefendantsIntegrationTest {
     @DisplayName("PO-10874 legacy history with empty item types sends all types to Legacy")
     void getDefendantAccountHistory_emptyItemTypes_defaultsToAllLegacyItemTypes() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         mockMvc.perform(get(HISTORY_URL, DEFENDANT_ACCOUNT_ID)
                 .queryParam("itemTypes", "")
@@ -144,7 +144,7 @@ class LegacyDefAccHistoryTest extends AbstractLegacyDefendantsIntegrationTest {
     @JiraTestKey("PO-8618")
     void getDefendantAccountHistory_filtersAreForwardedToLegacyRequest() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         mockMvc.perform(get(HISTORY_URL, DEFENDANT_ACCOUNT_ID)
                 .queryParam("dateFrom", "2026-05-11")
@@ -178,7 +178,7 @@ class LegacyDefAccHistoryTest extends AbstractLegacyDefendantsIntegrationTest {
     @JiraTestKey("PO-8620")
     void getDefendantAccountHistory_notFoundReturns404() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         mockMvc.perform(get(HISTORY_URL, 99999999999999L)
                 .accept(MediaType.APPLICATION_JSON)

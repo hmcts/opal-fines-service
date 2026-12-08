@@ -15,7 +15,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitSummaryLiteCommon;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
 import uk.gov.hmcts.opal.service.SuspenseAccountsSummaryService;
@@ -39,8 +39,8 @@ public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationT
     @JiraEpic("PO-9026")
     public void test_ShouldReturnSummary() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.VIEW_SUSPENSE_ITEMS,
-            FinesPermission.MANAGE_SUSPENSE_ITEMS);
+        userStateStub.addPermissions((short) 77, PermissionV2.VIEW_SUSPENSE_ITEMS,
+            PermissionV2.MANAGE_SUSPENSE_ITEMS);
 
         SuspenseItemSummaryCommonStrict expected = SuspenseItemSummaryCommonStrict
             .builder()
@@ -75,8 +75,8 @@ public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationT
     @JiraEpic("PO-9026")
     public void test_ShouldReturnNotFound() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.VIEW_SUSPENSE_ITEMS,
-            FinesPermission.MANAGE_SUSPENSE_ITEMS);
+        userStateStub.addPermissions((short) 77, PermissionV2.VIEW_SUSPENSE_ITEMS,
+            PermissionV2.MANAGE_SUSPENSE_ITEMS);
 
         doReturn(null).when(suspenseAccountsSummaryService).getSuspenseAccountsSummary(any(), any());
 

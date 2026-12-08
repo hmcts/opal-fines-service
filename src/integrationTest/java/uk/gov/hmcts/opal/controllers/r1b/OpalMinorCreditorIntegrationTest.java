@@ -50,7 +50,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.CreditorTransactionEntity;
@@ -97,7 +97,7 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
         @BeforeEach
         void grantUpdatePermission() {
             userStateStub.setupWithNoPermissions();
-            userStateStub.addPermissions((short) 10, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            userStateStub.addPermissions((short) 10, PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
 
         @Test
@@ -880,8 +880,8 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
     private void authoriseMinorCreditorRead() {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS);
     }
 
 }

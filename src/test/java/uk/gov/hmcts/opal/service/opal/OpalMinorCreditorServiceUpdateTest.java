@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.service.opal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,7 +30,7 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.PartyEntity;
@@ -170,8 +171,8 @@ class OpalMinorCreditorServiceUpdateTest {
         }).when(minorCreditorAccountUpdateMapper).updateParty(any(), any(), any());
 
         // Act
-        UserState userState = UserState.builder().userId(42L).build();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        UserStateV2 userState = UserStateV2.builder().userId(42L).build();
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         MinorCreditorAccountResponse response;
         try (MockedStatic<VersionUtils> versionUtils = mockStatic(VersionUtils.class)) {
             response = service.updateMinorCreditorAccount(
@@ -192,7 +193,7 @@ class OpalMinorCreditorServiceUpdateTest {
         order.verify(amendmentService).auditFinaliseStoredProc(accountId, AssociatedRecordType.CREDITOR_ACCOUNTS,
             businessUnitId, postedBy, "Tester Name", null, "ACCOUNT_ENQUIRY");
         order.verify(minorCreditorAccountResponseMapper).toMinorCreditorAccountResponse(account, party);
-        order.verify(userStateService).getUserStateV1FromSecurityContext();
+        order.verify(userStateService).getUserStateFromSecurityContext();
         order.verify(pdplLoggingService).logUpdate(accountId, userState);
         ArgumentCaptor<CreditorAccountEntity> entityCaptor =
             ArgumentCaptor.forClass(CreditorAccountEntity.class);
@@ -210,7 +211,7 @@ class OpalMinorCreditorServiceUpdateTest {
         assertEquals("654321", savedEntity.getBankSortCode());
         assertEquals("87654321", savedEntity.getBankAccountNumber());
         assertEquals("NEW-REF", savedEntity.getBankAccountReference());
-        assertEquals(false, savedEntity.isPayByBacs());
+        assertFalse(savedEntity.isPayByBacs());
         assertEquals(BigInteger.valueOf(5L), savedEntity.getVersion());
         ArgumentCaptor<PartyEntity> partyCaptor = ArgumentCaptor.forClass(PartyEntity.class);
         verify(partyRepository).save(partyCaptor.capture());

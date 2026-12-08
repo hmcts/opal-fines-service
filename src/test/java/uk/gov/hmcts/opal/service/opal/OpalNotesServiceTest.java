@@ -31,6 +31,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
@@ -38,8 +40,6 @@ import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.NoteEntity;
@@ -70,7 +70,7 @@ class OpalNotesServiceTest {
     @Mock private SuspenseItemRepository suspenseItemRepository;
     @Mock private AccountNoteContextFactory accountNoteContextFactory;
     @Mock private Clock clock;
-    @Mock private UserState user;
+    @Mock private UserStateV2 user;
     @Mock private FeatureToggleApi featureToggleApi;
 
     @InjectMocks
@@ -81,8 +81,8 @@ class OpalNotesServiceTest {
         SuspenseItemEntity item = SuspenseItemEntity.builder().suspenseItemId(105L).versionNumber(3L).build();
         when(suspenseItemRepository.findBySuspenseItemId(105L)).thenReturn(Optional.of(item));
         when(user.getBusinessUnitUserForBusinessUnit((short) 78)).thenReturn(Optional.of(
-            BusinessUnitUser.builder().businessUnitUserId("USER-78").build()));
-        when(user.getDisplayName()).thenReturn("Suspense User");
+            BusinessUnitUserV2.builder().businessUnitUserId("USER-78").build()));
+        when(user.getName()).thenReturn("Suspense User");
         when(clock.instant()).thenReturn(Instant.parse("2026-11-04T10:15:30Z"));
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         when(repository.save(any(NoteEntity.class))).thenReturn(NoteEntity.builder().noteId(1002L).build());
@@ -155,7 +155,7 @@ class OpalNotesServiceTest {
         saved.setNoteId(999L);
         when(defendantAccountRepositoryService.getDefendantAccountByIdForUpdate(77L))
             .thenReturn(managed);
-        when(user.getDisplayName()).thenReturn("Test User");
+        when(user.getName()).thenReturn("Test User");
         when(repository.save(any(NoteEntity.class))).thenReturn(saved);
         when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_2,
             FeatureFlags.RELEASE_1B_1_2_ENABLED_PROPERTY, false)).thenReturn(false);
@@ -190,7 +190,7 @@ class OpalNotesServiceTest {
         NoteEntity saved = new NoteEntity();
         saved.setNoteId(1001L);
         when(creditorAccountRepository.findByCreditorAccountIdForUpdate(104L)).thenReturn(Optional.of(managed));
-        when(user.getDisplayName()).thenReturn("Creditor User");
+        when(user.getName()).thenReturn("Creditor User");
         when(repository.save(any(NoteEntity.class))).thenReturn(saved);
         when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_2,
             FeatureFlags.RELEASE_1B_1_2_ENABLED_PROPERTY, false)).thenReturn(false);
@@ -226,7 +226,7 @@ class OpalNotesServiceTest {
         when(accountNoteContextFactory.from(req.getActivityNote())).thenReturn(target);
         when(defendantAccountRepositoryService.getDefendantAccountByIdForUpdate(77L))
             .thenReturn(managed);
-        when(user.getDisplayName()).thenReturn("Test User");
+        when(user.getName()).thenReturn("Test User");
         when(repository.save(any(NoteEntity.class))).thenReturn(saved);
         when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_2,
             FeatureFlags.RELEASE_1B_1_2_ENABLED_PROPERTY, false)).thenReturn(false);
@@ -387,7 +387,7 @@ class OpalNotesServiceTest {
         NoteEntity saved = new NoteEntity();
         saved.setNoteId(1001L);
         when(creditorAccountRepository.findByCreditorAccountIdForUpdate(104L)).thenReturn(Optional.of(managed));
-        when(user.getDisplayName()).thenReturn("Creditor User");
+        when(user.getName()).thenReturn("Creditor User");
         when(user.getBusinessUnitUserForBusinessUnit((short) 78)).thenReturn(Optional.of(buildBusinessUnitUser()));
         when(repository.save(any(NoteEntity.class))).thenReturn(saved);
         when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_2,
@@ -454,8 +454,8 @@ class OpalNotesServiceTest {
         );
     }
 
-    private BusinessUnitUser buildBusinessUnitUser() {
-        return BusinessUnitUser.builder()
+    private BusinessUnitUserV2 buildBusinessUnitUser() {
+        return BusinessUnitUserV2.builder()
             .businessUnitId((short) 78)
             .businessUnitUserId("L080JG")
             .build();

@@ -468,8 +468,7 @@ tasks.withType(Test).configureEach {
   testLogging {
     exceptionFormat = 'full'
   }
-  // Retain the existing memory settings; context-family standardisation does not reduce heap requirements.
-  maxHeapSize = "4g"
+  maxHeapSize = "4g" // THIS IS A TEMP FIX, AND SHOULD BE REMOVED AS SOON AS PO-8964 IS COMPLETE
   failFast = false
 }
 
@@ -1434,7 +1433,7 @@ ext['postgresql.version'] = '42.7.13'
 
 dependencies {
 
-  implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
+  implementation 'uk.gov.hmcts:opal-common-lib:0.3.45'
   implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.9'
   implementation 'com.azure:azure-identity:1.19.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'

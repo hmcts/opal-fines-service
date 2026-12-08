@@ -34,7 +34,7 @@ import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.controllers.r1b.AbstractOpalDefendantsIntegrationTest;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
@@ -78,7 +78,7 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
 
     @BeforeEach
     void setupConsolidatedAccountsData() {
-        authorise(BUSINESS_UNIT_ID, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        authorise(BUSINESS_UNIT_ID, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         mockUserWithPermission(BUSINESS_UNIT_ID);
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
@@ -253,7 +253,7 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9376")
     void getConsolidatedAccounts_whenPermissionInDifferentBusinessUnit_returnsOk() throws Exception {
-        authorise(DIFFERENT_BUSINESS_UNIT_ID, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        authorise(DIFFERENT_BUSINESS_UNIT_ID, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         mockUserWithPermission(DIFFERENT_BUSINESS_UNIT_ID);
 
         mockMvc.perform(get(URL.formatted(MASTER_ACCOUNT_ID))
@@ -271,7 +271,7 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
     void getConsolidatedAccounts_whenMissingPermission_returnsForbidden() throws Exception {
         userStateStub.setupWithNoPermissions();
         doReturn(UserStateUtil.noPermissionsUser())
-            .when(userStateService).getUserStateV1FromSecurityContext();
+            .when(userStateService).getUserStateFromSecurityContext();
 
         mockMvc.perform(get(URL.formatted(MASTER_ACCOUNT_ID))
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -291,7 +291,7 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
     @JiraTestKey("PO-9377")
     void getConsolidatedAccounts_whenCredentialsMissing_returnsUnauthorized() throws Exception {
         doThrow(new ResponseStatusException(UNAUTHORIZED, "Unauthorized"))
-            .when(userStateService).getUserStateV1FromSecurityContext();
+            .when(userStateService).getUserStateFromSecurityContext();
 
         mockMvc.perform(get(URL.formatted(MASTER_ACCOUNT_ID)))
             .andExpect(status().isUnauthorized())
@@ -348,7 +348,7 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
     }
 
     private void mockUserWithPermission(short businessUnitId) {
-        doReturn(UserStateUtil.permissionUser(businessUnitId, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
-            .when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(UserStateUtil.permissionUser(businessUnitId, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
+            .when(userStateService).getUserStateFromSecurityContext();
     }
 }
