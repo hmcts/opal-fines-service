@@ -181,6 +181,21 @@ class OpalNotesServiceTest {
     }
 
     @Test
+    void addNote_rejectsStaleCreditorAccountVersion() {
+        CreditorAccountEntity account = new CreditorAccountEntity();
+        account.setCreditorAccountId(104L);
+        account.setVersionNumber(3L);
+        when(creditorAccountRepository.findByCreditorAccountIdForUpdate(104L)).thenReturn(Optional.of(account));
+
+        assertThrows(ObjectOptimisticLockingFailureException.class, () -> service.addNote(
+            buildRequest("104", RecordTypeEnum.CREDITOR_ACCOUNTS), "\"2\"", user, creditorTarget()));
+
+        assertThat(account.getVersionNumber()).isEqualTo(3L);
+        verify(creditorAccountRepository).findByCreditorAccountIdForUpdate(104L);
+        verifyNoInteractions(repository, defendantAccountRepositoryService, suspenseItemRepository);
+    }
+
+    @Test
     void addNote_shouldSaveCreditorAccountNote() {
         when(clock.instant()).thenReturn(Instant.parse("2026-07-03T10:15:30Z"));
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
