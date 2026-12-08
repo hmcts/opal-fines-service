@@ -145,3 +145,35 @@ Raw results are in `target/zephyr-reports/cucumber-opal.json` (normal),
 `build/test-results/functional/opal` or `opal-tags`. Preserve them before another run overwrites them.
 Compilation, helper tests and dry runs do not establish live acceptance; run the tagged suite against
 the configured environment and inspect each scenario and its cleanup evidence.
+
+## Prisons publication regression (PO-11091)
+
+The five `@PrisonMessageConsumption` cases cover two-record creation, same-name amendment,
+explicit-null and omitted-field clearing, repeat publication without duplicates, and publisher
+schema rejection of an invalid batch. Each update uses a fresh address marker, compares all exposed
+address fields, and retains the original ID and exactly one name match. These controlled publications
+do not establish national-load reconciliation, broker redelivery or asynchronous consumer rollback.
+
+Use an authenticated Fines target with Release 1C, `TESTING_SUPPORT_ENDPOINTS_ENABLED=true` and
+`REFDATA_CONSUMER_ENABLED=true`, with matching publisher/consumer routing. `TEST_URL` defaults to
+`http://localhost:4550`; authentication uses the existing user-service configuration.
+Run serially. `PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 180 and
+`PRISON_POLL_INTERVAL_SECONDS` to 1; both must be positive. The timeout covers each publication and
+its cleanup observation without changing the consumer schedule or restarting an exhausted deadline.
+
+Setup uses POST `/testing-support/ref-data/topic`. GET `/prisons` discovers unique scenario-owned
+names and GET `/prisons/{id}` checks their values. Cleanup resolves the active publication, checks
+ownership, then DELETEs `/testing-support/ref-data/Prison/{name}` and verifies ID and name absence.
+Unresolved publications retain their records and report their message ID and names. No SQL is used.
+
+```bash
+./gradlew test --tests 'uk.gov.hmcts.opal.support.refdata.Prison*Test' --tests 'uk.gov.hmcts.opal.steps.refdata.Prison*Test'
+./gradlew compileFunctionalTestJava checkstyleMain checkstyleFunctionalTest checkstyleTest checkTestJiraAnnotations
+./gradlew functionalOpalTags -Ptags='@PrisonMessageConsumption and not @Ignore'
+```
+
+Compilation and helper checks do not establish live success. Inspect the five cases and cleanup
+in `functional-output-demo/report` and preserve `target/zephyr-reports/cucumber-opal-tags.json`.
+
+Stage logs include the target URL, run and message IDs, generated names, HTTP statuses,
+processing duration, assigned IDs, and cleanup verification. Tokens and full payloads are not logged.
