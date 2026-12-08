@@ -290,23 +290,17 @@ public class OpalDefendantAccountPartyService implements DefendantAccountPartySe
             .map(OpalDefendantAccountPartyService::value)
             .map(OrganisationDetailsCommonStrict::getOrganisationName)
             .orElse("");
-        String requestSurname = Optional.ofNullable(requestPartyDetails)
-            .map(PartyDetailsCommonStrict::getIndividualDetails)
-            .map(OpalDefendantAccountPartyService::value)
-            .map(IndividualDetailsCommonStrict::getSurname)
-            .orElse("");
-        log.debug("replaceDefendantAccountParty:     request org: {}, surname: {}",
-            requestOrganisationName, requestSurname);
-        log.debug("replaceDefendantAccountParty:  pre-update org: {}, surname: {}",
+        log.debug("replaceDefendantAccountParty:     request org: {}", requestOrganisationName);
+        log.debug("replaceDefendantAccountParty:  pre-update org: {}, party id: {}",
             party.getOrganisationName(),
-            party.getSurname());
+            party.getPartyId());
 
         OpalDefendantAccountBuilders.applyPartyCoreReplace(party, partyDetails);
         OpalDefendantAccountBuilders.applyPartyAddressReplace(party, request.getAddress());
         OpalDefendantAccountBuilders.applyPartyContactReplace(party, value(request.getContactDetails()));
 
-        log.debug("replaceDefendantAccountParty: post-update org: {}, surname: {}", party.getOrganisationName(),
-            party.getSurname());
+        log.debug("replaceDefendantAccountParty: post-update org: {}, party id: {}", party.getOrganisationName(),
+            party.getPartyId());
 
         boolean isDebtor = Boolean.TRUE.equals(request.getIsDebtor());
         replaceDebtorDetail(party.getPartyId(), value(request.getVehicleDetails()), value(request.getEmployerDetails()),
@@ -585,8 +579,6 @@ public class OpalDefendantAccountPartyService implements DefendantAccountPartySe
             .orElseThrow(() -> new EntityNotFoundException("debtor_detail not found with id: " + partyId));
 
 
-        log.debug("replaceDebtorDetail:  pre-change debtor: {}", debtor);
-
         debtor.setVehicleMake(vehicle != null ? value(vehicle.getVehicleMakeAndModel()) : null);
         debtor.setVehicleRegistration(vehicle != null ? value(vehicle.getVehicleRegistration()) : null);
 
@@ -636,8 +628,6 @@ public class OpalDefendantAccountPartyService implements DefendantAccountPartySe
             debtor.setDocumentLanguageDate(null);
             debtor.setHearingLanguageDate(null);
         }
-
-        log.debug("replaceDebtorDetail: post-change debtor: {}", debtor);
 
         debtorDetailRepositoryService.save(debtor);
     }
