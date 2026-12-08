@@ -132,6 +132,7 @@ public class SuspenseItemHistoryMapper {
                     ? Long.valueOf(0) : toAccountNumber(row.getDefendantAccountNumber());
 
                 return new AutoPaymentDetailsCommonStrict()
+                    .defendantAccountNumber(defendantAccountNumber)
                     .paymentSource(row.getPaymentSource());
             }
         }

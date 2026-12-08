@@ -435,6 +435,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
         history(99000000979802L)
             .andExpect(jsonPath("$.suspense_transactions", hasSize(9)))
             .andExpect(jsonPath(payment, hasSize(1)))
+            .andExpect(jsonPath(payment + ".details.defendant_account_number", contains((int) accountNumber)))
             .andExpect(jsonPath(payment + ".details.originator_reference").doesNotHaveJsonPath())
             .andExpect(jsonPath(payment + ".details.payment_source", contains(source)))
             .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist())
@@ -498,6 +499,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
         String payment = transaction(99000000979860L);
         history(99000000979802L)
             .andExpect(jsonPath(payment, hasSize(1)))
+            .andExpect(jsonPath(payment + ".details.defendant_account_number", contains(0)))
             .andExpect(jsonPath(payment + ".details.originator_reference").doesNotHaveJsonPath())
             .andExpect(jsonPath(payment + ".details.payment_source", hasSize(1)))
             .andExpect(jsonPath(payment + ".details.payment_source", everyItem(nullValue())))
