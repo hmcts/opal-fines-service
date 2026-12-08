@@ -112,13 +112,7 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
     public MinorCreditorAccountHeaderSummaryResponse getHeaderSummary(Long minorCreditorAccountId) {
 
         Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> response =
-            gatewayService.postToGateway(GET_MINOR_CREDITORS_ACCOUNT_HEADER_SUMMARY,
-                GetMinorCreditorAccountHeaderSummaryLegacyResponse.class,
-                GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder()
-                    .creditorAccountId(String.valueOf(minorCreditorAccountId))
-                    .build(),
-                null
-            );
+            fetchLegacyHeaderSummary(minorCreditorAccountId);
 
         checkResponseForError(response, "getHeaderSummary");
 
@@ -172,9 +166,10 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
         if (mappedResponse != null) {
             Optional<CreditorAccountEntity> creditorAccount =
                 creditorAccountRepository.findById(minorCreditorAccountId);
-            mappedResponse.setBusinessUnitId(
-                creditorAccount.map(CreditorAccountEntity::getBusinessUnitId).orElse(null)
-            );
+
+            Short businessUnitId = resolveLegacyBusinessUnitId(minorCreditorAccountId);
+            mappedResponse.setBusinessUnitId(businessUnitId);
+
             mappedResponse.setRepayment(
                 creditorAccount.map(CreditorAccountEntity::isRepayment).orElse(false)
             );
@@ -356,5 +351,39 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
         }
 
         return "2" + StringUtils.leftPad(minorCreditorAccountId, 13, '0');
+    }
+
+    private Short resolveLegacyBusinessUnitId(Long minorCreditorAccountId) {
+        try {
+            Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> response =
+                fetchLegacyHeaderSummary(minorCreditorAccountId);
+
+            if (response != null) {
+                checkResponseForError(response, "resolveLegacyBusinessUnitId");
+
+                if (response.isSuccessful() && response.responseEntity != null
+                    && response.responseEntity.getBusinessUnit() != null) {
+                    return Short.parseShort(response.responseEntity.getBusinessUnit().getBusinessUnitId());
+                }
+            }
+        } catch (RuntimeException exception) {
+            log.warn(":resolveLegacyBusinessUnitId: Unable to resolve business unit for creditor account {}, cause={}",
+                minorCreditorAccountId, exception.getClass().getSimpleName());
+            return null;
+        }
+
+        log.warn(":resolveLegacyBusinessUnitId: Missing or unsuccessful legacy business unit for creditor account {}",
+            minorCreditorAccountId);
+        return null;
+    }
+
+    private Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> fetchLegacyHeaderSummary(Long accountId) {
+        return gatewayService.postToGateway(GET_MINOR_CREDITORS_ACCOUNT_HEADER_SUMMARY,
+            GetMinorCreditorAccountHeaderSummaryLegacyResponse.class,
+            GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder()
+                .creditorAccountId(String.valueOf(accountId))
+                .build(),
+            null
+        );
     }
 }

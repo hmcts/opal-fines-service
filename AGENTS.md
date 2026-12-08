@@ -36,6 +36,9 @@ standards and scope.
 - Inspect `git status` and preserve unrelated work.
 - When branch creation is part of the workflow, use a dedicated branch as described in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 - Read the applicable guidance before proposing a design or producing an implementation plan, as well as before implementation: [docs/REPO_GUIDELINES.md](docs/REPO_GUIDELINES.md) for implementation standards, [docs/TESTING.md](docs/TESTING.md) for testing, [docs/DATABASE_MIGRATIONS.md](docs/DATABASE_MIGRATIONS.md) for database and Flyway work, [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for contribution and planning evidence, and [docs/CODE_REVIEW_GUIDELINES.md](docs/CODE_REVIEW_GUIDELINES.md) for review.
+- Before adding tests, check what the existing tests already prove. Use
+  [Choosing test coverage](docs/TESTING.md#choosing-test-coverage) to decide
+  what to update and whether a new case is needed.
 - Follow [Design and planning evidence](docs/CONTRIBUTING.md#design-and-planning-evidence). Check designs and plans against current ticket evidence, the intended implementation baseline, repository standards, and the applicable Definitions of Done; matching a previous spec alone is insufficient. Preserve unresolved conflicts rather than inventing an exception or silently expanding scope.
 - For routine LLD work, follow [Routine LLD documentation](docs/DATABASE_MIGRATIONS.md#routine-lld-documentation), including the distinction between a local draft and verified publication.
 - For OpenAPI work, read [docs/OPENAPI_GUIDELINES.md](docs/OPENAPI_GUIDELINES.md) before adding or moving schemas. Preserve its ownership and generated-name conventions, and verify both bundled and generated output.

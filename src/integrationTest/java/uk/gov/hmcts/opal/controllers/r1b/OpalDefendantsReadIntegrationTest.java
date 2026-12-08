@@ -19,6 +19,7 @@ import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertion
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -265,6 +266,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
                     + ".language_display_name").value(is(nullValue())));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account Party - Null/Optional Fields [@PO-1588]")
     @JiraStory("PO-1588")
@@ -418,6 +420,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
         assertGet200JsonResponseMatchesBundledSpec(json, "/defendant-accounts/{id}/at-a-glance");
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance [@PO-1564] - Party is an organisation. \n"
         + "No language preferences set (as these are optional) \n"
@@ -451,6 +454,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.comments_and_notes").doesNotExist());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance [@PO-1564] - Party is an organisation. "
         + "One language preference not set (as this is optional)")
@@ -518,6 +522,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.retriable").value(false));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance - Verify aliases array organisation [@PO-2312]")
     @JiraStory("PO-2312")
@@ -566,6 +571,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.party_details.individual_details").doesNotExist());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance - Verify aliases array individual [@PO-2312]")
     @JiraStory("PO-2312")
