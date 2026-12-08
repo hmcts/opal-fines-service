@@ -2,15 +2,15 @@ package uk.gov.hmcts.opal.steps;
 
 import io.cucumber.java.Before;
 import io.cucumber.java.en.When;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import uk.gov.hmcts.opal.utils.TestHttpClient;
-import uk.gov.hmcts.opal.utils.TestHttpClient.TestHttpResponse;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.LongConsumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import uk.gov.hmcts.opal.utils.TestHttpClient;
+import uk.gov.hmcts.opal.utils.TestHttpClient.TestHttpResponse;
 
 /**
  * Defines Cucumber steps and token helpers for authenticated functional-test calls.
@@ -41,26 +41,10 @@ public class BearerTokenStepDef extends BaseStepDef {
      * @return access token for the supplied user.
      */
     public static String getAccessTokenForUser(String user) {
-        return fetchAccessToken(user);
+        return fetchToken(user, BearerTokenStepDef::pauseBeforeRetry);
     }
 
-    /**
-     * Fetches an access token for the supplied user.
-     *
-     * @param user user alias or email used to resolve the bearer token.
-     * @return access token for the supplied user.
-     */
-    private static String fetchAccessToken(String user) {
-        return fetchToken(user);
-    }
-
-    /**
-     * Calls the user-service test-support endpoint to fetch an access token.
-     *
-     * @param user user alias or email used to resolve the bearer token.
-     * @return access token returned by the user-service test-support endpoint.
-     */
-    private static String fetchToken(String user) {
+    static String fetchToken(String user, LongConsumer pauseBeforeRetry) {
         for (int attempt = 1; ; attempt++) {
             TestHttpResponse response = TestHttpClient.get(
                 getUserServiceUrl() + "/testing-support/token/user",
@@ -80,12 +64,16 @@ public class BearerTokenStepDef extends BaseStepDef {
             long delayMillis = (1_000L << (attempt - 1)) + ThreadLocalRandom.current().nextLong(250);
             log.warn("Token request returned status {} on attempt {}/{}; retrying in {} ms",
                 response.statusCode(), attempt, MAX_TOKEN_ATTEMPTS, delayMillis);
-            try {
-                Thread.sleep(delayMillis);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted while retrying access token request", e);
-            }
+            pauseBeforeRetry.accept(delayMillis);
+        }
+    }
+
+    private static void pauseBeforeRetry(long delayMillis) {
+        try {
+            Thread.sleep(delayMillis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while retrying access token request", e);
         }
     }
 
@@ -100,7 +88,7 @@ public class BearerTokenStepDef extends BaseStepDef {
         }
 
         if (TOKEN.get() == null) {
-            TOKEN.set(fetchAccessToken(DEFAULT_USER));
+            TOKEN.set(getAccessTokenForUser(DEFAULT_USER));
         }
 
         return TOKEN.get();

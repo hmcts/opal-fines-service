@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -107,6 +108,7 @@ class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegr
         super.testEntityNotFoundExceptionContainsRetriable(log);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2119")
     @JiraEpic("PO-812")
@@ -131,6 +133,7 @@ class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegr
         super.testGetEnforcementStatus(log, false);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-9718")
     @JiraEpic("PO-2821")
@@ -138,6 +141,7 @@ class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegr
         super.testGetEnforcementStatus_child(log, false);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-9718")
     @JiraEpic("PO-2821")
