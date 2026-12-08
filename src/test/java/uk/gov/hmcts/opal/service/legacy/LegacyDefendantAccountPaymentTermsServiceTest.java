@@ -36,6 +36,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mapstruct.factory.Mappers;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
@@ -274,6 +275,21 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
     }
 
     @Test
+    void addPaymentCardRequest_legacy_conflictPreserves409() {
+        GatewayService.Response<AddPaymentCardLegacyResponse> response =
+            new GatewayService.Response<>(HttpStatus.CONFLICT, null, "stale version", null);
+        doReturn(response).when(gatewayService).postToGateway(
+            eq(LegacyDefendantAccountPaymentTermsService.ADD_PAYMENT_CARD_REQUEST),
+            eq(AddPaymentCardLegacyResponse.class), any(), isNull());
+
+        HttpClientErrorException exception = assertThrows(HttpClientErrorException.class,
+            () -> legacyDefendantAccountPaymentTermsService.addPaymentCardRequest(
+                99L, (short) 78, "L080JG", "Tester Name", "1"));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+    }
+
+    @Test
     void addPaymentCardRequest_legacy_gatewayExceptionThrows() {
 
         Throwable ex = new RuntimeException("gateway boom");
@@ -292,6 +308,21 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
             legacyDefendantAccountPaymentTermsService.addPaymentCardRequest(88L,
                 (short) 78, "L080JG", "Tester Name", "2")
         );
+    }
+
+    @Test
+    void addPaymentCardRequest_legacy_unclassifiedGatewayErrorThrows() {
+        GatewayService.Response<AddPaymentCardLegacyResponse> response =
+            new GatewayService.Response<>(HttpStatus.BAD_REQUEST, null, "<error/>", null);
+        doReturn(response).when(gatewayService).postToGateway(
+            eq(LegacyDefendantAccountPaymentTermsService.ADD_PAYMENT_CARD_REQUEST),
+            eq(AddPaymentCardLegacyResponse.class), any(), isNull());
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+            () -> legacyDefendantAccountPaymentTermsService.addPaymentCardRequest(
+                99L, (short) 78, "L080JG", "Tester Name", "1"));
+
+        assertEquals("Legacy gateway error: 400 BAD_REQUEST", exception.getMessage());
     }
 
     @Test
@@ -435,6 +466,65 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
     }
 
     @Test
+    void getPaymentTerms_gatewayException_returnsNullResponse() {
+        doReturn(new GatewayService.Response<>(HttpStatus.BAD_GATEWAY,
+            new RuntimeException("gateway unavailable"), null))
+            .when(gatewayService).postToGateway(
+                eq(LegacyDefendantAccountPaymentTermsService.GET_PAYMENT_TERMS),
+                eq(LegacyGetDefendantAccountPaymentTermsResponse.class), any(), any());
+
+        assertNull(legacyDefendantAccountPaymentTermsService.getPaymentTerms(400L));
+    }
+
+    @Test
+    void getPaymentTerms_legacyFailure_logsAndMapsResponse() {
+        LegacyGetDefendantAccountPaymentTermsResponse legacy =
+            LegacyGetDefendantAccountPaymentTermsResponse.builder()
+                .version(BigInteger.ONE)
+                .paymentTerms(LegacyPaymentTerms.builder().build())
+                .build();
+        doReturn(new GatewayService.Response<>(HttpStatus.SERVICE_UNAVAILABLE, legacy,
+            "<legacy-failure/>", null))
+            .when(gatewayService).postToGateway(
+                eq(LegacyDefendantAccountPaymentTermsService.GET_PAYMENT_TERMS),
+                eq(LegacyGetDefendantAccountPaymentTermsResponse.class), any(), any());
+
+        DefendantAccountPaymentTermsResponse response =
+            legacyDefendantAccountPaymentTermsService.getPaymentTerms(401L);
+
+        assertNotNull(response);
+        assertEquals(1L, response.getVersion());
+        assertNotNull(response.getPaymentTerms());
+    }
+
+    @Test
+    void legacyPaymentTermsRequestMappers_coverNullAndUnknownValues() {
+        assertNull(legacyDefendantAccountPaymentTermsService.mapLegacyPostedDetails(null));
+        assertNull(legacyDefendantAccountPaymentTermsService.mapLegacyPaymentTermsType(null));
+        assertNull(legacyDefendantAccountPaymentTermsService.mapLegacyPaymentTermsType(
+            PaymentTermsTypeCommonStrict.builder().build()));
+        assertNull(legacyDefendantAccountPaymentTermsService.mapLegacyInstalmentPeriod(null));
+        assertNull(legacyDefendantAccountPaymentTermsService.mapLegacyInstalmentPeriod(
+            InstalmentPeriodCommonStrict.builder().build()));
+        assertNull(legacyDefendantAccountPaymentTermsService.mapPaymentTermsTypeCodeEnum(null));
+        assertNull(legacyDefendantAccountPaymentTermsService.mapInstalmentPeriodCodeEnum(null));
+
+        assertEquals(uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTermsType.PaymentTermsTypeCode.P,
+            legacyDefendantAccountPaymentTermsService.mapPaymentTermsTypeCodeEnum("P"));
+        assertEquals(uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTermsType.PaymentTermsTypeCode.I,
+            legacyDefendantAccountPaymentTermsService.mapPaymentTermsTypeCodeEnum("I"));
+        assertEquals(uk.gov.hmcts.opal.dto.legacy.LegacyInstalmentPeriod.InstalmentPeriodCode.M,
+            legacyDefendantAccountPaymentTermsService.mapInstalmentPeriodCodeEnum("M"));
+        assertEquals(uk.gov.hmcts.opal.dto.legacy.LegacyInstalmentPeriod.InstalmentPeriodCode.F,
+            legacyDefendantAccountPaymentTermsService.mapInstalmentPeriodCodeEnum("F"));
+
+        assertThrows(IllegalArgumentException.class,
+            () -> legacyDefendantAccountPaymentTermsService.mapPaymentTermsTypeCodeEnum("unknown"));
+        assertThrows(IllegalArgumentException.class,
+            () -> legacyDefendantAccountPaymentTermsService.mapInstalmentPeriodCodeEnum("unknown"));
+    }
+
+    @Test
     void toPostedDetails_reflection_nullAndNonNull() throws Exception {
         // Use reflection to call the private static toPostedDetails(LegacyPostedDetails)
         Method m = LegacyDefendantAccountPaymentTermsService.class
@@ -461,6 +551,27 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
             pd.getPostedDate());
         assertEquals("user-99", pd.getPostedBy());
         assertEquals("Xmas User", pd.getPostedByName());
+    }
+
+    @Test
+    void legacyPaymentTermsResponseMappers_coverNullSources() throws Exception {
+        Method toValue = LegacyDefendantAccountPaymentTermsService.class
+            .getDeclaredMethod("toValue", JsonNullable.class);
+        Method toPaymentTerms = LegacyDefendantAccountPaymentTermsService.class
+            .getDeclaredMethod("toPaymentTerms", LegacyPaymentTerms.class);
+        Method toPaymentTermsType = LegacyDefendantAccountPaymentTermsService.class
+            .getDeclaredMethod("toPaymentTermsType", uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTermsType.class);
+        Method toInstalmentPeriod = LegacyDefendantAccountPaymentTermsService.class
+            .getDeclaredMethod("toInstalmentPeriod", uk.gov.hmcts.opal.dto.legacy.LegacyInstalmentPeriod.class);
+        toValue.setAccessible(true);
+        toPaymentTerms.setAccessible(true);
+        toPaymentTermsType.setAccessible(true);
+        toInstalmentPeriod.setAccessible(true);
+
+        assertNull(toValue.invoke(null, (Object) null));
+        assertNull(toPaymentTerms.invoke(null, (Object) null));
+        assertNull(toPaymentTermsType.invoke(null, (Object) null));
+        assertNull(toInstalmentPeriod.invoke(null, (Object) null));
     }
 
     @Test
@@ -683,5 +794,21 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
             businessUnitUserId, ifMatch
         );
         assertGetDefendantAccountPaymentTermsResponse(actualResponse, legacyResponse);
+    }
+
+    @Test
+    void addPaymentTerms_whenGatewayResponseContainsException_thenReturnMappedEntity() {
+        long defendantAccountId = 2L;
+        String ifMatch = "\"2\"";
+        AddPaymentTermsLegacyResponse legacyResponse =
+            createAddPaymentTermsLegacyResponse(defendantAccountId, ifMatch);
+        var gatewayResponse = new GatewayService.Response<>(HttpStatus.BAD_GATEWAY, legacyResponse,
+            null, new RuntimeException("gateway unavailable"));
+        doReturn(gatewayResponse).when(gatewayService).postToGateway(any(), any(), any(), any());
+
+        GetPaymentTermsResponseDefendantAccount response = legacyDefendantAccountPaymentTermsService.addPaymentTerms(
+            defendantAccountId, "BU", "U", "Tester Name", ifMatch, null);
+
+        assertGetDefendantAccountPaymentTermsResponse(response, legacyResponse);
     }
 }
