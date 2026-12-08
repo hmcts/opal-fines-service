@@ -92,7 +92,8 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
                 }
 
                 default -> throw new PdplLoggingException(
-                    "Unable to determine PDPO participants for draft account due to unknown defendant_type: " + defendantType);
+                    "Unable to determine PDPO participants for draft account due to unknown defendant_type: "
+                        + defendantType);
             }
 
             if (hasAnyIndividualMinor(docContext)) {
