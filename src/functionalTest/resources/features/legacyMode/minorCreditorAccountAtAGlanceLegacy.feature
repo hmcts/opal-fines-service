@@ -1,16 +1,24 @@
 @Legacy @R1BDrop2 @JIRA-LABEL:account-enquiry @MinorCreditorAtAGlance
 Feature: Minor Creditor Account At A Glance API In Legacy Mode
 
-  # The seeded legacy minor creditor steps use JCDE account 20730000000836.
-  # TODO: Confirm a preprod account and expected defendant details, then share the fixture
-  # or split the requests and assertions by environment. Preprod support is pending.
-
   @JIRA-STORY:PO-10678 @JIRA-EPIC:PO-2982
   Scenario: E2E.01 Legacy minor creditor account at a glance returns organisation defendant details
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     When I request minor creditor account at a glance for the seeded legacy minor creditor account
     Then the minor creditor account at a glance response is returned as documented
-    And the minor creditor account at a glance defendant is an organisation named "Parking Enforcement Corp"
+    And the minor creditor account at a glance defendant is an organisation named "OPAL E TO E S SCENARIO SEVENydlgtzffr"
+
+  @JIRA-STORY:PO-10678 @JIRA-EPIC:PO-2982
+  Scenario: E2E.01a Legacy minor creditor account at a glance returns individual defendant details
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I request minor creditor account at a glance for legacy account 20770000003258
+    Then the minor creditor account at a glance response is returned as documented
+    And the minor creditor account at a glance defendant is an individual with details
+      | account_id     | 770000110517 |
+      | account_number | 23000838E    |
+      | title          | Miss         |
+      | forenames      | Fred         |
+      | surname        | White        |
 
   @JIRA-STORY:PO-10678 @JIRA-EPIC:PO-2982
   Scenario: E2E.02 Legacy minor creditor account at a glance rejects a request without authentication

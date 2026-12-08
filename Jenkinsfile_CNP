@@ -1,7 +1,7 @@
 #!groovy
 import uk.gov.hmcts.contino.GithubAPI
 
-@Library("Infrastructure@2.13.6")
+@Library("Infrastructure@2.16.0")
 
 def type = "java"
 def product = "opal"
@@ -49,7 +49,7 @@ def determineDevEnvironmentDeployment() {
     //Portal
     if (label ==~ /enable_opal_front_end.*/) {
       env.DEV_ENABLE_OPAL_FRONT_END = true
-      env.OPAL_FRONT_END_URL = "https://opal-fines-service-pr-${env.CHANGE_ID}-frontend.dev.apps.hmcts.net"
+      env.OPAL_FRONT_END_URL = "https://opal-fines-service-pr-${env.CHANGE_ID}-frontend.dev.platform.hmcts.net"
 
       if (label ==~ /enable_opal_front_end:pr-.*/) {
         env.OPAL_FRONT_END_IMAGE_SUFFIX = label.replace("enable_opal_front_end:", "")
@@ -157,6 +157,16 @@ def publishIntegrationResults() {
   steps.junit allowEmptyResults: true, testResults: '**/test-results/integration/*.xml'
   failBuildOnUnstableResults()
   steps.archiveArtifacts allowEmptyArchive: true, artifacts: 'integration-output/**/*'
+
+  publishHTML target: [
+      allowMissing         : true,
+      alwaysLinkToLastBuild: true,
+      keepAll              : true,
+      reportDir            : "integration-output",
+      reportFiles          : "spring-test-context-cache.json",
+      includes             : "spring-test-context-cache.json",
+      reportName           : "Spring Test Context Cache Report"
+  ]
 
   publishHTML target: [
       allowMissing         : true,

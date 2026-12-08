@@ -25,13 +25,13 @@ import jakarta.persistence.QueryTimeoutException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
@@ -50,10 +50,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration", "opal"})
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1b=true"
-})
 @Sql(scripts = {
     "classpath:db/deleteData/delete_from_po_2642_minor_creditor_history.sql",
     "classpath:db/insertData/insert_into_po_2642_minor_creditor_history.sql"
@@ -168,6 +164,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
         verify(loggingService, never()).personalDataAccessLogAsync(any());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")
@@ -182,6 +179,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
         expectAmendment(result, 2, "2026-01-15T10:00:00", "baseline-old", "baseline-new");
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")
@@ -195,6 +193,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
         expectNote(result, 1, "2026-01-10T09:00:00", "Older PO-2642 note");
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")
@@ -228,6 +227,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
         expectFinancial(result, 7, "2026-01-05T08:00:00", "FIN001", 10.00);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")
@@ -241,6 +241,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
         expectAmendment(result, 5, "2026-01-15T10:00:00", "baseline-old", "baseline-new");
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")
@@ -254,6 +255,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
         expectFinancial(result, 1, "2026-01-05T08:00:00", "FIN001", 10.00);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")
@@ -285,6 +287,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
         expectFinancial(result, 1, "2026-01-25T12:00:00", "FIN002", 25.00);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")
@@ -380,6 +383,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2642")
     @JiraEpic("PO-2653")

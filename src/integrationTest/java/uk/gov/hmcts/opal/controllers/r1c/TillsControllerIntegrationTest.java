@@ -18,7 +18,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.ResultActions;
@@ -29,11 +28,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles({"integration"})
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1c-payment=true",
-    "launchdarkly.default-flag-values.is-legacy-mode=false",
-    "launchdarkly.enabled=false"
-})
 @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
 @Sql(scripts = "classpath:db/insertData/insert_into_tills_summary.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_tills_summary.sql", executionPhase = AFTER_TEST_METHOD)
@@ -83,6 +77,8 @@ class TillsControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.tills[0].file_name").value("luton-allocated.dat"))
             .andExpect(jsonPath("$.tills[0].source").value("NATWEST"))
             .andExpect(jsonPath("$.tills[0].amount").value(1234.56))
+            .andExpect(jsonPath("$.tills[0].business_unit_id").value(25750))
+            .andExpect(jsonPath("$.tills[0].interface_job_id").value(257501))
             .andExpect(jsonPath("$.tills[0].business_unit_name").value("Luton"))
             .andExpect(jsonPath("$.tills[0].processed_by").value("Luton User"))
             .andExpect(jsonPath("$.tills[0].date_processed").value("2026-08-27"));
@@ -103,6 +99,8 @@ class TillsControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.tills[0].errors").value(1))
             .andExpect(jsonPath("$.tills[0].file_name").value("luton-created.dat"))
             .andExpect(jsonPath("$.tills[0].source").value("ALLPAY"))
+            .andExpect(jsonPath("$.tills[0].business_unit_id").value(25750))
+            .andExpect(jsonPath("$.tills[0].interface_job_id").doesNotExist())
             .andExpect(jsonPath("$.tills[0].amount").value(2345.67));
     }
 
@@ -182,6 +180,8 @@ class TillsControllerIntegrationTest extends AbstractIntegrationTest {
             "file_name",
             "source",
             "amount",
+            "business_unit_id",
+            "interface_job_id",
             "business_unit_name",
             "processed_by",
             "date_processed"

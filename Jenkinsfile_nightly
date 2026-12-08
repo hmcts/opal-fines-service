@@ -11,12 +11,13 @@ properties([
     booleanParam(name: 'ZephyrExecution', defaultValue: false, description: 'Create Zephyr Execution'),
   ])
 ])
+import groovy.json.JsonOutput
 import uk.gov.hmcts.contino.GradleBuilder
 
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
 
-@Library("Infrastructure@2.13.6")
+@Library("Infrastructure@2.16.0")
 
 def type = "java"
 def product = "opal"
@@ -254,7 +255,9 @@ def runIntegrationStage = { stageName, shouldRunWithZephyr ->
 
       try {
         authenticateHmctsProdAcr()
-        builder.gradle('integration')
+        steps.withEnv(['REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED=true']) {
+          builder.gradle('integration')
+        }
       } catch (error) {
         recordStageFailure(stageName, "failed. Error: ${error.message}")
       } finally {
@@ -382,6 +385,7 @@ def runNamedTaggedFunctionalStage = { enabled, stageName, shouldRunWithZephyr, g
   }
 }
 
+try {
 withNightlyPipeline(type, product, component) {
   loadVaultSecrets(secrets)
   configureTestEnvironment(testEnvironments.staging)
@@ -492,5 +496,35 @@ withNightlyPipeline(type, product, component) {
       currentBuild.result = 'FAILURE'
       error("One or more selected test stages failed:\n - ${stageFailures.join('\n - ')}")
     }
+  }
+}
+} finally {
+  // Dispatch the nightly result separately from the regular master status.
+  if (env.GIT_CREDENTIALS_ID) {
+    def result = currentBuild.currentResult
+    try {
+      httpRequest(
+        url: 'https://api.github.com/repos/hmcts/opal-fines-service/dispatches',
+        httpMode: 'POST',
+        authentication: env.GIT_CREDENTIALS_ID,
+        contentType: 'APPLICATION_JSON',
+        requestBody: JsonOutput.toJson([
+          event_type: 'opal-nightly-build',
+          client_payload: [
+            result: result,
+            build_url: env.BUILD_URL,
+            sha: env.GIT_COMMIT ?: '',
+            duration_ms: currentBuild.duration
+          ]
+        ]),
+        quiet: true,
+        timeout: 15,
+        validResponseCodes: '204'
+      )
+    } catch (err) {
+      echo "Unable to dispatch nightly result to GitHub: ${err.message}"
+    }
+  } else {
+    echo 'Nightly result not dispatched: GitHub credentials were not established.'
   }
 }

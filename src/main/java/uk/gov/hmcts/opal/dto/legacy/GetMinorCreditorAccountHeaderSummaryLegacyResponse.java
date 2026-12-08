@@ -16,6 +16,7 @@ import uk.gov.hmcts.opal.common.legacy.model.HasErrorResponse;
 import uk.gov.hmcts.opal.dto.ToXmlString;
 import uk.gov.hmcts.opal.dto.legacy.common.BusinessUnitSummary;
 import uk.gov.hmcts.opal.dto.legacy.common.CreditorAccountTypeReference;
+import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
 
 @XmlRootElement(name = "response")
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -28,8 +29,8 @@ public class GetMinorCreditorAccountHeaderSummaryLegacyResponse implements ToXml
     @XmlElement(name = "error_response")
     private ErrorResponse errorResponse;
 
-    @XmlElement(name = "party_details")
-    private PartyDetailsLegacy partyDetails;
+    @XmlElement(name = "party")
+    private LegacyPartyDetails partyDetails;
 
     @XmlElement(name = "business_unit")
     private BusinessUnitSummary businessUnit;

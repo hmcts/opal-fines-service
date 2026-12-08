@@ -15,6 +15,7 @@ import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyMin
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyMinorCreditorHistoryPostedDetails;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountHistoryRequest;
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
+import uk.gov.hmcts.opal.entity.CreditorTransactionType;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryItem;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryItemType;
@@ -34,14 +35,13 @@ public class LegacyMinorCreditorHistoryMapper {
 
     public LegacyGetMinorCreditorAccountHistoryRequest toLegacyRequest(
         Long minorCreditorAccountId,
-        MinorCreditorHistoryFilters filters,
-        boolean release1b11Enabled) {
+        MinorCreditorHistoryFilters filters) {
 
         return LegacyGetMinorCreditorAccountHistoryRequest.builder()
             .creditorAccountId(String.valueOf(minorCreditorAccountId))
             .fromDate(filters == null ? null : filters.dateFrom())
             .toDate(filters == null ? null : filters.dateTo())
-            .itemTypes(toLegacyItemTypes(filters, release1b11Enabled))
+            .itemTypes(toLegacyItemTypes(filters))
             .build();
     }
 
@@ -103,6 +103,8 @@ public class LegacyMinorCreditorHistoryMapper {
             return null;
         }
 
+        details = unwrapDetails(sourceType, details);
+
         return switch (sourceType) {
             case AMENDMENT -> new AmendmentTypeCommon()
                 .attributeName(details.getAttributeName())
@@ -128,6 +130,16 @@ public class LegacyMinorCreditorHistoryMapper {
         };
     }
 
+    private LegacyMinorCreditorHistoryDetails unwrapDetails(MinorCreditorHistoryItemType minorCreditorHistoryItemType,
+        LegacyMinorCreditorHistoryDetails details) {
+        return switch (minorCreditorHistoryItemType) {
+            case AMENDMENT -> Optional.ofNullable(details.getAmendmentDetails()).orElse(details);
+            case FINANCIAL -> Optional.ofNullable(details.getCreditorTransactionDetails())
+                .orElse(details);
+            case NOTE -> Optional.ofNullable(details.getNoteDetails()).orElse(details);
+        };
+    }
+
     private CreditorTransactionTypeReferenceCommon toCreditorTransactionType(
         LegacyCreditorTransactionTypeReference transactionType) {
 
@@ -135,10 +147,14 @@ public class LegacyMinorCreditorHistoryMapper {
             return null;
         }
 
+        String code = transactionType.getTransactionType();
+        CreditorTransactionTypeReferenceCommon.TransactionTypeEnum apiType =
+            CreditorTransactionTypeReferenceCommon.TransactionTypeEnum.fromValue(code);
+        String displayName = transactionType.getTransactionTypeDisplayName();
         return new CreditorTransactionTypeReferenceCommon()
-            .transactionType(CreditorTransactionTypeReferenceCommon.TransactionTypeEnum.fromValue(
-                transactionType.getTransactionType()))
-            .transactionTypeDisplayName(transactionType.getTransactionType());
+            .transactionType(apiType)
+            .transactionTypeDisplayName(displayName == null || displayName.isBlank()
+                ? CreditorTransactionType.valueOf(code).getDisplayName() : displayName);
     }
 
     private CreditorTransactionStatusReferenceCommon toCreditorTransactionStatus(
@@ -152,7 +168,7 @@ public class LegacyMinorCreditorHistoryMapper {
             .creditorTransactionStatus(
                 CreditorTransactionStatusReferenceCommon.CreditorTransactionStatusEnum.fromValue(
                     status.getCreditorTransactionStatus()))
-            .creditorTransactionStatusDisplayName(status.getCreditorTransactionStatus());
+            .creditorTransactionStatusDisplayName(status.getCreditorTransactionStatusDisplayName());
     }
 
     private MinorCreditorHistoryItemType toHistoryItemType(String legacyType) {
@@ -164,12 +180,9 @@ public class LegacyMinorCreditorHistoryMapper {
         };
     }
 
-    private List<String> toLegacyItemTypes(MinorCreditorHistoryFilters filters, boolean release1b11Enabled) {
+    private List<String> toLegacyItemTypes(MinorCreditorHistoryFilters filters) {
         if (filters == null || filters.itemTypes() == null
             || filters.itemTypes().size() == MinorCreditorHistoryItemType.values().length) {
-            if (!release1b11Enabled) {
-                return null;
-            }
             return Arrays.stream(MinorCreditorHistoryItemType.values())
                 .map(this::toLegacyItemType)
                 .toList();
