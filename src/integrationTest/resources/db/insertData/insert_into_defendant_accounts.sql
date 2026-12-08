@@ -120,8 +120,8 @@ SELECT * FROM courts_legacy WHERE court_id = 100
 ON CONFLICT (court_id) DO NOTHING;
 
 -- Basic setup for document template.
-INSERT INTO documents (document_id, recipient, document_language, priority)
-VALUES ('TTPLET', 'DEF', 'EN', '0')
+INSERT INTO documents (document_id, document_language, document_name, document_type, supported_file_types, document_subject, document_category, document_group, template_name, document_elements)
+VALUES ('TTPLET', 'EN', 'Grant of Time to Pay', 'ORDERS_AND_NOTICES', '{PDF}', 'DEBTOR', 'ENFORCEMENT_NOTICE', 'GRANT_PAY', 'CR-OPL-ENN-ENG-TTPLET-v1.docx', '{HEADER,ACCOUNT,DEBTOR,DOCUMENT,RESULT_RESPONSES}')
 ON CONFLICT (document_id) DO NOTHING;
 
 INSERT INTO defendant_accounts
