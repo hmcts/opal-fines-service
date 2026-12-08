@@ -31,7 +31,7 @@ public final class ProsecutorConsumptionContext {
         public boolean observed;
 
         public Duration processingTimeout() {
-            return seconds("PROSECUTOR_PROCESSING_TIMEOUT_SECONDS", 90);
+            return seconds("PROSECUTOR_PROCESSING_TIMEOUT_SECONDS", 120);
         }
 
         public Duration pollInterval() {
