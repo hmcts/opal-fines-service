@@ -1398,6 +1398,22 @@ VALUES (990001, 990001, 'CONSOL',
         'defendant_accounts', '2023-11-03 16:05:10', '01000000A');
 -- END TEST DATA: PO-1896 - Seed data for DefendantAccountHeaderSummary
 
+-- Welsh business unit and defendant account for header summary mapping
+INSERT INTO business_units (business_unit_id, business_unit_name, business_unit_code, business_unit_type, welsh_language)
+VALUES (9998, 'Welsh Test Unit', 'WEL', 'Area', TRUE);
+
+INSERT INTO defendant_accounts
+    (defendant_account_id, version_number, business_unit_id, account_number, amount_imposed,
+     amount_paid, account_balance, account_status, account_type)
+VALUES (990003, 0, 9998, '990003A', 100.00, 0.00, 100.00, 'L', 'Fine');
+
+INSERT INTO parties (party_id, organisation, surname, forenames)
+VALUES (990003, FALSE, 'Test', 'Defendant');
+
+INSERT INTO defendant_account_parties
+    (defendant_account_party_id, defendant_account_id, party_id, association_type, debtor)
+VALUES (990003, 990003, 990003, 'Defendant', TRUE);
+
 -- PO-5757 account controls multi-failure seed data
 INSERT INTO defendant_accounts
 ( defendant_account_id, version_number, business_unit_id, account_number,

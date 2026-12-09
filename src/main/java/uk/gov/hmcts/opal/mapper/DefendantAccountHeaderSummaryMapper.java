@@ -9,6 +9,7 @@ import java.time.Period;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
+import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountHeaderViewEntity;
@@ -50,8 +51,13 @@ public interface DefendantAccountHeaderSummaryMapper {
     })
     DefendantAccountHeaderSummary toDto(DefendantAccountHeaderViewEntity entity);
 
-    @Mapping(target = "welshSpeaking", constant = "N")
+    @Mapping(target = "welshSpeaking", source = "welshLanguage", qualifiedByName = "toWelshSpeaking")
     BusinessUnitSummaryCommon toBusinessUnitSummary(DefendantAccountHeaderViewEntity entity);
+
+    @Named("toWelshSpeaking")
+    default String toWelshSpeaking(Boolean welshLanguage) {
+        return Boolean.TRUE.equals(welshLanguage) ? "Y" : "N";
+    }
 
     @Mapping(target = "imposedAmount", source = "imposed")
     @Mapping(target = "arrearsAmount", source = "arrears")
