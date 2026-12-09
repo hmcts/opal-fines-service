@@ -3,17 +3,21 @@ package uk.gov.hmcts.opal.controllers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.MANAGE_SUSPENSE_ITEMS;
+import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B_ENABLED_PROPERTY;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_SUSPENSE;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_SUSPENSE_ENABLED_PROPERTY;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,6 +50,8 @@ class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
 
     private static final short BUSINESS_UNIT_ID = 10403;
     private static final long ITEM_ID = 99000000104031L;
+    private static final String SUMMARY_URL =
+        "/suspense-accounts/{business_unit_id}/suspense-items/{suspense_item_number}/summary";
 
     @Autowired
     private NoteRepository noteRepository;
@@ -93,6 +99,36 @@ class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
         addNote("/notes", ITEM_ID + 1, "1", BUSINESS_UNIT_ID).andExpect(status().isCreated());
 
         assertThat(suspenseItemRepository.findById(ITEM_ID + 1).orElseThrow().getVersionNumber()).isEqualTo(2L);
+    }
+
+    @Test
+    @JiraStory("PO-10404")
+    @JiraEpic("PO-9048")
+    @DisplayName("Adding the first suspense note advances the summary ETag and rejects the original If-Match")
+    void firstNoteAdvancesSummaryEtagAndRejectsStaleIfMatch() throws Exception {
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1C_SUSPENSE, RELEASE_1C_SUSPENSE_ENABLED_PROPERTY, false)).thenReturn(true);
+        long itemId = ITEM_ID + 1;
+        long itemNumber = 2L;
+
+        String originalEtag = getSummary(itemNumber)
+            .andExpect(header().string(HttpHeaders.ETAG, "\"1\""))
+            .andExpect(jsonPath("$.suspense_item_id").value(itemId))
+            .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+
+        addNoteWithIfMatch("/notes", itemId, originalEtag, BUSINESS_UNIT_ID).andExpect(status().isCreated());
+
+        getSummary(itemNumber)
+            .andExpect(header().string(HttpHeaders.ETAG, "\"2\""))
+            .andExpect(jsonPath("$.suspense_item_id").value(itemId));
+
+        addNoteWithIfMatch("/notes", itemId, originalEtag, BUSINESS_UNIT_ID)
+            .andExpect(status().isConflict())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/optimistic-locking"));
+
+        assertThat(noteRepository.countByAssociatedRecordId(String.valueOf(itemId))).isEqualTo(1L);
+        assertThat(suspenseItemRepository.findById(itemId).orElseThrow().getVersionNumber()).isEqualTo(2L);
     }
 
     @ParameterizedTest
@@ -247,11 +283,26 @@ class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
         assertNoNoteCreated();
     }
 
+    private ResultActions getSummary(long itemNumber) throws Exception {
+        return mockMvc.perform(get(SUMMARY_URL, BUSINESS_UNIT_ID, itemNumber)
+                .accept(MediaType.APPLICATION_JSON)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(result -> assertGet200JsonResponseMatchesBundledSpec(
+                objectMapper.readTree(result.getResponse().getContentAsString()), SUMMARY_URL));
+    }
+
     private ResultActions addNote(String path, long itemId, String version, short businessUnitId) throws Exception {
+        return addNoteWithIfMatch(path, itemId, "\"" + version + "\"", businessUnitId);
+    }
+
+    private ResultActions addNoteWithIfMatch(String path, long itemId, String ifMatch, short businessUnitId)
+        throws Exception {
         AddNoteRequestNotes request = suspenseNoteRequest(itemId);
 
         return mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)).header("If-Match", "\"" + version + "\"")
+            .content(objectMapper.writeValueAsString(request)).header(HttpHeaders.IF_MATCH, ifMatch)
             .header("Business-Unit-Id", businessUnitId)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor()));
     }

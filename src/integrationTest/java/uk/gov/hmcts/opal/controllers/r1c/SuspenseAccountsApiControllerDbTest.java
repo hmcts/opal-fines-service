@@ -81,6 +81,44 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.suspense_item_id").value(99000000979603L));
     }
 
+    @Test
+    @JiraStory("PO-10404")
+    @JiraEpic("PO-9048")
+    @DisplayName("Repeated GETs return the same ETag for an unchanged suspense item")
+    void getSummary_repeatedReadsKeepEtag() throws Exception {
+        short businessUnitId = 29101;
+        long itemNumber = 100000L;
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(businessUnitId, VIEW_SUSPENSE_ITEMS);
+
+        String etag = requestSummary(businessUnitId, itemNumber)
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, "\"7\""))
+            .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+
+        requestSummary(businessUnitId, itemNumber)
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(header().string(HttpHeaders.ETAG, etag))
+            .andExpect(result -> assertGet200JsonResponseMatchesBundledSpec(
+                objectMapper.readTree(result.getResponse().getContentAsString()), SUMMARY_URL));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
+    @JiraStory("PO-10404")
+    @JiraEpic("PO-9048")
+    @DisplayName("Suspense permission only in another business unit returns 403 without an ETag")
+    void getSummary_rejectsPermissionInAnotherBusinessUnit(FinesPermission permission) throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions((short) 29102, permission);
+
+        requestSummary((short) 29101, 100000L)
+            .andExpect(status().isForbidden())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(header().doesNotExist(HttpHeaders.ETAG));
+    }
+
     @ParameterizedTest
     @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
     @JiraStory("PO-9026")
@@ -398,6 +436,10 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(businessUnitId, permissions);
 
+        return requestSummary(businessUnitId, itemNumber);
+    }
+
+    private ResultActions requestSummary(short businessUnitId, long itemNumber) throws Exception {
         return mockMvc.perform(get(SUMMARY_URL, businessUnitId, itemNumber)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
             .accept(MediaType.APPLICATION_JSON)
