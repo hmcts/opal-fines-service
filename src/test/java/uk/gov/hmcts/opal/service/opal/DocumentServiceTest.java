@@ -72,7 +72,7 @@ class DocumentServiceTest {
         assertEquals(DocumentEntityStatus.NEW, saved.getStatus());
         assertEquals(defAccountId, saved.getAssociatedRecordId());
         assertEquals(AssociatedRecordType.DEFENDANT_ACCOUNTS, saved.getAssociatedRecordType());
-        assertEquals(LocalDateTime.of(2026, Month.MAY, 7, 10, 15), saved.getGeneratedDate());
+        assertEquals(LocalDateTime.of(2026, Month.MAY, 7, 10, 15), saved.getRequestedAt());
     }
 
     @Test
