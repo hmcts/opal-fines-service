@@ -31,7 +31,6 @@ import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.StatusEnum;
 @TestPropertySource(properties = {
     "opal.interface-file.service-bus.consumer-enabled=true",
     "opal.report.service-bus.consumer-enabled=true",
-    "opal.automated-task=",
     "opal.interface-file.service-bus.queue-name=test-queue",
     "opal.common.system-users.token-url=http://localhost:4553",
     "file-handler.service.url=http://localhost:4553"

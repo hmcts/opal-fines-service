@@ -15,7 +15,7 @@ public final class ProsecutorMessageFixture {
     private ProsecutorMessageFixture() {
     }
 
-    public static Publication fromFixture() {
+    public static Publication fromFixture(String prosecutorCode) {
         try (InputStream input = ProsecutorMessageFixture.class.getResourceAsStream(FIXTURE_PATH)) {
             if (input == null) {
                 throw new IllegalStateException("Missing prosecutor publication fixture: " + FIXTURE_PATH);
@@ -24,6 +24,7 @@ public final class ProsecutorMessageFixture {
             String messageId = UUID.randomUUID().toString();
             ((ObjectNode) root.path("header")).put("message_id", messageId);
             ObjectNode record = (ObjectNode) root.path("payload").path("records").path(0);
+            record.put("prosecutor_code", prosecutorCode);
             String name = "Test Prosecutor " + messageId.substring(0, 8);
             record.put("name", name);
             return new Publication(OBJECT_MAPPER.writeValueAsString(root),
