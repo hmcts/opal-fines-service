@@ -15,7 +15,8 @@ public enum AssociatedRecordType {
     CHEQUES,
     IMPOSITIONS,
     DEFENDANT_TRANSACTIONS,
-    REPORT_INSTANCES;
+    REPORT_INSTANCES,
+    PAYMENT_TERMS;
 
     @JsonValue
     public String getLabel() {

@@ -34,8 +34,8 @@ public class DocumentService {
         DocumentInstanceEntity documentInstanceEntity = DocumentInstanceEntity.builder()
             .document(doc)
             .businessUnit(businessUnitService.getBusinessUnit(businessUnitId))
-            .generatedDate(LocalDateTime.now(clock))
-            .generatedBy("generatedby")
+            .requestedAt(LocalDateTime.now(clock))
+            .requestedBy("generatedby") //will be fixed in PO-11379
             .associatedRecordId(defAccountId)
             .associatedRecordType(AssociatedRecordType.DEFENDANT_ACCOUNTS)
             .status(DocumentEntityStatus.NEW)
