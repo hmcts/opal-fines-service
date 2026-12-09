@@ -4,8 +4,6 @@ import static org.springframework.util.StringUtils.hasText;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
-import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.opal.entity.NoteEntity;
@@ -89,7 +87,9 @@ public class SuspenseItemHistoryMapper {
     private @Nullable SuspenseTransactionCommonStrictDetails getTransactionDetails(
         SuspenseTransactionHistoryProjection row) {
 
-        // Provisional selection rules: docs/suspense-history-details.md.
+        if (Boolean.TRUE.equals(row.getInvalidMetadata())) {
+            throw new UnsupportedMappingTypeException("Invalid suspense transaction metadata", List.of("Object"));
+        }
         return switch (row.getTransactionType()) {
             case "RV" -> null;
             case "DQ" -> row.getText() == null ? null
@@ -97,7 +97,9 @@ public class SuspenseItemHistoryMapper {
             case "IN" -> toAdjustmentDetails(row);
             case "RP" -> toRepaymentDetails(row);
             case "XP" -> null;
-            default -> row.getPaymentInId() == null ? toAccountDetails(row) : toPaymentDetails(row);
+            case "UN", "CF", "OC", "OF", "FA", "MS" -> Boolean.TRUE.equals(row.getPaymentMetadata())
+                ? toPaymentDetails(row) : toAccountDetails(row);
+            default -> toAccountDetails(row);
         };
     }
 
@@ -112,7 +114,7 @@ public class SuspenseItemHistoryMapper {
                     .payerDetails(payer) : null;
         }
         if ("UN".equals(row.getTransactionType()) && "UN".equals(row.getSuspenseItemType())) {
-            if (!StringUtils.isEmpty(row.getOriginatorReference())) {
+            if (Boolean.TRUE.equals(row.getAutoPayment())) {
                 return new AutoPaymentDetailsCommonStrict()
                     .originatorReference(row.getOriginatorReference())
                     .paymentSource(row.getPaymentSource());
@@ -123,13 +125,12 @@ public class SuspenseItemHistoryMapper {
             }
         }
         if ("OF".equals(row.getTransactionType()) && "OF".equals(row.getSuspenseItemType())) {
-            if (Objects.equals(row.getPaymentAssociatedRecordType(), "miscellaneous_accounts")) {
+            if (!Boolean.TRUE.equals(row.getAutoPayment())) {
                 return new ManualPaymentPayerDetailsCommonStrict()
                     .paymentDetails(toPayment(row))
                     .payerDetails(toPayer(row));
             } else {
-                Long defendantAccountNumber = StringUtils.isEmpty(row.getDefendantAccountNumber())
-                    ? Long.valueOf(0) : toAccountNumber(row.getDefendantAccountNumber());
+                Long defendantAccountNumber = toAccountNumber(row.getDefendantAccountNumber());
 
                 return new AutoPaymentDetailsCommonStrict()
                     .defendantAccountNumber(defendantAccountNumber)
@@ -137,7 +138,10 @@ public class SuspenseItemHistoryMapper {
             }
         }
         PayerDetailsCommonStrict payer = toPayer(row);
-        return payer == null ? null : new ManualPaymentPayerDetailsCommonStrict()
+        if (payer == null && "UN".equals(row.getTransactionType())) {
+            return null;
+        }
+        return new ManualPaymentPayerDetailsCommonStrict()
             .paymentDetails(toPayment(row)).payerDetails(payer);
     }
 
