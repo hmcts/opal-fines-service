@@ -55,10 +55,6 @@ def extendedTests = providers.gradleProperty('extendedTests')
   .orElse(providers.environmentVariable('EXTENDED_TESTS'))
   .map { it.toBoolean() }
   .orElse(true)
-def refDataServiceBusEmulatorTests = providers.gradleProperty('refDataServiceBusEmulatorTests')
-  .orElse(providers.environmentVariable('REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED'))
-  .map { it.toBoolean() }
-  .orElse(false)
 def ciEnvironmentVariables = ['CI', 'GITHUB_ACTIONS', 'JENKINS_HOME', 'BUILD_ID']
 
 def requestedGradleTasks = gradle.startParameter.taskNames ?: ['build']
@@ -616,8 +612,6 @@ tasks.register('checkIntegrationContextFamilies') {
   long taskStarted = 0
   testTask.configure {
     inputs.property('extendedTests', extendedTests)
-    inputs.property('refDataServiceBusEmulatorTests', refDataServiceBusEmulatorTests)
-    environment 'REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED', refDataServiceBusEmulatorTests.get().toString()
     systemProperty 'opal.integration.diagnostics.directory', diagnosticsDirectory.get().asFile.absolutePath
     testLogging.showStandardStreams = true
     doFirst {
