@@ -156,6 +156,14 @@ class OpalProsecutorRefDataHandlerTest {
     }
 
     @Test
+    void validateDto_acceptsEmptyAddresses() {
+        OpalProsecutorRecord record = validRecord();
+        record.setAddresses(List.of());
+
+        assertThatCode(() -> handler.validateDto(record)).doesNotThrowAnyException();
+    }
+
+    @Test
     void validateDto_rejectsProsecutorCodeThatExceedsDatabaseLength() {
         OpalProsecutorRecord record = validRecord();
         record.setProsecutorCode("12345");
