@@ -31,7 +31,7 @@ public class DefendantAccountWriteOffActions extends BaseStepDef {
     }
 
     public record Imposition(String resultId, String creditorType, String creditorId, Boolean organisation,
-                             BigDecimal imposed, BigDecimal paid, BigDecimal balance) {
+                             String minorCreditorName, BigDecimal imposed, BigDecimal paid, BigDecimal balance) {
     }
 
     public record WriteOffSnapshot(String etag, int businessUnit, String accountStatus,
@@ -118,17 +118,26 @@ public class DefendantAccountWriteOffActions extends BaseStepDef {
         Map<String, Imposition> mapped = new HashMap<>();
         for (JsonNode row : array(payload, "impositions")) {
             JsonNode creditor = row.required("creditor");
-            JsonNode organisation = creditor.path("minor_creditor_organisation_flag");
+            JsonNode flag = creditor.path("minor_creditor_organisation_flag");
+            Boolean organisation = flag.isBoolean() ? flag.asBoolean() : null;
             String impositionId = row.required("imposition_id").asText();
             assertTrue(dataExists(impositionId), "Impositions must include a nonblank ID");
             Imposition imposition = new Imposition(row.requiredAt("/imposition/result_id").asText(),
                 creditor.requiredAt("/creditor_account_type_reference/creditor_account_type").asText(),
                 creditor.required("creditor_account_id").asText(),
-                organisation.isBoolean() ? organisation.asBoolean() : null,
+                organisation, minorCreditorName(creditor, organisation),
                 money(row, "imposed_amount"), money(row, "paid_amount"), money(row, "balance"));
             assertNull(mapped.put(impositionId, imposition), "Duplicate imposition ID " + impositionId);
         }
         return Map.copyOf(mapped);
+    }
+
+    private static String minorCreditorName(JsonNode creditor, Boolean organisation) {
+        if (organisation == null) {
+            return null;
+        }
+        String path = organisation ? "/company_name/organisation_name" : "/individual_name/surname";
+        return creditor.at(path).asText();
     }
 
     private static JsonNode array(JsonNode parent, String name) {

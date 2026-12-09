@@ -55,6 +55,8 @@ public class DefendantAccountWriteOffStepDef extends BaseStepDef {
     private int owningBusinessUnit;
     private JSONArray expectedRows;
     private Map<Long, String> selectedMajorAccountIds;
+    private String ordinaryMajorAccountId;
+    private Optional<String> cpsAccountId = Optional.empty();
     private WriteOffSnapshot before;
     private String reasonCode;
     private Response result;
@@ -122,12 +124,21 @@ public class DefendantAccountWriteOffStepDef extends BaseStepDef {
             if (starting.balance().signum() == 0) {
                 assertEquals(starting, refreshed, "A settled imposition must be unchanged: " + id);
             } else {
-                assertEquals(starting.imposed(), refreshed.imposed(), "Imposed amount for " + id);
-                assertEquals(BigDecimal.ZERO, refreshed.balance(), "Outstanding balance for " + id);
+                assertOutstandingImpositionSettled(id, starting, refreshed);
                 writtenOff.add(id);
             }
         });
         assertPostings(after, writtenOff);
+    }
+
+    static void assertOutstandingImpositionSettled(String id, Imposition starting, Imposition refreshed) {
+        assertEquals(starting.resultId(), refreshed.resultId(), "Result code for " + id);
+        assertEquals(starting.creditorType(), refreshed.creditorType(), "Creditor type for " + id);
+        assertEquals(starting.creditorId(), refreshed.creditorId(), "Creditor ID for " + id);
+        assertEquals(starting.organisation(), refreshed.organisation(), "Creditor organisation flag for " + id);
+        assertEquals(starting.minorCreditorName(), refreshed.minorCreditorName(), "Minor creditor name for " + id);
+        assertEquals(starting.imposed(), refreshed.imposed(), "Imposed amount for " + id);
+        assertEquals(BigDecimal.ZERO, refreshed.balance(), "Outstanding balance for " + id);
     }
 
     @Then("the write-off is forbidden and the financial state is unchanged")
@@ -162,6 +173,8 @@ public class DefendantAccountWriteOffStepDef extends BaseStepDef {
         accountIds.put(ordinary.majorId(), ordinary.accountId());
         cps.ifPresent(creditor -> accountIds.put(creditor.majorId(), creditor.accountId()));
         selectedMajorAccountIds = Map.copyOf(accountIds);
+        ordinaryMajorAccountId = ordinary.accountId();
+        cpsAccountId = cps.map(MajorCreditor::accountId);
 
         OptionalLong cpsMajorId = cps.isPresent() ? OptionalLong.of(cps.get().majorId()) : OptionalLong.empty();
         JSONObject prepared = FullWriteOffAccountFixture.prepare(
@@ -185,25 +198,45 @@ public class DefendantAccountWriteOffStepDef extends BaseStepDef {
                 .toList();
             assertEquals(1, matches.size(), "Expected one fixture row for " + resultId + " with amount " + imposed);
             Imposition row = matches.getFirst();
-            assertEquals(paid, row.paid(), "Starting paid amount for " + resultId);
-            assertEquals(0, imposed.subtract(paid).compareTo(row.balance().abs()), "Starting balance for " + resultId);
+            assertStartingAmounts(imposed, paid, row);
             assertCreditor(expected, row);
         }
     }
 
     private void assertCreditor(JSONObject expected, Imposition actual) throws JSONException {
         if (expected.has("minor_creditor")) {
-            assertEquals("MN", actual.creditorType());
-            assertEquals(expected.getJSONObject("minor_creditor").getBoolean("company_flag"),
-                actual.organisation());
+            JSONObject minor = expected.getJSONObject("minor_creditor");
+            boolean organisation = minor.getBoolean("company_flag");
+            String name = minor.getString(organisation ? "company_name" : "surname");
+            assertMinorCreditor(name, organisation, actual);
         } else if (expected.has("major_creditor_id")) {
             assertEquals("MJ", actual.creditorType());
             assertEquals(selectedMajorAccountIds.get(expected.getLong("major_creditor_id")), actual.creditorId());
         } else if ("FCPC".equals(actual.resultId())) {
-            assertEquals("MJ", actual.creditorType(), "FCPC uses the BU's automatic CPS creditor");
+            assertAutomaticCpsCreditor(ordinaryMajorAccountId, cpsAccountId, actual);
         } else {
             assertEquals("CF", actual.creditorType(), "Central Fund creditor for " + actual.resultId());
         }
+    }
+
+    static void assertStartingAmounts(BigDecimal imposed, BigDecimal paid, Imposition actual) {
+        assertEquals(0, imposed.negate().compareTo(actual.imposed()),
+            "Starting imposed amount for " + actual.resultId());
+        assertEquals(paid, actual.paid(), "Starting paid amount for " + actual.resultId());
+        assertEquals(0, paid.subtract(imposed).compareTo(actual.balance()),
+            "Starting balance for " + actual.resultId());
+    }
+
+    static void assertMinorCreditor(String name, boolean organisation, Imposition actual) {
+        assertEquals("MN", actual.creditorType());
+        assertEquals(organisation, actual.organisation());
+        assertEquals(name, actual.minorCreditorName(), "Minor creditor identity for " + actual.resultId());
+    }
+
+    static void assertAutomaticCpsCreditor(String ordinaryMajorId, Optional<String> cpsId, Imposition actual) {
+        assertEquals("MJ", actual.creditorType(), "FCPC uses the BU's automatic CPS creditor");
+        assertNotEquals(ordinaryMajorId, actual.creditorId(), "FCPC must use a CPS creditor");
+        cpsId.ifPresent(id -> assertEquals(id, actual.creditorId(), "CPS creditor account for FCPC"));
     }
 
     private void assertPostings(WriteOffSnapshot after, Set<String> expectedIds) {
