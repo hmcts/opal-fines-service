@@ -28,7 +28,7 @@ def determineDevEnvironmentDeployment() {
   env.OPAL_USER_SERVICE_API_URL = "https://opal-user-service.staging.platform.hmcts.net"
   env.DEV_OPAL_USER_SERVICE_IMAGE_SUFFIX = "latest"
 
-  env.DEV_ENABLE_OPAL_LOGGING_SERVICE = false
+  env.DEV_ENABLE_OPAL_LOGGING_SERVICE = true
   env.OPAL_LOGGING_SERVICE_API_URL = "https://opal-logging-service.staging.platform.hmcts.net"
   env.DEV_OPAL_LOGGING_SERVICE_IMAGE_SUFFIX = "latest"
 
