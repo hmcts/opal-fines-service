@@ -477,6 +477,16 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
     }
 
     @Test
+    void getPaymentTerms_plainClientError_returnsNullResponse() {
+        doReturn(new GatewayService.Response<>(HttpStatus.BAD_REQUEST, null, "<client-error/>", null))
+            .when(gatewayService).postToGateway(
+                eq(LegacyDefendantAccountPaymentTermsService.GET_PAYMENT_TERMS),
+                eq(LegacyGetDefendantAccountPaymentTermsResponse.class), any(), any());
+
+        assertNull(legacyDefendantAccountPaymentTermsService.getPaymentTerms(402L));
+    }
+
+    @Test
     void getPaymentTerms_legacyFailure_logsAndMapsResponse() {
         LegacyGetDefendantAccountPaymentTermsResponse legacy =
             LegacyGetDefendantAccountPaymentTermsResponse.builder()
@@ -561,17 +571,35 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
             .getDeclaredMethod("toPaymentTerms", LegacyPaymentTerms.class);
         Method toPaymentTermsType = LegacyDefendantAccountPaymentTermsService.class
             .getDeclaredMethod("toPaymentTermsType", uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTermsType.class);
-        Method toInstalmentPeriod = LegacyDefendantAccountPaymentTermsService.class
-            .getDeclaredMethod("toInstalmentPeriod", uk.gov.hmcts.opal.dto.legacy.LegacyInstalmentPeriod.class);
         toValue.setAccessible(true);
         toPaymentTerms.setAccessible(true);
         toPaymentTermsType.setAccessible(true);
+        Method toInstalmentPeriod = LegacyDefendantAccountPaymentTermsService.class
+            .getDeclaredMethod("toInstalmentPeriod", uk.gov.hmcts.opal.dto.legacy.LegacyInstalmentPeriod.class);
         toInstalmentPeriod.setAccessible(true);
 
         assertNull(toValue.invoke(null, (Object) null));
         assertNull(toPaymentTerms.invoke(null, (Object) null));
         assertNull(toPaymentTermsType.invoke(null, (Object) null));
         assertNull(toInstalmentPeriod.invoke(null, (Object) null));
+    }
+
+    @Test
+    void legacyPaymentTermsResponseMappers_coverNullEnumCodes() throws Exception {
+        Method toPaymentTermsType = LegacyDefendantAccountPaymentTermsService.class
+            .getDeclaredMethod("toPaymentTermsType", uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTermsType.class);
+        Method toInstalmentPeriod = LegacyDefendantAccountPaymentTermsService.class
+            .getDeclaredMethod("toInstalmentPeriod", uk.gov.hmcts.opal.dto.legacy.LegacyInstalmentPeriod.class);
+        toPaymentTermsType.setAccessible(true);
+        toInstalmentPeriod.setAccessible(true);
+
+        Object paymentTermsType = toPaymentTermsType.invoke(null,
+            new uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTermsType());
+        Object instalmentPeriod = toInstalmentPeriod.invoke(null,
+            new uk.gov.hmcts.opal.dto.legacy.LegacyInstalmentPeriod());
+
+        assertNotNull(paymentTermsType);
+        assertNotNull(instalmentPeriod);
     }
 
     @Test
