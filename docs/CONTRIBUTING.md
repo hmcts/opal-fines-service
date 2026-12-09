@@ -23,6 +23,12 @@ preceding context, design, or plan. Read-only context collection retains its
 own evidence boundaries. Assess current application-code drift during design
 and planning.
 
+For supplied Jira, TDIA and LLD exports, record the source and revision and
+check the relevant tables, linked specifications and diagrams. Record how any
+missing material affects the decision and continue independent work. When
+drafting an LLD update, use the current section structure and identify the
+affected sections, supporting evidence and decisions still pending.
+
 Carry requirements and unresolved conflicts into each subsequent artifact.
 Record the old and current requirement, its source, and the agreed resolution
 or outstanding decision. An earlier readiness result, approved design, legacy
@@ -111,6 +117,27 @@ Use Conventional Commits with the format
 Accepted types are `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, and
 `ci`. Keep the subject to a maximum of 72 characters and never include
 sensitive information in a commit message.
+
+### Preparing a branch to push
+
+For a PR targeting `master`, use this process for the first push and each
+subsequent amendment. Follow the branch safety rules for push authorisation
+and destination.
+
+1. Fetch the latest `origin/master` and the destination branch if it already
+   exists. Compare the fetched branch with your local history and incorporate
+   any outstanding changes from others into the PR before rewriting the branch.
+2. Rebase the local branch onto the fetched `origin/master`.
+3. Squash the combined PR diff into one commit, including any incorporated
+   changes from others. Write a concise, meaningful commit message for the
+   complete change and discard duplicate or work-in-progress messages. Include
+   a short body when it explains a decision the subject cannot capture.
+4. Check that `git log origin/master..HEAD` shows one commit and that
+   `git diff origin/master...HEAD` matches the intended PR. Repeat any checks
+   affected by the rebase. If the push rewrites a published branch, bind the
+   lease to the exact remote tip you reviewed with
+   `--force-with-lease=<destination-ref>:<expected-sha>`. If the lease is
+   rejected, fetch and review the new commits before retrying.
 
 ## Pull requests
 
