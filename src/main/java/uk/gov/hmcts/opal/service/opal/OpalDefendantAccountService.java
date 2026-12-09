@@ -179,8 +179,6 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
     @Override
     @Transactional(readOnly = true)
     public DefendantAccountSearchResultsDto searchDefendantAccounts(AccountSearchDto accountSearchDto) {
-        log.debug(":searchDefendantAccounts (Opal): criteria: {}", accountSearchDto);
-
         boolean consolidatedSearch = accountSearchDto.isConsolidationSearch();
         log.debug(":searchDefendantAccounts: Using {} search", consolidatedSearch ? "consolidated" : "basic");
 
