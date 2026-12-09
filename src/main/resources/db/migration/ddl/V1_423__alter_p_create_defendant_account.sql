@@ -456,33 +456,33 @@ BEGIN
 
     --Insert DOCUMENT_INSTANCES records. 'TFO Order' then 'TFO Letter'
     CALL p_insert_document_instances_common(
-          v_document_id
-        , pi_business_unit_id
-        , pi_posted_by
-        , pi_posted_by_name
-        , CLOCK_TIMESTAMP()::TIMESTAMP WITHOUT TIME ZONE
-        , 'defendant_accounts'
-        , po_defendant_account_id::VARCHAR
-        , NULL
-        , 'NOT_ENFORCEMENT'
-        , 'New'
-        , v_document_instance_id
+         pi_document_id                => v_document_id
+       , pi_business_unit_id           => pi_business_unit_id
+       , pi_requested_by               => pi_posted_by
+       , pi_requested_by_name          => pi_posted_by_name
+       , pi_requested_at               => CLOCK_TIMESTAMP()::TIMESTAMP WITHOUT TIME ZONE
+       , pi_associated_record_type     => 'defendant_accounts'
+       , pi_associated_record_id       => po_defendant_account_id::VARCHAR
+       , pi_document_parameters_values => NULL
+       , pi_source                     => 'NOT_ENFORCEMENT'
+       , pi_status                     => 'New'
+       , po_document_instance_id       => v_document_instance_id 
     );
 
     po_document_instance_ids := array_append(po_document_instance_ids, v_document_instance_id);
 
     CALL p_insert_document_instances_common(
-          'FINOTA'
-        , pi_business_unit_id
-        , pi_posted_by
-        , pi_posted_by_name
-        , CLOCK_TIMESTAMP()::TIMESTAMP WITHOUT TIME ZONE
-        , 'defendant_accounts'
-        , po_defendant_account_id::VARCHAR
-        , NULL
-        , 'NOT_ENFORCEMENT'
-        , 'New'
-        , v_document_instance_id
+         pi_document_id                => 'FINOTA'
+       , pi_business_unit_id           => pi_business_unit_id
+       , pi_requested_by               => pi_posted_by
+       , pi_requested_by_name          => pi_posted_by_name
+       , pi_requested_at               => CLOCK_TIMESTAMP()::TIMESTAMP WITHOUT TIME ZONE
+       , pi_associated_record_type     => 'defendant_accounts'
+       , pi_associated_record_id       => po_defendant_account_id::VARCHAR
+       , pi_document_parameters_values => NULL
+       , pi_source                     => 'NOT_ENFORCEMENT'
+       , pi_status                     => 'New'
+       , po_document_instance_id       => v_document_instance_id
     );
 
     po_document_instance_ids := array_append(po_document_instance_ids, v_document_instance_id);
