@@ -261,7 +261,7 @@ public class DraftAccountService {
             BusinessUnitUser unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
             DraftAccountEntity entity = draftAccountTransactional.submitDraftAccount(
                 dto, unitUser.getBusinessUnitUserId(), userState.getDisplayName());
-            log.debug(":submitDraftAccount: created in DB: {}", entity);
+            log.debug(":submitDraftAccount: created in DB with ID: {}", entity.getDraftAccountId());
 
             loggingService.pdplForDraftAccount(entity, Action.SUBMIT, userState);
 
