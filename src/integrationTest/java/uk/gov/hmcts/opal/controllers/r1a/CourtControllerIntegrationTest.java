@@ -17,14 +17,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -38,7 +39,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_from_courts.sql", executionPhase = AFTER_TEST_CLASS)
 @Isolated
 @Tag("ExtendedTest")
-class CourtControllerIntegrationTest extends AbstractIntegrationTest {
+class CourtControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     private static final String URL_BASE = "/courts";
 
@@ -47,10 +48,10 @@ class CourtControllerIntegrationTest extends AbstractIntegrationTest {
     private static final String GET_COURTS_REF_DATA_RESPONSE =
         SchemaPaths.REFERENCE_DATA + "/getCourtsRefDataResponse.json";
 
-    @MockitoSpyBean
+    @Autowired
     private JsonSchemaValidationService jsonSchemaValidationService;
 
-    @MockitoSpyBean
+    @Autowired
     private CourtLiteRepository courtLiteRepository;
 
     @Test

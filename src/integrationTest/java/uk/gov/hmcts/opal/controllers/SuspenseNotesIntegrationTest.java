@@ -27,7 +27,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -38,15 +37,16 @@ import uk.gov.hmcts.opal.entity.NoteEntity;
 import uk.gov.hmcts.opal.entity.NoteType;
 import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.NoteRepository;
 import uk.gov.hmcts.opal.repository.SuspenseItemRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql("classpath:db/insertData/insert_into_suspense_notes.sql")
 @Sql(scripts = "classpath:db/deleteData/delete_from_suspense_notes.sql", executionPhase = AFTER_TEST_METHOD)
-class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
+class SuspenseNotesIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final short BUSINESS_UNIT_ID = 10403;
     private static final long ITEM_ID = 99000000104031L;
@@ -59,7 +59,7 @@ class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private SuspenseItemRepository suspenseItemRepository;
 
-    @MockitoBean
+    @Autowired
     private FeatureToggleApi featureToggleApi;
 
     @BeforeEach

@@ -20,10 +20,10 @@ import org.postgresql.util.PSQLState;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.InterfaceFileRepository;
 import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
 import uk.gov.hmcts.opal.repository.InterfaceMessageRepository;
@@ -40,11 +40,11 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_interface_jobs_for_deletion_test.sql",
     executionPhase = AFTER_TEST_METHOD)
-public class DeleteInterfaceJobsIntegrationTest extends AbstractIntegrationTest {
+public class DeleteInterfaceJobsIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/testing-support/interface-jobs";
 
-    @MockitoSpyBean
+    @Autowired
     private InterfaceJobService interfaceJobService;
 
     @Autowired

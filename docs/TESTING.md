@@ -326,6 +326,16 @@ against a local candidate from a consumer build with the published artifact.
 
 ## Integration context groups
 
+Spring integration tests use the interfaces in `uk.gov.hmcts.opal.release` to select shared feature-flag defaults:
+all releases disabled, Release 1A, Release 1B, Release 1B-1-1, or Release 1C. The states are cumulative: 1B
+includes 1A, and 1C includes both 1B sub-releases and all the 1C flags. The interfaces disable LaunchDarkly by
+default so tests use their configured flag values. Select the group for the behaviour under test, rather than the
+test package name. Retain explicit test properties for deliberately independent flag combinations or an enabled
+LaunchDarkly client; for example, a test may exercise 1C payment while 1B is disabled.
+
+These are feature-flag groups, not a limit of five Spring contexts. Profiles, security, mock overrides, dynamic
+properties, nested tests and other test properties can still produce separate contexts.
+
 For full-context tests, reuse [AbstractIntegrationTest](../src/integrationTest/java/uk/gov/hmcts/opal/AbstractIntegrationTest.java)
 and its existing MockMvc, container and user-state setup. Use
 [AbstractIntegrationWithSecurityTest](../src/integrationTest/java/uk/gov/hmcts/opal/AbstractIntegrationWithSecurityTest.java)
@@ -345,8 +355,10 @@ investigate context-cache/memory behaviour:
 | `./gradlew -PextendedTests=true integration` | Full integration regression and failures that depend on cross-family ordering or shared state. |
 
 The full `integration` task runs compatible Spring test classes next to each other so the worker can reuse their
-cached contexts. The orderer groups by Spring's merged configuration and keeps nested, context-hierarchy and
-`@DirtiesContext` tests out of those groups. To reproduce the original order for a comparison or investigation,
+cached contexts. The orderer groups classes by the set of Spring configurations used by the class and its nested
+tests. Context-hierarchy and `@DirtiesContext` tests stay out of those groups. The context cache holds eight entries;
+this trades additional memory for fewer reloads.
+To reproduce the original order for a comparison or investigation,
 run `./gradlew -PgroupIntegrationContexts=false integration`.
 
 Java 21 and Docker/Testcontainers are required, including the normal integration images and legacy gateway on

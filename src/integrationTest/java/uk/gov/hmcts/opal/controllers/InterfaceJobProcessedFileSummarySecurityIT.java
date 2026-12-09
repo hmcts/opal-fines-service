@@ -13,31 +13,23 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1c-payment=true",
-    "launchdarkly.default-flag-values.is-legacy-mode=false"
-})
 @DisplayName("Interface Job Processed File Summary Security Integration Tests")
 @Sql(scripts = "classpath:db/insertData/insert_into_interface_job_processed_file_summary.sql",
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_interface_job_processed_file_summary.sql",
      executionPhase = AFTER_TEST_METHOD)
-class InterfaceJobProcessedFileSummarySecurityIT extends AbstractIntegrationWithSecurityTest {
+class InterfaceJobProcessedFileSummarySecurityIT extends AbstractIntegrationWithSecurityTest
+    implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs/257601/processed-file-summary";
     private static final short BUSINESS_UNIT_ID = 2576;
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @Test
     @DisplayName("PO-2576 INT.07 - rejects a request without an access token")

@@ -19,30 +19,31 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.debtordetail.Language;
 import uk.gov.hmcts.opal.entity.defendantaccount.AssociationType;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @Slf4j(topic = "opal.DefendantPartyPostIntegrationTest")
-class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
+
+    @Autowired
+    private LoggingService loggingService;
 
     private static final long ACCOUNT_ID = 24010L;
     private static final String BU_ID = "78";
     private static final String URI_DEFENDANT_ACCOUNT_PARTIES
         = URL_BASE + "/" + ACCOUNT_ID + "/defendant-account-parties";
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     private String validCommonFields() {
         return """

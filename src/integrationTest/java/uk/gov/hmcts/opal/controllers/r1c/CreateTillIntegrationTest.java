@@ -3,6 +3,8 @@ package uk.gov.hmcts.opal.controllers.r1c;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -23,8 +25,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
@@ -35,19 +35,16 @@ import uk.gov.hmcts.opal.entity.PaymentMethod;
 import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.TillStatusEnum;
 import uk.gov.hmcts.opal.exception.ReportGenerationException;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
-import uk.gov.hmcts.opal.service.report.PreAllocatedCashTillService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-payment=true")
+
 @DisplayName("POST /tills integration tests")
 @Tag("ExtendedTest")
-class CreateTillIntegrationTest extends AbstractIntegrationTest {
-
-    @MockitoBean
-    private PreAllocatedCashTillService preAllocatedCashTillService;
+class CreateTillIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Autowired
     private TillRepository tillRepository;
@@ -197,6 +194,8 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
+        doReturn(1L).when(preAllocatedCashTillService)
+            .createPreAllocatedReportInstance(anyLong(), anyLong(), anyString());
 
         // Act
         mockMvc.perform(post(URL)
@@ -250,8 +249,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
-        when(preAllocatedCashTillService.createPreAllocatedReportInstance(anyLong(), anyLong(), anyString()))
-            .thenThrow(new ReportGenerationException("Report creation failed", new RuntimeException()));
+        doThrow(new ReportGenerationException("Report creation failed", new RuntimeException())).when(preAllocatedCashTillService).createPreAllocatedReportInstance(anyLong(), anyLong(), anyString());
 
         mockMvc.perform(post(URL)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())

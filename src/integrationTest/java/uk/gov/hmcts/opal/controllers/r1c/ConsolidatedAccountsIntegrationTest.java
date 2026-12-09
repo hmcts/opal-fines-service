@@ -25,28 +25,28 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.controllers.r1b.AbstractOpalDefendantsIntegrationTest;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
 @Sql(
     scripts = "classpath:db/deleteData/delete_from_consolidated_accounts.sql",
@@ -59,7 +59,10 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
 @DisplayName("Defendant Account Consolidated Accounts Controller Integration Tests")
 @Tag("ExtendedTest")
-class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1CEnabled {
+
+    @Autowired
+    private LoggingService loggingService;
 
     private static final long MASTER_ACCOUNT_ID = 233300L;
     private static final long CHILD_ACCOUNT_ID = 233301L;
@@ -69,12 +72,6 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
     private static final short BUSINESS_UNIT_ID = 78;
     private static final short DIFFERENT_BUSINESS_UNIT_ID = 77;
     private static final String URL = URL_BASE + "/%d/consolidated-accounts";
-
-    @MockitoBean
-    private UserStateService userStateService;
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @BeforeEach
     void setupConsolidatedAccountsData() {

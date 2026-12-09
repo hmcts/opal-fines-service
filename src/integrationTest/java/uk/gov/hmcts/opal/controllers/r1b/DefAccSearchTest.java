@@ -19,7 +19,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.core.JacksonException;
@@ -28,7 +27,7 @@ import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.generated.model.DefendantAccountSearchDefendantDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.PostDefendantAccountSearchRequestDefendantAccount;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -43,14 +42,11 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 )
 @DisplayName("Defendant Accounts Search Controller Integration Tests")
 @Tag("ExtendedTest")
-public class DefAccSearchTest extends AbstractIntegrationTest {
+public class DefAccSearchTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String DEFENDANT_ACCOUNT_SEARCH_API_URL = "/defendant-accounts/search";
 
     private static final String AUTHORIZATION_HEADER = "authorization";
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @BeforeEach
     void setUpLogging() {

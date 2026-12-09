@@ -36,12 +36,14 @@ import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.service.persistence.DefendantAccountHeaderViewRepositoryService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @DisplayName("Defendant Account Summary View Integration Tests")
-class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsIntegrationTest
+    implements Release1BEnabled {
 
     private static final String HEADER_SUMMARY_URL = "/defendant-accounts/{id}/header-summary";
     private static final long ACCOUNT_ID = 77L;

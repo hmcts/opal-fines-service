@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -30,7 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = AFTER_TEST_METHOD
 )
 @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-class DeleteManualTillsIntegrationTest extends AbstractIntegrationTest {
+class DeleteManualTillsIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/testing-support/tills";
     private static final long FIRST_TILL_ID = 99000000836300L;

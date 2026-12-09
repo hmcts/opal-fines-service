@@ -17,12 +17,14 @@ import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectEntityNotFoun
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @DisplayName("Defendant Account At A Glance Payment Terms Integration Tests")
-class DefendantAccountAtAGlanceIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class DefendantAccountAtAGlanceIntegrationTest extends AbstractOpalDefendantsIntegrationTest
+    implements Release1BEnabled {
 
     private static final long ACCOUNT_MULTI_TERMS_ONE_ACTIVE = 262901L;
     private static final long ACCOUNT_NO_ACTIVE_TERMS = 262902L;

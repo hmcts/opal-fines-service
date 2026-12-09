@@ -20,11 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.dto.ToJsonString;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -37,9 +36,6 @@ class LegacyDefendantsPartyIntegrationTest extends AbstractLegacyDefendantsInteg
 
     private static final String ALIASES_PATH =
         "$.defendant_account_party.party_details.organisation_details.organisation_aliases";
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     private static final String PUT_PARTY_REQUEST = """
         {

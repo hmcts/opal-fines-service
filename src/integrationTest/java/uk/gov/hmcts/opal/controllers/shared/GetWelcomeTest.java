@@ -13,6 +13,7 @@ import uk.gov.hmcts.opal.common.user.authentication.exception.CommonGlobalExcept
 import uk.gov.hmcts.opal.common.controllers.advice.OpalGlobalExceptionHandler;
 import uk.gov.hmcts.opal.controllers.AbstractWebMvcIntegrationTest;
 import uk.gov.hmcts.opal.controllers.RootController;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -30,7 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Import({RootController.class, JsonSchemaValidationService.class, OpalGlobalExceptionHandler.class})
 @Slf4j(topic = "opal.GetWelcomeTest")
 @DisplayName("Get Welcome Test Integration Tests")
-class GetWelcomeTest extends AbstractWebMvcIntegrationTest {
+class GetWelcomeTest extends AbstractWebMvcIntegrationTest implements Release1CEnabled {
 
     @Test
     @DisplayName("Should welcome upon root request with 200 response code")

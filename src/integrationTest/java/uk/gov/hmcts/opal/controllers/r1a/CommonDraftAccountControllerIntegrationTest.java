@@ -22,7 +22,7 @@ import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
@@ -49,7 +49,7 @@ import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
     executionPhase = AFTER_TEST_CLASS
 )
 @DisplayName("CommonDraftAccountControllerIntegrationTest")
-class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTest {
+class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     static final Short BU_ID = (short)73;
     static final String URL_BASE = "/draft-accounts";
@@ -70,9 +70,6 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
         FIXED_DATE_TIME.toInstant(),
         ZoneOffset.UTC
     );
-
-    @MockitoBean
-    LoggingService loggingService;
 
     @MockitoBean
     SecurityEventLoggingService securityEventLoggingService;

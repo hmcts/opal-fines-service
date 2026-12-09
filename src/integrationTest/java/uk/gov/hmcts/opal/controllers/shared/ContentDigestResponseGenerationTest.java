@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -19,7 +20,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     "opal.common.content-digest.request.auto-generate=true",
     "opal.common.content-digest.response.enforce=false"
 })
-class ContentDigestResponseGenerationTest extends AbstractContentDigestIntegrationTest {
+class ContentDigestResponseGenerationTest extends AbstractContentDigestIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-2878")

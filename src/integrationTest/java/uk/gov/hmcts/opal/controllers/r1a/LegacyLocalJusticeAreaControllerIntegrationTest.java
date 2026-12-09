@@ -37,6 +37,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
@@ -52,7 +53,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @DisplayName("Legacy Local Justice Area Controller Integration Test")
 @Isolated
 @Tag("ExtendedTest")
-class LegacyLocalJusticeAreaControllerIntegrationTest extends AbstractIntegrationTest {
+class LegacyLocalJusticeAreaControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     private static final String URL_BASE = "/local-justice-areas";
     private static final String LJA_TYPE_PARAM = "lja_type";

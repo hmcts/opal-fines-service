@@ -20,35 +20,29 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestConstructor;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.MiscellaneousAccountEntity;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.MiscellaneousAccountRepository;
 import uk.gov.hmcts.opal.repository.PartyRepository;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
-import uk.gov.hmcts.opal.service.UserStateService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles("integration")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-@MockitoSpyBean(types = MiscellaneousAccountRepository.class)
 @DisplayName("Tills Integration Tests")
 @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
 @Sql(scripts = "classpath:db/insertData/insert_into_get_till.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_get_till.sql", executionPhase = AFTER_TEST_METHOD)
-class TillsIntegrationTest extends AbstractIntegrationTest {
+class TillsIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/tills/99000000836200";
     private static final Short BUSINESS_UNIT_ID = (short) 8362;
-
-    @MockitoBean
-    private UserStateService userStateService;
 
     private final PaymentInRepository paymentInRepository;
     private final MiscellaneousAccountRepository miscellaneousAccountRepository;
@@ -71,8 +65,8 @@ class TillsIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-3635")
     @Sql(scripts = "classpath:db/insertData/insert_into_get_till_durable.sql", executionPhase = BEFORE_TEST_METHOD)
     void returnsDurablePayersWithoutChangingRecords() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of(BUSINESS_UNIT_ID));
+        doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS);
         List<PaymentInEntity> before = paymentInRepository
             .findByTillEntity_TillIdOrderByPaymentDateAscPaymentInIdAsc(99000000836200L);
         long partyCount = partyRepository.count();
@@ -108,8 +102,8 @@ class TillsIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-11366")
     @JiraEpic("PO-3635")
     void rejectsMissingDurableAccount() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of(BUSINESS_UNIT_ID));
+        doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS);
         PaymentInEntity payment = paymentInRepository.findById(99000000836250L).orElseThrow();
         payment.setAssociatedRecordType(MISCELLANEOUS_ACCOUNTS);
         paymentInRepository.saveAndFlush(payment);
@@ -126,8 +120,8 @@ class TillsIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-3635")
     @Sql(scripts = "classpath:db/insertData/insert_into_get_till_durable.sql", executionPhase = BEFORE_TEST_METHOD)
     void rejectsMissingDurableParty() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of(BUSINESS_UNIT_ID));
+        doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS);
         List<Long> accountIds = List.of(99000000836280L, 99000000836281L);
         List<MiscellaneousAccountEntity> accounts = miscellaneousAccountRepository
             .findWithPartyByMiscellaneousAccountIdIn(accountIds);
@@ -157,8 +151,8 @@ class TillsIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-3629")
     @JiraEpic("PO-3635")
     void returnsTill() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of(BUSINESS_UNIT_ID));
+        doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL))
             .andExpect(status().isOk())
@@ -197,8 +191,8 @@ class TillsIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-3629")
     @JiraEpic("PO-3635")
     void rejectsUnpermittedBusinessUnit() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+        doReturn(List.of()).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL))
             .andExpect(status().isForbidden())

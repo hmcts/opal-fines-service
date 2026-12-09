@@ -21,20 +21,18 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.generated.model.EnforcementAccountTypeCommon;
 import uk.gov.hmcts.opal.generated.model.GetEnforcementAccountTypes200Response;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @Slf4j(topic = "opal.EnforcementAccountTypesTest")
 @DisplayName("Enforcement Account Types Integration Test")
-public class EnforcementAccountTypesTest extends AbstractIntegrationTest {
+public class EnforcementAccountTypesTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String URL = "/enforcement-accounts-types";
 
-    @TestPropertySource(properties = {
-        "launchdarkly.enabled=false",
-        "launchdarkly.default-flag-values.release-1c-auto-enforcement-config=true"
-    })
+    @TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-auto-enforcement-config=true")
     @Nested
     class FeatureOn {
 

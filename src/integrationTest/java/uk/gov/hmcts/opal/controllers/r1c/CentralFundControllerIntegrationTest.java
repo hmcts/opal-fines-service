@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.CentralFundProjection;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -40,7 +41,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_from_central_funds.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.CentralFundControllerIntegrationTest")
 @DisplayName("Central Fund Controller Integration Tests")
-class CentralFundControllerIntegrationTest extends AbstractIntegrationTest {
+class CentralFundControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL_BASE = "/central-funds";
     private static final String AUTH_HEADER = "Bearer test-token";

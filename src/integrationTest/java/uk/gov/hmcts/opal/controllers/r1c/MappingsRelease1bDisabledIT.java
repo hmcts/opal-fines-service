@@ -14,15 +14,15 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles("integration")
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1b=false"
-})
+
 @DisplayName("Mappings with Release 1B disabled")
-class MappingsRelease1bDisabledIT extends AbstractIntegrationTest {
+@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-payment=true")
+class MappingsRelease1bDisabledIT extends AbstractIntegrationTest implements Release1AEnabled {
 
     @ParameterizedTest
     @ValueSource(strings = {"method-of-payment", "source", "suspense-reason"})

@@ -22,6 +22,7 @@ import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.report.operation.SummaryOperationReportRowDto;
 import uk.gov.hmcts.opal.dto.report.operation.SummaryReportTotalsRowDto;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.report.operation.OperationSummaryReport;
 import uk.gov.hmcts.opal.service.report.operation.PaymentReportService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -35,7 +36,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @RequiredArgsConstructor
 @Tag("ExtendedTest")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class PaymentSummaryReportServiceTest extends AbstractIntegrationTest {
+class PaymentSummaryReportServiceTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private final PaymentReportService service;
 

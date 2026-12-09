@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.ControlTotalRepository;
 import uk.gov.hmcts.opal.repository.CourtFeeRepository;
 import uk.gov.hmcts.opal.repository.CourtFeesReceivedRepository;
@@ -31,7 +32,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @Sql(scripts = "classpath:db/deleteData/delete_from_manual_suspense_item_for_deletion_test.sql",
     executionPhase = AFTER_TEST_METHOD)
 @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-class DeleteManualSuspenseItemIntegrationTest extends AbstractIntegrationTest {
+class DeleteManualSuspenseItemIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/testing-support/suspense-items/";
     private static final long SUSPENSE_ITEM_ID = 99000000836503L;

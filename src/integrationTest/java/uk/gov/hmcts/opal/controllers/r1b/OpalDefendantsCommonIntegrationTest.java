@@ -12,17 +12,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.context.ActiveProfiles;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import org.springframework.test.context.jdbc.Sql;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.OpalDefendantsCommonIntegrationTest")
-class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegrationTest {
+class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegrationTest implements Release1BEnabled {
 
     @Autowired
     private LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;

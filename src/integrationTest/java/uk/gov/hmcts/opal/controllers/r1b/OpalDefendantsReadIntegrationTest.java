@@ -29,10 +29,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.dto.ToJsonString;
@@ -43,7 +43,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 
 @Slf4j(topic = "opal.OpalDefendantsReadIntegrationTest")
-class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
     @Autowired
     private ResultLegacyRepository legacyResults;
@@ -128,7 +128,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
                 .value("Opal at-a-glance LJA"));
     }
 
-    @MockitoBean
+    @Autowired
     private LoggingService personalDataloggingService;
 
     @BeforeEach

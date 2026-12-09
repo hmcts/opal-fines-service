@@ -35,6 +35,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
@@ -42,13 +43,13 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(scripts = "classpath:db/insertData/insert_into_local_justice_area.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_local_justice_area.sql", executionPhase = AFTER_TEST_CLASS)
 @DisplayName("Opal Local Justice Area Controller Integration Test")
 @Isolated
 @Tag("ExtendedTest")
-class OpalLocalJusticeAreaControllerIntegrationTest extends AbstractIntegrationTest {
+class OpalLocalJusticeAreaControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     private static final String URL_BASE = "/local-justice-areas";
     private static final String LJA_TYPE_PARAM = "lja_type";

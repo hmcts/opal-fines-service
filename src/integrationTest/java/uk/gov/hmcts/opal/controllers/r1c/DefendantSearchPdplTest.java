@@ -30,8 +30,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -40,32 +38,25 @@ import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.generated.model.PostDefendantAccountSearchRequestDefendantAccount;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.gov.hmcts.opal.service.proxy.DefendantAccountServiceProxy;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1b=true",
-    "launchdarkly.default-flag-values.release-1c-write-off=true",
-    "launchdarkly.default-flag-values.release-1c-payment=false"
-})
+@ActiveProfiles({"integration"})
+@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-payment=false")
 @Sql(scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Tag("ExtendedTest")
-class DefendantSearchPdplTest extends AbstractIntegrationTest {
+class DefendantSearchPdplTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String BUSINESS_IDENTIFIER = "Search Account Results - Consolidation - Individual Defendants";
 
-    @MockitoBean
-    private LoggingService loggingService;
-
-    @MockitoSpyBean
+    @Autowired
     private FeatureToggleApi featureToggleApi;
 
-    @MockitoSpyBean
+    @Autowired
     private DefendantAccountServiceProxy defendantAccountServiceProxy;
 
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")

@@ -39,6 +39,7 @@ import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.defendanttransaction.DefendantTransactionType;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementEntity;
 import uk.gov.hmcts.opal.entity.paymentterms.PaymentTermsEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.EnforcementRepository;
 import uk.gov.hmcts.opal.repository.PaymentTermsRepository;
@@ -57,7 +58,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @RequiredArgsConstructor
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 @Tag("ExtendedTest")
-public class EnforcementDetailedReportServiceTest extends AbstractIntegrationTest {
+public class EnforcementDetailedReportServiceTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private final EnforcementReportService service;
     private final DefendantAccountRepository defendantAccountRepository;

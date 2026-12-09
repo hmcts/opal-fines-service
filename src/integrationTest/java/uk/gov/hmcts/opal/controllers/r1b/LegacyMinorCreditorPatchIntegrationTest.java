@@ -1,5 +1,7 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -17,12 +19,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpClientErrorException;
@@ -45,6 +47,7 @@ import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -53,7 +56,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/insertData/insert_into_minor_creditors.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_minor_creditors.sql", executionPhase = AFTER_TEST_METHOD)
 @Slf4j(topic = "opal.LegacyMinorCreditorPatchIntegrationTest")
-class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerIntegrationTest {
+class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerIntegrationTest
+    implements Release1BEnabled {
 
     private static final String URL_BASE = "/minor-creditor-accounts";
     private static final long PATCH_MINOR_CREDITOR_ACCOUNT_ID = 607L;
@@ -62,7 +66,7 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     private static final String GET_MINOR_CREDITOR_ACCOUNT = "getMinorCreditorAccount";
     private static final String GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY = "getMinorCreditorAccountHeaderSummary";
 
-    @MockitoBean
+    @Autowired
     private GatewayService gatewayService;
 
     @BeforeEach
@@ -106,12 +110,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @JiraTestKey("PO-7605")
     void patchMinorCreditor_success_returns200() throws Exception {
         authorisePatchUser();
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyPatchResponse())).when(gatewayService).postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyUpdateMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyPatchResponse()));
+        );
 
         ResultActions resultActions = performLegacyPatch(PATCH_MINOR_CREDITOR_ACCOUNT_ID, "\"1\"");
 
@@ -237,13 +241,13 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @JiraTestKey("PO-7603")
     void patchMinorCreditor_notFound_returns404() throws Exception {
         authorisePatchUser();
-        when(gatewayService.postToGateway(
+        doThrow(HttpClientErrorException.create(
+            HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyUpdateMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenThrow(HttpClientErrorException.create(
-            HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+        );
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -259,13 +263,13 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @JiraTestKey("PO-7606")
     void patchMinorCreditor_timeout_returns408() throws Exception {
         authorisePatchUser();
-        when(gatewayService.postToGateway(
+        doThrow(HttpClientErrorException.create(
+            HttpStatusCode.valueOf(408), "Request Timeout", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyUpdateMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenThrow(HttpClientErrorException.create(
-            HttpStatusCode.valueOf(408), "Request Timeout", HttpHeaders.EMPTY, null, null));
+        );
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -281,13 +285,13 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @JiraTestKey("PO-7607")
     void patchMinorCreditor_staleVersion_returns409() throws Exception {
         authorisePatchUser();
-        when(gatewayService.postToGateway(
+        doThrow(HttpClientErrorException.create(
+            HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyUpdateMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenThrow(HttpClientErrorException.create(
-            HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY, null, null));
+        );
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -303,13 +307,13 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @JiraTestKey("PO-7608")
     void patchMinorCreditor_serviceUnavailable_returns503() throws Exception {
         authorisePatchUser();
-        when(gatewayService.postToGateway(
+        doThrow(HttpServerErrorException.create(
+            HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyUpdateMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenThrow(HttpServerErrorException.create(
-            HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", HttpHeaders.EMPTY, null, null));
+        );
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -325,13 +329,13 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @JiraTestKey("PO-7604")
     void patchMinorCreditor_serverError_returns500() throws Exception {
         authorisePatchUser();
-        when(gatewayService.postToGateway(
+        doThrow(HttpServerErrorException.create(
+            HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyUpdateMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenThrow(HttpServerErrorException.create(
-            HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", HttpHeaders.EMPTY, null, null));
+        );
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,

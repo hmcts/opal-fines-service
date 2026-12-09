@@ -2,6 +2,7 @@ package uk.gov.hmcts.opal.controllers.shared;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
@@ -25,7 +26,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
@@ -35,9 +35,9 @@ import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.InterfaceFileRepository;
 import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
-import uk.gov.hmcts.opal.service.UserStateService;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -49,7 +49,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_interface_jobs_create.sql",
      executionPhase = AFTER_TEST_METHOD)
-class InterfaceJobsCreateIT extends AbstractIntegrationTest {
+class InterfaceJobsCreateIT extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs";
     private static final Short BUSINESS_UNIT_ID = 2577;
@@ -65,9 +65,6 @@ class InterfaceJobsCreateIT extends AbstractIntegrationTest {
 
     @Autowired
     private JsonSchemaValidationService jsonSchemaValidationService;
-
-    @MockitoBean
-    private UserStateService userStateService;
 
     @Test
     @DisplayName("PO-2577 INT.04/05 - Returns documented response")
@@ -172,9 +169,8 @@ class InterfaceJobsCreateIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-10081")
     void rejectsCreateWithoutPermission() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
-            .thenReturn(List.of());
+        doReturn(List.of()).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(post(URL)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -282,9 +278,8 @@ class InterfaceJobsCreateIT extends AbstractIntegrationTest {
     }
 
     private void stubPermission() {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
-            .thenReturn(List.of(BUSINESS_UNIT_ID));
+        doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
     }
 
     private InterfaceJobEntity singleJob(String interfaceName) {

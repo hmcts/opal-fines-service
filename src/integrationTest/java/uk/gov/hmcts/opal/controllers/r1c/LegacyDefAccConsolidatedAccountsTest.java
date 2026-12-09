@@ -2,6 +2,8 @@ package uk.gov.hmcts.opal.controllers.r1c;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -29,11 +31,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpClientErrorException;
@@ -54,9 +56,7 @@ import uk.gov.hmcts.opal.dto.legacy.LegacyGetDefendantAccountHeaderSummaryRespon
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetDefendantAccountRequest;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
-import uk.gov.hmcts.opal.repository.ConsolidatedAccountRepository;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.legacy.LegacyDefendantAccountService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -64,37 +64,19 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration", "legacy"})
 @DisplayName("Legacy Defendant Account Consolidated Accounts Integration Tests")
-class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
+class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL_BASE = "/defendant-accounts";
     private static final String AUTH_HEADER = "Bearer test-token";
 
-    @MockitoBean
-    private UserStateService userStateService;
-
-    @MockitoBean
-    private AccessTokenService accessTokenService;
-
-    @MockitoBean
-    private UserStateClientService userStateClientService;
-
-    @MockitoBean
+    @Autowired
     private GatewayService gatewayService;
-
-    @MockitoBean
-    private LoggingService loggingService;
-
-    @MockitoBean
-    private ConsolidatedAccountRepository consolidatedAccountRepository;
 
     @BeforeEach
     void setupUserState() {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
+        doReturn(UserStateUtil.allPermissionsUser()).when(userStateService).getUserStateV1FromSecurityContext();
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-        when(gatewayService.postToGateway(
-            eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
-            eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull()
-        )).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             LegacyGetDefendantAccountRequest request = invocation.getArgument(2);
             boolean organisation = "233302".equals(request.getDefendantAccountId());
             LegacyGetDefendantAccountHeaderSummaryResponse header =
@@ -102,7 +84,10 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
                     .partyDetails(LegacyPartyDetails.builder().organisationFlag(organisation).build())
                     .build();
             return new GatewayService.Response<>(HttpStatus.OK, header, null, null);
-        });
+        }).when(gatewayService).postToGateway(
+            eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
+            eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull()
+        );
     }
 
     @Test
@@ -114,12 +99,12 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
         ArgumentCaptor<LegacyGetDefendantAccountRequest> requestCaptor =
             ArgumentCaptor.forClass(LegacyGetDefendantAccountRequest.class);
 
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null)).when(gatewayService).postToGateway(
             eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
             eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
             requestCaptor.capture(),
             isNull()
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null));
+        );
 
         performGetConsolidatedAccounts(233300L)
             .andExpect(status().isOk())
@@ -202,8 +187,7 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9411")
     void getConsolidatedAccounts_whenPermissionInSameBusinessUnit_returnsOk() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
         mockLegacyResponse(legacyResponse());
 
         performGetConsolidatedAccounts(233300L)
@@ -217,8 +201,7 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9406")
     void getConsolidatedAccounts_whenPermissionInDifferentBusinessUnit_returnsOk() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
         mockLegacyResponse(legacyResponse());
 
         performGetConsolidatedAccounts(233300L)
@@ -247,17 +230,17 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
                 LegacyGetDefendantAccountHeaderSummaryResponse.builder()
                     .hasConsolidatedAccounts(false).version(BigInteger.valueOf(2L)).build(), null, null));
         }
-        when(gatewayService.postToGateway(
-            eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
-            eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
-            any(),
-            isNull()
-        )).thenReturn(new GatewayService.Response<>(
+        doReturn(new GatewayService.Response<>(
             HttpStatus.OK,
             legacy,
             null,
             null
-        ));
+        )).when(gatewayService).postToGateway(
+            eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
+            eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
+            any(),
+            isNull()
+        );
 
         performGetConsolidatedAccounts(233300L)
             .andExpect(status().isOk())
@@ -310,7 +293,7 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9412")
     void getConsolidatedAccounts_whenUserLacksPermission_returnsForbidden() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.noPermissionsUser());
+        doReturn(UserStateUtil.noPermissionsUser()).when(userStateService).getUserStateV1FromSecurityContext();
 
         performGetConsolidatedAccounts(233300L)
             .andExpect(status().isForbidden())
@@ -348,12 +331,12 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9410")
     void getConsolidatedAccounts_returnsOnlyDocumentedFields() throws Exception {
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null)).when(gatewayService).postToGateway(
             eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
             eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
             any(),
             isNull()
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null));
+        );
 
         MvcResult result = performGetConsolidatedAccounts(233300L)
             .andExpect(status().isOk())
@@ -378,12 +361,12 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
     }
 
     private void mockLegacyResponse(LegacyGetDefendantAccountConsolidatedAccountsResponse response) {
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, response, null, null)).when(gatewayService).postToGateway(
             eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
             eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
             any(),
             isNull()
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, response, null, null));
+        );
     }
 
     private LegacyGetDefendantAccountConsolidatedAccountsResponse legacyResponse() {

@@ -13,15 +13,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_PAYMENT;
 
 import com.launchdarkly.sdk.LDContext;
-import com.launchdarkly.sdk.server.interfaces.LDClientInterface;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -35,14 +35,11 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 })
 @DisplayName("Interface Jobs Create Feature Toggle Integration Tests")
 @Tag("ExtendedTest")
-class InterfaceJobsCreateFeatureToggleDisabledIT extends AbstractIntegrationTest {
+class InterfaceJobsCreateFeatureToggleDisabledIT extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs";
 
-    @MockitoBean
-    private LDClientInterface ldClient;
-
-    @MockitoBean
+    @Autowired
     private InterfaceJobService interfaceJobService;
 
     @Test

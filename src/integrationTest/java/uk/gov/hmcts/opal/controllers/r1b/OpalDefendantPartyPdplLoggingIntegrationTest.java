@@ -17,28 +17,30 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("OPAL Defendant Account Party PDPO Logging Integration Tests")
-class OpalDefendantPartyPdplLoggingIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class OpalDefendantPartyPdplLoggingIntegrationTest extends AbstractOpalDefendantsIntegrationTest
+    implements Release1BEnabled {
+
+    @Autowired
+    private LoggingService loggingService;
 
     private static final long DEFENDANT_ACCOUNT_ID = 77L;
     private static final long DEFENDANT_PARTY_ID = 77L;
     private static final long PARENT_GUARDIAN_ACCOUNT_ID = 10004L;
     private static final long PARENT_GUARDIAN_PARTY_ID = 10004L;
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @BeforeEach
     void authoriseUserAndAcceptPdpoLogs() {

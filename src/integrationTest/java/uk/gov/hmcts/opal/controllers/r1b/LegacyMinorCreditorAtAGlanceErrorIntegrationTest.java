@@ -45,6 +45,7 @@ import uk.gov.hmcts.opal.mapper.legacy.LegacyUpdateMinorCreditorAccountResponseM
 import uk.gov.hmcts.opal.mapper.legacy.MinorCreditorAccountHeaderSummaryResponseLegacyMapper;
 import uk.gov.hmcts.opal.mapper.request.UpdateMinorCreditorAccountRequestMapper;
 import uk.gov.hmcts.opal.mapper.response.MinorCreditorAccountAtAGlanceResponseMapper;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.gov.hmcts.opal.service.MinorCreditorService;
@@ -79,7 +80,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     OpalGlobalExceptionHandler.class
 })
 @DisplayName("Minor Creditor Account At A Glance Legacy Error Integration Tests")
-class LegacyMinorCreditorAtAGlanceErrorIntegrationTest extends AbstractWebMvcIntegrationTest {
+class LegacyMinorCreditorAtAGlanceErrorIntegrationTest extends AbstractWebMvcIntegrationTest
+    implements Release1BEnabled {
 
     private static final String AUTH_HEADER = "Bearer test-token";
     private static final String URL = "/minor-creditor-accounts/{id}/at-a-glance";

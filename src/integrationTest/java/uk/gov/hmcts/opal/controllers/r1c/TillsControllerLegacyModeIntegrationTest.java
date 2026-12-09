@@ -10,13 +10,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles({"integration"})
 @TestPropertySource(properties = "launchdarkly.default-flag-values.is-legacy-mode=true")
 @DisplayName("Tills Controller Legacy Mode Integration Test")
-class TillsControllerLegacyModeIntegrationTest extends AbstractIntegrationTest {
+class TillsControllerLegacyModeIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-3423")

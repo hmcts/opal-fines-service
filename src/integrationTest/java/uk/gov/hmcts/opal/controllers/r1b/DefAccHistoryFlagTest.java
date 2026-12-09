@@ -16,7 +16,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @DisplayName("Defendant Account History Feature Flag Integration Test")
 @Tag("ExtendedTest")
 class DefAccHistoryFlagTest extends AbstractRelease1bDisabledIntegrationTest {

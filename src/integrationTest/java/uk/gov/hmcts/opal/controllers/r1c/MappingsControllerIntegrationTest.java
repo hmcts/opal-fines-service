@@ -12,13 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration"})
 @DisplayName("MappingsController Integration Test")
-class MappingsControllerIntegrationTest extends AbstractIntegrationTest {
+class MappingsControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Test
     @DisplayName("GET /mappings/{type} returns defendant account status mappings")

@@ -18,35 +18,36 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.ProsecutorLegacyRepository;
 import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(scripts = "classpath:db/insertData/insert_into_prosecutors.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_prosecutors.sql", executionPhase = AFTER_TEST_CLASS)
 @DisplayName("Opal Prosecutor Controller Integration Test")
 @Isolated
 @Tag("ExtendedTest")
-class OpalProsecutorControllerIntegrationTest extends AbstractIntegrationTest {
+class OpalProsecutorControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     private static final String URL_BASE = "/prosecutors";
 
-    @MockitoSpyBean
+    @Autowired
     private OpalProsecutorRepository opalProsecutorRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private ProsecutorLegacyRepository prosecutorLegacyRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private JsonSchemaValidationService jsonSchemaValidationService;
 
     @Test

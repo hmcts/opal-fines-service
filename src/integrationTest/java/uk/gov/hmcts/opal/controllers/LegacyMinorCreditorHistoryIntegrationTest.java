@@ -2,6 +2,8 @@ package uk.gov.hmcts.opal.controllers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -33,7 +35,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpServerErrorException;
@@ -50,8 +51,7 @@ import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyCre
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyMinorCreditorAccountHistoryItem;
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyMinorCreditorHistoryDetails;
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyMinorCreditorHistoryPostedDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.gov.hmcts.opal.util.XmlUtil;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -62,7 +62,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @DisplayName("Legacy Minor Creditor History Integration Tests")
 @Tag("ExtendedTest")
 @Slf4j(topic = "opal.LegacyMinorCreditorHistoryIntegrationTest")
-class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
+class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String HISTORY_URL = "/minor-creditor-accounts/{accountId}/history";
     private static final String LEGACY_ACTION = "getMinorCreditorAccountHistory";
@@ -71,24 +71,18 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
     private static final short BUSINESS_UNIT_ID = 32645;
     private static final String HISTORY_RESPONSE_SCHEMA = "opal/minor-creditor/getMinorCreditorHistoryResponse.json";
 
-    @MockitoBean
-    private UserStateService userStateService;
-
-    @MockitoBean
+    @Autowired
     private GatewayService gatewayService;
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @Autowired
     private JsonSchemaValidationService jsonSchemaValidationService;
 
     @BeforeEach
     void setUpAuthorisedUser() {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(permissionUser(
+        doReturn(permissionUser(
             BUSINESS_UNIT_ID,
             FinesPermission.SEARCH_AND_VIEW_ACCOUNTS
-        ));
+        )).when(userStateService).getUserStateV1FromSecurityContext();
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
@@ -204,7 +198,7 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
     @DisplayName("PO-2645 legacy history without permission returns 403")
     @JiraTestKey("PO-8693")
     void getMinorCreditorHistory_whenUserLacksPermission_returnsForbidden() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionsUser());
+        doReturn(noPermissionsUser()).when(userStateService).getUserStateV1FromSecurityContext();
 
         getHistory(MINOR_CREDITOR_ACCOUNT_ID)
             .andExpect(status().isForbidden())
@@ -219,18 +213,18 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
     @DisplayName("PO-2645 legacy history gateway failure returns problem response")
     @JiraTestKey("PO-8694")
     void getMinorCreditorHistory_whenGatewayFails_returnsProblemResponse() throws Exception {
-        when(gatewayService.postToGateway(
-            eq(LEGACY_ACTION),
-            eq(MinorCreditorHistoryLegacyResponse.class),
-            any(LegacyGetMinorCreditorAccountHistoryRequest.class),
-            isNull()
-        )).thenThrow(HttpServerErrorException.create(
+        doThrow(HttpServerErrorException.create(
             HttpStatus.INTERNAL_SERVER_ERROR,
             "Internal Server Error",
             HttpHeaders.EMPTY,
             null,
             null
-        ));
+        )).when(gatewayService).postToGateway(
+            eq(LEGACY_ACTION),
+            eq(MinorCreditorHistoryLegacyResponse.class),
+            any(LegacyGetMinorCreditorAccountHistoryRequest.class),
+            isNull()
+        );
 
         getHistory(MINOR_CREDITOR_ACCOUNT_ID)
             .andExpect(status().isInternalServerError())
@@ -389,7 +383,7 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
             eq(MinorCreditorHistoryLegacyResponse.class),
             any(LegacyGetMinorCreditorAccountHistoryRequest.class),
             isNull()
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null));
+        );
     }
 
     private MinorCreditorHistoryLegacyResponse legacyResponse() {

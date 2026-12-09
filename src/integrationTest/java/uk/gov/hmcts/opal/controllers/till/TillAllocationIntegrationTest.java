@@ -31,9 +31,6 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.jms.UncategorizedJmsException;
 import org.springframework.orm.jpa.JpaSystemException;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
@@ -41,29 +38,23 @@ import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.TillStatusEnum;
 import uk.gov.hmcts.opal.generated.model.TillsAllocateItem;
 import uk.gov.hmcts.opal.generated.model.TillsAllocateRequest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
-import uk.gov.hmcts.opal.service.messaging.TillQueuePublisher;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1c-payment=true",
-    "launchdarkly.default-flag-values.is-legacy-mode=false"
-})
-class TillAllocationIntegrationTest extends AbstractIntegrationWithSecurityTest {
+class TillAllocationIntegrationTest extends AbstractIntegrationWithSecurityTest implements Release1CEnabled {
 
     private static final String URL = "/tills/allocate";
     private static final short FIRST_BU = 78;
     private static final short SECOND_BU = 77;
 
-    @MockitoSpyBean
+    @Autowired
     private TillRepository tillRepository;
     @Autowired
     private BusinessUnitRepository businessUnitRepository;
-    @MockitoBean
-    private TillQueuePublisher publisher;
-    @MockitoSpyBean
+    @Autowired
     private FeatureToggleApi featureToggleApi;
 
     private final List<Long> tillIds = new ArrayList<>();

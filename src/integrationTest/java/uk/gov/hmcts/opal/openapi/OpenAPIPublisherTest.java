@@ -15,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -30,7 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     properties = "OPAL_ENABLE_LEGACY_STUB=false"
 )
 @Tag("ExtendedTest")
-class OpenAPIPublisherTest extends AbstractIntegrationTest {
+class OpenAPIPublisherTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Autowired
     private MockMvc mvc;

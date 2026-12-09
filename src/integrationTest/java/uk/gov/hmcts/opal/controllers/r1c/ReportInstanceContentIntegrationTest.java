@@ -8,6 +8,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -42,7 +43,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
@@ -50,8 +50,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.ReportInstanceFileEntity;
 import uk.gov.hmcts.opal.entity.report.SupportedFileType;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.ReportInstanceFileRepository;
-import uk.gov.hmcts.opal.util.UuidProvider;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -61,7 +61,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_report_instance_content_cash_till_data.sql",
     executionPhase = AFTER_TEST_METHOD)
-class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
+class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL_BASE = "/report-instances";
     private static final String TEST_DOCMOSIS_API_KEY = "test-api-key";
@@ -97,9 +97,6 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private ReportInstanceFileRepository reportInstanceFileRepository;
-
-    @MockitoBean
-    private UuidProvider uuidProvider;
 
     @Value("${opal.report.storage.container}")
     private String containerName;
@@ -180,7 +177,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
             @JiraEpic("PO-2248")
             @JiraTestKey("PO-9504")
             void whenCsvRequested_returnsBinaryContent_happyPath() throws Exception {
-                when(uuidProvider.getUuid()).thenReturn(GENERATED_CSV_LOCATION);
+                doReturn(GENERATED_CSV_LOCATION).when(uuidProvider).getUuid();
 
                 mockMvc.perform(authorisedGetContent(CASH_TILL_REPORT_INSTANCE_ID).accept("application/csv"))
                     .andExpectAll(
@@ -193,7 +190,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
             @JiraStory("PO-10579")
             @JiraEpic("PO-3516")
             void whenCsvRequestedAndNoRenderedFileExists_generatesStoresAndReturnsReport() throws Exception {
-                when(uuidProvider.getUuid()).thenReturn(GENERATED_CSV_LOCATION);
+                doReturn(GENERATED_CSV_LOCATION).when(uuidProvider).getUuid();
                 long blobCountBefore = blobCount();
 
                 mockMvc.perform(authorisedGetContent(CASH_TILL_REPORT_INSTANCE_ID).accept("application/csv"))
@@ -243,7 +240,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
             void whenCsvRequestedAndOnlyPdfFileExists_generatesStoresAndReturnsCsvReport() throws Exception {
                 uploadBlob(GENERATED_PDF_LOCATION, "existing pdf content");
                 saveReportInstanceFile(SupportedFileType.PDF, GENERATED_PDF_LOCATION);
-                when(uuidProvider.getUuid()).thenReturn(GENERATED_CSV_LOCATION);
+                doReturn(GENERATED_CSV_LOCATION).when(uuidProvider).getUuid();
                 long blobCountBefore = blobCount();
 
                 mockMvc.perform(authorisedGetContent(CASH_TILL_REPORT_INSTANCE_ID).accept("application/csv"))
@@ -359,7 +356,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
         @JiraStory("PO-3470")
         @JiraEpic("PO-2116")
         void whenCsvRequested_returnsCashListCsv_happyPath() throws Exception {
-            when(uuidProvider.getUuid()).thenReturn(GENERATED_CSV_LOCATION);
+            doReturn(GENERATED_CSV_LOCATION).when(uuidProvider).getUuid();
             mockMvc.perform(authorisedGetContent(CASH_LIST_REPORT_INSTANCE_ID).accept("application/csv"))
                 .andExpectAll(
                     status().isOk(),

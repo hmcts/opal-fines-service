@@ -17,13 +17,15 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles({"integration", "opal"})
 @TestPropertySource(properties = {"opal.testing-support-endpoints.enabled=false"})
 @Tag("ExtendedTest")
-public class TestingSupportEndpointToggleIntegrationTest extends AbstractFeatureToggleIntegrationTest {
+public class TestingSupportEndpointToggleIntegrationTest extends AbstractFeatureToggleIntegrationTest
+    implements Release1CEnabled {
     static Stream<Arguments> testingSupportEndpoints() {
         return Stream.of(
             args("DELETE /testing-support/tills",

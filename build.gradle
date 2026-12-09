@@ -460,7 +460,7 @@ tasks.withType(Test).configureEach {
     }
   }
 
-  systemProperty 'spring.test.context.cache.maxSize', 4
+  systemProperty 'spring.test.context.cache.maxSize', 8
 
   testLogging {
     exceptionFormat = 'full'

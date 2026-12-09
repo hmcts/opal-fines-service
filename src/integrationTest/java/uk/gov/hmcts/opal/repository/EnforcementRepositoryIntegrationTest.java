@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -30,7 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     scripts = "classpath:db/deleteData/delete_from_enforcements_entity_graph.sql",
     executionPhase = AFTER_TEST_METHOD
 )
-class EnforcementRepositoryIntegrationTest extends AbstractIntegrationTest {
+class EnforcementRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long ENFORCEMENT_ID = 910001L;
     private static final long DEFENDANT_ACCOUNT_ID = 910002L;

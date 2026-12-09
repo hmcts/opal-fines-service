@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.controllers.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -27,6 +27,7 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.AllocationRepository;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
 import uk.gov.hmcts.opal.repository.ChequeRepository;
@@ -47,7 +48,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @ActiveProfiles({"integration"})
 @Slf4j(topic = "opal.TestingSupportControllerTest")
 @SuppressWarnings("java:S1874")
-class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
+class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Autowired
     private AllocationRepository allocationRepository;
@@ -89,20 +90,17 @@ class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
     private DynamicConfigService dynamicConfigService;
 
     //TODO FeatureToggleApi more appropriate for an MVC Slice ot Unit test
-    @MockitoBean
+    @Autowired
     private FeatureToggleApi featureToggleApi;
 
 
     //TODO UserStateClientService more appropriate for an MVC Slice ot Unit test
-    @MockitoBean
-    private UserStateClientService userStateClientService;
-
     @Test
     @JiraStory("PO-256")
     @JiraEpic("PO-2233")
     @JiraTestKey("PO-6279")
     void testIsLegacyMode() throws Exception {
-        when(dynamicConfigService.isLegacyMode()).thenReturn(true);
+        doReturn(true).when(dynamicConfigService).isLegacyMode();
 
         mockMvc.perform(get("/testing-support/is-legacy-mode"))
             .andExpect(status().isOk())
@@ -154,7 +152,7 @@ class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
     @JiraTestKey("PO-6282")
     void testGetUserState() throws Exception {
         UserStateV2 userStateV2 = UserStateUtil.permissionUserStateV2((short) 5, FinesPermission.ACCOUNT_ENQUIRY);
-        when(userStateClientService.getUserStateByAuthenticatedUser()).thenReturn(Optional.of(userStateV2));
+        doReturn(Optional.of(userStateV2)).when(userStateClientService).getUserStateByAuthenticatedUser();
 
         mockMvc.perform(get("/testing-support/user-client/0"))
             .andExpect(status().isOk())

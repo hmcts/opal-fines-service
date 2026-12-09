@@ -21,6 +21,7 @@ import uk.gov.hmcts.opal.entity.enforcement.AccountType;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementAccountType;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementAccountTypeEntity;
 import uk.gov.hmcts.opal.generated.model.EnforcementAccountTypeCommon;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -33,13 +34,13 @@ import static uk.gov.hmcts.opal.common.dto.ToJsonString.toJsonString;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Slf4j(topic = "opal.OpalEnforcementAccountTypesPatchIntegrationTest")
 @Sql(
     scripts = "classpath:db/deleteData/delete_from_enforcement_account_types.sql",
     executionPhase = ExecutionPhase.AFTER_TEST_METHOD
 )
-class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegrationTest {
+class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     protected static final String URL_BASE = "/enforcement-accounts-types";
 
@@ -73,10 +74,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         assertEquals(expectedMinBal, changedObject.getMinimumBalance());
     }
 
-    @TestPropertySource(properties = {
-        "launchdarkly.enabled=false",
-        "launchdarkly.default-flag-values.release-1c-auto-enforcement-config=true"
-    })
+    @TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-auto-enforcement-config=true")
     @Nested
     class FeatureOn {
 

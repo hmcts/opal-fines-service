@@ -2,8 +2,10 @@ package uk.gov.hmcts.opal.testsupport;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.ClassDescriptor;
 import org.junit.jupiter.api.ClassOrderer;
 import org.junit.jupiter.api.ClassOrdererContext;
@@ -26,10 +28,10 @@ public final class SpringContextClassOrderer implements ClassOrderer {
     @Override
     public void orderClasses(ClassOrdererContext context) {
         List<? extends ClassDescriptor> descriptors = context.getClassDescriptors();
-        Map<MergedContextConfiguration, Integer> firstPositions = new HashMap<>();
+        Map<Set<MergedContextConfiguration>, Integer> firstPositions = new HashMap<>();
         Map<ClassDescriptor, Integer> positions = new HashMap<>();
         for (ClassDescriptor descriptor : descriptors) {
-            MergedContextConfiguration key = reusableContext(descriptor.getTestClass());
+            Set<MergedContextConfiguration> key = reusableContexts(descriptor.getTestClass());
             int position = positions.size();
             positions.put(descriptor, key == null ? position : firstPositions.computeIfAbsent(key, unused -> position));
         }
@@ -38,8 +40,8 @@ public final class SpringContextClassOrderer implements ClassOrderer {
         descriptors.sort(Comparator.comparingInt(positions::get));
     }
 
-    private static MergedContextConfiguration reusableContext(Class<?> testClass) {
-        if (testClass.getEnclosingClass() != null || hasNestedTests(testClass) || dirtiesContext(testClass)) {
+    private static Set<MergedContextConfiguration> reusableContexts(Class<?> testClass) {
+        if (testClass.getEnclosingClass() != null || dirtiesContext(testClass)) {
             return null;
         }
         if (!TestContextAnnotationUtils.hasAnnotation(testClass, BootstrapWith.class)
@@ -47,15 +49,27 @@ public final class SpringContextClassOrderer implements ClassOrderer {
             return null;
         }
 
-        MergedContextConfiguration configuration = BootstrapUtils.resolveTestContextBootstrapper(testClass)
-            .buildMergedContextConfiguration();
-        return configuration.getParent() == null ? configuration : null;
+        Set<MergedContextConfiguration> configurations = new HashSet<>();
+        return collectContexts(testClass, configurations) ? Set.copyOf(configurations) : null;
     }
 
-    private static boolean hasNestedTests(Class<?> testClass) {
-        // A nested class can declare a different configuration from its owner.
-        return !ReflectionSupport.findNestedClasses(
-            testClass, nested -> AnnotationSupport.isAnnotated(nested, Nested.class)).isEmpty();
+    private static boolean collectContexts(Class<?> testClass, Set<MergedContextConfiguration> configurations) {
+        if (dirtiesContext(testClass)) {
+            return false;
+        }
+        MergedContextConfiguration configuration = BootstrapUtils.resolveTestContextBootstrapper(testClass)
+            .buildMergedContextConfiguration();
+        if (configuration.getParent() != null) {
+            return false;
+        }
+        configurations.add(configuration);
+        for (Class<?> nested : ReflectionSupport.findNestedClasses(
+            testClass, candidate -> AnnotationSupport.isAnnotated(candidate, Nested.class))) {
+            if (!collectContexts(nested, configurations)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean dirtiesContext(Class<?> testClass) {

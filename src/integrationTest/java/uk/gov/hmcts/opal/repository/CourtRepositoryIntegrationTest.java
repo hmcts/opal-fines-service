@@ -17,6 +17,7 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaType;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.jpa.CourtSpecs;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -40,7 +41,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     scripts = "classpath:db/deleteData/delete_from_courts_entity_graph.sql",
     executionPhase = AFTER_TEST_METHOD
 )
-class CourtRepositoryIntegrationTest extends AbstractIntegrationTest {
+class CourtRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long COURT_ID = 951002L;
     private static final long PARENT_COURT_ID = 951001L;

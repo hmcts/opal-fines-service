@@ -8,7 +8,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
-import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.eq;
@@ -17,7 +16,6 @@ import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TES
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
-import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import feign.FeignException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -31,18 +29,12 @@ import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
-import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.common.exception.DownstreamServiceUnavailableException;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
 import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
@@ -54,6 +46,7 @@ import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.InterfaceFile
 import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.StatusEnum;
 import uk.gov.hmcts.opal.repository.InterfaceFileRepository;
 import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
+import uk.gov.hmcts.opal.service.filehandler.AbstractFileHandlerIntegrationTest;
 import uk.gov.hmcts.opal.service.filehandler.FileHandlerAPIService;
 import uk.gov.hmcts.opal.service.opal.accountnumbertranslation.model.BankDetails;
 import uk.gov.hmcts.opal.service.opal.accountnumbertranslation.model.DestinationDetails;
@@ -66,26 +59,12 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @Slf4j(topic = "opal.InterfaceFileProcessorServiceIntegrationTest")
 @DisplayName("Interface File Processor Service Integration Test")
-@TestPropertySource(properties = {
-    "opal.interface-jobs.service-bus.consumer-enabled=false",
-    "opal.report.service-bus.consumer-enabled=false"
-})
 @Sql(scripts = "classpath:db/insertData/insert_interface_file_processor.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_interface_file_processor.sql", executionPhase = AFTER_TEST_METHOD)
-class InterfaceFileProcessorServiceIntegrationTest extends AbstractIntegrationTest {
+class InterfaceFileProcessorServiceIntegrationTest extends AbstractFileHandlerIntegrationTest {
 
     private static final Long SOURCE_ID = 987L;
 
-    @RegisterExtension
-    static WireMockExtension wireMockServer = WireMockExtension.newInstance()
-        .options(wireMockConfig().dynamicPort())
-        .build();
-
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add("opal.common.system-users.token-url", wireMockServer::baseUrl);
-        registry.add("file-handler.service.url", wireMockServer::baseUrl);
-    }
 
     @Autowired
     private InterfaceFileProcessorService service;
@@ -96,7 +75,7 @@ class InterfaceFileProcessorServiceIntegrationTest extends AbstractIntegrationTe
     @Autowired
     private InterfaceJobRepository interfaceJobRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private FileHandlerAPIService fileHandlerAPIService;
 
     @ParameterizedTest

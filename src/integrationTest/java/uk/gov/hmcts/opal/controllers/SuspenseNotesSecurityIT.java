@@ -11,11 +11,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("Suspense note security")
-class SuspenseNotesSecurityIT extends AbstractIntegrationWithSecurityTest {
+class SuspenseNotesSecurityIT extends AbstractIntegrationWithSecurityTest implements Release1CEnabled {
 
     private static final String REQUEST = """
         {

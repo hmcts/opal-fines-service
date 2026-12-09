@@ -3,6 +3,8 @@ package uk.gov.hmcts.opal.controllers.r1b;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -24,11 +26,11 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpClientErrorException;
@@ -44,6 +46,7 @@ import uk.gov.hmcts.opal.dto.legacy.GetDefendantAccountImpositionsLegacyResponse
 import uk.gov.hmcts.opal.dto.legacy.GetDefendantAccountImpositionsLegacyResponse.Result;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetImpositionsRequest;
 import uk.gov.hmcts.opal.dto.legacy.common.CourtReference;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.service.legacy.LegacyImpositionService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -51,7 +54,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration", "legacy"})
 @DisplayName("Legacy Defendant Account Impositions Integration Tests")
-class LegacyDefAccImpositionsTest extends AbstractIntegrationTest {
+class LegacyDefAccImpositionsTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String URL_BASE = "/defendant-accounts";
     private static final String CREDITOR_ACCOUNT_TYPE =
@@ -59,7 +62,7 @@ class LegacyDefAccImpositionsTest extends AbstractIntegrationTest {
     private static final String CREDITOR_ACCOUNT_DISPLAY_NAME =
         "$.impositions[0].creditor.creditor_account_type_reference.creditor_account_display_name";
 
-    @MockitoBean
+    @Autowired
     private GatewayService gatewayService;
 
     @Test
@@ -71,12 +74,12 @@ class LegacyDefAccImpositionsTest extends AbstractIntegrationTest {
         ArgumentCaptor<LegacyGetImpositionsRequest> requestCaptor =
             ArgumentCaptor.forClass(LegacyGetImpositionsRequest.class);
 
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null)).when(gatewayService).postToGateway(
             eq(LegacyImpositionService.GET_IMPOSITIONS),
             eq(GetDefendantAccountImpositionsLegacyResponse.class),
             requestCaptor.capture(),
             isNull()
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null));
+        );
 
         MvcResult result = performGetImpositions(12345L)
             .andExpect(status().isOk())
@@ -145,13 +148,13 @@ class LegacyDefAccImpositionsTest extends AbstractIntegrationTest {
     @JiraEpic("PO-979")
     @JiraTestKey("PO-8268")
     void getImpositions_whenGatewayReturnsNotFound_returnsNotFound() throws Exception {
-        when(gatewayService.postToGateway(
+        doThrow(HttpClientErrorException.create(
+            HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
             eq(LegacyImpositionService.GET_IMPOSITIONS),
             eq(GetDefendantAccountImpositionsLegacyResponse.class),
             any(),
             isNull()
-        )).thenThrow(HttpClientErrorException.create(
-            HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+        );
 
         performGetImpositions(99999L)
             .andExpect(status().isNotFound())
@@ -167,12 +170,12 @@ class LegacyDefAccImpositionsTest extends AbstractIntegrationTest {
         GetDefendantAccountImpositionsLegacyResponse legacyResponse = legacyResponse();
         legacyResponse.getImpositions().getFirst().setImposingCourt(null);
 
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null)).when(gatewayService).postToGateway(
             eq(LegacyImpositionService.GET_IMPOSITIONS),
             eq(GetDefendantAccountImpositionsLegacyResponse.class),
             any(),
             isNull()
-        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null));
+        );
 
         MvcResult result = performGetImpositions(12345L)
             .andExpect(status().isOk())

@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -35,15 +35,9 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @DisplayName("Defendant Account Summary View Legacy Integration Test")
 @Tag("ExtendedTest")
 @Slf4j(topic = "opal.LegacyDefAccSummaryViewTest")
-public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest {
+public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String DEFENDANT_ACCOUNTS_SUMMARY_URL = "/defendant-accounts/{id}/header-summary";
-
-    @MockitoBean
-    private LoggingService loggingService;
-
-    @MockitoSpyBean
-    private FeatureToggleApi featureToggleApi;
 
     @Test
     @JiraStory("PO-12510")

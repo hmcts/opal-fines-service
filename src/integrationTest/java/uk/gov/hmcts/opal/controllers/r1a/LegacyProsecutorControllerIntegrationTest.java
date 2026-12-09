@@ -16,12 +16,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.ProsecutorLegacyRepository;
 import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
@@ -34,17 +35,17 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @DisplayName("Legacy Prosecutor Controller Integration Test")
 @Isolated
 @Tag("ExtendedTest")
-class LegacyProsecutorControllerIntegrationTest extends AbstractIntegrationTest {
+class LegacyProsecutorControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     private static final String URL_BASE = "/prosecutors";
 
-    @MockitoSpyBean
+    @Autowired
     private OpalProsecutorRepository opalProsecutorRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private ProsecutorLegacyRepository prosecutorLegacyRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private JsonSchemaValidationService jsonSchemaValidationService;
 
     @Test

@@ -10,11 +10,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
-import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import feign.FeignException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,11 +25,7 @@ import org.apache.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.common.exception.DownstreamServiceUnavailableException;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
 import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.GetInterfaceFiles200Response;
@@ -45,7 +39,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @Slf4j(topic = "opal.FileHandlerAPIServiceIntegrationTest")
 @DisplayName("FileHandler API Service Integration Test")
-public class FileHandlerAPIServiceIntegrationTest extends AbstractIntegrationTest {
+public class FileHandlerAPIServiceIntegrationTest extends AbstractFileHandlerIntegrationTest {
 
     private static final String WIREMOCK_SCENARIO = "GET FileHandler service test";
     private static final String WIREMOCK_STATE_ERROR = "Downstream error";
@@ -77,16 +71,6 @@ public class FileHandlerAPIServiceIntegrationTest extends AbstractIntegrationTes
         .interfaceFiles(List.of(interfaceFileObject))
         .build();
 
-    @RegisterExtension
-    static WireMockExtension wireMockServer = WireMockExtension.newInstance()
-        .options(wireMockConfig().dynamicPort())
-        .build();
-
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        registry.add("opal.common.system-users.token-url", wireMockServer::baseUrl);
-        registry.add("file-handler.service.url", wireMockServer::baseUrl);
-    }
 
     @BeforeEach
     public void beforeEach() {

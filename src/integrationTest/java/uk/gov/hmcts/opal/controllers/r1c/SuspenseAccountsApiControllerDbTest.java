@@ -26,12 +26,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -44,8 +44,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     "classpath:db/deleteData/delete_from_suspense_item_history_payments.sql",
     "classpath:db/deleteData/delete_from_suspense_item_summary.sql"
 }, executionPhase = AFTER_TEST_CLASS)
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-suspense=true")
-class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
+class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String SUMMARY_URL =
         "/suspense-accounts/{business_unit_id}/suspense-items/{suspense_item_number}/summary";

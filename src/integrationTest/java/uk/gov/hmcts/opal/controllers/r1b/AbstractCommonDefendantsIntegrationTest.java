@@ -14,8 +14,8 @@ import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectEntityNotFoun
 
 import org.junit.jupiter.api.DisplayName;
 import org.slf4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.result.MockMvcResultHandlers;
@@ -35,10 +35,10 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
     static final String URL_BASE = "/defendant-accounts";
 
 
-    @MockitoSpyBean
+    @Autowired
     JsonSchemaValidationService jsonSchemaValidationService;
 
-    @MockitoSpyBean
+    @Autowired
     protected DefendantAccountSummaryPdplLoggingService loggingService;
 
 

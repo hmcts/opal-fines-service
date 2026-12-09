@@ -25,6 +25,7 @@ import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.PaymentMethod;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
 import uk.gov.hmcts.opal.repository.MiscellaneousAccountRepository;
 import uk.gov.hmcts.opal.repository.PartyRepository;
@@ -39,7 +40,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @RequiredArgsConstructor
 @Tag("ExtendedTest")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class CashTillReportGenerationIntegrationTest extends AbstractIntegrationTest {
+class CashTillReportGenerationIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private final CashTillReportService service;
 

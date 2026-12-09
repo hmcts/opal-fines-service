@@ -3,6 +3,7 @@ package uk.gov.hmcts.opal.controllers;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
@@ -19,12 +20,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -36,14 +36,11 @@ import tools.jackson.databind.JsonNode;
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_outstanding_auto_payment_count.sql",
      executionPhase = AFTER_TEST_METHOD)
-class OutstandingAutoPaymentIntegrationTest extends AbstractIntegrationTest {
+class OutstandingAutoPaymentIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/business-units/outstanding-auto-payment-count";
     private static final List<Short> LUTON_AND_CARDIFF = List.of((short) 2470, (short) 2471);
     private static final List<Short> LUTON_ONLY = List.of((short) 2470);
-
-    @MockitoBean
-    private UserStateService userStateService;
 
     @Test
     @DisplayName("PO-2470 INT.01 - Returns outstanding counts")
@@ -51,8 +48,8 @@ class OutstandingAutoPaymentIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-2470")
     void returnsOutstandingCounts() throws Exception {
-        when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+        doReturn(LUTON_AND_CARDIFF).when(userStateService).getBusinessUnitIdsFor(
+            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL))
             .andExpect(status().isOk())
@@ -73,8 +70,8 @@ class OutstandingAutoPaymentIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-2470")
     void filtersByPermission() throws Exception {
-        when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+        doReturn(LUTON_ONLY).when(userStateService).getBusinessUnitIdsFor(
+            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL))
             .andExpect(status().isOk())
@@ -92,8 +89,8 @@ class OutstandingAutoPaymentIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-2470")
     void returnsEmptyResponseWhenUserHasNoPermission() throws Exception {
-        when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+        doReturn(List.of()).when(userStateService).getBusinessUnitIdsFor(
+            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL))
             .andExpect(status().isOk())
@@ -107,8 +104,8 @@ class OutstandingAutoPaymentIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-2470")
     void repeatedGetReturnsIdenticalResponse() throws Exception {
-        when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+        doReturn(LUTON_AND_CARDIFF).when(userStateService).getBusinessUnitIdsFor(
+            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         String firstResponse = performSuccessfulRequest();
         String secondResponse = performSuccessfulRequest();
@@ -122,8 +119,8 @@ class OutstandingAutoPaymentIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-2470")
     void returnsOnlyDocumentedFields() throws Exception {
-        when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+        doReturn(LUTON_ONLY).when(userStateService).getBusinessUnitIdsFor(
+            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         MvcResult result = mockMvc.perform(get(URL))
             .andExpect(status().isOk())

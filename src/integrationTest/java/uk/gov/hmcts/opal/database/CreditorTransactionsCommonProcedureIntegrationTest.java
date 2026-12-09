@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessException;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -21,7 +22,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_p_insert_creditor_transactions_common.sql",
     executionPhase = AFTER_TEST_CLASS)
-class CreditorTransactionsCommonProcedureIntegrationTest extends AbstractIntegrationTest {
+class CreditorTransactionsCommonProcedureIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long CREDITOR_ACCOUNT_ID = 9_999_010_347_001L;
     private static final long UNKNOWN_CREDITOR_ACCOUNT_ID = 9_999_010_347_999L;

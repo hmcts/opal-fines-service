@@ -2,13 +2,15 @@ package uk.gov.hmcts.opal.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertThrows;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import java.io.InputStream;
 import java.time.Clock;
+import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -17,12 +19,12 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.ReportEntity;
@@ -31,9 +33,9 @@ import uk.gov.hmcts.opal.entity.report.ReportInstanceGenerationStatus;
 import uk.gov.hmcts.opal.exception.ReportGenerationException;
 import uk.gov.hmcts.opal.generated.model.CreateReportInstanceRequestReports;
 import uk.gov.hmcts.opal.generated.model.CreateReportInstanceResponseReports;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.ReportInstanceRepository;
 import uk.gov.hmcts.opal.repository.ReportRepository;
-import uk.gov.hmcts.opal.service.blobstore.ReportBlobStore;
 import uk.gov.hmcts.opal.service.report.FileType;
 import uk.gov.hmcts.opal.service.report.GenericReportService;
 import uk.gov.hmcts.opal.service.report.ReportDataInterface;
@@ -49,7 +51,10 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Transactional
 @DirtiesContext
 @Import(GenericReportServiceTest.TestBeans.class)
-class GenericReportServiceTest extends AbstractIntegrationTest {
+class GenericReportServiceTest extends AbstractIntegrationTest implements Release1CEnabled {
+
+    @MockitoBean
+    private Clock clock;
 
     @Autowired
     private GenericReportService service;
@@ -62,12 +67,6 @@ class GenericReportServiceTest extends AbstractIntegrationTest {
 
     @PersistenceContext
     private EntityManager entityManager;
-
-    @MockitoBean
-    private ReportBlobStore blobStore;
-
-    @MockitoBean
-    private Clock clock;
 
     static class TestBeans {
 
@@ -100,7 +99,7 @@ class GenericReportServiceTest extends AbstractIntegrationTest {
         UUID location = UUID.randomUUID();
         ReportEntity report = reportRepository.save(buildReportEntity("fp_register"));
         ReportInstanceEntity instance = reportInstanceRepository.save(buildReportInstanceEntity(report));
-        when(blobStore.storeReport(any(InputStream.class))).thenReturn(location);
+        doReturn(location).when(blobStore).storeReport(any(InputStream.class));
 
         //Act
         service.generateReportInstanceContent(instance.getReportInstanceId());
@@ -160,8 +159,7 @@ class GenericReportServiceTest extends AbstractIntegrationTest {
         Long instanceId = reportInstanceRepository.saveAndFlush(buildReportInstanceEntity(report))
             .getReportInstanceId();
         entityManager.clear();
-        when(blobStore.storeReport(any(InputStream.class)))
-            .thenThrow(new IllegalStateException("Blob store unavailable"));
+        doThrow(new IllegalStateException("Blob store unavailable")).when(blobStore).storeReport(any(InputStream.class));
 
         //Act
         assertThrows(ReportGenerationException.class,
