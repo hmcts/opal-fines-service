@@ -1125,7 +1125,7 @@ BEGIN
             po_defendant_transaction_id := v_transaction_id
         );
      
-     ASSERT (SELECT COUNT(*) FROM defendant_transactions)=v_count + 1,'1 XFER record is expected to be inserted';
+     ASSERT (SELECT COUNT(*) FROM defendant_transactions)=v_count + 1,'4 XFER record is expected to be inserted';
      ASSERT (SELECT transaction_type FROM defendant_transactions where defendant_transaction_id=v_transaction_id)='XFER','Transaction type created must be XFER';
      ASSERT (SELECT transaction_amount FROM defendant_transactions where defendant_transaction_id=v_transaction_id)= -20.00,'Negative payment amount is expected to be inserted';
      ASSERT (SELECT source FROM defendant_transactions where defendant_transaction_id=v_transaction_id) IS NULL,'Source is expected to be null';
