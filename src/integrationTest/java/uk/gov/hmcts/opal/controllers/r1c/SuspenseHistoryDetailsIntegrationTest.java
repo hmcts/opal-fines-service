@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
@@ -25,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -42,7 +44,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
 
     @ParameterizedTest
-    @CsvSource({"99000000979801, Individual, Dr Jo Payer, CQ, '8 Payer Road, KL1 2MN'",
+    @CsvSource({"99000000979801, Individual, Dr Jo Payer, NC, '8 Payer Road, KL1 2MN'",
         "99000000979802, Organisation, Payer Ltd, NC, 9 Payer Road"})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
@@ -66,7 +68,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
         String details = transaction(id) + ".details";
         history()
             .andExpect(jsonPath(details + ".court_fee_code", contains("HISTORY")))
-            .andExpect(jsonPath(details + ".payment_details.payment_method", contains("PO")))
+            .andExpect(jsonPath(details + ".payment_details.payment_method", contains("NC")))
             .andExpect(jsonPath(details + ".payment_details.received_from", contains("Applicant")))
             .andExpect(jsonPath(details + ".payer_details.payer_name", contains("Court Payer Ltd")));
     }
@@ -81,7 +83,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath(payment, hasSize(1)))
             .andExpect(jsonPath(payment + ".transaction_type.transaction_type_code", contains("OC")))
             .andExpect(jsonPath(payment + ".details.court_fee_code", contains("OC")))
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("PO")))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("NC")))
             .andExpect(jsonPath(payment + ".details.payer_details.payer_name", contains("Court Payer Ltd")));
     }
 
@@ -338,7 +340,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(longs = {99000000979844L, 99000000979845L, 99000000979846L, 99000000979847L, 99000000979848L})
+    @ValueSource(longs = {99000000979844L, 99000000979845L, 99000000979847L, 99000000979848L})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
     @DisplayName("Overflow and noncanonical transaction and payment references remain unmatched")
@@ -402,7 +404,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
         history(99000000979801L)
             .andExpect(jsonPath(payment, hasSize(1)))
             .andExpect(jsonPath(payment + ".transaction_type.transaction_type_code", contains("MS")))
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("CQ")))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("NC")))
             .andExpect(jsonPath(payment + ".details.payment_details.payment_reference", contains("PAYER-001")))
             .andExpect(jsonPath(payment + ".details.payment_details.received_from", contains("Third Party")))
             .andExpect(jsonPath(payment + ".details.payer_details.payer_type", contains("Individual")))
@@ -422,20 +424,18 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
 
     @ParameterizedTest
     @CsvSource({"99000000979874, 12345678, NATWEST",
-        "99000000979875, 0, NATWEST",
-        "99000000979876, 0, VARIANT_BANKING",
-        "99000000979880, 0, VARIANT_BANKING",
-        "99000000979883, 12345678, NATWEST"})
+        "99000000979875, , NATWEST"})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("OF transactions on OF items return automatic details regardless of the payment's auto flag")
-    void getHistory_mapsOverpaymentDetails(long id, long accountNumber, String source)
+    @DisplayName("OF automatic snapshots return durable account and source details")
+    void getHistory_mapsOverpaymentDetails(long id, Long accountNumber, String source)
         throws Exception {
         String payment = transaction(id);
         history(99000000979802L)
             .andExpect(jsonPath("$.suspense_transactions", hasSize(9)))
             .andExpect(jsonPath(payment, hasSize(1)))
-            .andExpect(jsonPath(payment + ".details.defendant_account_number", contains((int) accountNumber)))
+            .andExpect(jsonPath(payment + ".details.defendant_account_number",
+                contains(accountNumber == null ? null : accountNumber.intValue())))
             .andExpect(jsonPath(payment + ".details.originator_reference").doesNotHaveJsonPath())
             .andExpect(jsonPath(payment + ".details.payment_source", contains(source)))
             .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist())
@@ -491,19 +491,18 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.mapping_type").value("Invalid account number"));
     }
 
-    @Test
-    @JiraStory("PO-9026")
-    @JiraEpic("PO-9026")
-    @DisplayName("OF automatic details retain a null source and omit the originator reference")
-    void getHistory_mapsMissingAutomaticSource() throws Exception {
-        String payment = transaction(99000000979860L);
+    @ParameterizedTest
+    @ValueSource(longs = {99000000979860L, 99000000979876L, 99000000979880L, 99000000979883L})
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("Manual OF snapshots preserve payment details without inventing automatic account numbers")
+    void getHistory_mapsManualOverpayment(long id) throws Exception {
+        String payment = transaction(id);
         history(99000000979802L)
             .andExpect(jsonPath(payment, hasSize(1)))
-            .andExpect(jsonPath(payment + ".details.defendant_account_number", contains(0)))
+            .andExpect(jsonPath(payment + ".details.defendant_account_number").doesNotHaveJsonPath())
             .andExpect(jsonPath(payment + ".details.originator_reference").doesNotHaveJsonPath())
-            .andExpect(jsonPath(payment + ".details.payment_source", hasSize(1)))
-            .andExpect(jsonPath(payment + ".details.payment_source", everyItem(nullValue())))
-            .andExpect(jsonPath(payment + ".details.payment_details").doesNotExist());
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("NC")));
     }
 
     @ParameterizedTest
@@ -556,9 +555,9 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     @ParameterizedTest
     @ValueSource(longs = {99000000979815L, 99000000979816L, 99000000979817L, 99000000979818L,
         99000000979819L, 99000000979820L, 99000000979821L, 99000000979822L,
-        99000000979824L, 99000000979827L, 99000000979828L,
-        99000000979829L, 99000000979831L, 99000000979833L, 99000000979836L,
-        99000000979837L, 99000000979838L, 99000000979839L, 99000000979841L,
+        99000000979824L, 99000000979827L,
+        99000000979829L, 99000000979831L, 99000000979833L,
+        99000000979837L, 99000000979838L, 99000000979839L,
         99000000979853L, 99000000979854L, 99000000979856L, 99000000979857L})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
@@ -593,31 +592,26 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @JiraStory("PO-9026")
-    @JiraEpic("PO-9026")
-    @DisplayName("UN details with an originator reference use the automatic shape even for a manual payment")
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("A manual snapshot with an originator reference still returns manual details")
     void getHistory_mapsManualPaymentWithOriginatorReference() throws Exception {
         String details = transaction(99000000979870L) + ".details";
         history()
-            .andExpect(jsonPath(details + ".defendant_account_number").doesNotHaveJsonPath())
-            .andExpect(jsonPath(details + ".originator_reference", contains("MANUAL-REF")))
-            .andExpect(jsonPath(details + ".payment_source", contains("VARIANT_BANKING")))
-            .andExpect(jsonPath(details + ".payment_details").doesNotExist())
-            .andExpect(jsonPath(details + ".relevant_details").doesNotExist());
+            .andExpect(jsonPath(details + ".payment_details.payment_method", contains("NC")))
+            .andExpect(jsonPath(details + ".relevant_details", contains("Unknown payer")))
+            .andExpect(jsonPath(details + ".originator_reference").doesNotHaveJsonPath());
     }
 
-    @ParameterizedTest
-    @CsvSource({"99000000979869, VARIANT_BANKING", "99000000979872, NATWEST"})
-    @JiraStory("PO-9026")
-    @JiraEpic("PO-9026")
-    @DisplayName("UN payments with null or empty originator references return unidentified details")
-    void getHistory_mapsMissingOriginatorReference(long id, String source) throws Exception {
-        String payment = transaction(id);
+    @Test
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("An automatic snapshot with an empty originator reference retains automatic details")
+    void getHistory_mapsMissingOriginatorReference() throws Exception {
         history()
-            .andExpect(jsonPath(payment, hasSize(1)))
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("CT")))
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_source.payment_source", contains(source)))
-            .andExpect(jsonPath(payment + ".details.originator_reference").doesNotExist());
+            .andExpect(jsonPath(transaction(99000000979872L) + ".details.originator_reference", contains("")))
+            .andExpect(jsonPath(transaction(99000000979872L) + ".details.payment_source", contains("NATWEST")))
+            .andExpect(jsonPath(transaction(99000000979872L) + ".details.payment_details").doesNotExist());
     }
 
     @Test
@@ -635,7 +629,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     @Test
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("A whitespace originator reference counts as nonempty for automatic selection")
+    @DisplayName("An automatic snapshot preserves its whitespace originator reference")
     void getHistory_acceptsWhitespaceOriginatorReference() throws Exception {
         String details = transaction(99000000979873L) + ".details";
         history()
@@ -645,12 +639,6 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath(details + ".payment_details").doesNotExist());
     }
 
-    private void assertDetailsContract(String details) throws Exception {
-        var body = objectMapper.readTree("""
-            {"suspense_transactions":[{"details":%s}]}
-            """.formatted(details));
-        assertGet200JsonResponseMatchesBundledSpec(body, "/suspense-items/{suspenseItemId}/history");
-    }
 
     @Test
     @JiraStory("PO-9026")
@@ -711,6 +699,60 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
             {"posted_date":"2026-11-03T10:00:00","posted_by":"%s","posted_by_name":"%s"}
             """.formatted("U".repeat(userLength), "N".repeat(nameLength));
         assertThrows(AssertionError.class, () -> assertPostedDetailsContract(postedDetails));
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {99000000979828L, 99000000979836L, 99000000979841L, 99000000979846L})
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("Missing or cross-unit manual payers do not suppress durable payment details")
+    void getHistory_preservesPaymentWithoutPayer(long id) throws Exception {
+        history()
+            .andExpect(jsonPath(transaction(id) + ".details.payment_details.payment_method", contains("NC")))
+            .andExpect(jsonPath(transaction(id) + ".details.payer_details", everyItem(nullValue())));
+    }
+
+    @Test
+    @Transactional
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("History remains identical after its originating Payment In and Till records are deleted")
+    void getHistory_survivesPaymentAndTillCleanup() throws Exception {
+        String before = history().andReturn().getResponse().getContentAsString();
+        jdbcTemplate.update("DELETE FROM payments_in WHERE till_id IN (99000000979801, 99000000979802)");
+        jdbcTemplate.update("DELETE FROM tills WHERE till_id IN (99000000979801, 99000000979802)");
+        String after = history().andReturn().getResponse().getContentAsString();
+
+        assertEquals(objectMapper.readTree(before), objectMapper.readTree(after));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[]", "42", "{\"additional_information\":null}",
+        "{\"additional_information\":[]}"})
+    @Transactional
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("Malformed structured metadata returns the common mapping problem")
+    void getHistory_rejectsMalformedMetadata(String metadata) throws Exception {
+        jdbcTemplate.update("UPDATE suspense_transactions SET additional_information = ?::json "
+            + "WHERE suspense_transaction_id = 99000000979801", metadata);
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions((short) 29101, VIEW_SUSPENSE_ITEMS);
+
+        mockMvc.perform(get("/suspense-items/{suspenseItemId}/history", 99000000979800L)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("Business-Unit-Id", 29101)
+                .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken()))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.mapping_type").value("Invalid suspense transaction metadata"));
+    }
+
+    private void assertDetailsContract(String details) throws Exception {
+        var body = objectMapper.readTree("""
+            {"suspense_transactions":[{"details":%s}]}
+            """.formatted(details));
+        assertGet200JsonResponseMatchesBundledSpec(body, "/suspense-items/{suspenseItemId}/history");
     }
 
     private void assertPostedDetailsContract(String postedDetails) throws Exception {

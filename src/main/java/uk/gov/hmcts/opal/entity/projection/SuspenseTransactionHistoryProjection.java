@@ -35,10 +35,10 @@ public interface SuspenseTransactionHistoryProjection {
     String getSuspenseItemType();
 
     @Nullable
-    Long getPaymentInId();
+    Boolean getPaymentMetadata();
 
     @Nullable
-    String getPaymentAssociatedRecordType();
+    Boolean getInvalidMetadata();
 
     @Nullable
     Boolean getAutoPayment();

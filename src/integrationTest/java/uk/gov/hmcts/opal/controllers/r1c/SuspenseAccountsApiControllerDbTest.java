@@ -126,12 +126,13 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
-    @Test
-    @JiraStory("PO-9026")
-    @JiraEpic("PO-9026")
-    @DisplayName("A user with a suspense permission can retrieve summary history")
-    void getHistory_getWithPermissions() throws Exception {
-        getHistoryAndTransactions((short) 29101, 99000000979601L, VIEW_SUSPENSE_ITEMS)
+    @ParameterizedTest
+    @EnumSource(value = FinesPermission.class, names = {"VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS"})
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("Either suspense permission allows retrieving history")
+    void getHistory_getWithPermissions(FinesPermission permission) throws Exception {
+        getHistoryAndTransactions((short) 29101, 99000000979601L, permission)
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.business_unit_id").value(29101))
@@ -180,10 +181,10 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"99000000979701, BANK-REFERENCE", "99000000979702, FLAT-REFERENCE"})
+    @CsvSource({"99000000979701, BANK-REFERENCE", "99000000979702, FLAT-REFERENCE", "99000000979713, "})
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("Imported UN payments with an originator reference use automatic details and the till source")
+    @DisplayName("Automatic UN snapshots retain the originator reference and captured payment source")
     void getHistory_mapsImportedAutomaticPaymentDetails(long transactionId, String reference) throws Exception {
         String transaction = transactionPath(transactionId);
         getPaymentHistory()
@@ -196,7 +197,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
 
     @ParameterizedTest
     @CsvSource({
-        "99000000979703, Third Party, CQ, CHEQUE-123, ALLPAY, Payer unknown",
+        "99000000979703, Third Party, NC, CHEQUE-123, ALLPAY, Payer unknown",
         "99000000979704, Defendant, NC, CASH-456, OTHER, No account reference"
     })
     @JiraStory("PO-9026")
@@ -226,13 +227,22 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"99000000979705, PO", "99000000979713, CT"})
-    @JiraStory("PO-9026")
-    @JiraEpic("PO-9026")
+    @CsvSource({
+        "99000000979700, 99000000979705, NC",
+        "99000000979702, 99000000979720, CQ",
+        "99000000979703, 99000000979721, PO"
+    })
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
     @DisplayName("UN payments without an originator reference retain unidentified details with optional fields null")
-    void getHistory_mapsUnidentifiedWithoutOptionalInformation(long transactionId, String method) throws Exception {
+    void getHistory_mapsUnidentifiedWithoutOptionalInformation(long itemId, long transactionId, String method)
+        throws Exception {
         String payment = transactionPath(transactionId);
-        getPaymentHistory()
+        getHistoryAndTransactions((short) 29101, itemId, VIEW_SUSPENSE_ITEMS)
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(result -> assertGet200JsonResponseMatchesBundledSpec(
+                objectMapper.readTree(result.getResponse().getContentAsString()), HISTORY_URL))
             .andExpect(jsonPath(payment, hasSize(1)))
             .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains(method)))
             .andExpect(jsonPath(payment + ".details.payment_details.payment_reference", everyItem(nullValue())))
@@ -300,7 +310,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
         getPaymentHistory()
             .andExpect(jsonPath(payment, hasSize(1)))
             .andExpect(jsonPath(payment + ".details.payment_details.payment_reference", contains("TRANSACTION-REF")))
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("CQ")))
+            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("NC")))
             .andExpect(jsonPath(payment + ".details.payment_details.received_from", contains("Third Party")))
             .andExpect(jsonPath(payment + ".details.payment_details.payment_source.payment_source", contains("ALLPAY")))
             .andExpect(jsonPath(payment + ".details.payer_details.payer_name", contains("Transaction Payer")));
@@ -330,13 +340,18 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
         String payment = transactionPath(99000000979718L);
         getPaymentHistory()
             .andExpect(jsonPath(payment, hasSize(1)))
-            .andExpect(jsonPath(payment + ".details.originator_reference").doesNotExist())
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_method", contains("CT")))
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_reference", everyItem(nullValue())))
-            .andExpect(jsonPath(payment + ".details.payment_details.received_from", everyItem(nullValue())))
-            .andExpect(jsonPath(payment + ".details.payment_details.payment_source.payment_source",
-                contains("NATWEST")))
-            .andExpect(jsonPath(payment + ".details.relevant_details", everyItem(nullValue())));
+            .andExpect(jsonPath(payment + ".details", everyItem(nullValue())));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"29101, 999999", "29102, 99000000979601"})
+    @JiraStory("PO-11367")
+    @JiraEpic("PO-11360")
+    @DisplayName("Missing suspense items and mismatched Business Units return the common not-found problem")
+    void getHistory_rejectsMissingOrMismatchedItem(short businessUnitId, long itemId) throws Exception {
+        getHistoryAndTransactions(businessUnitId, itemId, VIEW_SUSPENSE_ITEMS)
+            .andExpect(status().isNotFound())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     private ResultActions getPaymentHistory() throws Exception {
