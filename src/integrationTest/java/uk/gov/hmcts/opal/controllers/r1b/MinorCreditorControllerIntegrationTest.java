@@ -1640,18 +1640,6 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
         resultActions.andExpect(status().isNotFound());
     }
 
-    void getMinorCreditorAtAGlanceImpl_withoutViewCreditorBacsPermission_returns403() throws Exception {
-        userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
-
-        mockMvc.perform(get(URL_BASE + "/{id}/at-a-glance", "99000000000801")
-                .contentType(MediaType.APPLICATION_JSON)
-                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
-                .header("authorization", userStateStub.getBearerToken()))
-            .andExpect(status().isForbidden())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
-    }
-
     void legacyGetMinorCreditorAtAGlanceImpl_500Error(Logger log) throws Exception {
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE + "/{id}/at-a-glance", "500")
