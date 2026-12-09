@@ -33,6 +33,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpServerErrorException;
+import uk.gov.hmcts.opal.common.legacy.model.ErrorResponse;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService.Response;
 import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
@@ -1132,6 +1133,138 @@ class LegacyMinorCreditorServiceTest {
             null
         );
         verify(updateMinorCreditorAccountResponseMapper).toMinorCreditorAccountResponse(legacyResponse);
+    }
+
+    @Test
+    void getMinorCreditorAtAGlance_shouldThrowEntityNotFoundForAccountNotFound() {
+        LegacyGetMinorCreditorAccountAtAGlanceResponse legacyResponse =
+            LegacyGetMinorCreditorAccountAtAGlanceResponse.builder()
+                .errorResponse(ErrorResponse.builder()
+                    .errorCode("-20013")
+                    .errorMessage("Account not found")
+                    .build())
+                .build();
+
+        GatewayService.Response<LegacyGetMinorCreditorAccountAtAGlanceResponse> gatewayResponse =
+            new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
+
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE),
+            eq(LegacyGetMinorCreditorAccountAtAGlanceResponse.class),
+            any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
+            isNull()
+        )).thenReturn(gatewayResponse);
+
+        EntityNotFoundException exception = assertThrows(
+            EntityNotFoundException.class,
+            () -> legacyMinorCreditorService.getMinorCreditorAtAGlance(101L)
+        );
+
+        assertEquals("Minor creditor account not found", exception.getMessage());
+        verifyNoInteractions(atAGlanceResponseMapper);
+    }
+
+    @Test
+    void getMinorCreditorHistory_shouldCheckAccountWhenHistoryItemsAreNull() {
+        MinorCreditorHistoryFilters filters = MinorCreditorHistoryFilters.from(null, null, null);
+        LegacyGetMinorCreditorAccountHistoryRequest request =
+            LegacyGetMinorCreditorAccountHistoryRequest.builder()
+                .creditorAccountId("101")
+                .build();
+
+        MinorCreditorHistoryLegacyResponse historyResponse =
+            MinorCreditorHistoryLegacyResponse.builder()
+                .historyItems(null)
+                .build();
+
+        GatewayService.Response<MinorCreditorHistoryLegacyResponse> historyGatewayResponse =
+            new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null);
+
+        LegacyGetMinorCreditorAccountAtAGlanceResponse glanceEntity =
+            LegacyGetMinorCreditorAccountAtAGlanceResponse.builder()
+                .creditorAccountId(101L)
+                .build();
+
+        GatewayService.Response<LegacyGetMinorCreditorAccountAtAGlanceResponse> glanceGatewayResponse =
+            new GatewayService.Response<>(HttpStatus.OK, glanceEntity, null, null);
+
+        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+            .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
+            .build();
+
+        when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_HISTORY),
+            eq(MinorCreditorHistoryLegacyResponse.class),
+            eq(request),
+            isNull()
+        )).thenReturn(historyGatewayResponse);
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE),
+            eq(LegacyGetMinorCreditorAccountAtAGlanceResponse.class),
+            any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
+            isNull()
+        )).thenReturn(glanceGatewayResponse);
+        when(minorCreditorHistoryMapper.toOpal(historyResponse)).thenReturn(mappedResponse);
+
+        GetMinorCreditorHistoryResponse result =
+            legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
+
+        assertSame(mappedResponse, result);
+        verify(gatewayService).postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE),
+            eq(LegacyGetMinorCreditorAccountAtAGlanceResponse.class),
+            any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
+            isNull()
+        );
+        verify(minorCreditorHistoryMapper).toOpal(historyResponse);
+    }
+
+    @Test
+    void getMinorCreditorHistory_shouldNotCheckAccountWhenHistoryIsNotEmpty() {
+        MinorCreditorHistoryFilters filters = MinorCreditorHistoryFilters.from(null, null, null);
+        LegacyGetMinorCreditorAccountHistoryRequest request =
+            LegacyGetMinorCreditorAccountHistoryRequest.builder()
+                .creditorAccountId("101")
+                .build();
+
+        MinorCreditorHistoryLegacyResponse.LegacyMinorCreditorAccountHistoryItem historyItem =
+            MinorCreditorHistoryLegacyResponse.LegacyMinorCreditorAccountHistoryItem.builder()
+                .type("Note")
+                .build();
+
+        MinorCreditorHistoryLegacyResponse historyResponse =
+            MinorCreditorHistoryLegacyResponse.builder()
+                .historyItems(List.of(historyItem))
+                .build();
+
+        GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
+            new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null);
+
+        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+            .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
+            .build();
+
+        when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_HISTORY),
+            eq(MinorCreditorHistoryLegacyResponse.class),
+            eq(request),
+            isNull()
+        )).thenReturn(gatewayResponse);
+        when(minorCreditorHistoryMapper.toOpal(historyResponse)).thenReturn(mappedResponse);
+
+        GetMinorCreditorHistoryResponse result =
+            legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
+
+        assertSame(mappedResponse, result);
+        verify(minorCreditorHistoryMapper).toOpal(historyResponse);
+        verify(gatewayService, never()).postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE),
+            eq(LegacyGetMinorCreditorAccountAtAGlanceResponse.class),
+            any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
+            isNull()
+        );
     }
 
     private void stubSearchResults(CreditorAccount... accounts) {
