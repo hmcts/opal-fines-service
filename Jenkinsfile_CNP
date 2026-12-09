@@ -1,7 +1,7 @@
 #!groovy
 import uk.gov.hmcts.contino.GithubAPI
 
-@Library("Infrastructure@2.16.0")
+@Library("Infrastructure@2.17.1")
 
 def type = "java"
 def product = "opal"
