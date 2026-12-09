@@ -5,8 +5,10 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.json.JSONException;
+import org.json.JSONObject;
 import uk.gov.hmcts.opal.actions.defendantaccount.DefendantAccountEnforcementsActions;
 import uk.gov.hmcts.opal.actions.draftaccount.DraftAccountActions;
+import uk.gov.hmcts.opal.actions.draftaccount.DraftAccountRequestFactory;
 import uk.gov.hmcts.opal.assertions.CommonResponseAssertions;
 import uk.gov.hmcts.opal.steps.BaseStepDef;
 import uk.gov.hmcts.opal.steps.BearerTokenStepDef;
@@ -18,6 +20,7 @@ import uk.gov.hmcts.opal.steps.BearerTokenStepDef;
 public class DefendantAccountEnforcementWorkflow extends BaseStepDef {
     private static final String REVIEWING_USER = "opal-test-10@dev.platform.hmcts.net";
 
+    private final DraftAccountRequestFactory draftAccountRequestFactory = new DraftAccountRequestFactory();
     private final DraftAccountActions draftAccountActions = new DraftAccountActions();
     private final DefendantAccountEnforcementsActions enforcementActions = new DefendantAccountEnforcementsActions();
     private final CommonResponseAssertions responseAssertions = new CommonResponseAssertions();
@@ -32,16 +35,29 @@ public class DefendantAccountEnforcementWorkflow extends BaseStepDef {
      */
     public void createEnforceableDefendantAccount(Map<String, String> draftAccountData)
         throws JSONException, IOException {
+        createEnforceableDefendantAccount(draftAccountRequestFactory.buildCreateRequestBody(draftAccountData),
+            REVIEWING_USER);
+    }
+
+    /**
+     * Publishes a prepared draft request using a reviewer authorised for its business unit.
+     *
+     * @param draftRequest prepared draft-account request.
+     * @param reviewingUser actor who can approve the draft.
+     * @throws JSONException if the business unit or publish payload cannot be read.
+     */
+    public void createEnforceableDefendantAccount(JSONObject draftRequest, String reviewingUser) throws JSONException {
+        String businessUnitId = draftRequest.getString("business_unit_id");
         String originalUser = scenarioContext().getCurrentUserOrDefault(BearerTokenStepDef.DEFAULT_USER);
 
-        Response createResponse = draftAccountActions.createDraftAccount(draftAccountData);
+        Response createResponse = draftAccountActions.createDraftAccount(draftRequest);
         responseAssertions.assertStatus(createResponse, 201);
         draftAccountActions.storeCreatedDraftAccountId(createResponse);
 
-        actAs(REVIEWING_USER);
+        actAs(reviewingUser);
         try {
             Response publishResponse = draftAccountActions.patchCreatedDraftAccount(
-                buildPublishPatchData(draftAccountData)
+                buildPublishPatchData(businessUnitId)
             );
             responseAssertions.assertStatus(publishResponse, 200);
             enforcementActions.storeCreatedDefendantAccountId(publishResponse);
@@ -97,12 +113,12 @@ public class DefendantAccountEnforcementWorkflow extends BaseStepDef {
      * Builds the draft-account patch payload needed to publish the created draft account into a
      * defendant account that can be used by the enforcement API.
      *
-     * @param draftAccountData field values used to create the source draft account.
+     * @param businessUnitId owning business unit of the draft.
      * @return patch payload for the publication step.
      */
-    private Map<String, String> buildPublishPatchData(Map<String, String> draftAccountData) {
+    private Map<String, String> buildPublishPatchData(String businessUnitId) {
         Map<String, String> patchData = new LinkedHashMap<>();
-        patchData.put("business_unit_id", draftAccountData.get("business_unit_id"));
+        patchData.put("business_unit_id", businessUnitId);
         patchData.put("account_status", "Publishing Pending");
         patchData.put("If-Match", "0");
         return patchData;

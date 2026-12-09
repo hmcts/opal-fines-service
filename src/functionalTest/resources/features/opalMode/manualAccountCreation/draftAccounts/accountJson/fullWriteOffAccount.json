@@ -1,0 +1,143 @@
+{
+  "originator_type": "TFO",
+  "account_type": "Fine",
+  "defendant_type": "adultOrYouthOnly",
+  "originator_name": "Humber Magistrates' Court",
+  "originator_id": 1980,
+  "prosecutor_case_reference": "QA-WRITEOFF",
+  "enforcement_court_id": 770000000001,
+  "collection_order_made": true,
+  "collection_order_date": "2025-08-01",
+  "payment_card_request": null,
+  "account_sentence_date": "2025-08-01",
+  "defendant": {
+    "company_flag": false,
+    "title": "Mr",
+    "surname": "Writeoff",
+    "forenames": "Test Defendant",
+    "dob": "2000-01-01",
+    "address_line_1": "Test Address",
+    "debtor_detail": {
+      "document_language": "EN",
+      "hearing_language": "EN"
+    }
+  },
+  "offences": [
+    {
+      "date_of_sentence": "2025-08-01",
+      "imposing_court_id": 770000000001,
+      "offence_id": 43312,
+      "impositions": [
+        {
+          "result_id": "FVS",
+          "amount_imposed": 10,
+          "amount_paid": 0
+        },
+        {
+          "result_id": "FO",
+          "amount_imposed": 11,
+          "amount_paid": 0
+        },
+        {
+          "result_id": "FCC",
+          "amount_imposed": 12,
+          "amount_paid": 0
+        },
+        {
+          "result_id": "FVEBD",
+          "amount_imposed": 13,
+          "amount_paid": 0
+        },
+        {
+          "result_id": "FFR",
+          "amount_imposed": 14,
+          "amount_paid": 0
+        },
+        {
+          "result_id": "FCPC",
+          "amount_imposed": 15,
+          "amount_paid": 0
+        },
+        {
+          "result_id": "FCOST",
+          "amount_imposed": 16,
+          "amount_paid": 0,
+          "major_creditor_id": "ordinary-major"
+        },
+        {
+          "result_id": "FCOST",
+          "amount_imposed": 17,
+          "amount_paid": 0,
+          "minor_creditor": {
+            "company_flag": false,
+            "address_line_1": "Test Creditor Address",
+            "payout_hold": false,
+            "pay_by_bacs": false,
+            "title": "Mr",
+            "forenames": "Test Creditor",
+            "surname": "FCOSTIndividual"
+          }
+        },
+        {
+          "result_id": "FCOST",
+          "amount_imposed": 18,
+          "amount_paid": 0,
+          "minor_creditor": {
+            "company_flag": true,
+            "address_line_1": "Test Creditor Address",
+            "payout_hold": false,
+            "pay_by_bacs": false,
+            "company_name": "Test FCOST Organisation"
+          }
+        },
+        {
+          "result_id": "FCOMP",
+          "amount_imposed": 19,
+          "amount_paid": 0,
+          "major_creditor_id": "ordinary-major"
+        },
+        {
+          "result_id": "FCOMP",
+          "amount_imposed": 20,
+          "amount_paid": 0,
+          "major_creditor_id": "cps-major"
+        },
+        {
+          "result_id": "FCOMP",
+          "amount_imposed": 21,
+          "amount_paid": 0,
+          "minor_creditor": {
+            "company_flag": false,
+            "address_line_1": "Test Creditor Address",
+            "payout_hold": false,
+            "pay_by_bacs": false,
+            "title": "Mr",
+            "forenames": "Test Creditor",
+            "surname": "FCOMPIndividual"
+          }
+        },
+        {
+          "result_id": "FCOMP",
+          "amount_imposed": 22,
+          "amount_paid": 0,
+          "minor_creditor": {
+            "company_flag": true,
+            "address_line_1": "Test Creditor Address",
+            "payout_hold": false,
+            "pay_by_bacs": false,
+            "company_name": "Test FCOMP Organisation"
+          }
+        },
+        {
+          "result_id": "FO",
+          "amount_imposed": 23,
+          "amount_paid": 23
+        }
+      ]
+    }
+  ],
+  "payment_terms": {
+    "payment_terms_type_code": "B",
+    "effective_date": "2027-01-01"
+  }
+}
