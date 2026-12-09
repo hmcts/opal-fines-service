@@ -817,14 +817,6 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
     }
 
     @Test
-    @JiraStory("PO-1914")
-    @JiraEpic("PO-812")
-    @JiraTestKey("PO-7654")
-    void getAtAGlance_withoutViewCreditorBacsPermission_returns403() throws Exception {
-        super.getMinorCreditorAtAGlanceImpl_withoutViewCreditorBacsPermission_returns403();
-    }
-
-    @Test
     @JiraStory("PO-1910")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6193")

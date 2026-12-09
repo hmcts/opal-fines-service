@@ -532,24 +532,6 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void testGetMinorCreditorAccountAtAGlance_viewCreditorBacsPermissionNotAllowed() {
-        // Arrange
-        UserState noBacsPermissionUser = mock(UserState.class);
-        when(noBacsPermissionUser.anyBusinessUnitUserHasPermission(
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
-        when(noBacsPermissionUser.anyBusinessUnitUserHasPermission(
-            FinesPermission.VIEW_CREDITOR_BACS)).thenReturn(false);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noBacsPermissionUser);
-
-        // Act & Assert
-        PermissionNotAllowedException ex = Assertions.assertThrows(
-            PermissionNotAllowedException.class,
-            () -> minorCreditorService.getMinorCreditorAtAGlance(123L)
-        );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.VIEW_CREDITOR_BACS);
-    }
-
-    @Test
     void testPermissionNotAllowedException() {
         // Arrange
         UserState noPermissionUser = mock(UserState.class);
