@@ -49,9 +49,7 @@ public class MinorCreditorApiController implements MinorCreditorApi {
 
         MinorCreditorAccountAtAGlanceResponse response = minorCreditorService.getMinorCreditorAtAGlance(id);
 
-        return ResponseEntity.ok()
-            .eTag(VersionUtils.createETag(response))
-            .body(response);
+        return buildResponse(response);
     }
 
     @Override
