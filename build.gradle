@@ -41,7 +41,7 @@ plugins {
 
 ext {
   log4JVersion = "2.26.1"
-  serenityVersion = "5.4.2"
+  serenityVersion = "5.4.3"
   cucumberVersion = "8.0.4" // Keep Cucumber aligned with the Serenity BOM
 }
 
@@ -1492,7 +1492,7 @@ dependencies {
   implementation 'tools.jackson.core:jackson-databind'
   compileOnly 'org.projectlombok:lombok:1.18.48'
   annotationProcessor 'org.projectlombok:lombok:1.18.48'
-  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.17.Final'
+  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.18.Final'
 
   implementation('uk.gov.hmcts:spring-exception-handler:1.0.3') {
     exclude group: 'com.microsoft.azure', module: 'applicationinsights-spring-boot-starter'
