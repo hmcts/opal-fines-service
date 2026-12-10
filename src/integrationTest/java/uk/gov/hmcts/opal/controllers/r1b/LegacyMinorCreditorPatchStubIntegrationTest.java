@@ -23,7 +23,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.legacy.AddressDetailsLegacy;
+import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountResponse;
+import uk.gov.hmcts.opal.dto.legacy.common.BusinessUnitSummary;
 import uk.gov.hmcts.opal.dto.legacy.common.IndividualDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyCreditorAccountPaymentDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
@@ -47,6 +49,7 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     private static final String UPDATE_MINOR_CREDITOR_ACCOUNT = "updateMinorCreditorAccount";
     private static final long MINOR_CREDITOR_ACCOUNT_ID = 607L;
     private static final String GET_MINOR_CREDITOR_ACCOUNT = "getMinorCreditorAccount";
+    private static final String GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY = "getMinorCreditorAccountHeaderSummary";
 
     @BeforeEach
     void stubCurrentMinorCreditorAccount() {
@@ -65,6 +68,34 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
                         )
                         .withBody(
                             currentMinorCreditorAccountResponse().toXml()
+                        )
+                )
+        );
+
+        stubFor(
+            post(urlPathEqualTo("/opal"))
+                .withQueryParam(
+                    "actionType",
+                    equalTo(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY)
+                )
+                .willReturn(
+                    aResponse()
+                        .withStatus(200)
+                        .withHeader(
+                            "Content-Type",
+                            MediaType.APPLICATION_XML_VALUE
+                        )
+                        .withBody(
+                            GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+                                .businessUnit(
+                                    BusinessUnitSummary.builder()
+                                        .businessUnitId(
+                                            String.valueOf(BUSINESS_UNIT_ID)
+                                        )
+                                        .build()
+                                )
+                                .build()
+                                .toXml()
                         )
                 )
         );
