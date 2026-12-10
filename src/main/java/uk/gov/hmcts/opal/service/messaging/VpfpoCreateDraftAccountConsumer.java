@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.service.messaging;
 
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -10,6 +11,7 @@ import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthentica
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
+import uk.gov.hmcts.opal.dto.DraftAccountMapping;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.service.DraftAccountService;
@@ -36,7 +38,15 @@ public class VpfpoCreateDraftAccountConsumer implements QueueConsumerInterface {
             return;
         }
 
-        AddDraftAccountRequestDto converted = convertRequest(request);
+        Optional<DraftAccountMapping> mapping = localJusticeAreaRepository.findDraftAccountMappingByLjaCode(
+            request.ljaCode());
+
+        if (mapping.isEmpty()) {
+            log.info("Account mapping could not be found for the given lja: {}", request.ljaCode());
+            return;
+        }
+
+        AddDraftAccountRequestDto converted = convertRequest(request, mapping.get());
 
         try {
             systemUserAuthenticationService.setupAsSystemUser(SystemUserEnum.OPAL_SYSTEM_USER);
@@ -60,31 +70,28 @@ public class VpfpoCreateDraftAccountConsumer implements QueueConsumerInterface {
         }
     }
 
-    private AddDraftAccountRequestDto convertRequest(VpfpoCreateDraftAccountMessage request) {
-        return localJusticeAreaRepository.findDraftAccountMappingByLjaCode(request.ljaCode())
-            .map(mapping -> {
-                String snapshot = request.accountSnapshot() == null ? null :
-                    objectMapper.writeValueAsString(request.accountSnapshot());
+    private AddDraftAccountRequestDto convertRequest(VpfpoCreateDraftAccountMessage request,
+        DraftAccountMapping mapping) {
+        String snapshot = request.accountSnapshot() == null ? null :
+            objectMapper.writeValueAsString(request.accountSnapshot());
 
-                ObjectNode account = request.account().deepCopy();
+        ObjectNode account = request.account().deepCopy();
 
-                account.put("enforcement_court_id", mapping.enforcingCourtId());
+        account.put("enforcement_court_id", mapping.enforcingCourtId());
 
-                return AddDraftAccountRequestDto.builder()
-                    .draftAccountId(request.draftAccountId())
-                    .createdDate(request.createdDate())
-                    .validatedDate(request.validatedDate())
-                    .businessUnitId(mapping.businessUnitId())
-                    .account(account.toString())
-                    .accountSnapshot(snapshot)
-                    .accountType(request.accountType())
-                    .accountStatus(request.accountStatus())
-                    .statusMessage(request.statusMessage())
-                    .timelineData(request.timelineData())
-                    .source(request.source())
-                    .sourceReference(request.sourceReference())
-                    .build();
-            })
-            .orElseThrow(() -> new IllegalArgumentException("VPFPO draft account message could not be converted"));
+        return AddDraftAccountRequestDto.builder()
+            .draftAccountId(request.draftAccountId())
+            .createdDate(request.createdDate())
+            .validatedDate(request.validatedDate())
+            .businessUnitId(mapping.businessUnitId())
+            .account(account.toString())
+            .accountSnapshot(snapshot)
+            .accountType(request.accountType())
+            .accountStatus(request.accountStatus())
+            .statusMessage(request.statusMessage())
+            .timelineData(request.timelineData())
+            .source(request.source())
+            .sourceReference(request.sourceReference())
+            .build();
     }
 }

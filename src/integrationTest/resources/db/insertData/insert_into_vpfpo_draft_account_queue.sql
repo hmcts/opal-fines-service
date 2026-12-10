@@ -26,13 +26,11 @@ VALUES
     (991032220005, 31904, 31001, 'VPFPO IT No Court Link Court', 31804, 'MC'),
     (991032220006, 31905, 31001, 'VPFPO IT Wrong Court Code', 31805, 'MC');
 
--- The mapping view uses courts; draft-account reference validation uses courts_legacy.
 INSERT INTO courts_legacy (court_id, business_unit_id, court_code, name, local_justice_area_id, court_type)
 SELECT court_id, business_unit_id, court_code, name, local_justice_area_id, court_type
 FROM courts
 WHERE court_id IN (991032220001, 991032220002, 991032220003, 991032220004, 991032220005, 991032220006);
 
--- item_value for BUSINESS_UNIT_ENFORCING_COURT is the court_code, not the court_id.
 INSERT INTO configuration_items (configuration_item_id, item_name, business_unit_id, item_value)
 VALUES
     (991032210001, 'BUSINESS_UNIT_LJA', 31901, '31801'),
@@ -44,16 +42,15 @@ VALUES
     (991032210007, 'BUSINESS_UNIT_LJA', 31905, '31805'),
     (991032210008, 'BUSINESS_UNIT_ENFORCING_COURT', 31905, '31009');
 
--- Fixed Penalty + originator_type=FP resolves the originator through prosecutors.
--- Queue account JSON should use originator_id=31810 and this exact originator_name.
 INSERT INTO prosecutors_legacy (prosecutor_id, name, prosecutor_code, address_line_1)
-VALUES (31810, 'VPFPO IT CTO', 'VQCT', '10 Example Street');
+VALUES (9213, 'VPFPO IT CTO', '9213', '10 Example Street');
 
--- Global offence, available to either valid fixture BU.
+INSERT INTO prosecutors (prosecutor_code, name, address_line_1)
+VALUES ('9213', 'VPFPO IT CTO', '10 Example Street');
+
 INSERT INTO offences_legacy (offence_id, cjs_code, offence_title, date_used_from)
 VALUES (10322001, 'VQ10322001', 'VPFPO IT Fixed Penalty Offence', TIMESTAMP '2020-01-01 00:00:00');
 
--- Reuses the canonical Fines imposition category installed by Flyway.
 INSERT INTO results_legacy (
     result_id, result_title, result_title_cy, result_type, active, imposition, imposition_category,
     imposition_allocation_priority, imposition_accruing, imposition_creditor, enforcement,
@@ -69,7 +66,6 @@ VALUES (
     FALSE, FALSE, FALSE, FALSE
 );
 
--- The CF result requires a Central Fund creditor account for the resolved BU.
 INSERT INTO creditor_accounts (
     creditor_account_id, business_unit_id, account_number, creditor_account_type,
     prosecution_service, repayment, hold_payout, pay_by_bacs, version_number
@@ -84,7 +80,7 @@ WITH draft_data AS (
           "account_type": "Fixed Penalty",
           "defendant_type": "adultOrYouthOnly",
           "originator_name": "VPFPO IT CTO",
-          "originator_id": 31810,
+          "originator_id": 9213,
           "originator_type": "FP",
           "prosecutor_case_reference": "VPFPO-IT-001",
           "enforcement_court_id": 991032220001,

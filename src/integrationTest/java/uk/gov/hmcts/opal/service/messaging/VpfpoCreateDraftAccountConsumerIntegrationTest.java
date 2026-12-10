@@ -146,9 +146,7 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
         assertThat(opalLocalJusticeAreaRepository.findDraftAccountMappingByLjaCode(UNMAPPED_LJA_CODE)).isEmpty();
         final long initialCount = draftAccountRepository.count();
 
-        assertThatThrownBy(() -> service.consume(payloadWithoutMapping()))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("VPFPO draft account message could not be converted");
+        service.consume(payloadWithoutMapping());
 
         assertNoDraftCreated(initialCount);
     }
@@ -193,7 +191,7 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
                 "account_type": "Fixed Penalty",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "VPFPO IT CTO",
-                "originator_id": 31810,
+                "originator_id": 9213,
                 "originator_type": "FP",
                 "prosecutor_case_reference": "VPFPO-IT-NEW",
                 "payment_card_request": false,

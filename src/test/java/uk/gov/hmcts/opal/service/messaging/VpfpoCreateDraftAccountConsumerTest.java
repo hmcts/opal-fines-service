@@ -158,9 +158,7 @@ public class VpfpoCreateDraftAccountConsumerTest {
         when(repository.findDraftAccountMappingByLjaCode(LJA_CODE))
             .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.consume(validPayload()))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("VPFPO draft account message could not be converted");
+        service.consume(validPayload());
 
         verifyNoInteractions(draftAccountService);
     }
@@ -190,7 +188,7 @@ public class VpfpoCreateDraftAccountConsumerTest {
                 "account_type": "Fixed Penalty",
                 "defendant_type": "adultOrYouthOnly",
                 "originator_name": "VPFPO IT CTO",
-                "originator_id": 31810,
+                "originator_id": 9213,
                 "originator_type": "FP",
                 "prosecutor_case_reference": "VPFPO-IT-NEW",
                 "enforcement_court_id": 999,
