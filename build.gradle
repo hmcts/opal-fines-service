@@ -41,7 +41,7 @@ plugins {
 
 ext {
   log4JVersion = "2.26.1"
-  serenityVersion = "5.4.2"
+  serenityVersion = "5.4.3"
   cucumberVersion = "8.0.4" // Keep Cucumber aligned with the Serenity BOM
 }
 
