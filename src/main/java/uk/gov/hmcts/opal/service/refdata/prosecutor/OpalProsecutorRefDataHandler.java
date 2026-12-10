@@ -98,8 +98,13 @@ public class OpalProsecutorRefDataHandler implements RefDataUpdateHandler<OpalPr
             .filter(Objects::nonNull)
             .filter(address -> PROSECUTOR_ADDRESS_TYPE.equals(address.getAddressType()))
             .toList();
-        if (prosecutorAddresses.size() != 1) {
-            throw invalid("addresses", "must contain exactly one Prosecutor address");
+
+        if (prosecutorAddresses.size() > 1) {
+            throw invalid("addresses", "must contain at most one Prosecutor address");
+        }
+
+        if (prosecutorAddresses.isEmpty()) {
+            return;
         }
 
         Address address = prosecutorAddresses.getFirst();
