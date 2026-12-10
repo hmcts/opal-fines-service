@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:complexType name="amendment_type">
+    <xsd:sequence>
+      <xsd:element name="attribute_name" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="old_value" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="new_value" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>

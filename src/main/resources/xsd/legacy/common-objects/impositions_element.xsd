@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="posted_details.xsd"/>
+  <xsd:include schemaLocation="creditor_summary.xsd"/>
+  <xsd:include schemaLocation="monetary_value.xsd"/>
+  <xsd:include schemaLocation="offence_reference.xsd"/>
+  <xsd:include schemaLocation="court_reference.xsd"/>
+  <xsd:complexType name="impositions_element">
+    <xsd:sequence>
+      <xsd:element name="posted_details" type="posted_details" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="result" type="imposition_result_reference" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="creditor" type="creditor_summary" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="imposed_amount" type="monetary_negative_or_positive" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="paid_amount" type="monetary_zero_or_positive" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="balance" type="monetary_negative_or_positive" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="date_imposed" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="offence" type="offence_reference" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="imposing_court" type="court_reference" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="imposition_id" type="xsd:long" minOccurs="1" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+  <xsd:complexType name="imposition_result_reference">
+    <xsd:sequence>
+      <xsd:element name="result_id" type="xsd:string"/>
+      <xsd:element name="result_title" type="xsd:string"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>

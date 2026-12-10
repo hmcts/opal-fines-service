@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:complexType name="creditor_transaction_status_reference">
+    <xsd:choice>
+      <xsd:sequence>
+        <xsd:element name="creditor_transaction_status" type="xsd:string"/>
+        <xsd:element name="creditor_transaction_status_display_name" type="xsd:string" minOccurs="0"/>
+      </xsd:sequence>
+      <xsd:sequence>
+        <xsd:element name="status" type="xsd:string"/>
+        <xsd:element name="status_description" type="xsd:string" minOccurs="0"/>
+      </xsd:sequence>
+    </xsd:choice>
+  </xsd:complexType>
+</xsd:schema>
