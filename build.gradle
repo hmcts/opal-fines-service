@@ -18,7 +18,7 @@ buildscript {
   }
 
   dependencies {
-    classpath("org.flywaydb:flyway-database-postgresql:13.12.0")
+    classpath("org.flywaydb:flyway-database-postgresql:13.13.0")
     // Pin transitive Cucumber artifacts used by the Serenity Gradle plugin to avoid
     // Maven metadata range lookups on CI when Maven Central is rate limiting.
     classpath("io.cucumber:query:${cucumberQueryVersion}")
@@ -34,14 +34,14 @@ plugins {
   id 'io.github.ben-manes.versions' version '0.67.0'
   id 'org.sonarqube' version '7.6.0.18749'
   id 'uk.gov.hmcts.java' version '0.12.70'
-  id 'org.flywaydb.flyway' version '13.12.0'
+  id 'org.flywaydb.flyway' version '13.13.0'
   id 'net.serenity-bdd.serenity-gradle-plugin' version '5.4.2'
-  id "org.openapi.generator" version "7.27.0"
+  id "org.openapi.generator" version "7.28.0"
 }
 
 ext {
   log4JVersion = "2.26.1"
-  serenityVersion = "5.4.2"
+  serenityVersion = "5.4.3"
   cucumberVersion = "8.0.4" // Keep Cucumber aligned with the Serenity BOM
 }
 
@@ -55,10 +55,6 @@ def extendedTests = providers.gradleProperty('extendedTests')
   .orElse(providers.environmentVariable('EXTENDED_TESTS'))
   .map { it.toBoolean() }
   .orElse(true)
-def refDataServiceBusEmulatorTests = providers.gradleProperty('refDataServiceBusEmulatorTests')
-  .orElse(providers.environmentVariable('REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED'))
-  .map { it.toBoolean() }
-  .orElse(false)
 def ciEnvironmentVariables = ['CI', 'GITHUB_ACTIONS', 'JENKINS_HOME', 'BUILD_ID']
 
 def requestedGradleTasks = gradle.startParameter.taskNames ?: ['build']
@@ -479,6 +475,9 @@ tasks.register('integration', Test) {
   testClassesDirs = sourceSets.integrationTest.output.classesDirs
   classpath = sourceSets.integrationTest.runtimeClasspath
   exclude '**/ReportQueueConnectivityIntegrationTest.class'
+  if (providers.gradleProperty('groupIntegrationContexts').map { it.toBoolean() }.getOrElse(true)) {
+    systemProperty 'junit.jupiter.testclass.order.default', 'uk.gov.hmcts.opal.testsupport.SpringContextClassOrderer'
+  }
   systemProperty 'logging.level.org.springframework.test.context.cache', 'DEBUG'
   doFirst {
     pullLatestLegacyStubImageIfLocal()
@@ -562,9 +561,10 @@ tasks.register('checkIntegrationContextFamilies') {
           throw new GradleException("${name} differs from integration in ${it}")
         }
       }
-      def reportingProperties = ['zephyr.report.location', 'opal.integration.diagnostics.directory']
-      if (family.systemProperties.findAll { !reportingProperties.contains(it.key) } !=
-          full.systemProperties.findAll { !reportingProperties.contains(it.key) }) {
+      def taskSpecificProperties = ['zephyr.report.location', 'opal.integration.diagnostics.directory',
+                                    'junit.jupiter.testclass.order.default']
+      if (family.systemProperties.findAll { !taskSpecificProperties.contains(it.key) } !=
+          full.systemProperties.findAll { !taskSpecificProperties.contains(it.key) }) {
         throw new GradleException("${name} has different test system properties from integration")
       }
       if (family.classpath.files != full.classpath.files || family.testClassesDirs.files != full.testClassesDirs.files) {
@@ -611,8 +611,6 @@ tasks.register('checkIntegrationContextFamilies') {
   long taskStarted = 0
   testTask.configure {
     inputs.property('extendedTests', extendedTests)
-    inputs.property('refDataServiceBusEmulatorTests', refDataServiceBusEmulatorTests)
-    environment 'REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED', refDataServiceBusEmulatorTests.get().toString()
     systemProperty 'opal.integration.diagnostics.directory', diagnosticsDirectory.get().asFile.absolutePath
     testLogging.showStandardStreams = true
     doFirst {
@@ -1396,7 +1394,7 @@ dependencyManagement {
   imports {
     mavenBom 'org.springframework.cloud:spring-cloud-dependencies:2026.0.0'
     mavenBom "org.springframework.integration:spring-integration-bom:7.2.0"
-    mavenBom "io.netty:netty-bom:4.2.21.Final"
+    mavenBom "io.netty:netty-bom:4.2.22.Final"
     mavenBom "com.fasterxml.jackson:jackson-bom:2.23.0"
   }
 
@@ -1431,15 +1429,15 @@ ext['postgresql.version'] = '42.7.13'
 dependencies {
 
   implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
-  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.5'
-  implementation 'com.azure:azure-identity:1.17.0'
+  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.11'
+  implementation 'com.azure:azure-identity:1.19.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'
 
 
 
-  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.2'
-  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.2'
-  testImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.19.0'
+  zephyrCucumberReportProcessor 'uk.gov.hmcts:zephyr-automation:2.0.3'
+  testImplementation 'uk.gov.hmcts:zephyr-automation:2.0.3'
+  testImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.20.0'
 
   openapiImplementation "io.swagger.parser.v3:swagger-parser:2.1.49"
   openapiImplementation "io.swagger.core.v3:swagger-models:3.0.0"
@@ -1485,8 +1483,8 @@ dependencies {
   implementation 'com.jayway.jsonpath:json-path:3.0.0'
 
   implementation 'org.openapitools:jackson-databind-nullable:0.2.13'
-  implementation 'org.flywaydb:flyway-core:13.12.0'
-  runtimeOnly 'org.flywaydb:flyway-database-postgresql:13.12.0', {
+  implementation 'org.flywaydb:flyway-core:13.13.0'
+  runtimeOnly 'org.flywaydb:flyway-database-postgresql:13.13.0', {
     exclude group: 'org.flywaydb', module: 'flyway-core'
   }
   implementation 'org.postgresql:postgresql'
@@ -1494,7 +1492,8 @@ dependencies {
   implementation 'tools.jackson.core:jackson-databind'
   compileOnly 'org.projectlombok:lombok:1.18.48'
   annotationProcessor 'org.projectlombok:lombok:1.18.48'
-  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.16.Final'
+  annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.18.Final'
 
   implementation('uk.gov.hmcts:spring-exception-handler:1.0.3') {
     exclude group: 'com.microsoft.azure', module: 'applicationinsights-spring-boot-starter'
@@ -1538,8 +1537,9 @@ dependencies {
   testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
   testImplementation 'org.testcontainers:testcontainers-postgresql'
   testImplementation 'com.redis:testcontainers-redis'
-  testImplementation 'io.rest-assured:rest-assured:6.3.0'
-  integrationTestImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.19.0'
+  testImplementation 'io.rest-assured:rest-assured:7.0.0'
+  functionalTestImplementation 'io.rest-assured:json-path-gpath:7.0.0'
+  integrationTestImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.20.0'
   testImplementation 'org.junit.platform:junit-platform-launcher'
   testImplementation 'junit:junit:4.13.2'
   testImplementation(platform('org.junit:junit-bom:6.1.3'))
@@ -1564,9 +1564,9 @@ dependencies {
 
 
   //Added to override dependency version to resolve vulnerability
-  implementation 'org.apache.tomcat.embed:tomcat-embed-core:11.0.29'
-  implementation 'org.apache.tomcat.embed:tomcat-embed-el:11.0.29'
-  implementation 'org.apache.tomcat.embed:tomcat-embed-websocket:11.0.29'
+  implementation 'org.apache.tomcat.embed:tomcat-embed-core:11.0.30'
+  implementation 'org.apache.tomcat.embed:tomcat-embed-el:11.0.30'
+  implementation 'org.apache.tomcat.embed:tomcat-embed-websocket:11.0.30'
   implementation 'org.apache.commons:commons-lang3:3.22.0'
 
 

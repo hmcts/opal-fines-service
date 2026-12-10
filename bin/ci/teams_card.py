@@ -23,8 +23,20 @@ def commit_action(repo, sha):
             "url": f"https://github.com/hmcts/{repo}/commit/{sha}"}
 
 
-def make_card(heading, message, colour, actions, details=None):
+def make_card(heading, message, colour, actions, details=None, *, duration_seconds=None):
     """Use the same Adaptive Card structure for master and nightly results."""
+    timing = []
+    if duration_seconds is not None:
+        hours, remainder = divmod(duration_seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        if hours:
+            duration = f"{hours}h {minutes:02d}m {seconds:02d}s"
+        elif minutes:
+            duration = f"{minutes}m {seconds:02d}s"
+        else:
+            duration = f"{seconds}s"
+        timing.append({"type": "TextBlock", "text": f"Build time · {duration}", "wrap": True,
+                       "size": "Small", "spacing": "Small"})
     return {
         "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
         "type": "AdaptiveCard",
@@ -36,18 +48,22 @@ def make_card(heading, message, colour, actions, details=None):
             ]},
             {"type": "TextBlock", "text": message, "wrap": True, "separator": True,
              "spacing": "Medium"},
-        ] + (details or []),
+        ] + timing + (details or []),
         "actions": actions,
     }
 
 
-def send_card(card, webhook):
-    """Post an Adaptive Card envelope to a Teams workflow webhook."""
-    payload = {"type": "message", "attachments": [
+def card_payload(card):
+    """Wrap an Adaptive Card in the message envelope used by Teams Workflows."""
+    return {"type": "message", "attachments": [
         {"contentType": "application/vnd.microsoft.card.adaptive",
          "contentUrl": None, "content": card},
     ]}
+
+
+def send_card(card, webhook):
+    """Post an Adaptive Card envelope to a Teams workflow webhook."""
     subprocess.run(["curl", "--fail-with-body", "--silent", "--show-error",
                     "--retry", "2", "--retry-delay", "2", "-H", "Content-Type: application/json",
-                    "--data", json.dumps(payload), "--output", "/dev/null", webhook], check=True)
+                    "--data", json.dumps(card_payload(card)), "--output", "/dev/null", webhook], check=True)
     print("Webhook accepted the card; check the Teams workflow run for delivery.")

@@ -1,0 +1,29 @@
+name: Report Opal PR backlog to Teams
+
+on:
+  schedule:
+    - cron: '17 14 * * *'
+      timezone: Europe/London
+  workflow_dispatch:
+    inputs:
+      send:
+        description: Post the card to Teams
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Report open Opal PRs
+        env:
+          SEND_REPORT: ${{ (github.event_name == 'schedule' && github.run_attempt == 1) || inputs.send }}
+          RENOVATE_WEBHOOK_URL: ${{ secrets.OPAL_RENOVATE_BACKLOG_TEAMS_WEBHOOK }}
+        run: python3 bin/ci/teams-renovate-backlog.py
