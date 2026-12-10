@@ -686,7 +686,7 @@ class DraftAccountTransactionalTest {
 
         // Act & Assert
         SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () ->
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
             BigInteger.ZERO, userState, "BUUID1", "User One"));
         assertThat(ex.getUpdateType()).isEqualTo("validate");
         assertThat(ex.getSubmitterUsername()).isEqualTo("BUUID1");
@@ -730,7 +730,7 @@ class DraftAccountTransactionalTest {
 
         // Act & Assert
         SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () ->
-            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
+            draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
             BigInteger.ZERO, userState, "BUUID1", "User One"));
         assertThat(ex.getUpdateType()).isEqualTo("delete");
         assertThat(ex.getSubmitterUsername()).isEqualTo("BUUID1");
