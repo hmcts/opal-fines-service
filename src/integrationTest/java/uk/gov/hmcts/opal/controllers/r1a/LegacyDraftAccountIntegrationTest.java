@@ -226,7 +226,7 @@ public class LegacyDraftAccountIntegrationTest extends CommonDraftAccountControl
               "business_unit_id": 78,
               "account": {
                 "account_type": "Fine",
-                "defendant_type": "Adult",
+                "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
                 "originator_id": "%d",
                 "originator_type": "NEW",

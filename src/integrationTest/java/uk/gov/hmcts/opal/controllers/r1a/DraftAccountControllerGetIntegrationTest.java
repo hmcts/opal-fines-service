@@ -152,15 +152,15 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
 
         assertEquals(2, logs.size());
 
-        PersonalDataProcessingLogDetails first = logs.get(0);
+        PersonalDataProcessingLogDetails first = logs.getFirst();
         assertEquals("Get Draft Account - Parent or Guardian", first.getBusinessIdentifier());
         assertEquals(PersonalDataProcessingCategory.CONSULTATION, first.getCategory());
         assertEquals("500000000", first.getCreatedBy().getIdentifier());
         assertEquals(PdplIdentifierType.OPAL_USER_ID, first.getCreatedBy().getType());
         assertEquals("192.168.1.100", first.getIpAddress());
         assertEquals(1, first.getIndividuals().size());
-        assertEquals("104", first.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, first.getIndividuals().get(0).getType());
+        assertEquals("104", first.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, first.getIndividuals().getFirst().getType());
 
         PersonalDataProcessingLogDetails second = logs.get(1);
         assertEquals("Get Draft Account - Defendant", second.getBusinessIdentifier());
@@ -169,8 +169,8 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         assertEquals(PdplIdentifierType.OPAL_USER_ID, second.getCreatedBy().getType());
         assertEquals("192.168.1.100", second.getIpAddress());
         assertEquals(1, second.getIndividuals().size());
-        assertEquals("104", second.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, second.getIndividuals().get(0).getType());
+        assertEquals("104", second.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, second.getIndividuals().getFirst().getType());
     }
 
 
@@ -256,8 +256,8 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
                 .map(ParticipantIdentifier::getIdentifier)
                 .toList();
 
-        assertEquals(3, defendantIds.size());
-        assertTrue(defendantIds.containsAll(List.of("8", "104", "105")));
+        assertEquals(4, defendantIds.size());
+        assertTrue(defendantIds.containsAll(List.of("8", "9", "104", "105")));
 
         PersonalDataProcessingLogDetails pg =
             byBusiness.get("Get Draft Account - Parent or Guardian");
@@ -268,8 +268,8 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         assertEquals(PersonalDataProcessingCategory.CONSULTATION, pg.getCategory());
 
         assertEquals(1, pg.getIndividuals().size());
-        assertEquals("104", pg.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, pg.getIndividuals().get(0).getType());
+        assertEquals("104", pg.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, pg.getIndividuals().getFirst().getType());
 
         PersonalDataProcessingLogDetails minor =
             byBusiness.get("Get Draft Account - Minor Creditor");
@@ -706,11 +706,11 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     @JiraEpic("PO-2219")
     @JiraTestKey("PO-5829")
     void testGetDraftAccountsSummaries_trap403Response_noPermission() throws Exception {
-        final Short businessId = (short) 1;
+        final short businessId = (short) 1;
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE)
             .header("authorization", userStateStub.getBearerToken())
-            .param("business_unit", businessId.toString())
+            .param("business_unit", Short.toString(businessId))
             .contentType(MediaType.APPLICATION_JSON));
 
         resultActions.andExpect(status().isForbidden())
@@ -751,12 +751,12 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     @JiraEpic("PO-2219")
     @JiraTestKey("PO-5820")
     void testGetDraftAccountsSummaries_trap400Response() throws Exception {
-        final Short businessId = (short) 1;
+        final short businessId = (short) 1;
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
             .header("authorization", userStateStub.getBearerToken())
-            .param("business_unit", businessId.toString())
+            .param("business_unit", Short.toString(businessId))
             .param("submitted_by", "Dave")
             .param("not_submitted_by", "Tony")
             .contentType(MediaType.APPLICATION_JSON));

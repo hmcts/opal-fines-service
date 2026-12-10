@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -48,7 +47,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     },
     executionPhase = AFTER_TEST_CLASS
 )
-@Slf4j(topic = "opal.DraftAccountControllerPostIntegrationTest")
 @DisplayName("DraftAccountVPFPOIntegrationTest")
 public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
 
@@ -480,7 +478,7 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         return """
             {
               "account_type": "Fine",
-              "defendant_type": "Adult",
+              "defendant_type": "adultOrYouthOnly",
               "originator_name": "Draft Account Validation LJA",
               "originator_id": "32001",
               "originator_type": "NEW",

@@ -19,7 +19,6 @@ import jakarta.persistence.EntityNotFoundException;
 import java.math.BigInteger;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.ZoneOffset;
@@ -58,7 +57,6 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
 import uk.gov.hmcts.opal.mapper.DraftAccountMapper;
-import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
 import uk.gov.hmcts.opal.service.opal.DraftAccountPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.DraftAccountPdplLoggingService.Action;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
@@ -70,11 +68,7 @@ import uk.gov.hmcts.opal.service.reference.validation.DraftAccountReferenceValid
 @ExtendWith(MockitoExtension.class)
 class DraftAccountServiceTest {
 
-    private static final LocalDate TIMELINE_STATUS_DATE = LocalDate.of(2026, Month.APRIL, 22);
     private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-04-22T00:00:00Z"), ZoneOffset.UTC);
-
-    @Mock
-    private BusinessUnitRepository businessUnitRepository;
 
     @Mock
     private UserStateService userStateService;
@@ -138,7 +132,6 @@ class DraftAccountServiceTest {
         verify(pdplLoggingService).pdplForDraftAccount(draftAccountEntity, Action.GET, userState);
     }
 
-    @SuppressWarnings("unchecked")
     @Test
     void testGetDraftAccounts() {
         // Arrange
@@ -403,7 +396,6 @@ class DraftAccountServiceTest {
         );
     }
 
-    @SuppressWarnings("unchecked")
     @Test
     void testSearchDraftAccounts() {
         // Arrange
@@ -419,7 +411,7 @@ class DraftAccountServiceTest {
             DraftAccountSearchDto.builder().build());
 
         // Assert
-        assertEquals(accountText, result.get(0).getAccount());
+        assertEquals(accountText, result.getFirst().getAccount());
     }
 
     @Test
@@ -898,26 +890,11 @@ class DraftAccountServiceTest {
             """;
     }
 
-    private void assertGeneratedTimeline(String timelineData, DraftAccountStatus status, String reasonText) {
-        assertThat(timelineData)
-            .contains("\"username\" : \"normal@users.com\"")
-            .contains("\"user_id\" : \"USER01\"")
-            .contains("\"status\" : \"" + status.getLabel() + "\"")
-            .contains("\"status_date\" : \"" + TIMELINE_STATUS_DATE + "\"")
-            .doesNotContain("johndoe123");
-
-        if (reasonText == null) {
-            assertThat(timelineData).doesNotContain("\"reason_text\"");
-        } else {
-            assertThat(timelineData).contains("\"reason_text\" : \"" + reasonText + "\"");
-        }
-    }
-
     private String createAccountString() {
         return """
             {
                     "account_type": "Fine",
-                    "defendant_type": "Adult",
+                    "defendant_type": "adultOrYouthOnly",
                     "originator_name": "Police Force",
                     "originator_id": 12345,
                     "originator_type": "NEW",

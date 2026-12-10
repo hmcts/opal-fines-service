@@ -17,7 +17,6 @@ import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_NO;
 import jakarta.persistence.EntityNotFoundException;
 import java.lang.reflect.Method;
 import java.math.BigInteger;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -33,7 +32,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -69,9 +67,6 @@ class DraftAccountTransactionalTest {
 
     @Mock
     private BusinessUnitRepository businessUnitRepository;
-
-    @Spy
-    private Clock clock = Clock.fixed(Instant.parse("2026-05-07T10:15:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     private DraftAccountTransactional draftAccountTransactional;
@@ -187,7 +182,7 @@ class DraftAccountTransactionalTest {
             DraftAccountSearchDto.builder().build());
 
         // Assert
-        assertEquals(accountText, result.get(0).getAccount());
+        assertEquals(accountText, result.getFirst().getAccount());
 
     }
 
@@ -643,10 +638,9 @@ class DraftAccountTransactionalTest {
         UserState userState = UserState.builder().userName("USER_NAME_1").userId(23L).build();
 
         // Act & Assert
-        SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () -> {
+        SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () ->
             draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
-                BigInteger.ZERO, userState, "BUUID1", "User One");
-        });
+            BigInteger.ZERO, userState, "BUUID1", "User One"));
         assertThat(ex.getUpdateType()).isEqualTo("validate");
         assertThat(ex.getSubmitterUsername()).isEqualTo("BUUID1");
 
@@ -688,10 +682,9 @@ class DraftAccountTransactionalTest {
         UserState userState = UserState.builder().userName("opal-test@dev.platform.hmcts.net").userId(23L).build();
 
         // Act & Assert
-        SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () -> {
+        SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () ->
             draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto, draftAccountTransactional,
-                BigInteger.ZERO, userState, "BUUID1", "User One");
-        });
+            BigInteger.ZERO, userState, "BUUID1", "User One"));
         assertThat(ex.getUpdateType()).isEqualTo("delete");
         assertThat(ex.getSubmitterUsername()).isEqualTo("BUUID1");
 
@@ -853,7 +846,7 @@ class DraftAccountTransactionalTest {
         return """
             {
                     "account_type": "Fine",
-                    "defendant_type": "Adult",
+                    "defendant_type": "adultOrYouthOnly",
                     "originator_name": "Police Force",
                     "originator_id": 12345,
                     "enforcement_court_id": 101,

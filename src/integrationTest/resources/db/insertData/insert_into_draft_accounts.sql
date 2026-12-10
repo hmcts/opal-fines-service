@@ -50,7 +50,7 @@ VALUES
             }
           ],
           "payment_card_request": true,
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "collection_order_made_today": false,
           "account_sentence_date": "2023-12-01",
           "payment_terms": {
@@ -117,7 +117,7 @@ VALUES
             }
           ],
           "payment_card_request": true,
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "collection_order_made_today": false,
           "account_sentence_date": "2023-12-01",
           "payment_terms": {
@@ -184,7 +184,7 @@ VALUES
             }
           ],
           "payment_card_request": true,
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "collection_order_made_today": false,
           "account_sentence_date": "2023-12-01",
           "payment_terms": {
@@ -251,7 +251,7 @@ VALUES
             }
           ],
           "payment_card_request": true,
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "collection_order_made_today": false,
           "account_sentence_date": "2023-12-01",
           "payment_terms": {
@@ -318,7 +318,7 @@ VALUES
             }
           ],
           "payment_card_request": true,
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "collection_order_made_today": false,
           "account_sentence_date": "2023-12-01",
           "payment_terms": {
@@ -385,7 +385,7 @@ VALUES
             }
           ],
           "payment_card_request": true,
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "collection_order_made_today": false,
           "account_sentence_date": "2023-12-01",
           "payment_terms": {
@@ -455,7 +455,7 @@ VALUES
             }
           ],
           "payment_card_request": true,
-          "defendant_type": "Adult",
+          "defendant_type": "adultOrYouthOnly",
           "collection_order_made_today": false,
           "account_sentence_date": "2023-12-01",
           "payment_terms": {
@@ -823,7 +823,7 @@ VALUES
     NULL, '2025-02-03', NULL, NULL, 0,
     '{
             "account_type": "Fixed Penalty",
-            "defendant_type": "Adult",
+            "defendant_type": "adultOrYouthOnly",
             "originator_name": "Draft Account Validation Prosecutor",
             "originator_id": 9210,
             "originator_type": "NEW",
