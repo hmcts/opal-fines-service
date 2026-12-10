@@ -15,18 +15,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uk.gov.hmcts.opal.entity.draft.DraftAccountStatus.PUBLISHING_FAILURE_RESOLVED;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.SchemaPaths;
@@ -365,7 +368,7 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
     @JiraEpic("PO-2220")
     @JiraTestKey("PO-5851")
     void testUpdateDraftAccount_trap403Response_noPermission() throws Exception {
-        Long draftAccountId = 241L;
+        Long draftAccountId = 10L;
         String requestBody = "            {\n"
             + "                \"account_status\": \"Publishing Pending\",\n"
             + "                \"business_unit_id\": 5\n"
@@ -599,6 +602,95 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
 
         verify(loggingService, times(0)).personalDataAccessLogAsync(any());
 
+    }
+
+    @TestPropertySource(properties = {
+        "launchdarkly.enabled=false",
+        "launchdarkly.default-flag-values.release-1c-banking-interfaces=true"
+    })
+    @Nested
+    class BankingInterfacesFeatureOn {
+
+        @Test
+        @DisplayName("Update draft account (id=11) - AC4 - PUBLISHING_FAILED -> PUBLISHING_FAILURE_RESOLVED allowed")
+        @JiraStory("PO-10671")
+        @JiraEpic("PO-7462")
+        void testUpdateDraftAccount_canUpdateToPublishingFailureResolved() throws Exception {
+            Long draftAccountId = 11L;
+
+            ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", "0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validBankingInterfacesUpdateRequestBody(PUBLISHING_FAILURE_RESOLVED, "A")));
+
+            String response = resultActions.andReturn().getResponse().getContentAsString();
+
+            resultActions.andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("ETag", "\"1\""))
+                .andExpect(jsonPath("$.draft_account_id").value(draftAccountId))
+                .andExpect(jsonPath("$.business_unit_id").value(77))
+                .andExpect(jsonPath("$.account_status").value("Publishing Failure Resolved"));
+
+            jsonSchemaValidationService.validateOrError(response, GET_DRAFT_ACCOUNT_RESPONSE);
+        }
+
+        @Test
+        @DisplayName("Update draft account (id=1) - AC4 - SUBMITTED -> PUBLISHING_FAILURE_RESOLVED not allowed")
+        @JiraStory("PO-10671")
+        @JiraEpic("PO-7462")
+        void testUpdateDraftAccount_cannotUpdateToPublishingFailureResolved_ifCurrentStatusNotPublishingFailure()
+            throws Exception {
+            // current status is SUBMITTED so cannot update to PUBLISHING_FAILURE_RESOLVED
+            Long draftAccountId = 1L;
+
+            ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", "0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validUpdateRequestBody(77L, PUBLISHING_FAILURE_RESOLVED, "reason")));
+
+            resultActions.andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+    }
+
+
+    @TestPropertySource(properties = {
+        "launchdarkly.enabled=false",
+        "launchdarkly.default-flag-values.release-1c-banking-interfaces=false"
+    })
+    @Nested
+    class BankingInterfacesFeatureOff {
+        @Test
+        @Sql(scripts = {"classpath:db/deleteData/delete_from_draft_accounts.sql",
+            "classpath:db/insertData/insert_into_draft_accounts.sql"}
+        )
+        @Sql(scripts = {"classpath:db/deleteData/delete_from_draft_accounts.sql",
+            "classpath:db/insertData/insert_into_draft_accounts.sql"},
+            executionPhase = AFTER_TEST_METHOD
+        )
+        @DisplayName("Update draft account (id=11) - AC2 - ")
+        @JiraStory("PO-10671")
+        @JiraEpic("PO-7462")
+        void testUpdateDraftAccount_cannotUpdateToPublishingFailureResolved() throws Exception {
+            // current status is PUBLISHING_FAILED so if the feature was enabled this change would be valid
+            Long draftAccountId = 11L;
+
+            ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", "0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validUpdateRequestBody(77L, PUBLISHING_FAILURE_RESOLVED, "reason")));
+
+            resultActions.andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+        }
     }
 
 }
