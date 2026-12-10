@@ -1,11 +1,14 @@
 package uk.gov.hmcts.opal.controllers.r1c;
 
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +19,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.dto.VersionedResponse;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitSummaryLiteCommon;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
 import uk.gov.hmcts.opal.service.SuspenseAccountsSummaryService;
@@ -54,7 +58,8 @@ public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationT
             .balance("100.00")
             .build();
 
-        doReturn(expected).when(suspenseAccountsSummaryService).getSuspenseAccountsSummary(any(), any());
+        doReturn(new VersionedResponse<>(expected, 7L)).when(suspenseAccountsSummaryService)
+            .getSuspenseAccountsSummary(any(), any());
 
         ResultActions resultActions = mockMvc.perform(get(SUMMARY_URL, 123, 123L)
             .accept(MediaType.APPLICATION_JSON)
@@ -62,6 +67,7 @@ public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationT
 
         resultActions
             .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, "\"7\""))
             .andExpect(jsonPath("$.business_unit_details.business_unit_id").value(1))
             .andExpect(jsonPath("$.business_unit_details.business_unit_name").value("Business Unit Name"))
             .andExpect(jsonPath("$.suspense_item_id").value(1))
@@ -73,7 +79,7 @@ public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationT
     @Test
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    public void test_ShouldReturnNotFound() throws Exception {
+    public void test_ShouldReturnEmptySummaryForMissingItem() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions((short) 77, FinesPermission.VIEW_SUSPENSE_ITEMS,
             FinesPermission.MANAGE_SUSPENSE_ITEMS);
@@ -84,7 +90,16 @@ public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationT
             .accept(MediaType.APPLICATION_JSON)
             .header(HttpHeaders.AUTHORIZATION, AUTH_HEADER));
 
-        resultActions.andExpect(status().isNotFound());
+        resultActions.andExpect(status().isOk())
+            .andExpect(header().doesNotExist(HttpHeaders.ETAG));
+
+        String result = resultActions.andReturn().getResponse().getContentAsString();
+        ObjectMapper objectMapper = new ObjectMapper();
+        SuspenseItemSummaryCommonStrict response = objectMapper.readValue(result,
+            SuspenseItemSummaryCommonStrict.class);
+        SuspenseItemSummaryCommonStrict expected = SuspenseItemSummaryCommonStrict.builder().build();
+
+        assertEquals(expected, response);
     }
 
 }

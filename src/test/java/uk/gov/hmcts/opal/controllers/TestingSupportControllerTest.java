@@ -34,9 +34,10 @@ import uk.gov.hmcts.opal.service.opal.InterfaceJobService;
 import uk.gov.hmcts.opal.service.legacy.LegacyLocalJusticeAreaService;
 import uk.gov.hmcts.opal.service.opal.MajorCreditorService;
 import uk.gov.hmcts.opal.service.opal.OpalCreditorAccountService;
+import uk.gov.hmcts.opal.service.opal.SuspenseItemDeletionService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
-
+import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
@@ -61,6 +62,9 @@ class TestingSupportControllerTest {
 
     @Autowired
     private TestingSupportController controller;
+
+    @MockitoBean
+    private TaskRunnerUtil taskRunnerUtil;
 
     @MockitoBean
     private DynamicConfigService configService;
@@ -104,6 +108,9 @@ class TestingSupportControllerTest {
     @MockitoBean
     private TestingSupportTillService testingSupportTillService;
 
+    @MockitoBean
+    private SuspenseItemDeletionService suspenseItemDeletionService;
+
     @Test
     void isLegacyMode() {
         when(configService.isLegacyMode()).thenReturn(false);
@@ -112,6 +119,13 @@ class TestingSupportControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertFalse(response.getBody().booleanValue());
+    }
+
+    @Test
+    void testSupportAutomatedJobsNamePost_returns202() {
+        ResponseEntity<Void> response = controller.testingSupportAutomatedJobsNamePost("AllPayOutFileGenerationJob");
+        verify(taskRunnerUtil).runAutomatedTask("automatedAllPayOutFileGenerationJob");
+        assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
     }
 
     @Test
@@ -289,5 +303,13 @@ class TestingSupportControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(localJusticeAreas, response.getBody());
         verify(legacyLocalJusticeAreaService).searchLocalJusticeAreas(criteria);
+    }
+
+    @Test
+    void deleteSuspenseItem() {
+        ResponseEntity<Void> response = controller.deleteSuspenseItem(123L);
+
+        assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+        verify(suspenseItemDeletionService).deleteSuspenseItem(123L);
     }
 }

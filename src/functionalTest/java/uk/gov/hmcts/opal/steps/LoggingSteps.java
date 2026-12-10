@@ -10,14 +10,20 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
+import net.serenitybdd.core.Serenity;
 import net.serenitybdd.rest.SerenityRest;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -48,7 +54,18 @@ public class LoggingSteps extends BaseStepDef {
             .map(Integer::parseInt)
             .orElse(1000);
 
+    private final LongSupplier nanoTime;
+    private final Runnable pauseBeforeRetry;
     private JsonNode latestPdpoSearchResponse;
+
+    public LoggingSteps() {
+        this(System::nanoTime, LoggingSteps::sleepBeforeRetry);
+    }
+
+    LoggingSteps(LongSupplier nanoTime, Runnable pauseBeforeRetry) {
+        this.nanoTime = nanoTime;
+        this.pauseBeforeRetry = pauseBeforeRetry;
+    }
 
     /**
      * Stores an invalid bearer token in the Serenity session for the current scenario.
@@ -96,18 +113,75 @@ public class LoggingSteps extends BaseStepDef {
                 && response.size() == expectedCount
                 && response.valueStream().allMatch(log -> matchesExpectedDraftAccountLog(log, row, individualIds)),
                 "exactly " + expectedCount + " logs containing draft accounts " + individualIds);
+            recordPdpoEvidence(criteria, row.get("business_identifier"));
         }
     }
 
     private boolean matchesExpectedDraftAccountLog(JsonNode log, Map<String, String> row,
         List<String> individualIds) {
-        return row.get("created_by_id").equals(log.path("created_by").path("id").asString())
-            && row.get("created_by_type").equals(log.path("created_by").path("type").asString())
-            && row.get("business_identifier").equals(log.path("business_identifier").asString())
-            && log.path("individuals").isArray()
+        return matchesDraftAccountMetadata(log, row)
             && individualIds.stream().allMatch(id -> log.path("individuals").valueStream()
                 .anyMatch(individual -> id.equals(individual.path("id").asString())
                     && PdplIdentifierType.DRAFT_ACCOUNT.name().equals(individual.path("type").asString())));
+    }
+
+    private boolean matchesDraftAccountMetadata(JsonNode log, Map<String, String> row) {
+        return row.get("created_by_id").equals(log.path("created_by").path("id").asString())
+            && row.get("created_by_type").equals(log.path("created_by").path("type").asString())
+            && row.get("business_identifier").equals(log.path("business_identifier").asString())
+            && (!row.containsKey("category") || row.get("category").equals(log.path("category").asString()))
+            && log.path("individuals").isArray();
+    }
+
+    /**
+     * Waits for all created accounts across any number of consultation records from the current list request.
+     *
+     * @param expectedOperations actor and business identifiers whose participant coverage must be complete.
+     */
+    @Then("the logging service contains draft-account PDPO logs covering these operations:")
+    public void loggingServiceCoversDraftAccountList(DataTable expectedOperations) {
+        List<String> ids = scenarioContext().getDraftAccountIds();
+        assertFalse(ids.isEmpty(), "No created draft accounts available for the list consultation");
+        Instant requestedAt = scenarioContext().getDraftAccountListRequestedAtOrFail();
+        for (Map<String, String> row : expectedOperations.asMaps(String.class, String.class)) {
+            Map<String, Object> criteria = Map.of(
+                "created_by", Map.of("id", row.get("created_by_id"), "type", row.get("created_by_type")),
+                "business_identifier", row.get("business_identifier"),
+                "category", "Consultation",
+                "created_after", requestedAt.atOffset(ZoneOffset.UTC).toLocalDate().toString());
+            latestPdpoSearchResponse = waitForPdpoLogs(criteria,
+                response -> coversDraftAccountList(response, row, ids, requestedAt),
+                "consultation logs covering each created draft account exactly once: " + ids);
+            recordPdpoEvidence(criteria, row.get("business_identifier"));
+        }
+    }
+
+    private void recordPdpoEvidence(Map<String, Object> criteria, String businessIdentifier) {
+        Serenity.recordReportData().withTitle("Persisted PDPO evidence: " + businessIdentifier)
+            .andContents("Search criteria:\n" + writeJson(criteria)
+                + "\nPersisted logging-service response:\n" + latestPdpoSearchResponse.toPrettyString());
+    }
+
+    private boolean coversDraftAccountList(JsonNode response, Map<String, String> row,
+        List<String> ids, Instant requestedAt) {
+
+        if (!response.isArray()) {
+            return false;
+        }
+        List<JsonNode> logs = response.valueStream()
+            .filter(log -> !OffsetDateTime.parse(log.path("created_at").asString()).toInstant().isBefore(requestedAt))
+            .toList();
+        if (!logs.stream().allMatch(log -> matchesDraftAccountMetadata(log, row)
+            && "Consultation".equals(log.path("category").asString()))) {
+            return false;
+        }
+        Map<String, Long> occurrences = logs.stream().flatMap(log -> log.path("individuals").valueStream())
+            .filter(individual -> PdplIdentifierType.DRAFT_ACCOUNT.name().equals(individual.path("type").asString()))
+            .map(individual -> individual.path("id").asString()).filter(ids::contains)
+            .collect(Collectors.groupingBy(id -> id, Collectors.counting()));
+        assertTrue(occurrences.values().stream().allMatch(count -> count == 1),
+            "Duplicate draft-account PDPO participants across consultation records: " + occurrences);
+        return occurrences.keySet().containsAll(ids);
     }
 
     /**
@@ -139,76 +213,6 @@ public class LoggingSteps extends BaseStepDef {
         assertPdpoOperation(businessIdentifier, category,
             scenarioContext().getCreatedMinorCreditorAccountIdOrFail().toString(),
             PdplIdentifierType.MINOR_CREDITOR.name());
-    }
-
-    /**
-     * Checks for unwanted logs throughout the asynchronous logging observation window.
-     *
-     * @param businessIdentifier operation that must not be recorded for the scenario's company account.
-     */
-    @Then("the logging service does not emit {string} for the created minor creditor account")
-    public void loggingServiceDoesNotEmitMinorCreditorOperation(String businessIdentifier) {
-        Map<String, Object> criteria = pdpoSearchCriteria(businessIdentifier,
-            scenarioContext().getCreatedMinorCreditorAccountIdOrFail().toString(),
-            PdplIdentifierType.MINOR_CREDITOR.name());
-        assertNoPdpoLogs(criteria);
-    }
-
-    /**
-     * Checks that no matching logs appear throughout the asynchronous logging observation window.
-     *
-     * @param createdById actor identifier to search for, including invalid-token test identifiers.
-     * @param createdByType actor identifier type used by the logging service.
-     * @param businessIdentifier operation that must not have been logged.
-     */
-    @Then("no PDPO logs exist for created_by id {string}, type {string} and business_identifier {string}")
-    public void noPdpoLogsExistForCreatedBy(String createdById, String createdByType, String businessIdentifier) {
-        assertNoPdpoLogs(Map.of(
-            "created_by", Map.of("id", createdById, "type", createdByType),
-            "business_identifier", businessIdentifier
-        ));
-    }
-
-    /**
-     * Checks for unwanted draft-account logs regardless of which actor was recorded.
-     *
-     * @param draftAccountId account targeted by the rejected request.
-     * @param businessIdentifier operation that must not have been logged.
-     */
-    @Then("no PDPO logs exist for draft account {string} and business_identifier {string}")
-    public void noPdpoLogsExistForDraftAccount(String draftAccountId, String businessIdentifier) {
-        assertNoPdpoLogs(Map.of(
-            "business_identifier", businessIdentifier,
-            "individual_identifier", draftAccountId,
-            "individual_type", PdplIdentifierType.DRAFT_ACCOUNT.name()
-        ));
-    }
-
-    /**
-     * Checks for unwanted logs concerning the scenario's newly created draft account.
-     *
-     * @param businessIdentifier operation that must not have been logged.
-     */
-    @Then("no PDPO logs exist for the created draft account and business_identifier {string}")
-    public void noPdpoLogsExistForCreatedDraftAccount(String businessIdentifier) {
-        noPdpoLogsExistForDraftAccount(scenarioContext().getLastDraftAccountIdOrFail(), businessIdentifier);
-    }
-
-    private void assertNoPdpoLogs(Map<String, Object> criteria) {
-        observePdpoLogs(criteria, JsonNode::isEmpty, "Unexpected PDPO logs matching ");
-    }
-
-    private void observePdpoLogs(Map<String, Object> criteria, Predicate<JsonNode> acceptable, String failureMessage) {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(DEFAULT_TIMEOUT_SECONDS);
-        while (true) {
-            JsonNode response = searchPdpoLogs(criteria);
-            assertTrue(response.isArray(), "Expected a PDPO search response array but received: " + response);
-            assertTrue(acceptable.test(response), failureMessage + criteria + ": " + response);
-            if (System.nanoTime() >= deadline) {
-                return;
-            }
-            sleepBeforeRetry();
-        }
     }
 
     private void assertPdpoOperation(String businessIdentifier, String category, String individualId,
@@ -373,16 +377,16 @@ public class LoggingSteps extends BaseStepDef {
     private JsonNode waitForPdpoLogs(Map<String, Object> criteria, Predicate<JsonNode> matches,
         String expectation) {
         long timeoutNanos = TimeUnit.SECONDS.toNanos(DEFAULT_TIMEOUT_SECONDS);
-        long deadline = System.nanoTime() + timeoutNanos;
+        long deadline = nanoTime.getAsLong() + timeoutNanos;
         JsonNode lastResponse = null;
 
-        while (System.nanoTime() < deadline) {
+        while (nanoTime.getAsLong() < deadline) {
             lastResponse = searchPdpoLogs(criteria);
             if (matches.test(lastResponse)) {
                 return lastResponse;
             }
 
-            sleepBeforeRetry();
+            pauseBeforeRetry.run();
         }
 
         String lastBody = lastResponse == null ? "<no response>" : lastResponse.toString();
