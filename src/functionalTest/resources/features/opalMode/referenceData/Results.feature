@@ -11,6 +11,7 @@ Feature: Result reference data
       | result_id           | FCOMP        |
       | result_title        | Compensation |
       | imposition_category | Compensation |
+      | result_type         | Result       |
 
   @JIRA-STORY:PO-11088 @JIRA-EPIC:PO-10769
   Scenario: Unknown result returns not found

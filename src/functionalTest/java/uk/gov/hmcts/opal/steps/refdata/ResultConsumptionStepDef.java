@@ -31,7 +31,7 @@ public class ResultConsumptionStepDef extends BaseStepDef {
         current().publicationMayHaveBeenAccepted = true;
         current().publishResponse = withoutCredentialLogging(authorisedJsonRequest())
             .body(current().publication.body())
-            .post(getTestUrl() + "/testing-support/ref-data/topic");
+            .post(getTestUrl() + "/testing-support/ref-data/topic?triggerPull=true");
         if (current().publishResponse.statusCode() == 400) {
             current().publicationMayHaveBeenAccepted = false;
         }
@@ -52,13 +52,14 @@ public class ResultConsumptionStepDef extends BaseStepDef {
             current().processingTimeout(), current().pollInterval());
         assertThat(actual.path("result_id").asText()).isEqualTo(current().publication.resultCode());
         assertThat(actual.path("result_title").asText()).isEqualTo(current().publication.title());
-        assertThat(actual.path("imposition_category").asText()).isEqualTo("Compensation");
+        assertThat(actual.path("result_type").asText()).isEqualTo("Result");
+        assertThat(actual.path("imposition_category").asText(null)).isNull();
         current().observed = true;
     }
 
     @When("I publish an update with the same result code and a new title")
     public void updateResultTitleAndPost() {
-        String updatedTitle = "Updated compensation " + UUID.randomUUID().toString().substring(0, 8);
+        String updatedTitle = "Updated Commission " + UUID.randomUUID().toString().substring(0, 8);
         current().publication = current().publication.withTitle(updatedTitle);
         current().observed = false;
         postResultRequest();
@@ -75,7 +76,7 @@ public class ResultConsumptionStepDef extends BaseStepDef {
             current().pollInterval());
         assertThat(actual.path("result_id").asText()).isEqualTo(resultCode);
         assertThat(actual.path("result_title").asText()).isEqualTo(updatedTitle);
-        assertThat(actual.path("imposition_category").asText()).isEqualTo("Compensation");
+        assertThat(actual.path("imposition_category").asText(null)).isNull();
         assertThat(current().api.countByCode(resultCode)).isEqualTo(1);
         current().observed = true;
     }

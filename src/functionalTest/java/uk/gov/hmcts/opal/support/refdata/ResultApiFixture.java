@@ -11,7 +11,7 @@ import io.restassured.specification.RequestSpecification;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import net.serenitybdd.core.Serenity;
 
@@ -53,11 +53,15 @@ public class ResultApiFixture {
     }
 
     public String allocate() {
+        String characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         for (int attempt = 0; attempt < 100; attempt++) {
-            String code = "F" + UUID.randomUUID().toString().replace("-", "")
-                .substring(0, 5).toUpperCase();
-            if (find(code).isEmpty()) {
-                return code;
+            StringBuilder code = new StringBuilder("WDN");
+            for (int index = 0; index < 3; index++) {
+                code.append(characters.charAt(ThreadLocalRandom.current().nextInt(characters.length())));
+            }
+            String resultCode = code.toString();
+            if (!"WDN1T1".equals(resultCode) && find(resultCode).isEmpty()) {
+                return resultCode;
             }
         }
         throw new IllegalStateException("Could not allocate an absent six-character Result code");
