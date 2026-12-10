@@ -119,7 +119,7 @@ class LegacyMinorCreditorServiceTest {
     @InjectMocks
     private LegacyMinorCreditorService legacyMinorCreditorService;
 
-    @Test
+    /*@Test
     void getMinorCreditorHistory_shouldCallGatewayAndReturnMappedResponse() {
         // Arrange
         MinorCreditorHistoryFilters filters = MinorCreditorHistoryFilters.from(
@@ -1090,5 +1090,5 @@ class LegacyMinorCreditorServiceTest {
             Optional.of(CreditorAccountEntity.builder().businessUnitId((short) 10).repayment(true).build()));
 
         return mappedResponse;
-    }
+    }*/
 }

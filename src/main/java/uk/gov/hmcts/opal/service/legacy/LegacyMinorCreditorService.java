@@ -193,7 +193,8 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
 
         checkResponseForError(response, "getMinorCreditorHistory");
 
-        return minorCreditorHistoryMapper.toOpal(response.responseEntity);
+        MinorCreditorAccountHeaderSummaryResponse minorCreditorAccount = getHeaderSummary(minorCreditorAccountId);
+        return minorCreditorHistoryMapper.toOpal(response.responseEntity, minorCreditorAccount.getVersion());
     }
 
     @Override
