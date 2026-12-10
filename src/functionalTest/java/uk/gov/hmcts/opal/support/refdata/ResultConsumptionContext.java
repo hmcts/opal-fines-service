@@ -31,7 +31,7 @@ public final class ResultConsumptionContext {
         public boolean observed;
 
         public Duration processingTimeout() {
-            return seconds("RESULT_PROCESSING_TIMEOUT_SECONDS", 660);
+            return seconds("RESULT_PROCESSING_TIMEOUT_SECONDS", 60);
         }
 
         public Duration pollInterval() {
