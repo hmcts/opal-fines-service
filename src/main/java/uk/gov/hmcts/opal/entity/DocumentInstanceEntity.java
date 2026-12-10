@@ -24,6 +24,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -119,6 +120,7 @@ public class DocumentInstanceEntity {
     private Long batchNumber;
 
     @Column(name = "source", nullable = false, columnDefinition = "t_di_source_enum")
+    @ColumnDefault("'NOT_ENFORCEMENT'")
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private DocumentInstanceSource source;

@@ -4,6 +4,7 @@ import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.BUSINESS_UNIT_
 import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DB_PROC_NAME;
 import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_ID;
 import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_NO;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DOCUMENT_INSTANCE_IDS;
 import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DRAFT_ACC_ID;
 import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.JPA_PROC_NAME;
 import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY;
@@ -59,7 +60,8 @@ import uk.gov.hmcts.opal.util.Versioned;
     @StoredProcedureParameter(mode = ParameterMode.IN, name = POSTED_BY, type = String.class),
     @StoredProcedureParameter(mode = ParameterMode.IN, name = POSTED_BY_NAME, type = String.class),
     @StoredProcedureParameter(mode = ParameterMode.OUT, name = DEF_ACC_NO, type = String.class),
-    @StoredProcedureParameter(mode = ParameterMode.OUT, name = DEF_ACC_ID, type = Long.class)
+    @StoredProcedureParameter(mode = ParameterMode.OUT, name = DEF_ACC_ID, type = Long.class),
+    @StoredProcedureParameter(mode = ParameterMode.OUT, name = DOCUMENT_INSTANCE_IDS, type = Long[].class)
 })
 public class DraftAccountEntity implements Versioned {
 

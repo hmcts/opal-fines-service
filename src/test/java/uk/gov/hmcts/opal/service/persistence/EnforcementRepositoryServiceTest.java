@@ -1,13 +1,19 @@
 package uk.gov.hmcts.opal.service.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.Types;
 import java.util.Optional;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,8 +26,34 @@ class EnforcementRepositoryServiceTest {
     @Mock
     private EnforcementRepository enforcementRepository;
 
+    @Mock
+    private DataSource dataSource;
+
     @InjectMocks
     private EnforcementRepositoryService service;
+
+    @Test
+    void shouldAcceptDocumentInstanceIdsOutputAndReturnEnforcementId() throws Exception {
+        Connection connection = mock(Connection.class);
+        CallableStatement statement = mock(CallableStatement.class);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareCall(anyString())).thenReturn(statement);
+        when(statement.getLong(19)).thenReturn(456L);
+
+        Long enforcementId = service.addDefendantAccountEnforcement(
+            "COLLO", 123L, (short) 78, null, "ACCOUNT_ENQUIRY", null,
+            "BU001", null, null, null, "{}", null, null, null, null, null, 0L);
+
+        assertThat(enforcementId).isEqualTo(456L);
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(connection).prepareCall(sql.capture());
+        assertThat(sql.getValue().chars().filter(character -> character == '?').count()).isEqualTo(20L);
+        verify(statement).registerOutParameter(19, Types.BIGINT);
+        verify(statement).registerOutParameter(20, Types.ARRAY);
+        verify(statement).execute();
+        verify(statement).close();
+        verify(connection).close();
+    }
 
     @Test
     void shouldReturnMostRecentEnforcementWhenRepositoryProvidesOne() {
