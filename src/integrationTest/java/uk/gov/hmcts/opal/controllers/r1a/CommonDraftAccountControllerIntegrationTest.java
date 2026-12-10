@@ -21,6 +21,7 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
@@ -122,6 +123,10 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
         lenient().when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
+    protected static String validUpdateRequestBody(Long businessUnitId, DraftAccountStatus status, String reasonText) {
+        return validUpdateRequestBody(businessUnitId.toString(), status.getLabel(), reasonText);
+    }
+
     protected static String validUpdateRequestBody(String businessUnit, String status, String delta) {
         return """
             {
@@ -130,6 +135,15 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
               "reason_text": "Reason %3$s"
             }
             """.formatted(businessUnit, status, delta);
+    }
+
+    protected static String validBankingInterfacesUpdateRequestBody(DraftAccountStatus status, String reasonText) {
+        return """
+            {
+              "account_status": "%1$s",
+              "reason_text": "Reason %2$s"
+            }
+            """.formatted(status.getLabel(), reasonText);
     }
 
     protected static String validTimelineDataJson() {
