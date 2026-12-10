@@ -66,6 +66,23 @@ VALUES (
     FALSE, FALSE, FALSE, FALSE
 );
 
+INSERT INTO results (
+    result_id, result_title, result_title_cy, result_type, active, imposition, imposition_category,
+    imposition_allocation_priority, imposition_accruing, imposition_creditor, enforcement,
+    enforcement_override, further_enforcement_warn, further_enforcement_disallow, enforcement_hold,
+    requires_enforcer, generates_hearing, generates_warrant, collection_order, extend_ttp_disallow,
+    extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies, manual_enforcement
+)
+SELECT
+    result_id, result_title, result_title_cy, result_type, active, imposition,
+    imposition_category::t_imposition_category_enum,
+    imposition_allocation_priority, imposition_accruing, imposition_creditor, enforcement,
+    enforcement_override, further_enforcement_warn, further_enforcement_disallow, enforcement_hold,
+    requires_enforcer, generates_hearing, generates_warrant, collection_order, extend_ttp_disallow,
+    extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies, manual_enforcement
+FROM results_legacy
+WHERE result_id = 'VPFPI';
+
 INSERT INTO creditor_accounts (
     creditor_account_id, business_unit_id, account_number, creditor_account_type,
     prosecution_service, repayment, hold_payout, pay_by_bacs, version_number
