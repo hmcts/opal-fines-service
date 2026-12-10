@@ -58,6 +58,12 @@ part of the generation baseline.
 
 ## Request and response ownership
 
+When using a logical specification, derive property names and constraints
+from its JSON paths and mandatory, optional and conditional columns. Scope
+any legacy requirement to its documented mode. Verify media types against
+the contract, including multipart uploads, binary downloads and header-only
+responses. Resolve ambiguous requirements before modelling the affected fields.
+
 Referencing a component from a response is sufficient for OpenAPI Generator to
 create its Java model. A component does not need to appear in a request.
 

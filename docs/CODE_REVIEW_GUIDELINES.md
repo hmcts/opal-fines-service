@@ -25,6 +25,8 @@ Optional improvements are not findings unless advisory feedback was requested.
    When reviewing a branch, compare from the merge base with the intended PR base.
 2. State the review revision and any fallback used when the base is unclear.
    Inspect a remote revision in isolation and preserve unrelated checkout changes.
+   For a follow-up, compare each open review point with the revised diff and
+   verify the relevant scenarios actually ran at the reviewed revision.
 3. Inspect affected callers, test fixtures, runtime configuration, migrations,
    external clients, and bundled or generated contracts as well as changed files.
 4. Use the relevant commands in [Testing](TESTING.md). Record exact results and
@@ -80,8 +82,12 @@ the implementation has not yet run it.
   For new tests, check what outcome they add and whether an existing case or
   cheaper test level could prove it. Check the reason for a new Spring context,
   container or substantial wait. See [Choosing test coverage](TESTING.md#choosing-test-coverage).
-  Check functional and smoke writes through supported interfaces as described
-  in [Testing](TESTING.md#test-design).
+  Check that core retains the important regression checks and that affected
+  Extended cases were verified. See [Choosing core or Extended](TESTING.md#choosing-core-or-extended).
+  Check what a failure would tell the maintainer, including failures in cleanup.
+  Apply [Deterministic test outcomes](TESTING.md#deterministic-test-outcomes)
+  to every test lane. Check functional and smoke writes through supported
+  interfaces as described in [Testing](TESTING.md#test-design).
 - Check [SQL layout](DATABASE_MIGRATIONS.md#sql-readability) and verify that
   changed SQL tests describe their fixture dependencies and expected outcomes
   accurately.
