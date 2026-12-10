@@ -135,7 +135,7 @@ class PaymentCardRequestQueuePublisherImplTest {
                   "address_line_2": "Test Address A2",
                   "address_line_3": "Test Address A3",
                   "address_line_4": "Test Address A4",
-                  "post_code": "TE1 1ST"
+                  "postcode": "TE1 1ST"
                 },
                 {
                   "business_unit_id": 20,
@@ -150,7 +150,7 @@ class PaymentCardRequestQueuePublisherImplTest {
                   "address_line_2": "Test Address B2",
                   "address_line_3": "Test Address B3",
                   "address_line_4": "Test Address B4",
-                  "post_code": "TE2 2ST"
+                  "postcode": "TE2 2ST"
                 }
               ]
             }

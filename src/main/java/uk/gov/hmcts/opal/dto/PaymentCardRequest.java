@@ -63,7 +63,7 @@ public class PaymentCardRequest {
         @JsonProperty("address_line_4")
         private String addressLine4;
 
-        @JsonProperty("post_code")
+        @JsonProperty("postcode")
         private String postCode;
     }
 }
