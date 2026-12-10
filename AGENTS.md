@@ -28,6 +28,8 @@ standards and scope.
   branch.
 - Push only when explicitly requested, using a fully specified destination
   whose branch name matches the local branch.
+- Follow [Preparing a branch to push](docs/CONTRIBUTING.md#preparing-a-branch-to-push)
+  before each authorised push of a branch targeting `master`.
 - Never push a feature branch to `refs/heads/master`.
 
 ## Before design, planning, or implementation

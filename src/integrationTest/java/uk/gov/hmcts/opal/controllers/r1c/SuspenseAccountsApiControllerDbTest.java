@@ -10,6 +10,7 @@ import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TES
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.VIEW_SUSPENSE_ITEMS;
@@ -52,6 +53,71 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     private static final String HISTORY_URL = "/suspense-items/{suspenseItemId}/history";
 
     private static final String AUTH_HEADER = "Bearer some_value";
+
+    @ParameterizedTest
+    @CsvSource({ "29101, 100000, 7", "29102, 100000, 4294967296" })
+    @JiraStory("PO-10404")
+    @JiraEpic("PO-9048")
+    @DisplayName("The ETag contains the quoted version of the item in the requested business unit")
+    void getSummary_returnsStoredVersion(short businessUnitId, long itemNumber, long version) throws Exception {
+        getSummary(businessUnitId, itemNumber, VIEW_SUSPENSE_ITEMS)
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(header().string(HttpHeaders.ETAG, "\"" + version + "\""))
+            .andExpect(jsonPath("$.suspense_item_number").value(itemNumber))
+            .andExpect(jsonPath("$.version").doesNotExist())
+            .andExpect(jsonPath("$.version_number").doesNotExist())
+            .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    @JiraStory("PO-10404")
+    @JiraEpic("PO-9048")
+    @DisplayName("An item with no stored version returns its summary with the default ETag")
+    void getSummary_withoutVersion_returnsDefaultEtag() throws Exception {
+        getSummary((short) 29101, 3000000000L, VIEW_SUSPENSE_ITEMS)
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, "\"1\""))
+            .andExpect(jsonPath("$.suspense_item_id").value(99000000979603L));
+    }
+
+    @Test
+    @JiraStory("PO-10404")
+    @JiraEpic("PO-9048")
+    @DisplayName("Repeated GETs return the same ETag for an unchanged suspense item")
+    void getSummary_repeatedReadsKeepEtag() throws Exception {
+        short businessUnitId = 29101;
+        long itemNumber = 100000L;
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(businessUnitId, VIEW_SUSPENSE_ITEMS);
+
+        String etag = requestSummary(businessUnitId, itemNumber)
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, "\"7\""))
+            .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+
+        requestSummary(businessUnitId, itemNumber)
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(header().string(HttpHeaders.ETAG, etag))
+            .andExpect(result -> assertGet200JsonResponseMatchesBundledSpec(
+                objectMapper.readTree(result.getResponse().getContentAsString()), SUMMARY_URL));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
+    @JiraStory("PO-10404")
+    @JiraEpic("PO-9048")
+    @DisplayName("Suspense permission only in another business unit returns 403 without an ETag")
+    void getSummary_rejectsPermissionInAnotherBusinessUnit(FinesPermission permission) throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions((short) 29102, permission);
+
+        requestSummary((short) 29101, 100000L)
+            .andExpect(status().isForbidden())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(header().doesNotExist(HttpHeaders.ETAG));
+    }
 
     @ParameterizedTest
     @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
@@ -103,13 +169,15 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     @CsvSource({ "29101, 999999", "29102, 3000000000", "29103, 100000" })
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
-    @DisplayName("Missing or mismatched business-unit and item values return not found")
-    void getSummary_rejectsMissingOrMismatchedValues(short businessUnitId, long itemNumber) throws Exception {
+    @DisplayName("Missing or mismatched business-unit and item values return an empty summary without an ETag")
+    void getSummary_returnsEmptySummaryForMissingOrMismatchedValues(short businessUnitId, long itemNumber)
+        throws Exception {
         SuspenseItemSummaryCommonStrict expected = SuspenseItemSummaryCommonStrict.builder().build();
         ObjectMapper mapper = new ObjectMapper();
 
         ResultActions actions = getSummary(businessUnitId, itemNumber, VIEW_SUSPENSE_ITEMS)
-            .andExpect(status().isOk());
+            .andExpect(status().isOk())
+            .andExpect(header().doesNotExist(HttpHeaders.ETAG));
         String result = actions.andReturn().getResponse().getContentAsString();
         SuspenseItemSummaryCommonStrict response = mapper.readValue(result, SuspenseItemSummaryCommonStrict.class);
 
@@ -123,6 +191,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     void getSummary_rejectsMissingPermission() throws Exception {
         getSummary((short) 29101, 100000L)
             .andExpect(status().isForbidden())
+            .andExpect(header().doesNotExist(HttpHeaders.ETAG))
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
@@ -367,6 +436,10 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(businessUnitId, permissions);
 
+        return requestSummary(businessUnitId, itemNumber);
+    }
+
+    private ResultActions requestSummary(short businessUnitId, long itemNumber) throws Exception {
         return mockMvc.perform(get(SUMMARY_URL, businessUnitId, itemNumber)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
             .accept(MediaType.APPLICATION_JSON)
