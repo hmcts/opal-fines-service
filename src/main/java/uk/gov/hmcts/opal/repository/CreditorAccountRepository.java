@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -79,4 +80,16 @@ public interface CreditorAccountRepository extends JpaRepository<CreditorAccount
          LIMIT 1
         """, nativeQuery = true)
     Optional<CentralFundProjection> findCentralFundByBusinessUnitId(@Param("businessUnitId") Short businessUnitId);
+
+    @Modifying
+    @Query("""
+        UPDATE CreditorAccountEntity c
+        SET c.versionNumber = c.versionNumber + 1
+        WHERE c.creditorAccountId = :creditorAccountId
+        AND c.versionNumber = :expectedVersion
+        """)
+    int incrementVersionNumber(
+        @Param("creditorAccountId") Long creditorAccountId,
+        @Param("expectedVersion") Long expectedVersion);
+
 }

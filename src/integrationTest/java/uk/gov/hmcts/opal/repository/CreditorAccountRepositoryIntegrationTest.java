@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceUnitUtil;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,4 +98,60 @@ class CreditorAccountRepositoryIntegrationTest extends AbstractIntegrationTest {
         assertEquals(BUSINESS_UNIT_ID, creditorAccount.getBusinessUnit().getBusinessUnitId());
         assertEquals(MAJOR_CREDITOR_ID, creditorAccount.getMajorCreditor().getMajorCreditorId());
     }
+
+    @Test
+    @Transactional
+    @JiraStory("PO-2882")
+    @JiraEpic("PO-304")
+    void incrementVersionNumber_updatesMatchingAccount() {
+        long versionBefore = creditorAccountRepository
+            .findById(CREDITOR_ACCOUNT_ID).orElseThrow().getVersionNumber();
+
+        int updated = creditorAccountRepository
+            .incrementVersionNumber(CREDITOR_ACCOUNT_ID, versionBefore);
+
+        entityManager.clear();
+
+        assertEquals(1, updated);
+        assertEquals(Long.valueOf(versionBefore + 1), creditorAccountRepository
+            .findById(CREDITOR_ACCOUNT_ID).orElseThrow().getVersionNumber());
+    }
+
+    @Test
+    @Transactional
+    @JiraStory("PO-2882")
+    @JiraEpic("PO-304")
+    void incrementVersionNumber_rejectsStaleVersion() {
+        long originalVersion = creditorAccountRepository
+            .findById(CREDITOR_ACCOUNT_ID).orElseThrow().getVersionNumber();
+
+        assertEquals(1, creditorAccountRepository
+            .incrementVersionNumber(CREDITOR_ACCOUNT_ID, originalVersion));
+
+        assertEquals(0, creditorAccountRepository
+            .incrementVersionNumber(CREDITOR_ACCOUNT_ID, originalVersion));
+
+        entityManager.clear();
+
+        assertEquals(Long.valueOf(originalVersion + 1), creditorAccountRepository
+            .findById(CREDITOR_ACCOUNT_ID).orElseThrow().getVersionNumber());
+    }
+
+    @Test
+    @JiraStory("PO-2882")
+    @JiraEpic("PO-304")
+    @Transactional
+    void incrementVersionNumber_returnsZeroForMissingAccount() {
+        long missingAccountId = Long.MAX_VALUE;
+        assertFalse(creditorAccountRepository.existsById(missingAccountId));
+
+        int updated = creditorAccountRepository
+            .incrementVersionNumber(missingAccountId, 1L);
+
+        entityManager.clear();
+
+        assertEquals(0, updated);
+        assertFalse(creditorAccountRepository.existsById(missingAccountId));
+    }
+
 }
