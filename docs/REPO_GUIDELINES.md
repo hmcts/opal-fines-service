@@ -82,8 +82,17 @@ smoke tests require a suitable running service. Follow [Testing](TESTING.md) and
   Do not introduce deprecated API usage as normal implementation practice.
   Handle expected failures precisely; do not catch or convert exceptions
   without preserving useful context and the intended HTTP or startup behaviour.
+- Raise existing exceptions in Fines. Put new or changed HTTP exception mappings and diagnostic
+  redaction in the shared `OpalGlobalExceptionHandler` in `opal-common-lib`.
+  Keep shared handlers generic and select responses by exception semantics.
 - Keep public behaviour observable and deterministic. Avoid static mutable state,
   hidden network calls, and work performed as a side effect of object creation.
+
+### API feature flags
+
+Use the agreed release flag on new or changed API controller methods. If a
+method lacks a feature flag, ask whether it should be gated and record the
+reason for any agreed exception.
 
 ## Mapping and coded values
 
@@ -143,6 +152,20 @@ smoke tests require a suitable running service. Follow [Testing](TESTING.md) and
   boundary. Reuse the existing user-state or permissions collaborator for
   business-unit access and compose specifications, projections, or entity graphs
   according to the maintained query patterns.
+
+### Version checks for API writes
+
+- Use `VersionUtils` to parse `If-Match` and compare it with the loaded version
+  when an application-level check is needed.
+- For API writes that persist directly and require a version bump, check the
+  expected version and increment it atomically at the database write, in the
+  same transaction as the other changes. With JPA, compare the supplied
+  version with the loaded version and use `@Version` to protect the update.
+  With SQL, match the expected version and increment it in the same statement.
+  For child-only changes, make sure the parent version is checked and bumped
+  in that transaction.
+- Verify that at most one of two competing writes with the same expected version
+  commits. A stale request returns `409 Conflict` and rolls back its changes.
 
 ## Flyway migrations
 

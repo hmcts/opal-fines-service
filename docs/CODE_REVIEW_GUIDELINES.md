@@ -62,8 +62,16 @@ the implementation has not yet run it.
 - Request and response correctness, validation, exception mapping, and HTTP
   semantics across applicable Opal and Legacy modes. Verify [Fines OpenAPI](OPENAPI_GUIDELINES.md)
   sources, bundled names, generated types, and numeric widths.
+- Check new or changed API controller methods against the
+  [API feature flag rule](REPO_GUIDELINES.md#api-feature-flags). Query missing
+  flags and verify the recorded reason for any agreed exception.
 - Transaction boundaries, persistence fetch behaviour, query count, locking,
   and data integrity.
+- Check that API writes use `VersionUtils` for `If-Match`. Where direct
+  persistence requires a version bump, verify the database checks and bumps the
+  version atomically in the same transaction. Review evidence that a stale
+  request returns `409 Conflict` and rolls back when writes compete. Follow
+  [Version checks for API writes](REPO_GUIDELINES.md#version-checks-for-api-writes).
 - Flyway ordering, immutability, environment scope, deployment compatibility,
   and the safety checks in [Database Migrations](DATABASE_MIGRATIONS.md).
   Check [migration header authors](DATABASE_MIGRATIONS.md#required-header-fields)
