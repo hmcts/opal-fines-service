@@ -63,9 +63,12 @@ public class LegacyDefendantAccountPaymentTermsService implements DefendantAccou
             if (response.isException()) {
                 log.error(":getPaymentTerms:", response.exception);
             } else if (response.isLegacyFailure()) {
-                log.error(":getPaymentTerms: Legacy Gateway: body: \n{}", response.body);
-                LegacyGetDefendantAccountPaymentTermsResponse responseEntity = response.responseEntity;
-                log.error(":getPaymentTerms: Legacy Gateway: entity: \n{}", responseEntity.toXml());
+                if(response.hasErrorResponse()) {
+                    log.error(":getPaymentTerms: Legacy Gateway: error response: \n{}",
+                        response.responseEntity.getErrorResponse());
+                } else {
+                    log.error(":getPaymentTerms: Legacy Gateway failure");
+                }
             }
         } else if (response.isSuccessful()) {
             log.info(":getPaymentTerms: Legacy Gateway response: Success.");
