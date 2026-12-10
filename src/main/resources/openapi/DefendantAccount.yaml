@@ -774,6 +774,114 @@ paths:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
 
+  /defendant-accounts/{id}/impositions/write-off:
+    post:
+      tags:
+        - Defendant Account Write Off
+      summary: Write off defendant account impositions
+      description: |
+        Applies a full or partial write-off in Opal. Full requests omit impositions.
+        Partial requests supply at least one imposition and amount, with each imposition ID appearing once.
+        On success the ETag contains the advanced version of the committed account.
+      operationId: writeOffImpositions
+      x-spring-response-media-types:
+        - application/json
+        - application/problem+json
+      security:
+        - permissions:
+            - Write Off (in the business unit that owns the account)
+      parameters:
+        - in: path
+          name: id
+          description: Defendant account identifier.
+          required: true
+          schema:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        - in: header
+          name: If-Match
+          description: Version from the defendant account's Impositions GET ETag.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteOffImpositionsRequest'
+      responses:
+        '204':
+          description: Write-off committed.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+        '400':
+          description: Invalid request, including an amount with fractional pence.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '401':
+          description: Missing or invalid authentication.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '403':
+          description: Write Off permission is required in the account's owning business unit.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '404':
+          description: Account or operation unavailable.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '406':
+          description: Response media type is not acceptable.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '408':
+          description: Request timeout. Read the current account state before deliberately resubmitting.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '409':
+          description: The supplied account version is stale.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '415':
+          description: Unsupported request media type.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '422':
+          description: The account is ineligible for write-off or an amount exceeds the selected imposition's balance.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '500':
+          description: The write-off could not be completed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '503':
+          description: A required service is unavailable.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
   /defendant-accounts/{defendantAccountId}/enforcements:
     post:
       tags:
@@ -1643,6 +1751,60 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    WriteOffImpositionsRequest:
+      type: object
+      additionalProperties: false
+      x-reject-unknown-properties: true
+      required:
+        - action_type
+        - category
+        - write_off_code_id
+        - write_off_details
+      properties:
+        action_type:
+          type: string
+          description: Full or partial, matched case-insensitively.
+        category:
+          type: string
+          description: ADMIN or JUDICIAL, matched case-insensitively.
+        write_off_code_id:
+          type: string
+          description: Configured reason code within the selected category.
+          minLength: 1
+          maxLength: 10
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+        write_off_details:
+          type: string
+          description: Details to retain in financial history for each affected imposition.
+          minLength: 1
+          maxLength: 100
+          x-code-point-length: true
+          x-field-extra-annotation: '@jakarta.validation.constraints.NotBlank'
+        impositions:
+          type: array
+          description: Required for partial write-off and omitted for full write-off.
+          minItems: 1
+          x-field-extra-annotation: >-
+            @com.fasterxml.jackson.annotation.JsonSetter(
+            nulls = com.fasterxml.jackson.annotation.Nulls.FAIL,
+            contentNulls = com.fasterxml.jackson.annotation.Nulls.FAIL)
+          items:
+            $ref: '#/components/schemas/WriteOffImpositionAmount'
+    WriteOffImpositionAmount:
+      type: object
+      additionalProperties: false
+      x-reject-unknown-properties: true
+      required:
+        - imposition_id
+        - write_off_amount
+      properties:
+        imposition_id:
+          $ref: './types.yaml#/components/schemas/BigInt'
+        write_off_amount:
+          type: number
+          description: The positive write-off amount in pounds, in whole pence.
+          exclusiveMinimum: 0
+          multipleOf: 0.01
     addPaymentTermsRequest:
       title: Add Defendant Account Payment Terms Request
       type: object

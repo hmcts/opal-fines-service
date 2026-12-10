@@ -54,6 +54,13 @@ class VersionUtilsTest {
                      rte.getConflictReason());
     }
 
+    @Test
+    void extractsBareAndQuotedVersionsWithinTheLongRange() {
+        assertEquals(0L, VersionUtils.extractNonNegativeLongVersion("0").orElseThrow());
+        assertEquals(Long.MAX_VALUE, VersionUtils.extractNonNegativeLongVersion(" \"9223372036854775807\" ")
+            .orElseThrow());
+    }
+
     private class UtilVersioned implements Versioned {
 
         private final BigInteger version;
