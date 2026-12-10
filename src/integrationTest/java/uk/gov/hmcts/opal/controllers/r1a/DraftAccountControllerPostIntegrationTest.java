@@ -1268,7 +1268,8 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         ).formatted(majorCreditorId, businessUnitId, ruleLabel);
     }
 
-    private static String expectedMissingMinorCreditorErrorMessage(@SuppressWarnings("SameParameterValue") String ruleLabel) {
+    private static String expectedMissingMinorCreditorErrorMessage(
+        @SuppressWarnings("SameParameterValue") String ruleLabel) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].minor_creditor: a minor creditor or valid major creditor id "
@@ -1276,7 +1277,8 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         ).formatted(ruleLabel);
     }
 
-    private static String expectedMissingCentralFundErrorMessage(@SuppressWarnings("SameParameterValue") short businessUnitId) {
+    private static String expectedMissingCentralFundErrorMessage(
+        @SuppressWarnings("SameParameterValue") short businessUnitId) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].major_creditor_id: no central fund creditor account exists "

@@ -1160,7 +1160,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .replace("\"major_creditor_id\": null", "\"major_creditor_id\": 999996");
     }
 
-    private static String invalidEnforcementCourtReplaceRequestBody(@SuppressWarnings("SameParameterValue") Long version) {
+    private static String invalidEnforcementCourtReplaceRequestBody(
+        @SuppressWarnings("SameParameterValue") Long version) {
         return validReplaceRequestBody(version)
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999");
     }
@@ -1206,7 +1207,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         ).formatted(majorCreditorId, businessUnitId, ruleLabel);
     }
 
-    private static String expectedMissingMinorCreditorErrorMessage(@SuppressWarnings("SameParameterValue") String ruleLabel) {
+    private static String expectedMissingMinorCreditorErrorMessage(
+        @SuppressWarnings("SameParameterValue") String ruleLabel) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].minor_creditor: a minor creditor or valid major creditor id "
@@ -1214,7 +1216,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         ).formatted(ruleLabel);
     }
 
-    private static String expectedMissingCentralFundErrorMessage(@SuppressWarnings("SameParameterValue") short businessUnitId) {
+    private static String expectedMissingCentralFundErrorMessage(
+        @SuppressWarnings("SameParameterValue") short businessUnitId) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].major_creditor_id: no central fund creditor account exists "
@@ -1363,7 +1366,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             """.formatted(VALID_FINE_ORIGINATOR_NAME, VALID_FINE_ORIGINATOR_ID, version);
     }
 
-    private static String validReplaceRequestBodyParentGuardianOnly(@SuppressWarnings("SameParameterValue") Long version) {
+    private static String validReplaceRequestBodyParentGuardianOnly(
+        @SuppressWarnings("SameParameterValue") Long version) {
         return """
             {
               "business_unit_id": 78,
@@ -1427,7 +1431,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             """.formatted(VALID_FINE_ORIGINATOR_NAME, VALID_FINE_ORIGINATOR_ID, version);
     }
 
-    private static String validReplaceRequestBodyMinorCreditorOnly(@SuppressWarnings("SameParameterValue") Long version) {
+    private static String validReplaceRequestBodyMinorCreditorOnly(
+        @SuppressWarnings("SameParameterValue") Long version) {
         return """
             {
               "business_unit_id": 78,
