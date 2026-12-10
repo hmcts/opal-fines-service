@@ -134,7 +134,6 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
             result.put(field, true);
         }
         result.put("next_permitted_actions_type", "SELECTED");
-        result.put("next_permitted_action_count", 2);
         ArrayNode actions = result.putArray("result_next_permitted_action_mappings");
         actions.addObject().put("result_code", "REW");
         actions.addObject().put("result_code", "WDN");
@@ -407,7 +406,6 @@ class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
             result.put(field, false);
         }
         result.put("next_permitted_actions_type", "ALL");
-        result.put("next_permitted_action_count", 0);
         return result;
     }
 
