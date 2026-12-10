@@ -222,6 +222,10 @@ opal:
       queue-name: ${SERVICEBUS_CREATE_DRAFT_ACCOUNT_QUEUE_NAME:create-draft-account-queue}
       consumer-enabled: ${CREATE_DRAFT_ACCOUNT_CONSUMER_ENABLED:false}
 
+  ant-csv-processor:
+    service-bus:
+      queue-name: ${SERVICEBUS_ANT_CSV_PROCESSOR_QUEUE_NAME:ant-csv-file-processor-queue}
+
 be-developer-config:
   user-role-permissions: ${BE_DEV_ROLE_PERMISSIONS:}
 
