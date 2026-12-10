@@ -2,8 +2,9 @@
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
     <xsd:include schemaLocation="simple_type.xsd"/>
     <xsd:complexType name="instalment_period">
-        <xsd:sequence>
-            <xsd:element name="instalment_period_code" type="instalment_period_code" minOccurs="1" maxOccurs="1"/>
-        </xsd:sequence>
+        <xsd:choice>
+            <xsd:element name="instalment_period_code" type="instalment_period_code"/>
+            <xsd:element name="installment_period_code" type="instalment_period_code"/>
+        </xsd:choice>
     </xsd:complexType>
 </xsd:schema>

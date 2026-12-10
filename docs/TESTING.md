@@ -125,6 +125,13 @@ For code and test changes, aim to run a full local build with
 `./gradlew -PextendedTests=true build` before pushing and opening the PR.
 Run any relevant live functional and smoke checks separately.
 
+### Legacy Gateway XML schemas
+
+Run `./gradlew test --tests 'uk.gov.hmcts.opal.util.LegacyXmlSchemaTest'` to compile the XSDs bundled
+under `src/main/resources/xsd/legacy` and validate representative XML payloads. The Gateway accepts
+JSON requests and returns XML responses. These XSDs describe Legacy XML payloads and are verified
+locally. Fines currently unmarshals Gateway responses without passing an XSD to the client.
+
 ### Assertions and fixtures
 
 Mirror the production packages, use descriptive `*Test` class names and

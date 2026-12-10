@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="amendment_type.xsd"/>
+  <xsd:include schemaLocation="court_reference.xsd"/>
+  <xsd:include schemaLocation="defendant_transaction_status_reference.xsd"/>
+  <xsd:include schemaLocation="defendant_transaction_type_reference.xsd"/>
+  <xsd:include schemaLocation="monetary_value.xsd"/>
+  <xsd:include schemaLocation="payment_method_reference.xsd"/>
+  <xsd:include schemaLocation="payment_terms.xsd"/>
+  <xsd:include schemaLocation="posted_details.xsd"/>
+  <xsd:include schemaLocation="write_off_type_reference.xsd"/>
+
+  <xsd:simpleType name="history_item_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="Amendment"/>
+      <xsd:enumeration value="Enforcement"/>
+      <xsd:enumeration value="Financial"/>
+      <xsd:enumeration value="Note"/>
+      <xsd:enumeration value="Payment terms"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:complexType name="history_items_element">
+    <xsd:sequence>
+      <xsd:element name="posted_details" type="posted_details" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="type" type="history_item_type" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="details" type="history_item_details" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="amount" type="monetary_negative_or_positive" minOccurs="0" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+
+  <xsd:complexType name="history_item_details">
+    <xsd:all>
+      <xsd:element name="amendment_details" type="amendment_type" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="enforcement_details" type="enforcement_details" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="note_details" type="note_details" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="note_text" type="xsd:string" minOccurs="0"/>
+      <xsd:element name="defendant_transaction_details" type="defendant_transaction_details" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="payment_terms" type="payment_terms" minOccurs="0" maxOccurs="1"/>
+    </xsd:all>
+  </xsd:complexType>
+
+  <xsd:complexType name="enforcement_details">
+    <xsd:sequence>
+      <xsd:element name="enforcement_action" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="days_in_default" type="xsd:integer" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="warrant_number" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="hearing_date" type="xsd:date" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="hearing_court" type="court_reference" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="case_number" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="reason" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="earliest_date_of_release" type="xsd:date" minOccurs="0" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+
+  <xsd:complexType name="note_details">
+    <xsd:sequence>
+      <xsd:element name="note_text" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+
+  <xsd:complexType name="defendant_transaction_details">
+    <xsd:sequence>
+      <xsd:element name="transaction_type" type="defendant_transaction_type_reference" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="payment_method" type="payment_method_reference" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="payment_reference" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="additional_information" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="write_off" type="write_off_type_reference" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="status" type="defendant_transaction_status_reference" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="status_date" type="xsd:dateTime" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="associated_record_type" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="associated_record_id" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="account_number" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="sending_court" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="imposition_date" type="xsd:date" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="imposition_code" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="amount_imposed" type="monetary_zero_or_negative" minOccurs="0" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>

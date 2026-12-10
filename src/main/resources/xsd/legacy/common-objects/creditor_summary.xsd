@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <xsd:include schemaLocation="creditor_account_type_reference.xsd"/>
+    <xsd:include schemaLocation="individual_details.xsd"/>
+    <xsd:include schemaLocation="organisation_details.xsd"/>
+
+    <xsd:complexType name="creditor_summary">
+        <xsd:sequence>
+            <xsd:element name="creditor_account_type" type="imposition_creditor_account_type_reference"/>
+            <xsd:element name="creditor_account_id" type="xsd:long"/>
+            <xsd:element name="major_creditor_name" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+            <xsd:element name="minor_creditor_organisation_flag" type="xsd:boolean" minOccurs="0" maxOccurs="1"/>
+            <xsd:element name="individual_name" type="individual_details" minOccurs="0" maxOccurs="1"/>
+            <xsd:element name="company_name" type="organisation_details" minOccurs="0" maxOccurs="1"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="imposition_creditor_account_type_reference">
+        <xsd:choice>
+            <xsd:element name="creditor_account_type" type="creditor_account_type"/>
+            <xsd:element name="account_type" type="creditor_account_type"/>
+        </xsd:choice>
+    </xsd:complexType>
+</xsd:schema>

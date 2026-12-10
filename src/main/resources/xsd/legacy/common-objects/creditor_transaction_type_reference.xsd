@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:complexType name="creditor_transaction_type_reference">
+    <xsd:sequence>
+      <xsd:element name="transaction_type" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+      <xsd:choice minOccurs="0">
+        <xsd:element name="transaction_type_display_name" type="xsd:string"/>
+        <xsd:element name="transaction_type_description" type="xsd:string"/>
+      </xsd:choice>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>
