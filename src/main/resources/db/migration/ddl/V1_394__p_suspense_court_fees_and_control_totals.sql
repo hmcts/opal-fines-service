@@ -33,6 +33,7 @@ AS $procedure$
  * Date        Author      Version  Nature of Change 
 
  * 23/11/2026  S Akinkugbe   1.0     1.0  PO-10796 Initial implementation - Create p_suspense_court_fees_and_control_totals
+ * 07/12/2026  I Chandio     1.1     PO-10796 QA fix: associate CT item 82 with latest matching RP transaction
  *                                 
 
  **/ 
@@ -42,7 +43,7 @@ r_court_fee_recvd             record;
 v_business_unit_id            business_units.business_unit_id%TYPE;
 v_court_fee_id                suspense_items.court_fee_id%TYPE;
 v_suspense_transaction_id     court_fees_received.suspense_transaction_id%TYPE;
-v_cfr_suspense_transaction_id court_fees_received.suspense_transaction_id%TYPE;
+v_repayment_transaction_id    suspense_transactions.suspense_transaction_id%TYPE;
 v_overpayment_amt             court_fees.amount%TYPE;
 v_number_of_items             court_fees_received.number_of_items%TYPE;
 v_suspense_item_bal           suspense_transactions.amount%TYPE:=0;
@@ -81,8 +82,8 @@ BEGIN
         -- Step 2: Retrieve and check Court Fee Received record(s) and Court Fees cost details
 
      --------------------------------------------------------------------
-     SELECT si.court_fee_id,cf.business_unit_id,st.suspense_transaction_id 
-         INTO v_court_fee_id,v_business_unit_id,v_cfr_suspense_transaction_id
+     SELECT si.court_fee_id,cf.business_unit_id 
+         INTO v_court_fee_id,v_business_unit_id
       FROM court_fees cf
        JOIN suspense_items si ON si.court_fee_id=cf.court_fee_id
 	   JOIN suspense_transactions st ON st.suspense_item_id= si.suspense_item_id
@@ -276,32 +277,41 @@ BEGIN
 		    END IF;
 		  ----------------------------------------------------------------------------------------------------- 
 
-                -- Step 11: Check and retrieve  business unit id variable if it's null
+                -- Step 11: Resolve the latest matching repayment transaction independently
+                -- of court_fees_received, which may be absent or linked to the original CF.
+          -----------------------------------------------------------------------------------------------------
+            SELECT sa.business_unit_id, st.suspense_transaction_id
+              INTO v_business_unit_id, v_repayment_transaction_id
+              FROM suspense_items si
+              JOIN suspense_accounts sa
+                ON sa.suspense_account_id = si.suspense_account_id
+              JOIN suspense_transactions st
+                ON st.suspense_item_id = si.suspense_item_id
+             WHERE si.suspense_item_id = pi_suspense_item_id
+               AND st.transaction_type = 'RP'::t_suspense_transaction_type_enum
+               AND st.amount = -pi_repayment_amount
+             ORDER BY st.suspense_transaction_id DESC
+             LIMIT 1;
+
+            IF v_repayment_transaction_id IS NULL THEN
+                RAISE EXCEPTION 'No matching repayment suspense transaction found for suspense item %',
+                    pi_suspense_item_id
+                    USING DETAIL = 'p_suspense_court_fees_and_control_totals: latest RP transaction not found for pi_repayment_amount';
+            END IF;
 
           -----------------------------------------------------------------------------------------------------
-		    IF v_business_unit_id IS NULL THEN
-			       SELECT cf.business_unit_id,st.suspense_transaction_id
-			        INTO v_business_unit_id,v_cfr_suspense_transaction_id
-				       FROM
-				        court_fees cf
-				        JOIN suspense_items si  ON si.court_fee_id=cf.court_fee_id
-						JOIN suspense_transactions st ON 	st.suspense_item_id=si.suspense_item_id	
-						WHERE si.suspense_item_id= pi_suspense_item_id;
-		    END IF;
-		  
-         
+                -- Step 12: Create CT item 82 and associate it with the repayment (RP) transaction.
+          -----------------------------------------------------------------------------------------------------
+            v_item_amounts := ARRAY[('CT',82,-pi_repayment_amount)];
 
-                -- Step 12: Call adjust control totals procedure
-
-          -----------------------------------------------------------------------------------------------------  
-		    v_item_amounts := ARRAY[('CT',82,-pi_repayment_amount)];
-		   
-		    CALL p_adjust_control_totals(pi_business_unit_id:= v_business_unit_id,
-                                   pi_item_amounts := v_item_amounts,
-                                   pi_counter_item_number:= NULL,
-                                   pi_account_count:= NULL,
-                                   pi_associated_record_type:=c_associated_record_type,
-                                   pi_associated_record_id:=v_cfr_suspense_transaction_id::varchar);
+            CALL p_adjust_control_totals(
+                pi_business_unit_id       => v_business_unit_id,
+                pi_item_amounts           => v_item_amounts,
+                pi_counter_item_number    => NULL,
+                pi_account_count          => NULL,
+                pi_associated_record_type => c_associated_record_type,
+                pi_associated_record_id   => v_repayment_transaction_id::varchar
+            );
 
          ----------------------------------------------------------------------------------------------------- 
 

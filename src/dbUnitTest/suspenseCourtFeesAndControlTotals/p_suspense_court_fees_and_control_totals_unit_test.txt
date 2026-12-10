@@ -1,39 +1,112 @@
-=== Cleanup data before tests ===
-Cleanup completed
-=== Setting up test data ===
-Test data setup completed
-=== Test 1: Reject a NULL Suspense Item ID,Suspense Item Version and Repayment amount ===
-Error in p_suspense_court_fees_and_control_totals: P5001 - Suspense Item ID cannot be null
-Error in p_suspense_court_fees_and_control_totals: P5002 - Suspense Item Version cannot be null
-Error in p_suspense_court_fees_and_control_totals: P5003 - Repayment amount cannot be null
-TEST 1 PASSED
-=== Test 2: When number of fees to pay is greater than zero ===
-Control Total Type: CT
-Item Number: 82
-Amount: -150.00
-TEST 2 PASSED
-=== Test 3: When number of fees to pay is equal to zero and overpayment is FALSE ===
-Control Total Type: CT
-Item Number: 82
-Amount: -150.00
-TEST 3 PASSED
-=== Test 4: When calculated overpayment is equal to zero and court fee received overpayment is TRUE ===
-Control Total Type: CT
-Item Number: 82
-Amount: -250.00
-TEST 4 PASSED
-=== Test 5: When calculated overpayment is equal to zero and court fee received overpayment is TRUE ===
-Control Total Type: CT
-Item Number: 82
-Amount: -100.00
-TEST 5 PASSED
-=== Test 6: Check control totals for update ===
-Control Total Type: CT
-Item Number: 82
-Amount: -100.00
-TEST 6 PASSED
-=== Test 7: Throw error when count of court fees received record to be deleted is greater than 1  ===
-Error in p_suspense_court_fees_and_control_totals: P5004 - No court fee received or more than 1 record for court_fee_id: 99346100006 found
-TEST 7 PASSED
-=== Cleanup test data ===
-Test data cleanup completed
+Task 'PostgreSQL script' started at Thu Dec 10 10:46:53 GMT 2026
+NOTICE:  === Cleanup data before tests ===
+
+NOTICE:  Cleanup completed
+
+DO
+
+NOTICE:  === Setting up test data ===
+
+NOTICE:  Test data setup completed
+
+DO
+
+NOTICE:  === Test 1: Reject a NULL Suspense Item ID,Suspense Item Version and Repayment amount ===
+
+NOTICE:  Error in p_suspense_court_fees_and_control_totals: P5001 - Suspense Item ID cannot be null
+
+NOTICE:  Error in p_suspense_court_fees_and_control_totals: P5002 - Suspense Item Version cannot be null
+
+NOTICE:  Error in p_suspense_court_fees_and_control_totals: P5003 - Repayment amount cannot be null
+
+NOTICE:  TEST 1 PASSED
+
+DO
+
+NOTICE:  === Test 2: When number of fees to pay is greater than zero ===
+
+NOTICE:  Control Total Type: CT
+
+NOTICE:  Item Number: 82
+
+NOTICE:  Amount: -100.00
+
+NOTICE:  TEST 2 PASSED
+
+DO
+
+NOTICE:  === Test 3: When number of fees to pay is equal to zero and overpayment is FALSE ===
+
+NOTICE:  Control Total Type: CT
+
+NOTICE:  Item Number: 82
+
+NOTICE:  Amount: -150.00
+
+NOTICE:  TEST 3 PASSED
+
+DO
+
+NOTICE:  === Test 4: When calculated overpayment is equal to zero and court fee received overpayment is TRUE ===
+
+NOTICE:  Control Total Type: CT
+
+NOTICE:  Item Number: 82
+
+NOTICE:  Amount: -250.00
+
+NOTICE:  TEST 4 PASSED
+
+DO
+
+NOTICE:  === Test 5: When calculated overpayment is equal to zero and court fee received overpayment is TRUE ===
+
+NOTICE:  Control Total Type: CT
+
+NOTICE:  Item Number: 82
+
+NOTICE:  Amount: -100.00
+
+NOTICE:  TEST 5 PASSED
+
+DO
+
+NOTICE:  === Test 6: Check control totals for update ===
+
+NOTICE:  Control Total Type: CT
+
+NOTICE:  Item Number: 82
+
+NOTICE:  Amount: -100.00
+
+NOTICE:  TEST 6 PASSED
+
+DO
+
+NOTICE:  === Test 7: Throw error when count of court fees received record to be deleted is greater than 1  ===
+
+NOTICE:  Error in p_suspense_court_fees_and_control_totals: P5004 - No court fee received or more than 1 record for court_fee_id: 99346100006 found
+
+NOTICE:  TEST 7 PASSED
+
+DO
+
+NOTICE:  === Test 8: No court_fees_received; select latest matching RP ===
+
+NOTICE:  Control Total Type: CT
+
+NOTICE:  Item Number: 82
+
+NOTICE:  Amount: -100.00
+
+NOTICE:  TEST 8 PASSED
+
+DO
+
+NOTICE:  === Cleanup test data ===
+
+NOTICE:  Test data cleanup completed
+
+DO
+
+Task 'PostgreSQL script' finished at Thu Dec 10 10:46:54 GMT 2026

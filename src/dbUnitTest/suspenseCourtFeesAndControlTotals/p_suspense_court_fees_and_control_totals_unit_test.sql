@@ -11,6 +11,8 @@
 * ----------    -------     --------    ------------------------------------------------------------------------
 * 23/11/2026    S Akinkugbe       1.0         PO-10796 Unit tests for p_suspense_court_fees_and_control_totals
 *
+* 07/12/2026    I Chandio         1.1         PO-10796 QA regression tests for latest matching RP transaction
+*
 **/
 
 
@@ -23,20 +25,33 @@ BEGIN
 
    
      DELETE FROM control_totals
+     WHERE business_unit_id = 10802;
+
+     DELETE FROM control_totals
      WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801); 
      
      DELETE FROM court_fees_received WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801);
+
+     DELETE FROM court_fees_received WHERE business_unit_id = 10802;
      
      DELETE FROM suspense_transactions WHERE suspense_item_id IN(99348100001,99348100002,99348100003,99348100004,99348100005,99348100006);
+
+     DELETE FROM suspense_transactions WHERE suspense_item_id = 99348100007;
      
      DELETE FROM suspense_items WHERE suspense_item_id IN(99348100001,99348100002,99348100003,99348100004,99348100005,99348100006);
+
+     DELETE FROM suspense_items WHERE suspense_item_id = 99348100007;
      
      DELETE FROM suspense_accounts WHERE suspense_account_id IN(99347100001,99347100002,99347100003,99347100004,99347100005,99347100006);
+
+     DELETE FROM suspense_accounts WHERE suspense_account_id = 99347100007;
      
      DELETE FROM court_fees WHERE court_fee_id IN(99346100001,99346100002,99346100003,99346100004,99346100005,99346100006);
+
+     DELETE FROM court_fees WHERE court_fee_id = 99346100007;
      
      DELETE FROM business_units
-     WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801);   
+     WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801,10802);   
 
     RAISE NOTICE 'Cleanup completed';
 END $$;
@@ -107,6 +122,26 @@ BEGIN
 	      (99350100006,10800,99346100005,FALSE,99349100009,CURRENT_TIMESTAMP,1,CURRENT_TIMESTAMP),
 	      (99350100007,10801,99346100006,FALSE,99349100011,CURRENT_TIMESTAMP,1,CURRENT_TIMESTAMP),
 	      (99350100008,10801,99346100006,FALSE,99349100011,CURRENT_TIMESTAMP,1,CURRENT_TIMESTAMP);
+	
+	 INSERT INTO business_units (business_unit_id, business_unit_name, business_unit_code, business_unit_type)
+    VALUES (10802, 'PO-10796 QA No CFR', '7966', 'Accounting Division');
+
+    INSERT INTO court_fees (court_fee_id, business_unit_id, court_fee_code, description, amount, stats_code)
+    VALUES (99346100007, 10802, 'TEST107966', 'QA Court Fee No CFR', 50, 'SA107966');
+
+    INSERT INTO suspense_accounts (suspense_account_id, business_unit_id, account_number)
+    VALUES (99347100007, 10802, 'AC2447756');
+
+    INSERT INTO suspense_items (suspense_item_id, suspense_account_id, suspense_item_number,
+                                suspense_item_type, created_date, payment_method, court_fee_id, version_number)
+    VALUES (99348100007, 99347100007, 1, 'CF', CURRENT_TIMESTAMP, 'CT', 99346100007, 1);
+
+    INSERT INTO suspense_transactions (suspense_transaction_id, suspense_item_id, posted_date,
+                                       transaction_type, amount, associated_record_type, associated_record_id)
+    VALUES (99349100013, 99348100007, CURRENT_TIMESTAMP, 'CF', 300, NULL, NULL),
+           (99349100014, 99348100007, CURRENT_TIMESTAMP, 'RP', -100, NULL, NULL),
+           (99349100015, 99348100007, CURRENT_TIMESTAMP, 'RP', -100, NULL, NULL),
+           (99349100016, 99348100007, CURRENT_TIMESTAMP, 'RP', -50, NULL, NULL);
 
   
 
@@ -192,7 +227,7 @@ $$
 DECLARE
 v_suspense_item_id suspense_items.suspense_item_id%TYPE:=99348100001;
 v_suspense_version_number suspense_items.version_number%TYPE:=1;
-v_repayment_amt suspense_transactions.amount%TYPE:=150;
+v_repayment_amt suspense_transactions.amount%TYPE:=100;
 BEGIN
      RAISE NOTICE '=== Test 2: When number of fees to pay is greater than zero ===';
   CALL p_suspense_court_fees_and_control_totals(
@@ -346,6 +381,13 @@ ASSERT (SELECT COUNT(*) from control_totals where business_unit_id=10800 AND ite
 	ASSERT (SELECT COUNT(*) from control_totals where business_unit_id=10800 AND item_number=82)=1,
 'A records is expected to be created in control totals with business unit ID 10800';
 
+    ASSERT (SELECT COUNT(*) FROM control_totals
+            WHERE business_unit_id = 10800
+              AND item_number = 82
+              AND associated_record_type = 'suspense_transactions'
+              AND associated_record_id = '99349100010') = 1,
+    'CT item 82 must reference RP transaction 99349100010, not original CF 99349100009';
+
  RAISE NOTICE 'TEST 6 PASSED';
 EXCEPTION
     WHEN ASSERT_FAILURE THEN
@@ -366,7 +408,7 @@ $$
 DECLARE
 v_suspense_item_id suspense_items.suspense_item_id%TYPE:=99348100006;
 v_suspense_version_number suspense_items.version_number%TYPE:=1;
-v_repayment_amt suspense_transactions.amount%TYPE:=150;
+v_repayment_amt suspense_transactions.amount%TYPE:=100;
 v_error_caught  BOOLEAN:= FALSE;
 BEGIN
      RAISE NOTICE '=== Test 7: Throw error when count of court fees received record to be deleted is greater than 1  ===';
@@ -394,6 +436,48 @@ END;
 $$;
 
 ----------------------------------------------------------------------------------------------------------------------
+-- Test 8: No court_fees_received record - CT must still reference the latest matching RP
+----------------------------------------------------------------------------------------------------------------------
+DO LANGUAGE plpgsql $$
+DECLARE
+    v_expected_rp_id suspense_transactions.suspense_transaction_id%TYPE := 99349100015;
+BEGIN
+    RAISE NOTICE '=== Test 8: No court_fees_received; select latest matching RP ===';
+
+   ASSERT NOT EXISTS (
+        SELECT 1 FROM court_fees_received WHERE suspense_transaction_id IN (99349100013, 99349100014, 99349100015, 99349100016)
+    ), 'Test fixture must not contain a court_fees_received record';
+
+    CALL p_suspense_court_fees_and_control_totals(
+        pi_suspense_item_id      => 99348100007,
+        pi_suspense_item_version => 1,
+        pi_repayment_amount      => 100
+    );
+
+    ASSERT (SELECT COUNT(*) FROM control_totals
+            WHERE business_unit_id = 10802
+              AND item_number = 82
+              AND associated_record_type = 'suspense_transactions'
+              AND associated_record_id = v_expected_rp_id::varchar) = 1,
+        'CT must link to latest matching RP 99349100015 even without court_fees_received';
+
+    ASSERT (SELECT version_number FROM suspense_items WHERE suspense_item_id = 99348100007) = 2,
+        'Suspense item version must increment';
+
+    ASSERT NOT EXISTS (SELECT 1 FROM court_fees_received WHERE business_unit_id = 10802),
+        'No court fee received records should be created';
+
+    RAISE NOTICE 'TEST 8 PASSED';
+EXCEPTION
+    WHEN ASSERT_FAILURE THEN
+        RAISE NOTICE 'TEST 8 FAILED: % - %', SQLSTATE, SQLERRM;
+        RAISE;
+    WHEN OTHERS THEN
+        RAISE NOTICE 'TEST 8 FAILED: % - %', SQLSTATE, SQLERRM;
+        RAISE;
+END $$;
+
+----------------------------------------------------------------------------------------------------------------------
 -- Cleanup test data
 ----------------------------------------------------------------------------------------------------------------------
 DO LANGUAGE 'plpgsql' $$
@@ -402,20 +486,33 @@ BEGIN
 
     
     DELETE FROM control_totals
+     WHERE business_unit_id = 10802;
+
+     DELETE FROM control_totals
      WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801); 
      
      DELETE FROM court_fees_received WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801);
+
+     DELETE FROM court_fees_received WHERE business_unit_id = 10802;
      
      DELETE FROM suspense_transactions WHERE suspense_item_id IN(99348100001,99348100002,99348100003,99348100004,99348100005,99348100006);
+
+     DELETE FROM suspense_transactions WHERE suspense_item_id = 99348100007;
      
      DELETE FROM suspense_items WHERE suspense_item_id IN(99348100001,99348100002,99348100003,99348100004,99348100005,99348100006);
+
+     DELETE FROM suspense_items WHERE suspense_item_id = 99348100007;
      
      DELETE FROM suspense_accounts WHERE suspense_account_id IN(99347100001,99347100002,99347100003,99347100004,99347100005,99347100006);
+
+     DELETE FROM suspense_accounts WHERE suspense_account_id = 99347100007;
      
      DELETE FROM court_fees WHERE court_fee_id IN(99346100001,99346100002,99346100003,99346100004,99346100005,99346100006);
+
+     DELETE FROM court_fees WHERE court_fee_id = 99346100007;
      
      DELETE FROM business_units
-     WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801);    
+     WHERE business_unit_id IN(10796,10797,10798,10799,10800,10801,10802);    
  
 
     RAISE NOTICE 'Test data cleanup completed';
