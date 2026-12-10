@@ -55,10 +55,6 @@ def extendedTests = providers.gradleProperty('extendedTests')
   .orElse(providers.environmentVariable('EXTENDED_TESTS'))
   .map { it.toBoolean() }
   .orElse(true)
-def refDataServiceBusEmulatorTests = providers.gradleProperty('refDataServiceBusEmulatorTests')
-  .orElse(providers.environmentVariable('REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED'))
-  .map { it.toBoolean() }
-  .orElse(false)
 def ciEnvironmentVariables = ['CI', 'GITHUB_ACTIONS', 'JENKINS_HOME', 'BUILD_ID']
 
 def requestedGradleTasks = gradle.startParameter.taskNames ?: ['build']
@@ -615,8 +611,6 @@ tasks.register('checkIntegrationContextFamilies') {
   long taskStarted = 0
   testTask.configure {
     inputs.property('extendedTests', extendedTests)
-    inputs.property('refDataServiceBusEmulatorTests', refDataServiceBusEmulatorTests)
-    environment 'REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED', refDataServiceBusEmulatorTests.get().toString()
     systemProperty 'opal.integration.diagnostics.directory', diagnosticsDirectory.get().asFile.absolutePath
     testLogging.showStandardStreams = true
     doFirst {
@@ -1400,7 +1394,7 @@ dependencyManagement {
   imports {
     mavenBom 'org.springframework.cloud:spring-cloud-dependencies:2026.0.0'
     mavenBom "org.springframework.integration:spring-integration-bom:7.2.0"
-    mavenBom "io.netty:netty-bom:4.2.21.Final"
+    mavenBom "io.netty:netty-bom:4.2.22.Final"
     mavenBom "com.fasterxml.jackson:jackson-bom:2.23.0"
   }
 
@@ -1435,7 +1429,7 @@ ext['postgresql.version'] = '42.7.13'
 dependencies {
 
   implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
-  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.9'
+  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.10'
   implementation 'com.azure:azure-identity:1.19.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'
 
@@ -1542,7 +1536,8 @@ dependencies {
   testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
   testImplementation 'org.testcontainers:testcontainers-postgresql'
   testImplementation 'com.redis:testcontainers-redis'
-  testImplementation 'io.rest-assured:rest-assured:6.3.0'
+  testImplementation 'io.rest-assured:rest-assured:7.0.0'
+  functionalTestImplementation 'io.rest-assured:json-path-gpath:7.0.0'
   integrationTestImplementation 'com.launchdarkly:launchdarkly-java-server-sdk:7.20.0'
   testImplementation 'org.junit.platform:junit-platform-launcher'
   testImplementation 'junit:junit:4.13.2'
@@ -1568,9 +1563,9 @@ dependencies {
 
 
   //Added to override dependency version to resolve vulnerability
-  implementation 'org.apache.tomcat.embed:tomcat-embed-core:11.0.29'
-  implementation 'org.apache.tomcat.embed:tomcat-embed-el:11.0.29'
-  implementation 'org.apache.tomcat.embed:tomcat-embed-websocket:11.0.29'
+  implementation 'org.apache.tomcat.embed:tomcat-embed-core:11.0.30'
+  implementation 'org.apache.tomcat.embed:tomcat-embed-el:11.0.30'
+  implementation 'org.apache.tomcat.embed:tomcat-embed-websocket:11.0.30'
   implementation 'org.apache.commons:commons-lang3:3.22.0'
 
 

@@ -5,13 +5,13 @@
   "additionalProperties": true,
   "properties": {
     "business_unit_id": {
-      "type": "integer",
+      "type": ["integer"],
       "format": "int32",
-      "description": "ID of the Business Unit the Draft Account belongs to"
+      "description": "ID of the Business Unit the Draft Account belongs to (should be missing if banking-interfaces feature flag is on)"
     },
     "account_status": {
       "type": "string",
-      "description": "Status of the Draft Account - one of Submitted, Resubmitted, Rejected, Approved, Publishing Pending, Deleted"
+      "description": "Status of the Draft Account - one of Submitted, Resubmitted, Rejected, Approved, Publishing Pending, Deleted, Publishing Failure Resolved"
     },
     "reason_text": {
       "type": ["string", "null"],
@@ -20,7 +20,6 @@
     "timeline_data": false
   },
   "required": [
-    "business_unit_id",
     "account_status"
   ]
 }

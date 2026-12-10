@@ -80,6 +80,10 @@ public class CreateTillService {
             .orElseThrow(() -> new EntityNotFoundException("Business unit not found: " + businessUnitId));
 
         UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
+        if (userState.getName() == null || userState.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Authenticated user name is missing or blank");
+        }
         return new TillCreationContext(businessUnit, userState, LocalDateTime.now(clock));
     }
 
@@ -88,7 +92,7 @@ public class CreateTillService {
         return tillRepository.save(createTillMapper.toTillEntity(
             context.businessUnit(),
             context.userState().getUserId().toString(),
-            context.userState().getUsername(),
+            context.userState().getName(),
             nextTillNumber(context.businessUnit().getBusinessUnitId()),
             calculateTotalPaymentAmount(requestPayments),
             paymentsCount,
@@ -104,7 +108,7 @@ public class CreateTillService {
 
     private void createPreAllocatedReport(TillEntity till, UserStateV2 userState) {
         preAllocatedCashTillService.createPreAllocatedReportInstance(till.getTillId(), userState.getUserId(),
-            userState.getUsername());
+            userState.getName());
     }
 
     private Short nextTillNumber(Short businessUnitId) {
