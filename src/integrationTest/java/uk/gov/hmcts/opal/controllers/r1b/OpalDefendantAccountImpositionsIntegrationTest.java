@@ -79,6 +79,8 @@ class OpalDefendantAccountImpositionsIntegrationTest extends AbstractIntegration
 
     @Test
     @Transactional
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-10769")
     void getImpositions_usesOpalResultTitleWhenLegacyDiffers() throws Exception {
         var opalResult = opalResults.findById("IGR001").orElseThrow();
         opalResult.setResultTitle("Opal title");
@@ -95,6 +97,8 @@ class OpalDefendantAccountImpositionsIntegrationTest extends AbstractIntegration
 
     @Test
     @Transactional
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-10769")
     void getImpositions_includesResultAbsentFromLegacy() throws Exception {
         legacyResults.deleteById("IGR001");
         legacyResults.flush();
