@@ -103,6 +103,10 @@ public class OpalProsecutorRefDataHandler implements RefDataUpdateHandler<OpalPr
             throw invalid("addresses", "must contain at most one Prosecutor address");
         }
 
+        if (prosecutorAddresses.isEmpty()) {
+            return;
+        }
+
         Address address = prosecutorAddresses.getFirst();
         validateLength(address.getAddressLine1(), "address_line_1", MAX_ADDRESS_LINE_1_LENGTH);
         validateLength(address.getAddressLine2(), "address_line_2", MAX_ADDRESS_LINE_LENGTH);
