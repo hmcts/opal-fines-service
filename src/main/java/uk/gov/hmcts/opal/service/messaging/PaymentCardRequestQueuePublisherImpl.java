@@ -36,7 +36,7 @@ public class PaymentCardRequestQueuePublisherImpl implements PaymentCardRequestQ
     public void publish(PaymentCardRequest paymentCardRequest) {
 
         if (!featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)) {
-            log.debug("Skipping payment card request because banking interfaces are disabled");
+            log.debug("Skipping payment card request because banking interfaces are disabled.");
             return;
         }
 
