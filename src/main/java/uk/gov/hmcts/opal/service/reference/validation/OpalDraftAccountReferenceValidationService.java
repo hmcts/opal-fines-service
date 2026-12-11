@@ -14,7 +14,7 @@ import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.repository.OffenceRepository;
 import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
-import uk.gov.hmcts.opal.repository.ResultRepository;
+import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.gov.hmcts.opal.util.JsonPathUtil;
 
 @Service
@@ -30,7 +30,7 @@ public class OpalDraftAccountReferenceValidationService extends AbstractDraftAcc
 
     private final CourtLiteRepository courtLiteRepository;
     private final OffenceRepository offenceRepository;
-    private final ResultRepository resultRepository;
+    private final ResultOpalRepository resultRepository;
     private final CreditorAccountRepository creditorAccountRepository;
     private final OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
     private final OpalProsecutorRepository opalProsecutorRepository;

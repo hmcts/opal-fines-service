@@ -17,7 +17,7 @@ import uk.gov.hmcts.contino.GradleBuilder
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
 
-@Library("Infrastructure@2.16.0")
+@Library("Infrastructure@2.18.0")
 
 def type = "java"
 def product = "opal"
@@ -255,9 +255,7 @@ def runIntegrationStage = { stageName, shouldRunWithZephyr ->
 
       try {
         authenticateHmctsProdAcr()
-        steps.withEnv(['REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED=true']) {
-          builder.gradle('integration')
-        }
+        builder.gradle('integration')
       } catch (error) {
         recordStageFailure(stageName, "failed. Error: ${error.message}")
       } finally {

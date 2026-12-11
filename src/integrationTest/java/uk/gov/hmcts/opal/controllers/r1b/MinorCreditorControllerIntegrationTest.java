@@ -322,7 +322,9 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_payoutHold_success(Logger log) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+        );
 
         final boolean initialHoldPayout = getCurrentCreditorAccountHoldPayout();
         Integer currentVersion = getCurrentCreditorAccountVersion();
@@ -370,7 +372,9 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_success_createsAmendments(Logger log) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+        );
 
         Integer currentVersion = getCurrentCreditorAccountVersion();
         int amendmentsBefore = getCurrentAmendmentCountForCreditorAccount();
@@ -617,7 +621,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .header("authorization", userStateStub.getBearerToken())
                 .header("If-Match", currentVersion)
                 .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
-                .content(objectMapper.writeValueAsString(patchMinorCreditorPayoutHoldRequest())))
+                .content(objectMapper.writeValueAsString(patchMinorCreditorRequest(false))))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON));
     }
@@ -1655,18 +1659,6 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             ToJsonString.toPrettyJson(body));
 
         resultActions.andExpect(status().isNotFound());
-    }
-
-    void getMinorCreditorAtAGlanceImpl_withoutViewCreditorBacsPermission_returns403() throws Exception {
-        userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
-
-        mockMvc.perform(get(URL_BASE + "/{id}/at-a-glance", "99000000000801")
-                .contentType(MediaType.APPLICATION_JSON)
-                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
-                .header("authorization", userStateStub.getBearerToken()))
-            .andExpect(status().isForbidden())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
 
     void legacyGetMinorCreditorAtAGlanceImpl_500Error(Logger log) throws Exception {

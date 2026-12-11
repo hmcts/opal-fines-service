@@ -1,5 +1,7 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
+import java.math.BigInteger;
+
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
@@ -12,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -20,7 +23,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.legacy.AddressDetailsLegacy;
+import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountResponse;
+import uk.gov.hmcts.opal.dto.legacy.common.BusinessUnitSummary;
+import uk.gov.hmcts.opal.dto.legacy.common.IndividualDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyCreditorAccountPaymentDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
@@ -42,7 +48,59 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     private static final String URL_BASE = "/minor-creditor-accounts";
     private static final short BUSINESS_UNIT_ID = 10;
     private static final String UPDATE_MINOR_CREDITOR_ACCOUNT = "updateMinorCreditorAccount";
+    private static final long MINOR_CREDITOR_ACCOUNT_ID = 607L;
     private static final String GET_MINOR_CREDITOR_ACCOUNT = "getMinorCreditorAccount";
+    private static final String GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY = "getMinorCreditorAccountHeaderSummary";
+
+    @BeforeEach
+    void stubCurrentMinorCreditorAccount() {
+        stubFor(
+            post(urlPathEqualTo("/opal"))
+                .withQueryParam(
+                    "actionType",
+                    equalTo(GET_MINOR_CREDITOR_ACCOUNT)
+                )
+                .willReturn(
+                    aResponse()
+                        .withStatus(200)
+                        .withHeader(
+                            "Content-Type",
+                            MediaType.APPLICATION_XML_VALUE
+                        )
+                        .withBody(
+                            currentMinorCreditorAccountResponse().toXml()
+                        )
+                )
+        );
+
+        stubFor(
+            post(urlPathEqualTo("/opal"))
+                .withQueryParam(
+                    "actionType",
+                    equalTo(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY)
+                )
+                .willReturn(
+                    aResponse()
+                        .withStatus(200)
+                        .withHeader(
+                            "Content-Type",
+                            MediaType.APPLICATION_XML_VALUE
+                        )
+                        .withBody(
+                            GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+                                .businessUnit(
+                                    BusinessUnitSummary.builder()
+                                        .businessUnitId(
+                                            String.valueOf(BUSINESS_UNIT_ID)
+                                        )
+                                        .build()
+                                )
+                                .build()
+                                .toXml()
+                        )
+                )
+        );
+    }
 
     @Test
     @JiraStory("PO-1915")
@@ -51,7 +109,7 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     void patchMinorCreditor_notFound_hitsLegacyStub() throws Exception {
         stubLegacyPatchResponse(404, "<error><message>Minor creditor account not found</message></error>");
 
-        performLegacyPatch(404L, "\"1\"")
+        performLegacyPatch(MINOR_CREDITOR_ACCOUNT_ID, "\"1\"")
             .andExpect(status().isNotFound())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -63,7 +121,7 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     void patchMinorCreditor_timeout_hitsLegacyStub() throws Exception {
         stubLegacyPatchResponse(408, "<error><message>Request Timeout</message></error>");
 
-        performLegacyPatch(408L, "\"1\"")
+        performLegacyPatch(MINOR_CREDITOR_ACCOUNT_ID, "\"1\"")
             .andExpect(status().isRequestTimeout())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -75,7 +133,7 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     void patchMinorCreditor_conflict_hitsLegacyStub() throws Exception {
         stubLegacyPatchResponse(409, "<error><message>Conflict</message></error>");
 
-        performLegacyPatch(409L, "\"2\"")
+        performLegacyPatch(MINOR_CREDITOR_ACCOUNT_ID, "\"2\"")
             .andExpect(status().isConflict())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -87,7 +145,7 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     void patchMinorCreditor_serviceUnavailable_hitsLegacyStub() throws Exception {
         stubLegacyPatchResponse(503, "<error><message>Service Unavailable</message></error>");
 
-        performLegacyPatch(503L, "\"1\"")
+        performLegacyPatch(MINOR_CREDITOR_ACCOUNT_ID, "\"1\"")
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -99,13 +157,17 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     void patchMinorCreditor_serverError_hitsLegacyStub() throws Exception {
         stubLegacyPatchResponse(500, "<error><message>Internal Server Error</message></error>");
 
-        performLegacyPatch(500L, "\"1\"")
+        performLegacyPatch(MINOR_CREDITOR_ACCOUNT_ID, "\"1\"")
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
 
     private ResultActions performLegacyPatch(long creditorAccountId, String ifMatch) throws Exception {
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        userStateStub.addPermissions(
+            BUSINESS_UNIT_ID,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+        );
         stubLegacyGetAccountResponse();
         return mockMvc.perform(
             patch(URL_BASE + "/" + creditorAccountId)
@@ -116,6 +178,44 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
                 .header("Business-Unit-Id", String.valueOf(BUSINESS_UNIT_ID))
                 .content(objectMapper.writeValueAsString(patchMinorCreditorLegacyRequest()))
         );
+    }
+
+    private LegacyGetMinorCreditorAccountResponse currentMinorCreditorAccountResponse() {
+        return LegacyGetMinorCreditorAccountResponse.builder()
+            .accountVersion(BigInteger.ONE)
+            .creditorAccountId(MINOR_CREDITOR_ACCOUNT_ID)
+            .partyDetails(
+                LegacyPartyDetails.builder()
+                    .partyId("99008")
+                    .organisationFlag(false)
+                    .individualDetails(
+                        IndividualDetails.builder()
+                            .title("Ms")
+                            .forenames("Hold")
+                            .surname("Tester")
+                            .build()
+                    )
+                    .build()
+            )
+            .address(
+                AddressDetailsLegacy.builder()
+                    .addressLine1("44 Hold St.")
+                    .addressLine2("Holdton")
+                    .addressLine3("Held")
+                    .postcode("HE1 2LD")
+                    .build()
+            )
+            .payment(
+                LegacyCreditorAccountPaymentDetails.builder()
+                    .accountName("Hold Test")
+                    .sortCode("123456")
+                    .accountNumber("12345678")
+                    .accountReference("HOLDREF")
+                    .payByBacs(true)
+                    .holdPayment(false)
+                    .build()
+            )
+            .build();
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorLegacyRequest() {
