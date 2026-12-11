@@ -37,7 +37,6 @@ import uk.gov.hmcts.opal.dto.search.MajorCreditorSearchDto;
 import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
-import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorEntity;
 import uk.gov.hmcts.opal.generated.http.api.TestingSupportApi;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateRequestTestingSupport;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateResponseTestingSupport;
