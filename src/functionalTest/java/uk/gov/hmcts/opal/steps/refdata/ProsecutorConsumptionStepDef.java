@@ -36,7 +36,7 @@ public class ProsecutorConsumptionStepDef extends BaseStepDef {
         // Set the flag before POST: a transport failure can occur after Service Bus accepts the message.
         current().publishResponse = withoutCredentialLogging(authorisedJsonRequest())
             .body(current().publication.body())
-            .post(getTestUrl() + "/testing-support/ref-data/topic");
+            .post(getTestUrl() + "/testing-support/ref-data/topic?triggerPull=true");
         // A 400 is a definite rejection; other responses may follow an accepted asynchronous publish.
         if (current().publishResponse.statusCode() == 400) {
             current().publicationMayHaveBeenAccepted = false;

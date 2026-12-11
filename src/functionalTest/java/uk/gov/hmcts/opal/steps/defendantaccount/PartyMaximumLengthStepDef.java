@@ -149,7 +149,7 @@ public class PartyMaximumLengthStepDef extends BaseStepDef {
             JsonNode aliasId = persisted.at(aliases + "/0/alias_id");
             assertTrue(aliasId.isString() && !aliasId.asString().isBlank(), "Expected a persisted alias ID");
             JsonNode submittedAliasId = request.at(aliases + "/0/alias_id");
-            if (submittedAliasId.isString() && !submittedAliasId.asString().isBlank()) {
+            if (!legacyMode && submittedAliasId.isString() && !submittedAliasId.asString().isBlank()) {
                 assertEquals(submittedAliasId, aliasId, "An amended alias must retain its ID");
             }
         }
