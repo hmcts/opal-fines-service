@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="../common-objects/minor_creditor_account_response.xsd"/>
+  <xsd:element name="response" type="minor_creditor_account_response"/>
+</xsd:schema>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="creditor_transaction_details.xsd"/>
+  <xsd:include schemaLocation="monetary_value.xsd"/>
+  <xsd:include schemaLocation="posted_details.xsd"/>
+
+  <xsd:simpleType name="major_creditor_history_item_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="Financial"/>
+      <xsd:enumeration value="Note"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:complexType name="major_creditor_history_items_element">
+    <xsd:sequence>
+      <xsd:element name="posted_details" type="posted_details" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="type" type="major_creditor_history_item_type" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="details" type="creditor_transaction_details" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="amount" type="monetary_negative_or_positive" minOccurs="0" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>

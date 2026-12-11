@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="history_items_element.xsd"/>
+
+  <xsd:complexType name="history_items">
+    <xsd:sequence>
+      <xsd:element name="history_items_element" type="history_items_element" minOccurs="0" maxOccurs="unbounded"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="party_details.xsd"/>
+  <xsd:include schemaLocation="address_details.xsd"/>
+  <xsd:include schemaLocation="creditor_account_payment_details.xsd"/>
+  <xsd:include schemaLocation="error_response.xsd"/>
+
+  <xsd:complexType name="minor_creditor_account_response">
+    <xsd:choice>
+      <xsd:sequence>
+        <xsd:element name="account_version" type="xsd:integer"/>
+        <xsd:element name="creditor_account_id" type="xsd:long"/>
+        <xsd:element name="party_details" type="party_details"/>
+        <xsd:element name="address" type="address_details"/>
+        <xsd:element name="payment" type="creditor_account_payment_details"/>
+      </xsd:sequence>
+      <xsd:element name="error_response" type="error_response"/>
+    </xsd:choice>
+  </xsd:complexType>
+</xsd:schema>
