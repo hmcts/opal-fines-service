@@ -326,6 +326,11 @@ against a local candidate from a consumer build with the published artifact.
 
 ## Integration context groups
 
+Full-application integration tests normally extend `AbstractIntegrationTest`, which provides common fixtures and
+protected shared mocks and spies. Extend `AbstractIntegrationWithSecurityTest` when testing real security or JWT
+behaviour. Sharing these overrides and the release configurations below lets Spring reuse application contexts,
+reducing startup time and memory use while retaining the behaviour each test needs to cover.
+
 Spring integration tests use the interfaces in `uk.gov.hmcts.opal.release` to select shared feature-flag defaults:
 all releases disabled, Release 1A, Release 1B, Release 1B-1-1, or Release 1C. The states are cumulative: 1B
 includes 1A, and 1C includes both 1B sub-releases and all the 1C flags. The interfaces disable LaunchDarkly by
@@ -335,6 +340,16 @@ LaunchDarkly client; for example, a test may exercise 1C payment while 1B is dis
 
 These are feature-flag groups, not a limit of five Spring contexts. Profiles, security, mock overrides, dynamic
 properties, nested tests and other test properties can still produce separate contexts.
+
+To keep the context footprint small:
+
+- Reuse inherited mocks and spies, and stub their behaviour in the test when needed. Preserve real behaviour when it
+  is part of the coverage; a spy normally calls the real bean. Check shared defaults before adding new stubs.
+- Add a bean override or custom `@TestPropertySource` only when the behaviour under test requires it and the shared
+  setup cannot express it. Equivalent values declared through different configuration can still split the cache.
+  Apply the same care to profiles, imports, dynamic properties and other context configuration.
+- Avoid `@DirtiesContext` when state can be reliably reset, but retain it when isolation requires it. Keep specialised
+  contexts, including lightweight `@WebMvcTest` slices, when they are appropriate for the coverage.
 
 For full-context tests, reuse [AbstractIntegrationTest](../src/integrationTest/java/uk/gov/hmcts/opal/AbstractIntegrationTest.java)
 and its existing MockMvc, container and user-state setup. Use
