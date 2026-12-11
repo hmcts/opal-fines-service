@@ -64,7 +64,8 @@ legacy-gateway:
 opal:
   common:
     docmosis:
-      url: http://localhost:9999
+      url: http://localhost:4553
+      api_key: test-api-key
     system-users:
       token-url: http://localhost
       users:
