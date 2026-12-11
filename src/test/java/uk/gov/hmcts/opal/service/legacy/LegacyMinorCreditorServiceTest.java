@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -85,6 +86,7 @@ class LegacyMinorCreditorServiceTest {
     private static final String GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY = "getMinorCreditorAccountHeaderSummary";
     private static final String GET_MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE = "getMinorCreditorAccountAtAGlance";
     private static final String GET_MINOR_CREDITOR_ACCOUNT_HISTORY = "getMinorCreditorAccountHistory";
+    private static final BigInteger HISTORY_VERSION = new BigInteger("123456789012345678901234567890");
 
     @Mock
     private GatewayService gatewayService;
@@ -119,7 +121,7 @@ class LegacyMinorCreditorServiceTest {
     @InjectMocks
     private LegacyMinorCreditorService legacyMinorCreditorService;
 
-    /*@Test
+    @Test
     void getMinorCreditorHistory_shouldCallGatewayAndReturnMappedResponse() {
         // Arrange
         MinorCreditorHistoryFilters filters = MinorCreditorHistoryFilters.from(
@@ -141,6 +143,8 @@ class LegacyMinorCreditorServiceTest {
         GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(HISTORY_VERSION).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -149,7 +153,7 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         )).thenReturn(gatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(legacyResponse)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(legacyResponse, HISTORY_VERSION)).thenReturn(mappedResponse);
 
         // Act
         GetMinorCreditorHistoryResponse result = legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
@@ -163,7 +167,8 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         );
-        verify(minorCreditorHistoryMapper).toOpal(legacyResponse);
+        verify(minorCreditorHistoryMapper).toOpal(legacyResponse, HISTORY_VERSION);
+        verifyNoInteractions(headerSummaryResponseMapper, creditorAccountRepository, legacyBusinessUnitCodeResolver);
     }
 
     @Test
@@ -191,6 +196,8 @@ class LegacyMinorCreditorServiceTest {
                 MinorCreditorHistoryItemHistory.builder().type(TypeEnum.FINANCIAL).build(),
                 MinorCreditorHistoryItemHistory.builder().type(TypeEnum.NOTE).build())))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(BigInteger.ONE).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -199,7 +206,7 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         )).thenReturn(gatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(legacyResponse)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(legacyResponse, BigInteger.ONE)).thenReturn(mappedResponse);
 
         // Act
         GetMinorCreditorHistoryResponse result = legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
@@ -213,7 +220,7 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         );
-        verify(minorCreditorHistoryMapper).toOpal(legacyResponse);
+        verify(minorCreditorHistoryMapper).toOpal(legacyResponse, BigInteger.ONE);
     }
 
     @Test
@@ -247,7 +254,9 @@ class LegacyMinorCreditorServiceTest {
         // Assert
         assertEquals("500 Gateway error", exception.getMessage());
         verify(minorCreditorHistoryMapper).toLegacyRequest(101L, filters);
-        verify(minorCreditorHistoryMapper, never()).toOpal(any());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
+        verify(gatewayService, never()).postToGateway(eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class), any(), any());
     }
 
     @Test
@@ -283,7 +292,9 @@ class LegacyMinorCreditorServiceTest {
         // Assert
         assertEquals("500 Legacy gateway returned failure", exception.getMessage());
         verify(minorCreditorHistoryMapper).toLegacyRequest(101L, filters);
-        verify(minorCreditorHistoryMapper, never()).toOpal(any());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
+        verify(gatewayService, never()).postToGateway(eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class), any(), any());
     }
 
     @Test
@@ -299,6 +310,8 @@ class LegacyMinorCreditorServiceTest {
         GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(HISTORY_VERSION).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -307,14 +320,14 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         )).thenReturn(gatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(null)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(null, HISTORY_VERSION)).thenReturn(mappedResponse);
 
         // Act
         GetMinorCreditorHistoryResponse result = legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
 
         // Assert
         assertSame(mappedResponse, result);
-        verify(minorCreditorHistoryMapper).toOpal(null);
+        verify(minorCreditorHistoryMapper).toOpal(null, HISTORY_VERSION);
     }
 
     @Test
@@ -1043,6 +1056,13 @@ class LegacyMinorCreditorServiceTest {
         verify(updateMinorCreditorAccountResponseMapper).toMinorCreditorAccountResponse(legacyResponse);
     }
 
+    private void stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse header) {
+        when(gatewayService.postToGateway(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY,
+            GetMinorCreditorAccountHeaderSummaryLegacyResponse.class,
+            GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder().creditorAccountId("101").build(),
+            null)).thenReturn(new Response<>(HttpStatus.OK, header, null, null));
+    }
+
     private void stubSearchResults(CreditorAccount... accounts) {
         LegacyMinorCreditorSearchResultsResponse legacy =
             LegacyMinorCreditorSearchResultsResponse.builder().count(accounts.length)
@@ -1090,5 +1110,5 @@ class LegacyMinorCreditorServiceTest {
             Optional.of(CreditorAccountEntity.builder().businessUnitId((short) 10).repayment(true).build()));
 
         return mappedResponse;
-    }*/
+    }
 }

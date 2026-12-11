@@ -95,7 +95,7 @@ class MinorCreditorHistoryLegacyMapperTest {
     }
 
     @Test
-    void toOpal_whenLegacyResponseNull_returnsEmptyHistoryWithoutVersion() {
+    void toOpal_whenLegacyResponseAndVersionNull_returnsEmptyHistoryWithDefaultVersion() {
         // Arrange
 
         // Act
@@ -109,6 +109,7 @@ class MinorCreditorHistoryLegacyMapperTest {
     @Test
     void toOpal_mapsItemsAndSortsNewestToOldest() {
         // Arrange
+        BigInteger version = new BigInteger("123456789012345678901234567890");
         MinorCreditorHistoryLegacyResponse legacy = MinorCreditorHistoryLegacyResponse.builder()
             .historyItems(List.of(
                 noteItem(LocalDateTime.of(2026, 1, 11, 9, 0), "note one"),
@@ -118,10 +119,10 @@ class MinorCreditorHistoryLegacyMapperTest {
             .build();
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, BigInteger.ONE);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, version);
 
         // Assert
-        assertEquals(BigInteger.ONE, result.getVersion());
+        assertEquals(version, result.getVersion());
         List<MinorCreditorHistoryItemHistory> historyItems = result.getPayload().getHistoryItems();
         assertEquals(3, historyItems.size());
         assertEquals(MinorCreditorHistoryItemHistory.TypeEnum.FINANCIAL, historyItems.get(0).getType());
