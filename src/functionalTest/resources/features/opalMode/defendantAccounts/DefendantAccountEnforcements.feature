@@ -130,7 +130,7 @@ Feature: Defendant Account Enforcements
 
   @R1BDrop2 @JIRA-EPIC:PO-978 @cleanUpData @JIRA-STORY:PO-11198
   @JIRA-DEFECT:PO-11610
-  Scenario Outline: Maximum-length enforcement text and optional <terms> payment terms are preserved for <result>
+  Scenario Outline: Maximum-length enforcement text and exposed optional <terms> payment terms are preserved for <result>
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And an enforceable defendant account exists with the following details
       | source            | MAC                                               |
@@ -143,7 +143,7 @@ Feature: Defendant Account Enforcements
     And a maximum-length enforcement fixture for "<result>" in "English"
     And the enforcement fixture includes "<terms>" payment terms
     When I submit the enforcement parameter fixture for business unit "77"
-    Then the payment terms GET preserves the submitted enforcement payment terms
+    Then the payment terms GET preserves the exposed enforcement payment terms
     And the exposed enforcement parameters match the submitted content and lengths
 
     Examples:
