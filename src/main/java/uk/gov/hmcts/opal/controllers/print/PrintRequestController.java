@@ -50,8 +50,6 @@ public class PrintRequestController {
     @PostMapping(value = "/generate-pdf", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Generates a PDF from a provided print request")
     public ResponseEntity<byte[]> generatePdf(@RequestBody PrintJobDto printJobDto) {
-        log.debug(":POST:generatePdf: query: \n{}", printJobDto.toString());
-
         byte[] response = printService.generatePdf(printJobDto);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);

@@ -78,10 +78,10 @@ public class LegacyNotesService implements NotesServiceInterface {
         }
 
         if (response.isLegacyFailure()) {
-            log.error(":LegacyAddNote: Legacy Gateway: body: \n{}", response.body);
+            log.error(":LegacyAddNote: Legacy Gateway failure");
             LegacyAddNoteResponse responseEntity = response.responseEntity;
             if (responseEntity != null) {
-                log.error(":LegacyAddNote: Legacy Gateway: entity: \n{}", responseEntity.toXml());
+                log.error(":LegacyAddNote: Legacy Gateway error response: {}", responseEntity.getErrorResponse());
             }
             throw new IllegalArgumentException("Legacy gateway returned failure");
         }
