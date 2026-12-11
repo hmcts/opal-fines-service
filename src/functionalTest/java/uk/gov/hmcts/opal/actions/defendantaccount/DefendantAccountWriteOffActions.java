@@ -105,7 +105,7 @@ public class DefendantAccountWriteOffActions extends BaseStepDef {
             impositionMap(impositions), List.copyOf(financial));
     }
 
-    public JsonNode body(Response response, int expectedStatus, String operation) {
+    private static JsonNode body(Response response, int expectedStatus, String operation) {
         assertEquals(expectedStatus, response.statusCode(), operation + " HTTP status");
         return JSON.readTree(response.asString());
     }
