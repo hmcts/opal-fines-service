@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.service.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -252,6 +253,33 @@ class DebtorDetailRepositoryServiceTest {
         when(debtorDetailRepository.findByPartyId(2L)).thenReturn(Optional.of(entity));
 
         assertThat(service.findByPartyId(2L)).isPresent().contains(entity);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // findByPartyIdOrThrow
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void findByPartyIdOrThrow_returnsExistingDebtorDetail() {
+        Long partyId = 42L;
+        DebtorDetailEntity entity = DebtorDetailEntity.builder().partyId(partyId).build();
+        when(debtorDetailRepository.findByPartyId(partyId)).thenReturn(Optional.of(entity));
+
+        DebtorDetailEntity result = service.findByPartyIdOrThrow(partyId);
+
+        assertThat(result).isSameAs(entity);
+        verify(debtorDetailRepository).findByPartyId(partyId);
+    }
+
+    @Test
+    void findByPartyIdOrThrow_throwsWhenDebtorDetailIsMissing() {
+        Long partyId = 99L;
+        when(debtorDetailRepository.findByPartyId(partyId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findByPartyIdOrThrow(partyId))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Debtor detail not found: party id99");
+        verify(debtorDetailRepository).findByPartyId(partyId);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -13,10 +13,13 @@ import jakarta.persistence.Table;
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import uk.gov.hmcts.opal.documents.model.DocumentElement;
+import uk.gov.hmcts.opal.documents.model.DocumentSubject;
 import uk.gov.hmcts.opal.entity.converter.PriorityConverter;
 import uk.gov.hmcts.opal.entity.converter.SignatureSourceConverter;
 
@@ -57,6 +60,10 @@ public class DocumentEntity {
     private HeaderType headerType;
 
     @Column(name = "document_elements", columnDefinition = "json", nullable = false)
-    private String documentElements;
+    private List<DocumentElement> documentElements;
 
+    private DocumentSubject subject;
+
+    @Column(name = "document_template", length = 30)
+    private String documentTemplate;
 }

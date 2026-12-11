@@ -1,17 +1,63 @@
 package uk.gov.hmcts.opal.entity;
 
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.Month;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Month;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+
 class PartyEntityTest {
+
+    @Nested
+    class GetFullName {
+
+        @ParameterizedTest
+        @ValueSource(strings = "Test Organisation")
+        @NullAndEmptySource
+        void whenOrganisation_returnsOrganisationName(String organisationName) {
+            PartyEntity party = PartyEntity.builder()
+                .organisation(true)
+                .organisationName(organisationName)
+                .title("Ms")
+                .forenames("Test")
+                .surname("Debtor")
+                .build();
+
+            assertEquals(organisationName, party.getFullName());
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "Ms, Test Example, Debtor, Ms Test Example Debtor",
+            ", Test Example, Debtor, Test Example Debtor",
+            "Ms, , Debtor, Ms Debtor",
+            "Ms, Test Example, , Ms Test Example",
+            "Ms, , , Ms",
+            ", Test Example, , Test Example",
+            ", , Debtor, Debtor",
+            ", , , ''"
+        })
+        void whenIndividual_joinsNonNullNameParts(String title, String forenames, String surname, String expected) {
+            PartyEntity party = PartyEntity.builder()
+                .organisation(false)
+                .organisationName("Ignored organisation")
+                .title(title)
+                .forenames(forenames)
+                .surname(surname)
+                .build();
+
+            assertEquals(expected, party.getFullName());
+        }
+    }
 
     @Test
     void testGettersAndSetters() {

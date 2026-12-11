@@ -14,6 +14,7 @@ import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 @Mapper(componentModel = "spring")
 public interface MinorCreditorAccountUpdateMapper {
 
+    @Mapping(target = "aliasEntities", ignore = true)
     @Mapping(target = "accountType", ignore = true)
     @Mapping(target = "homeTelephoneNumber", ignore = true)
     @Mapping(target = "workTelephoneNumber", ignore = true)

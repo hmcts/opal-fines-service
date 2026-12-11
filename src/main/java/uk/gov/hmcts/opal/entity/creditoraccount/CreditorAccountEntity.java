@@ -34,6 +34,7 @@ import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
 import uk.gov.hmcts.opal.util.LocalDateTimeAdapter;
@@ -130,6 +131,10 @@ public class CreditorAccountEntity implements Versioned {
     @Column(name = "version_number")
     @Version
     private Long versionNumber;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "minor_creditor_party_id", insertable = false, updatable = false)
+    private PartyEntity minorCreditorParty;
 
     @Override
     public BigInteger getVersion() {

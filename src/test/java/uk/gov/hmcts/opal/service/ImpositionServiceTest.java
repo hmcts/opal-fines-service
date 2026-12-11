@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -156,6 +157,34 @@ class ImpositionServiceTest {
                 () -> verifyNoInteractions(impositionServiceProxy, pdplLoggingService),
                 () -> verifyNoMoreInteractions(userStateService, userState)
             );
+        }
+    }
+
+    @Nested
+    class GetImpositionById {
+
+        @Test
+        void whenImpositionExists_returnsEntity() {
+            Long impositionId = 123L;
+            ImpositionEntity entity = ImpositionEntity.builder().impositionId(impositionId).build();
+            when(impositionRepository.findById(impositionId)).thenReturn(Optional.of(entity));
+
+            ImpositionEntity result = impositionService.getImpositionById(impositionId);
+
+            assertSame(entity, result);
+            verify(impositionRepository).findById(impositionId);
+        }
+
+        @Test
+        void whenImpositionDoesNotExist_throwsIllegalArgumentException() {
+            Long impositionId = 456L;
+            when(impositionRepository.findById(impositionId)).thenReturn(Optional.empty());
+
+            IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> impositionService.getImpositionById(impositionId));
+
+            assertThat(exception).hasMessage("Imposition not found for id: 456");
+            verify(impositionRepository).findById(impositionId);
         }
     }
 

@@ -5,7 +5,12 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.stream.Stream;
 
 public enum DocumentEntityStatus {
-    NEW("New");
+    NEW("New"),
+    PAYLOAD_GENERATED("PAYLOAD_GENERATED"),
+    PAYLOAD_GENERATION_FAILED("PAYLOAD_GENERATION_FAILED"),
+    RENDERING_FAILED("RENDERING_FAILED"),
+    READY("READY"),
+    DOWNLOADED("DOWNLOADED");
 
     private final String label;
 

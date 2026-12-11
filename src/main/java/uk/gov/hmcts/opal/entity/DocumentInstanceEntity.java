@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -16,6 +17,9 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -47,20 +51,20 @@ public class DocumentInstanceEntity {
     @Column(name = "document_instance_id", nullable = false)
     private Long documentInstanceId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "document_id", nullable = false)
     private DocumentEntity document;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "business_unit_id", nullable = false)
     private BusinessUnitEntity businessUnit;
 
-    @Column(name = "generated_date", nullable = false)
+    @Column(name = "requested_at", nullable = false)
     @XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
-    private LocalDateTime generatedDate;
+    private LocalDateTime requestedAt;
 
-    @Column(name = "generated_by", length = 20, nullable = false)
-    private String generatedBy;
+    @Column(name = "requested_by", length = 20, nullable = false)
+    private String requestedBy;
 
     @Convert(converter = AssociatedRecordTypeConverter.class)
     @ColumnTransformer(write = "?::t_associated_record_type_enum")
@@ -72,15 +76,42 @@ public class DocumentInstanceEntity {
 
     @Convert(converter = DocumentEntityStatusConverter.class)
     @ColumnTransformer(write = "?::t_di_status_enum")
-    @Column(name = "status", length = 20, nullable = false, columnDefinition = "t_di_status_enum")
+    @Column(name = "status", length = 30, nullable = false, columnDefinition = "t_di_status_enum")
     private DocumentEntityStatus status;
 
-    @Column(name = "printed_date")
+    @Column(name = "downloaded_at")
     @XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
-    private LocalDateTime printedDate;
+    private LocalDateTime downloadedAt;
 
-    @JdbcTypeCode(SqlTypes.SQLXML)
-    @Column(name = "document_content", columnDefinition = "xml", nullable = false)
-    private String content;
+    @Column(name = "template_name", length = 100, nullable = false)
+    private String templateName;
+
+    @Column(name = "location_uuid")
+    private UUID locationUuid;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "document_parameters_values", columnDefinition = "json")
+    private List<Map<String, Object>> documentParametersValues;
+
+    @Column(name = "requested_by_name", length = 100, nullable = false)
+    private String requestedByName;
+
+    @Column(name = "generated_at")
+    @XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
+    private LocalDateTime generatedAt;
+
+    @Column(name = "downloaded_by", length = 20)
+    private String downloadedBy;
+
+    @Column(name = "downloaded_by_name", length = 100)
+    private String downloadedByName;
+
+    @Builder.Default
+    @Column(name = "is_auto_enforce", nullable = false)
+    private boolean autoEnforce = false;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "pdpl_json", columnDefinition = "json")
+    private Map<String, Object> pdplJson;
 
 }
