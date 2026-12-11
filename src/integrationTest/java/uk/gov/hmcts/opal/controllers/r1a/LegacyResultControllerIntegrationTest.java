@@ -19,7 +19,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
@@ -28,14 +27,12 @@ import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.release.Release1BEnabled;
-import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 
-//todo note this is now a legacy test class
-@ActiveProfiles({"integration"})
+@ActiveProfiles({"integration", "legacy"})
 @Slf4j(topic = "opal.ResultControllerIntegrationTest")
 @Sql(scripts = "classpath:db/insertData/insert_into_results.sql", executionPhase = BEFORE_TEST_CLASS)
 @DisplayName("ResultController Integration Test")
@@ -43,8 +40,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 class LegacyResultControllerIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String URL_BASE = "/results";
-    @Autowired
-    private ResultLegacyRepository resultRepository;
 
     @Test
     @DisplayName("Get result by ID - validates all fields populated [@PO-703, PO-304, PO-2449]")
@@ -644,13 +639,13 @@ class LegacyResultControllerIntegrationTest extends AbstractIntegrationTest impl
     @JiraEpic("PO-8248")
     @JiraTestKey("PO-9514")
     void testGetResultById_usesCacheOnRepeatedRequest() throws Exception {
-        clearInvocations(resultRepository);
+        clearInvocations(resultLegacyRepository);
 
         String firstBody = performRequest();
         String secondBody = performRequest();
 
         assertEquals(firstBody, secondBody);
-        verify(resultRepository, times(1)).findWithFullGraphByResultId("BBBBBB");
+        verify(resultLegacyRepository, times(1)).findWithFullGraphByResultId("BBBBBB");
     }
 
     private String performRequest() throws Exception {

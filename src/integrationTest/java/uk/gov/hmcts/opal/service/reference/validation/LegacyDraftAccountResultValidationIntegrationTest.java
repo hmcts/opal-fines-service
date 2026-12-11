@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.result.ImpositionCreditor;
 import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
@@ -24,7 +25,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles("legacy")
 @Transactional
-class LegacyDraftAccountResultValidationIntegrationTest extends AbstractIntegrationTest {
+class LegacyDraftAccountResultValidationIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
     @Autowired
     private DraftAccountReferenceValidationServiceLocator locator;
     @Autowired

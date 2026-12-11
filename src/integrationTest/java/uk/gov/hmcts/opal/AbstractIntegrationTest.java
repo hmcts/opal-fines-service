@@ -70,7 +70,7 @@ import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
 import uk.gov.hmcts.opal.repository.PartyRepository;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.ProsecutorLegacyRepository;
-import uk.gov.hmcts.opal.repository.ResultRepository;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
 import uk.gov.hmcts.opal.service.AlternatePaymentReferenceService;
 import uk.gov.hmcts.opal.service.filehandler.FileHandlerAPIService;
@@ -234,7 +234,7 @@ public abstract class AbstractIntegrationTest {
     protected RestClient restClient;
 
     @MockitoSpyBean
-    protected ResultRepository resultRepository;
+    protected ResultLegacyRepository resultLegacyRepository;
 
     @MockitoSpyBean
     protected TillRepository tillRepository;

@@ -5,7 +5,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -71,24 +70,15 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
 
     @BeforeEach
     void stubCurrentMinorCreditorAccount() {
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, currentMinorCreditorAccountResponse()))
+            .when(gatewayService).postToGateway(
             eq(GET_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyGetMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenReturn(
-            new GatewayService.Response<>(
-                HttpStatus.OK,
-                currentMinorCreditorAccountResponse()
-            )
         );
 
-        when(gatewayService.postToGateway(
-            eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
-            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class),
-            any(),
-            eq(null)
-        )).thenReturn(
+        doReturn(
             new GatewayService.Response<>(
                 HttpStatus.OK,
                 GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
@@ -101,6 +91,11 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
                     )
                     .build()
             )
+        ).when(gatewayService).postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class),
+            any(),
+            eq(null)
         );
     }
 
@@ -174,16 +169,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
             FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
         );
 
-        when(gatewayService.postToGateway(
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyHoldOnlyPatchResponse()))
+            .when(gatewayService).postToGateway(
             eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
             eq(LegacyUpdateMinorCreditorAccountResponse.class),
             any(),
             eq(null)
-        )).thenReturn(
-            new GatewayService.Response<>(
-                HttpStatus.OK,
-                legacyHoldOnlyPatchResponse()
-            )
         );
 
         ResultActions resultActions = performLegacyPatch(

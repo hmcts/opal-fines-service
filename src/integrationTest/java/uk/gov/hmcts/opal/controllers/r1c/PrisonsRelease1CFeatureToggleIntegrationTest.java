@@ -11,9 +11,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.controllers.shared.AbstractFeatureToggleIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1B11Enabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -24,11 +24,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Tag("ExtendedTest")
 @JiraStory("PO-11025")
 @JiraEpic("PO-10769")
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1c=false"
-})
-class PrisonsRelease1CFeatureToggleIntegrationTest extends AbstractFeatureToggleIntegrationTest {
+class PrisonsRelease1CFeatureToggleIntegrationTest extends AbstractFeatureToggleIntegrationTest
+    implements Release1B11Enabled {
 
     static Stream<Arguments> prisonEndpoints() {
         return Stream.of(

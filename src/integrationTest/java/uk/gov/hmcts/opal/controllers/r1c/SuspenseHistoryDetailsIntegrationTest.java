@@ -22,9 +22,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -38,8 +38,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     "classpath:db/deleteData/delete_from_suspense_history_linked_details.sql",
     "classpath:db/deleteData/delete_from_suspense_item_summary.sql"
 }, executionPhase = AFTER_TEST_CLASS)
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-suspense=true")
-class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
+class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @ParameterizedTest
     @CsvSource({"99000000979801, Individual, Dr Jo Payer, CQ, '8 Payer Road, KL1 2MN'",
