@@ -1,6 +1,8 @@
 package uk.gov.hmcts.opal.controllers.r1c;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,14 +11,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.core.type.TypeReference;
@@ -27,6 +30,7 @@ import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
+import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -48,7 +52,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     },
     executionPhase = AFTER_TEST_CLASS
 )
-@Slf4j(topic = "opal.DraftAccountControllerPostIntegrationTest")
 @DisplayName("DraftAccountVPFPOIntegrationTest")
 public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
 
@@ -59,6 +62,14 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     protected DraftAccountRepository draftAccountRepository;
+
+    @MockitoBean
+    LoggingService loggingService;
+
+    @BeforeEach
+    void mockPersonalDataAccessLog() {
+        lenient().when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+    }
 
     @TestPropertySource(properties = {
         "launchdarkly.enabled=false",
@@ -480,7 +491,7 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         return """
             {
               "account_type": "Fine",
-              "defendant_type": "Adult",
+              "defendant_type": "adultOrYouthOnly",
               "originator_name": "Draft Account Validation LJA",
               "originator_id": "32001",
               "originator_type": "NEW",

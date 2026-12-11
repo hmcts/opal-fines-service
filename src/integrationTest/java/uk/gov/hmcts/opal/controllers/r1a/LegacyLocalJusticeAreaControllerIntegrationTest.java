@@ -284,7 +284,7 @@ class LegacyLocalJusticeAreaControllerIntegrationTest extends AbstractIntegratio
     void postLocalJusticeAreasSearch_returnsMatchingAreas() throws Exception {
         mockMvc.perform(post(URL_BASE + "/search")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"ljaCode\":\"00\"}"))
+                .content("{\"ljaCode\":\"0007\"}"))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$[0].localJusticeAreaId").value(1))

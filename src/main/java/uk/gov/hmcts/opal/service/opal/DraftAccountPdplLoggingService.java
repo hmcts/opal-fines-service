@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
@@ -23,7 +22,6 @@ import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.util.JsonPathUtil;
 
 @Service
-@Slf4j(topic = "opal.pdplLoggingService")
 public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
 
     private static final String JSON_DEFENDANT_TYPE = "$.defendant_type";
@@ -53,7 +51,8 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
                 logForRole(entity, action, Role.PARENT_OR_GUARDIAN, userState);
                 logForRole(entity, action, Role.DEFENDANT, userState);
             }
-            default -> log.error("Unknown defendant_type '{}', skipping defendant/pg logs", defendantType);
+            default -> throw new PdplLoggingException(
+                "Unable to determine PDPO participants for draft account due to unknown defendant_type");
         }
 
         if (hasAnyIndividualMinor(docContext)) {
@@ -92,7 +91,9 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
                     addEntityToRoleList(entitiesByRole, Role.DEFENDANT, entity);
                 }
 
-                default -> log.error("Unknown defendant_type '{}', skipping defendant/pg logs", defendantType);
+                default -> throw new PdplLoggingException(
+                    "Unable to determine PDPO participants for draft account due to unknown defendant_type: "
+                        + defendantType);
             }
 
             if (hasAnyIndividualMinor(docContext)) {
