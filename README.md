@@ -146,6 +146,13 @@ Raw results are in `target/zephyr-reports/cucumber-opal.json` (normal),
 Compilation, helper tests and dry runs do not establish live acceptance; run the tagged suite against
 the configured environment and inspect each scenario and its cleanup evidence.
 
+### POST /tills owner identifier
+
+POST /tills persists the authenticated user's non-blank FINES `businessUnitUserId`
+for the requested business unit in `tills.owned_by`. Missing membership or a
+null/blank identifier returns 403 before writes. Owner name, report requester
+metadata and existing till data are unchanged. No migration is required.
+
 ## Prosecutor publication regression
 
 The `@ProsecutorMessageConsumption` scenario publishes
