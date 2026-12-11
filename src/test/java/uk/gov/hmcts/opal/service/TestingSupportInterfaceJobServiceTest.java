@@ -30,7 +30,6 @@ import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateFileItemTestingSupport;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateItemTestingSupport;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateRequestTestingSupport;
-import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateResponseTestingSupport;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsFileSource;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsJobStatus;
 import uk.gov.hmcts.opal.mapper.testing.TestingSupportInterfaceJobMapper;
@@ -98,7 +97,7 @@ public class TestingSupportInterfaceJobServiceTest {
         request.addInterfaceJobsItem(jobItem);
 
         // Act
-        InterfaceJobsCreateResponseTestingSupport response = service.createInterfaceJobs(request);
+        service.createInterfaceJobs(request);
 
         // Assert
         ArgumentCaptor<InterfaceJobEntity> jobEntityArgumentCaptor = ArgumentCaptor.forClass(InterfaceJobEntity.class);
@@ -152,7 +151,7 @@ public class TestingSupportInterfaceJobServiceTest {
         request.addInterfaceJobsItem(jobItem);
 
         // Act
-        InterfaceJobsCreateResponseTestingSupport response = service.createInterfaceJobs(request);
+        service.createInterfaceJobs(request);
 
         // Assert
         ArgumentCaptor<InterfaceJobEntity> jobEntityArgumentCaptor = ArgumentCaptor.forClass(InterfaceJobEntity.class);

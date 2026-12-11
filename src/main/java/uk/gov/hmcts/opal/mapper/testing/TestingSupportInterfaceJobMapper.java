@@ -1,8 +1,10 @@
 package uk.gov.hmcts.opal.mapper.testing;
 
+import java.util.Optional;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
+import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateResponseItemTestingSupport;
 
@@ -14,7 +16,7 @@ public interface TestingSupportInterfaceJobMapper {
 
     @Named("getInterfaceFileId")
     default Long getInterfaceFileId(InterfaceJobEntity interfaceJob) {
-        return interfaceJob.getInterfaceFile().isPresent()
-            ? interfaceJob.getInterfaceFile().get().getInterfaceFileId() : null;
+        Optional<InterfaceFileEntity> interfaceFile = interfaceJob.getInterfaceFile();
+        return interfaceFile.isPresent() ? interfaceFile.get().getInterfaceFileId() : null;
     }
 }
