@@ -1,66 +1,21 @@
 #!/usr/bin/env python3
 """Summarise the Opal PR backlog and daily Renovate activity in Teams."""
 
-import base64
 import json
 import os
-import re
 import subprocess
 import sys
-import zlib
 from datetime import datetime, time, timedelta
-from http.client import HTTPException
-from itertools import count
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
-from zoneinfo import ZoneInfo
 
-from teams_card import card_payload, make_card, send_card
-
-
-REPOSITORIES = (
-    ("opal-common-lib", "Common Lib", "#DBEAFE"),
-    ("opal-external-api", "External API", "#FDE68A"),
-    ("opal-file-handler-service", "File Handler", "#FBCFE8"),
-    ("opal-fines-service", "Fines Service", "#DDD6FE"),
-    ("opal-frontend", "Opal Frontend", "#A7F3D0"),
-    ("opal-legacy-db-stub", "Legacy DB Stub", "#CCFBF1"),
-    ("opal-logging-service", "Logging Service", "#FED7AA"),
-    ("opal-logging-service-integration-lib", "Logging Lib", "#D9F99D"),
-    ("opal-maintenance-service", "Maintenance Service", "#C7D2FE"),
-    ("opal-refdata-common-lib", "Refdata Lib", "#FECACA"),
-    ("opal-rm-frontend", "RM Frontend", "#FDE2E4"),
-    ("opal-shared-infrastructure", "Shared Infra", "#BAE6FD"),
-    ("opal-user-service", "User Service", "#E9D5FF"),
+from opal_report_data import (
+    LONDON, LOOKUP_ERRORS, REPOSITORIES, github_time, markdown_text, open_pull_requests,
+    pr_link, pull_request_pages,
 )
-CARD_LIMIT_BYTES = 28 * 1024
-LONDON = ZoneInfo("Europe/London")
+from teams_card import CARD_LIMIT_BYTES, banner_image, card_payload, make_card, send_card
+
+
 REPORT_TIME = time(14, 17)
-LOOKUP_ERRORS = (OSError, HTTPException, ValueError, KeyError, TypeError)
-
-
-def pull_request_pages(repo, state, sort, direction):
-    """Read pull requests from GitHub's public REST API without credentials."""
-    endpoint = (f"https://api.github.com/repos/hmcts/{repo}/pulls"
-                f"?state={state}&sort={sort}&direction={direction}&per_page=100")
-    for page in count(1):
-        request = Request(f"{endpoint}&page={page}", headers={"Accept": "application/vnd.github+json"})
-        with urlopen(request, timeout=10) as response:
-            results = json.load(response)
-            if not isinstance(results, list):
-                raise ValueError("Expected a list of pull requests")
-            has_next = 'rel="next"' in response.headers.get("Link", "")
-        yield results
-        if not has_next:
-            return
-
-
-def open_pull_requests(repo):
-    """Return the current backlog, oldest PRs first."""
-    pull_requests = {}
-    for page in pull_request_pages(repo, state="open", sort="created", direction="asc"):
-        pull_requests.update((pr["number"], pr) for pr in page)
-    return list(pull_requests.values())
 
 
 def report_window(now):
@@ -72,10 +27,6 @@ def report_window(now):
 def is_renovate(pr):
     login = (pr["user"] or {}).get("login", "").lower()
     return login == "renovate[bot]" or pr["head"]["ref"].lower().startswith("renovate/")
-
-
-def github_time(value):
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
 def renovate_activity(repo, start, end):
@@ -99,24 +50,7 @@ def renovate_activity(repo, start, end):
 
 
 def pr_line(repo, pr):
-    # Titles are external content. Escape Markdown and use a locally constructed PR link.
-    title = re.sub(r"([\\`*_{}\[\]()#+!<>~|])", r"\\\1", " ".join(pr["title"].split()))
-    number = pr["number"]
-    return f"[#{number}](https://github.com/hmcts/{repo}/pull/{number}) {title}"
-
-
-def banner_image(colour):
-    """A one-pixel PNG, tiled by Teams to give the repository heading a solid background."""
-    def chunk(kind, data):
-        return (len(data).to_bytes(4, "big") + kind + data
-                + (zlib.crc32(kind + data) & 0xFFFFFFFF).to_bytes(4, "big"))
-
-    pixel = bytes.fromhex(colour[1:])
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", b"\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00")
-           + chunk(b"IDAT", zlib.compress(b"\x00" + pixel))
-           + chunk(b"IEND", b""))
-    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    return f"{pr_link(repo, pr['number'])} {markdown_text(pr['title'])}"
 
 
 def backlog_card(sections, unavailable, report_label, list_prs=True):
