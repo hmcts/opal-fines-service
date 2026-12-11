@@ -41,7 +41,7 @@ plugins {
 
 ext {
   log4JVersion = "2.26.1"
-  serenityVersion = "5.4.2"
+  serenityVersion = "5.4.3"
   cucumberVersion = "8.0.4" // Keep Cucumber aligned with the Serenity BOM
 }
 
@@ -1429,7 +1429,7 @@ ext['postgresql.version'] = '42.7.13'
 dependencies {
 
   implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
-  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.10'
+  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.11'
   implementation 'com.azure:azure-identity:1.19.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'
 
@@ -1492,7 +1492,8 @@ dependencies {
   implementation 'tools.jackson.core:jackson-databind'
   compileOnly 'org.projectlombok:lombok:1.18.48'
   annotationProcessor 'org.projectlombok:lombok:1.18.48'
-  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.17.Final'
+  annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.18.Final'
 
   implementation('uk.gov.hmcts:spring-exception-handler:1.0.3') {
     exclude group: 'com.microsoft.azure', module: 'applicationinsights-spring-boot-starter'
