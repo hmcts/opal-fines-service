@@ -56,6 +56,7 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     @Test
     @JiraEpic("PO-2332")
     @JiraStory("PO-2334")
+    @JiraStory("PO-12667")
     @DisplayName("PO-2334 INT.02 - Get header summary returns has consolidated accounts false")
     @JiraTestKey("PO-8763")
     void int02_getHeaderSummary_returnsHasConsolidatedAccountsFalse() throws Exception {
@@ -77,6 +78,7 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.party_details").exists())
             .andExpect(jsonPath("$.business_unit_summary").exists())
             .andExpect(jsonPath("$.business_unit_summary.business_unit_code").value("NE"))
+            .andExpect(jsonPath("$.business_unit_summary.welsh_speaking").value("N"))
             .andExpect(jsonPath("$.defendant_account_party_id").value("77"))
             .andExpect(jsonPath("$.is_youth").value(false))
             .andExpect(jsonPath("$.has_consolidated_accounts").value(false))
@@ -87,6 +89,23 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.fixed_penalty_ticket_number").value("888"))
             .andExpect(jsonPath("$.prosecutor_case_reference").value("090A"));
         verify(loggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+    }
+
+    @Test
+    @JiraEpic("PO-11478")
+    @JiraStory("PO-12667")
+    @DisplayName("Get header summary returns Welsh speaking for a Welsh business unit")
+    void getHeaderSummary_returnsWelshSpeaking() throws Exception {
+        doNothing().when(loggingService).logHeaderSummary(any(), any());
+
+        mockMvc.perform(get("/defendant-accounts/990003/header-summary")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(APPLICATION_JSON))
+            .andExpect(jsonPath("$.defendant_account_id").value("990003"))
+            .andExpect(jsonPath("$.business_unit_summary.business_unit_code").value("WEL"))
+            .andExpect(jsonPath("$.business_unit_summary.welsh_speaking").value("Y"));
     }
 
     @Test

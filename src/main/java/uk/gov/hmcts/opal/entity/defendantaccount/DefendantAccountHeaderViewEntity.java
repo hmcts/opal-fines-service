@@ -121,4 +121,7 @@ public class DefendantAccountHeaderViewEntity {
 
     @Column(name = "has_consolidated_accounts")
     private Boolean hasConsolidatedAccounts;
+
+    @Column(name = "welsh_language")
+    private Boolean welshLanguage;
 }

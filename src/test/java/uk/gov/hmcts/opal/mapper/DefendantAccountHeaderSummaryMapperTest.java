@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mapstruct.factory.Mappers;
 import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
@@ -26,6 +28,18 @@ class DefendantAccountHeaderSummaryMapperTest {
 
     private final DefendantAccountHeaderSummaryMapper mapper =
         Mappers.getMapper(DefendantAccountHeaderSummaryMapper.class);
+
+    @ParameterizedTest
+    @CsvSource(value = {"true, Y", "false, N", "NULL, N"}, nullValues = "NULL")
+    void mapToDto_mapsWelshLanguageToBusinessUnitSummary(Boolean welshLanguage, String expected) {
+        DefendantAccountHeaderViewEntity entity = DefendantAccountHeaderViewEntity.builder()
+            .welshLanguage(welshLanguage)
+            .build();
+
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+
+        assertEquals(expected, dto.getResponse().getBusinessUnitSummary().getWelshSpeaking());
+    }
 
     @Test
     void mapToDto_setsParentGuardianDebtorTypeAndYouthFlag() {
