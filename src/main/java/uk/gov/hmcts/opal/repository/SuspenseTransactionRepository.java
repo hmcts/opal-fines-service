@@ -24,38 +24,28 @@ public interface SuspenseTransactionRepository extends JpaRepository<SuspenseTra
                st.text,
                st.reversed::text AS reversed,
                si.suspense_item_type::text AS suspense_item_type,
-               p.payment_in_id,
-               p.associated_record_type AS "paymentAssociatedRecordType",
-               p.auto_payment,
-               p.payment_method::text AS payment_method,
+               (jsonb_typeof(info.value) = 'object' AND jsonb_exists(info.value, 'payment_in_id')) AS payment_metadata,
+               (jsonb_exists(info.value, 'originator_reference')
+                   AND NOT jsonb_exists(info.value, 'payment_received_from')
+                   AND NOT jsonb_exists(st.additional_information::jsonb, 'payment_received_from')) AS auto_payment,
+               (jsonb_typeof(st.additional_information::jsonb) NOT IN ('object', 'null')
+                   OR (jsonb_exists(st.additional_information::jsonb, 'additional_information')
+                       AND jsonb_typeof(st.additional_information::jsonb -> 'additional_information') <> 'object'))
+                   AS invalid_metadata,
+               si.payment_method::text AS payment_method,
                COALESCE(st.additional_information::jsonb ->> 'payment_received_from',
                         info.value ->> 'payment_received_from') AS payment_received_from,
                info.value ->> 'payment_reference' AS payment_reference,
                info.value ->> 'originator_reference' AS originator_reference,
-               CASE WHEN p.auto_payment THEN t.source::text
-                   ELSE COALESCE(info.value ->> 'transfer_source', t.source::text) END AS payment_source,
+               info.value ->> 'transfer_source' AS payment_source,
                info.value ->> 'suspense_reason_detail' AS relevant_details,
                fee.court_fee_code,
-               CASE WHEN p.associated_record_type = 'miscellaneous_accounts' THEN
-                   CASE WHEN payer.organisation THEN 'Organisation'
-                        WHEN payer.organisation = FALSE THEN 'Individual' END
-                   ELSE info.value ->> 'payer_type' END AS payer_type,
-               CASE WHEN p.associated_record_type = 'miscellaneous_accounts' THEN
-                   CASE WHEN payer.organisation THEN payer.organisation_name
-                        ELSE NULLIF(concat_ws(' ', payer.title, payer.forenames, payer.surname), '') END
-                   WHEN info.value ->> 'payer_type' = 'Organisation' THEN
-                       info.value #>> '{payer_details,organisation,organisation_name}'
-                   WHEN info.value ->> 'payer_type' = 'Individual' THEN
-                       NULLIF(concat_ws(' ', info.value #>> '{payer_details,individual,title}',
-                           info.value #>> '{payer_details,individual,forenames}',
-                           info.value #>> '{payer_details,individual,surname}'), '') END AS payer_name,
-               CASE WHEN p.associated_record_type = 'miscellaneous_accounts' THEN
-                   NULLIF(concat_ws(', ', payer.address_line_1, payer.address_line_2, payer.address_line_3,
-                       payer.address_line_4, payer.address_line_5, payer.postcode), '')
-                   ELSE NULLIF(concat_ws(', ', info.value #>> '{payer_details,address_line_1}',
-                       info.value #>> '{payer_details,address_line_2}',
-                       info.value #>> '{payer_details,address_line_3}',
-                       info.value #>> '{payer_details,postcode}'), '') END AS payer_address,
+               CASE WHEN payer.organisation THEN 'Organisation'
+                    WHEN payer.organisation = FALSE THEN 'Individual' END AS payer_type,
+               CASE WHEN payer.organisation THEN payer.organisation_name
+                    ELSE NULLIF(concat_ws(' ', payer.title, payer.forenames, payer.surname), '') END AS payer_name,
+               NULLIF(concat_ws(', ', payer.address_line_1, payer.address_line_2, payer.address_line_3,
+                   payer.address_line_4, payer.address_line_5, payer.postcode), '') AS payer_address,
                da.account_number AS defendant_account_number,
                dp.party_id AS defendant_party_id,
                dp.organisation AS defendant_organisation,
@@ -100,24 +90,13 @@ public interface SuspenseTransactionRepository extends JpaRepository<SuspenseTra
                 CASE WHEN st.associated_record_id::numeric BETWEEN -9223372036854775808 AND 9223372036854775807
                     THEN st.associated_record_id::bigint END END AS record_id
         ) reference ON TRUE
-        -- Till allocation stores a payment ID with a null associated record type.
-        LEFT JOIN (public.payments_in p JOIN public.tills t ON t.till_id = p.till_id)
-          ON p.payment_in_id = reference.record_id
-         AND t.business_unit_id = sa.business_unit_id
-         AND st.associated_record_type IS NULL
-         AND st.transaction_type::text IN ('UN', 'CF', 'OC', 'OF', 'FA', 'MS')
-        LEFT JOIN LATERAL (
-            SELECT CASE WHEN p.associated_record_id ~ '^(0|-?[1-9][0-9]{0,18})$' THEN
-                CASE WHEN p.associated_record_id::numeric BETWEEN -9223372036854775808 AND 9223372036854775807
-                    THEN p.associated_record_id::bigint END END AS record_id
-        ) payment_reference ON TRUE
         LEFT JOIN LATERAL (
             SELECT COALESCE(st.additional_information::jsonb -> 'additional_information',
                             st.additional_information::jsonb) AS value
         ) info ON TRUE
         LEFT JOIN public.miscellaneous_accounts ma
-          ON p.associated_record_type = 'miscellaneous_accounts'
-         AND ma.miscellaneous_account_id = payment_reference.record_id
+          ON st.associated_record_type = 'miscellaneous_accounts'
+         AND ma.miscellaneous_account_id = reference.record_id
          AND ma.business_unit_id = sa.business_unit_id
         LEFT JOIN public.parties payer ON payer.party_id = ma.party_id
         LEFT JOIN LATERAL (
@@ -154,8 +133,7 @@ public interface SuspenseTransactionRepository extends JpaRepository<SuspenseTra
           ON da.defendant_account_id = CASE
               WHEN st.associated_record_type = 'defendant_accounts' THEN reference.record_id
               WHEN dt.defendant_transaction_id IS NOT NULL THEN dt.defendant_account_id
-              WHEN i.imposition_id IS NOT NULL THEN i.defendant_account_id
-              WHEN p.associated_record_type = 'defendant_accounts' THEN payment_reference.record_id END
+              WHEN i.imposition_id IS NOT NULL THEN i.defendant_account_id END
          AND da.business_unit_id = sa.business_unit_id
         LEFT JOIN LATERAL (
             SELECT min(dap.party_id) AS party_id

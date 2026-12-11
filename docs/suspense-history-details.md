@@ -1,5 +1,38 @@
 # Suspense history details: provisional mapping rules
 
+## PO-11367 durable-history changes
+
+The PO-11367 implementation supersedes the transient-payment selection and data
+sources described in the previous baseline below:
+
+- History reads no Payment In, Till, Interface File or Interface Job records.
+- Payment method comes from the Suspense Item; payment fields come from the
+  transaction's flat or wrapped `additional_information` snapshot.
+- Payment snapshots follow the delivered V1_397 shape: `payment_in_id` identifies
+  a payment snapshot without resolving that ID. Automatic snapshots contain
+  `originator_reference` and omit `payment_received_from`; manual snapshots
+  contain `payment_received_from`, including null. A root received-from field
+  takes precedence for wrapped snapshots. Live source rows do not select details.
+- Manual payer data comes through the transaction's durable Miscellaneous
+  Account association and Party, with the existing Business Unit guards.
+- Missing optional payer/account data remains null or omitted; no automatic
+  account number 0 is fabricated. Existing CF/OC fee selection is preserved.
+- Non-object snapshots/wrappers return the common 400 mapping problem with
+  `mapping_type` set to `Invalid suspense transaction metadata`.
+
+The existing OpenAPI response contract is unchanged. The requested third-party
+payer field, schema examples, general legacy-text-first mapping and authoritative
+OC decision remain pending contract work. V1_397 does not supply a guaranteed
+Criminal third-party payer name; allocation caller and CF/OC pairing corrections
+also remain separate database dependencies. Old Opal rows without durable
+metadata may need a separately scoped backfill before rollout. External API LLD
+and endpoint-table publication remain pending.
+
+Mapper and integration coverage exercise durable associations, source-row cleanup
+survival, flat/wrapped snapshots, missing optional data and malformed metadata.
+
+## Previous baseline (superseded where stated above)
+
 These rules apply to `GET /suspense-items/{suspenseItemId}/history` in Opal mode.
 They were agreed as provisional implementation assumptions on 25 November 2026.
 They are **not verified against the database or API LLD**: no authoritative
