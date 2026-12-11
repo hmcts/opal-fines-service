@@ -87,6 +87,7 @@ import uk.gov.hmcts.opal.service.opal.history.defendant.DefendantAccountHistoryS
 import uk.gov.hmcts.opal.service.persistence.DefendantAccountHeaderViewRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DefendantAccountRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DefendantAccountSummaryViewRepositoryService;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.gov.hmcts.opal.util.VersionUtils;
 
 @Service
@@ -152,7 +153,10 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
         DefendantAccountHeaderViewEntity entity = defendantAccountHeaderViewRepositoryService
             .getHeaderViewById(defendantAccountId);
 
-        return defendantAccountHeaderSummaryMapper.toDto(entity);
+        boolean welshLanguageEnabled = featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1B_1_1, FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY, false);
+
+        return defendantAccountHeaderSummaryMapper.toDto(entity, welshLanguageEnabled);
     }
 
     @Override
