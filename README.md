@@ -146,6 +146,60 @@ Raw results are in `target/zephyr-reports/cucumber-opal.json` (normal),
 Compilation, helper tests and dry runs do not establish live acceptance; run the tagged suite against
 the configured environment and inspect each scenario and its cleanup evidence.
 
+## Prisons publication regression (PO-11091)
+
+The five `@PrisonMessageConsumption` cases cover combined two-record publication/republication,
+same-name address amendment, explicit-null clearing, omitted-field clearing, and immediate publisher
+schema rejection of an invalid batch. Existing prison processor integration coverage is unchanged.
+These controlled functional publications do not establish national-load reconciliation, broker
+redelivery, consumer rollback or message-recovery rules.
+
+The four slower cases carry the existing `@ExtendedTest` tag (the address-clearing outline contributes
+two cases). The quick invalid-batch case is untagged for extended execution. Existing Gradle/Jenkins
+selection is reused without runner or pipeline changes:
+
+- Regular PR/master builds set `EXTENDED_TESTS=false`, selecting only the invalid-batch Prisons case.
+- The nightly/local default includes extended tests unless the lane is overridden.
+- The existing PR label `ExtendedTests` opts a PR into the extended lane.
+- For explicit selection, enable the lane with `-PextendedTests=true` and use the desired tags.
+
+Each asynchronous case uses unique scenario names and a fresh address marker, verifies all exposed
+address values and preserves original IDs with one exact-name match. Cleanup resolves the active
+publication before deleting only positively identified scenario-owned records through the test-support
+API, then verifies absence by both ID and exact name. Unresolved publications retain their records
+and report message IDs/names. Setup and cleanup use no SQL; older/other-run records are not deleted.
+
+Use an authenticated Fines target with Release 1C, `TESTING_SUPPORT_ENDPOINTS_ENABLED=true` and
+`REFDATA_CONSUMER_ENABLED=true`, with matching publisher/consumer routing for extended cases.
+`TEST_URL` defaults to `http://localhost:4550`; authentication uses the existing user-service settings.
+`PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 660 and `PRISON_POLL_INTERVAL_SECONDS` to 1; both
+must be positive. One deadline covers each publication, including cleanup observation, without
+restarting an exhausted deadline or changing consumer scheduling. Shared staging delivery can still
+make the explicitly selected extended cases slow or fail their deadline.
+
+Logs include the target URL, scenario/run/message IDs, generated names, response status, elapsed
+processing time, observed IDs, and cleanup verification; credentials and full payloads are excluded.
+
+```bash
+# Helper tests and checks
+./gradlew test --tests 'uk.gov.hmcts.opal.support.refdata.Prison*Test' --tests 'uk.gov.hmcts.opal.steps.refdata.Prison*Test'
+./gradlew compileFunctionalTestJava checkstyleMain checkstyleFunctionalTest checkstyleTest checkTestJiraAnnotations
+
+# Core lane: only the quick invalid-batch case
+./gradlew functionalOpalTags -PextendedTests=false -Ptags='@PrisonMessageConsumption and not @Ignore'
+
+# Extended cases only: four asynchronous cases
+./gradlew functionalOpalTags -PextendedTests=true -Ptags='@PrisonMessageConsumption and @ExtendedTest and not @Ignore'
+
+# Full Prisons feature: all five cases
+./gradlew functionalOpalTags -PextendedTests=true -Ptags='@PrisonMessageConsumption and not @Ignore'
+```
+
+These commands require the configured running services unless `CUCUMBER_EXECUTION_DRY_RUN=true`.
+Compilation/helper checks and dry runs do not establish live acceptance. Preserve
+`target/zephyr-reports/cucumber-opal-tags.json` and inspect each case and its cleanup evidence in
+`functional-output-demo/report`. Deployed Service Bus smoke coverage is a separate concern.
+
 ## Prosecutor publication regression
 
 The `@ProsecutorMessageConsumption` scenario publishes
