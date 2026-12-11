@@ -218,6 +218,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         assertThat(tillRepository.count()).isEqualTo(tillsBefore + 1);
         assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore + 1);
         assertThat(till.getBusinessUnit().getBusinessUnitId()).isEqualTo(BUSINESS_UNIT_ID);
+        assertThat(till.getOwnedBy()).isEqualTo("L010JG");
         assertThat(till.getStatus()).isEqualTo(TillStatusEnum.Created);
         assertThat(till.getTotalAmount()).isEqualByComparingTo("12.34");
         assertThat(till.getPaymentsCount()).isEqualTo((short) 1);

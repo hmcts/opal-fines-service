@@ -1,0 +1,30 @@
+meta {
+  name: Get Tills
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}/tills
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~business_unit_ids: 77
+  ~statuses: CREATED
+  ~auto_payments: false
+}
+
+headers {
+  Accept: application/json
+}
+
+vars:pre-request {
+  business_unit_id: 78
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
