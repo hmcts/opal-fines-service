@@ -1,5 +1,11 @@
 package uk.gov.hmcts.opal.steps.minorcreditor;
 
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.hasItem;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -15,10 +21,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.greaterThan;
-import static org.hamcrest.Matchers.hasItem;
 
 /**
  * Defines functional-test setup and search steps for minor-creditor searches against Legacy Mode.
@@ -143,6 +145,26 @@ public class MinorCreditorSearchLegacyStepDef extends BaseStepDef {
             .body("creditor_accounts.address_line_1", hasItem(minorCreditorAddressLine1))
             .body("creditor_accounts.postcode", hasItem("TE9 87ST"))
             .body("creditor_accounts.defendant.defendant_account_id", hasItem(createdDefendantAccountId));
+    }
+
+    /** Remembers the canonical creditor ID returned for the published defendant account. */
+    @Then("I remember the created minor creditor account from the search results")
+    public void rememberCreatedMinorCreditorAccountFromSearchResults() {
+        SerenityRest.lastResponse().then().statusCode(200);
+        List<Map<String, Object>> accounts = SerenityRest.lastResponse().jsonPath().getList("creditor_accounts");
+        String defendantAccountId = scenarioContext().getCreatedDefendantAccountIdOrFail();
+        scenarioContext().setCreatedMinorCreditorAccountId(creditorAccountIdForDefendant(accounts, defendantAccountId));
+    }
+
+    static long creditorAccountIdForDefendant(List<Map<String, Object>> accounts, String defendantAccountId) {
+        List<Map<String, Object>> matches = accounts.stream()
+            .filter(account -> account.get("defendant") instanceof Map<?, ?> defendant
+                && defendantAccountId.equals(String.valueOf(defendant.get("defendant_account_id"))))
+            .toList();
+        assertEquals(1, matches.size(), "Expected one creditor belonging to the published defendant account");
+        long creditorAccountId = Long.parseLong(String.valueOf(matches.getFirst().get("creditor_account_id")));
+        assertTrue(creditorAccountId > 0, "Search must return a valid creditor account ID");
+        return creditorAccountId;
     }
 
     /**

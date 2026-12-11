@@ -362,9 +362,9 @@ paths:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         404:
-          description: Major creditor account not found
+          description: Major creditor account history not found
           content:
-            application/problem+json:
+            application/json+problem:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         500:
