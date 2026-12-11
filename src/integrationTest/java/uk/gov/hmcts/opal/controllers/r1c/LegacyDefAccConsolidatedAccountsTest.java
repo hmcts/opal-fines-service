@@ -36,6 +36,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpClientErrorException;
@@ -63,6 +64,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration", "legacy"})
+@TestPropertySource(properties = "launchdarkly.default-flag-values.is-legacy-mode=true")
 @DisplayName("Legacy Defendant Account Consolidated Accounts Integration Tests")
 class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest implements Release1CEnabled {
 

@@ -23,11 +23,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.support.UserStateStub;
 
 @ActiveProfiles(profiles = {"integration", "integration-with-spring-security"}, inheritProfiles = false)
-@TestPropertySource(properties = "launchdarkly.default-flag-values.is-legacy-mode=false")
 @DisplayName("JWT Controller Integration Tests")
 public class AbstractIntegrationWithSecurityTest extends AbstractIntegrationTest {
 

@@ -3,9 +3,15 @@ package uk.gov.hmcts.opal;
 import static uk.gov.hmcts.opal.TestContainerConfig.POSTGRES_CONTAINER;
 import static uk.gov.hmcts.opal.TestContainerConfig.REDIS_CONTAINER;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 
 import com.azure.messaging.servicebus.ServiceBusSenderClient;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Objects;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.launchdarkly.sdk.server.interfaces.LDClientInterface;
 import java.net.URI;
@@ -27,6 +33,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
+import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.common.user.authentication.service.AccessTokenService;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
@@ -86,7 +93,13 @@ import uk.hmcts.zephyr.automation.junit5.extension.ZephyrAutomationExtension;
 public abstract class AbstractIntegrationTest {
 
     @MockitoBean
+    protected Clock clock;
+
+    @MockitoBean
     protected LoggingService loggingService;
+
+    @MockitoSpyBean
+    protected SecurityEventLoggingService securityEventLoggingService;
 
     @MockitoSpyBean
     protected UserStateService userStateService;
@@ -256,6 +269,35 @@ public abstract class AbstractIntegrationTest {
                 cache.clear();
             }
         });
+    }
+
+    @BeforeEach
+    protected void configureDefaultClock() {
+        doAnswer(invocation -> Instant.now()).when(clock).instant();
+        doReturn(ZoneOffset.UTC).when(clock).getZone();
+        doAnswer(invocation -> clock.instant().toEpochMilli()).when(clock).millis();
+        doAnswer(invocation -> clockInZone(invocation.getArgument(0)))
+            .when(clock).withZone(any());
+    }
+
+    private Clock clockInZone(ZoneId zone) {
+        ZoneId targetZone = Objects.requireNonNull(zone);
+        return new Clock() {
+            @Override
+            public ZoneId getZone() {
+                return targetZone;
+            }
+
+            @Override
+            public Clock withZone(ZoneId newZone) {
+                return clockInZone(newZone);
+            }
+
+            @Override
+            public Instant instant() {
+                return clock.instant();
+            }
+        };
     }
 
     @BeforeEach

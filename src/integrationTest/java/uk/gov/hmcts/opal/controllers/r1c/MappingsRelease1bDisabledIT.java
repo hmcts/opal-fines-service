@@ -21,7 +21,10 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @ActiveProfiles("integration")
 
 @DisplayName("Mappings with Release 1B disabled")
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-payment=true")
+@TestPropertySource(properties = {
+    "launchdarkly.default-flag-values.release-1c-payment=true",
+    "launchdarkly.default-flag-values.release-1c-write-off=true"
+})
 class MappingsRelease1bDisabledIT extends AbstractIntegrationTest implements Release1AEnabled {
 
     @ParameterizedTest

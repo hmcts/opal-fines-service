@@ -10,8 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -25,11 +23,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
  * Each CI run on master should automatically save and upload (if updated) documentation.
  */
 @ActiveProfiles("integration")
-@AutoConfigureMockMvc
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-    properties = "OPAL_ENABLE_LEGACY_STUB=false"
-)
 @Tag("ExtendedTest")
 class OpenAPIPublisherTest extends AbstractIntegrationTest implements Release1CEnabled {
 

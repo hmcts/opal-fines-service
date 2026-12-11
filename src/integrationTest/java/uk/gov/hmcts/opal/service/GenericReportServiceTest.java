@@ -7,9 +7,9 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import com.azure.storage.blob.BlobServiceClient;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import java.time.Clock;
 import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -53,9 +53,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Import(GenericReportServiceTest.TestBeans.class)
 class GenericReportServiceTest extends AbstractIntegrationTest implements Release1CEnabled {
 
-    @MockitoBean
-    private Clock clock;
-
     @Autowired
     private GenericReportService service;
 
@@ -64,6 +61,12 @@ class GenericReportServiceTest extends AbstractIntegrationTest implements Releas
 
     @Autowired
     private ReportRepository reportRepository;
+
+    @Autowired
+    private BlobServiceClient blobServiceClient;
+
+    @Value("${opal.report.storage.container}")
+    private String reportContainerName;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -88,6 +91,7 @@ class GenericReportServiceTest extends AbstractIntegrationTest implements Releas
         Instant fixedInstant = Instant.parse("2026-04-07T10:15:30Z");
         when(clock.instant()).thenReturn(fixedInstant);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+        blobServiceClient.getBlobContainerClient(reportContainerName).createIfNotExists();
     }
 
     @Test
