@@ -1,0 +1,29 @@
+name: Report stale Opal branches to Teams
+
+on:
+  schedule:
+    - cron: '47 15 * * *'
+      timezone: Europe/London
+  workflow_dispatch:
+    inputs:
+      send:
+        description: Post the card to Teams
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Report stale branches
+        env:
+          SEND_REPORT: ${{ (github.event_name == 'schedule' && github.run_attempt == 1) || inputs.send }}
+          REVIEW_WEBHOOK_URL: ${{ secrets.OPAL_REVIEW_DIGEST_TEAMS_WEBHOOK }}
+        run: python3 bin/ci/teams_review_digest.py branches
