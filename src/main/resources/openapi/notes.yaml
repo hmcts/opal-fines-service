@@ -61,6 +61,24 @@ paths:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "404":
+          description: Account not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "406":
+          description: Not acceptable
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "409":
+          description: Version conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "415":
           description: Associated record not found or feature disabled
           content:
             application/json+problem:
