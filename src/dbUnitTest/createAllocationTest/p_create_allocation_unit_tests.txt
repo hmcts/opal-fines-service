@@ -1,0 +1,74 @@
+Timing is on.
+BEGIN
+Time: 0.124 ms
+SET
+Time: 0.114 ms
+SET
+Time: 0.090 ms
+NOTICE:  === Test setup ===
+DO
+Time: 1.325 ms
+INSERT 0 1
+Time: 0.965 ms
+INSERT 0 1
+Time: 1.104 ms
+INSERT 0 2
+Time: 1.255 ms
+INSERT 0 1
+Time: 0.223 ms
+INSERT 0 1
+Time: 1.027 ms
+INSERT 0 5
+Time: 0.454 ms
+NOTICE:  === Test 1: Verify procedure signature ===
+NOTICE:  TEST 1 PASSED
+NOTICE:  === Test 2: Create a full write-off allocation ===
+NOTICE:  TEST 2 PASSED
+NOTICE:  === Test 3: Create a partial allocation of one penny ===
+NOTICE:  TEST 3 PASSED
+NOTICE:  === Test 4: Store the largest exactly representable amount ===
+NOTICE:  TEST 4 PASSED
+NOTICE:  === Test 5: Repeat a successful allocation call ===
+NOTICE:  TEST 5 PASSED
+NOTICE:  === Test 6: Reject missing transaction ===
+NOTICE:  TEST 6 PASSED
+NOTICE:  === Test 7: Reject null imposition ===
+NOTICE:  TEST 7 PASSED
+NOTICE:  === Test 8: Reject null transaction ===
+NOTICE:  TEST 8 PASSED
+NOTICE:  === Test 9: Reject null amount ===
+NOTICE:  TEST 9 PASSED
+NOTICE:  === Test 10: Reject zero amount ===
+NOTICE:  TEST 10 PASSED
+NOTICE:  === Test 11: Reject negative amount ===
+NOTICE:  TEST 11 PASSED
+NOTICE:  === Test 12: Reject fractional penny ===
+NOTICE:  TEST 12 PASSED
+NOTICE:  === Test 13: Reject overflow ===
+NOTICE:  TEST 13 PASSED
+NOTICE:  === Test 14: Reject NaN ===
+NOTICE:  TEST 14 PASSED
+NOTICE:  === Test 15: Reject positive infinity ===
+NOTICE:  TEST 15 PASSED
+NOTICE:  === Test 16: Reject negative infinity ===
+NOTICE:  TEST 16 PASSED
+NOTICE:  === Test 17: Reject missing imposition ===
+NOTICE:  TEST 17 PASSED
+NOTICE:  === Test 18: Reject mismatched account ===
+NOTICE:  TEST 18 PASSED
+NOTICE:  === Test 19: Reject wrong transaction type ===
+NOTICE:  TEST 19 PASSED
+NOTICE:  === Test 20: Reject null transaction type ===
+NOTICE:  TEST 20 PASSED
+DO
+Time: 4.890 ms
+NOTICE:  === Test 21: Preserve SQLSTATE 23505 for an allocation key collision ===
+NOTICE:  TEST 21 PASSED
+DO
+Time: 0.501 ms
+NOTICE:  === Cleanup data after tests ===
+DO
+Time: 9.177 ms
+COMMIT
+Time: 0.488 ms
+Timing is off.
