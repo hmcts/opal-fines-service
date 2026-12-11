@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -94,20 +95,21 @@ class MinorCreditorHistoryLegacyMapperTest {
     }
 
     @Test
-    void toOpal_whenLegacyResponseNull_returnsEmptyHistoryWithoutVersion() {
+    void toOpal_whenLegacyResponseAndVersionNull_returnsEmptyHistoryWithDefaultVersion() {
         // Arrange
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(null);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(null, null);
 
         // Assert
-        assertNull(result.getVersion());
+        assertEquals(BigInteger.ONE, result.getVersion());
         assertEquals(0, result.getPayload().getHistoryItems().size());
     }
 
     @Test
     void toOpal_mapsItemsAndSortsNewestToOldest() {
         // Arrange
+        BigInteger version = new BigInteger("123456789012345678901234567890");
         MinorCreditorHistoryLegacyResponse legacy = MinorCreditorHistoryLegacyResponse.builder()
             .historyItems(List.of(
                 noteItem(LocalDateTime.of(2026, 1, 11, 9, 0), "note one"),
@@ -117,9 +119,10 @@ class MinorCreditorHistoryLegacyMapperTest {
             .build();
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, version);
 
         // Assert
+        assertEquals(version, result.getVersion());
         List<MinorCreditorHistoryItemHistory> historyItems = result.getPayload().getHistoryItems();
         assertEquals(3, historyItems.size());
         assertEquals(MinorCreditorHistoryItemHistory.TypeEnum.FINANCIAL, historyItems.get(0).getType());
@@ -144,7 +147,7 @@ class MinorCreditorHistoryLegacyMapperTest {
             .build();
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, BigInteger.ONE);
 
         // Assert
         List<MinorCreditorHistoryItemHistory> historyItems = result.getPayload().getHistoryItems();
@@ -179,7 +182,7 @@ class MinorCreditorHistoryLegacyMapperTest {
         assertEquals("PAY-1", firstFinancial.getPaymentReference());
         assertEquals("PAY-2", secondFinancial.getPaymentReference());
 
-        List<MinorCreditorHistoryItemHistory> repeatedHistoryItems = mapper.toOpal(legacy).getPayload()
+        List<MinorCreditorHistoryItemHistory> repeatedHistoryItems = mapper.toOpal(legacy, BigInteger.ONE).getPayload()
             .getHistoryItems();
         assertEquals(historyItems, repeatedHistoryItems);
     }
@@ -193,7 +196,7 @@ class MinorCreditorHistoryLegacyMapperTest {
             .build();
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, BigInteger.ONE);
 
         // Assert
         MinorCreditorHistoryItemHistory historyItem = result.getPayload().getHistoryItems().getFirst();
@@ -217,7 +220,7 @@ class MinorCreditorHistoryLegacyMapperTest {
             .build();
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, BigInteger.ONE);
 
         // Assert
         AmendmentTypeCommon details = assertInstanceOf(
@@ -236,7 +239,7 @@ class MinorCreditorHistoryLegacyMapperTest {
             .build();
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, BigInteger.ONE);
 
         // Assert
         NoteDetailsHistory details = assertInstanceOf(
@@ -259,7 +262,7 @@ class MinorCreditorHistoryLegacyMapperTest {
             .build();
 
         // Act
-        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy);
+        GetMinorCreditorHistoryResponse result = mapper.toOpal(legacy, BigInteger.ONE);
 
         // Assert
         MinorCreditorHistoryItemHistory historyItem = result.getPayload().getHistoryItems().getFirst();
@@ -329,7 +332,7 @@ class MinorCreditorHistoryLegacyMapperTest {
         MinorCreditorHistoryLegacyResponse legacyResponse = MinorCreditorHistoryLegacyResponse.builder()
                 .historyItems(List.of(item)).build();
 
-        GetMinorCreditorHistoryResponse response = mapper.toOpal(legacyResponse);
+        GetMinorCreditorHistoryResponse response = mapper.toOpal(legacyResponse, BigInteger.ONE);
 
         CreditorTransactionDetailsHistory details = assertInstanceOf(
             CreditorTransactionDetailsHistory.class, response.getPayload().getHistoryItems().getFirst().getDetails());

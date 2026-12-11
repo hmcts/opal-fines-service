@@ -203,7 +203,16 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             getMinorCreditorAtAGlance(minorCreditorAccountId); // throws if account is missing
         }
 
-        return minorCreditorHistoryMapper.toOpal(response.responseEntity);
+        Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> headerResponse =
+            fetchLegacyHeaderSummary(minorCreditorAccountId);
+        checkResponseForError(headerResponse, "getMinorCreditorHistory");
+
+        BigInteger version = Optional.ofNullable(headerResponse.responseEntity)
+            .map(GetMinorCreditorAccountHeaderSummaryLegacyResponse::getCreditor)
+            .map(CreditorHeaderLegacy::getAccountVersion)
+            .orElse(null);
+
+        return minorCreditorHistoryMapper.toOpal(response.responseEntity, version);
     }
 
     @Override
@@ -292,7 +301,7 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             .creditorAccounts(mappedAccounts)
             .build();
     }
-    
+
     private static boolean historyIsEmpty(MinorCreditorHistoryLegacyResponse response) {
         return response != null
             && (response.getHistoryItems() == null || response.getHistoryItems().isEmpty());

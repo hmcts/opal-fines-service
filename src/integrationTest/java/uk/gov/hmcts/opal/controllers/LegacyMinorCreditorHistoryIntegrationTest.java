@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil.noPermissionsUser;
@@ -17,6 +18,7 @@ import static uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil.permission
 
 import jakarta.xml.bind.JAXBException;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -38,6 +40,9 @@ import org.springframework.web.client.HttpServerErrorException;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
+import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyRequest;
+import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyResponse;
+import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyResponse.CreditorHeaderLegacy;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountHistoryRequest;
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse;
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyCreditorTransactionStatusReference;
@@ -98,6 +103,7 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
         ResultActions result = getHistory(MINOR_CREDITOR_ACCOUNT_ID);
 
         result.andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, OVER_LONG_VERSION_ETAG))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.historyItems", hasSize(5)))
             .andExpect(jsonPath("$.historyItems[0].type").value("Amendment"))
@@ -369,6 +375,15 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
     }
 
     private void mockLegacyResponse(MinorCreditorHistoryLegacyResponse legacyResponse) {
+        GetMinorCreditorAccountHeaderSummaryLegacyResponse headerResponse =
+            GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+                .creditor(CreditorHeaderLegacy.builder().accountVersion(new BigInteger(OVER_LONG_VERSION)).build())
+                .build();
+        when(gatewayService.postToGateway(eq("getMinorCreditorAccountHeaderSummary"),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder()
+                .creditorAccountId(String.valueOf(MINOR_CREDITOR_ACCOUNT_ID)).build()), isNull())).thenReturn(
+                    new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null));
         when(gatewayService.postToGateway(
             eq(LEGACY_ACTION),
             eq(MinorCreditorHistoryLegacyResponse.class),
