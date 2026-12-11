@@ -37,8 +37,11 @@ import uk.gov.hmcts.opal.dto.search.MajorCreditorSearchDto;
 import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
-import uk.gov.hmcts.opal.generated.http.api.TestSupportApi;
+import uk.gov.hmcts.opal.generated.http.api.TestingSupportApi;
+import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateRequestTestingSupport;
+import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateResponseTestingSupport;
 import uk.gov.hmcts.opal.service.DraftAccountService;
+import uk.gov.hmcts.opal.service.TestingSupportInterfaceJobService;
 import uk.gov.hmcts.opal.service.opal.BusinessUnitService;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountDeletionService;
 import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
@@ -63,7 +66,7 @@ import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 @Tag(name = "Testing Support Controller")
 @ConditionalOnProperty(prefix = "opal.testing-support-endpoints", name = "enabled", havingValue = "true")
 @SuppressWarnings("java:S1874")
-public class TestingSupportController implements TestSupportApi {
+public class TestingSupportController implements TestingSupportApi  {
     private static final long CURRENT_USER_ID = 0L;
 
     private final DynamicConfigService dynamicConfigService;
@@ -80,6 +83,7 @@ public class TestingSupportController implements TestSupportApi {
     private final LegacyLocalJusticeAreaService legacyLocalJusticeAreaService;
     private final ReportInstanceDeletionService reportInstanceDeletionService;
     private final TestingSupportTillService testingSupportTillService;
+    private final TestingSupportInterfaceJobService testingSupportInterfaceJobService;
     private final SuspenseItemDeletionService suspenseItemDeletionService;
     private final TaskRunnerUtil taskRunnerUtil;
 
@@ -302,7 +306,15 @@ public class TestingSupportController implements TestSupportApi {
     }
 
     @Override
-    public ResponseEntity<Void> testingSupportAutomatedJobsNamePost(String name) {
+    public ResponseEntity<InterfaceJobsCreateResponseTestingSupport> testSupportPostInterfaceJobs(
+        InterfaceJobsCreateRequestTestingSupport request) {
+        InterfaceJobsCreateResponseTestingSupport response = testingSupportInterfaceJobService
+            .createInterfaceJobs(request);
+        return buildResponse(response);
+    }
+
+    @Override
+    public ResponseEntity<Void> testSupportPostAutomatedJobByName(String name) {
         taskRunnerUtil.runAutomatedTask("automated" + name);
 
         return ResponseEntity.accepted().build();

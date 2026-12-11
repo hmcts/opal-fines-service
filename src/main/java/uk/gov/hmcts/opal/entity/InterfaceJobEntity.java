@@ -18,6 +18,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -72,4 +73,8 @@ public class InterfaceJobEntity {
     @Builder.Default
     @OneToMany(mappedBy = "interfaceJob", cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, fetch = FetchType.LAZY)
     private List<InterfaceFileEntity> interfaceFiles = new ArrayList<>();
+
+    public Optional<InterfaceFileEntity> getInterfaceFile() {
+        return interfaceFiles.isEmpty() ? Optional.empty() : Optional.of(interfaceFiles.getFirst());
+    }
 }
