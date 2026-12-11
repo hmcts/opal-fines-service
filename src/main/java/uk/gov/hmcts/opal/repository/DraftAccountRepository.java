@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.query.Procedure;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.StoredProcedureNames;
 
 import java.util.Map;
@@ -23,4 +24,6 @@ public interface DraftAccountRepository extends JpaRepository<DraftAccountEntity
     Long exampleSimplerStoredProcedureCall_SingleOutParam(
         @Param(DRAFT_ACC_ID) Long draftAccountId, @Param(BUSINESS_UNIT_ID) Short businessUnitId,
         @Param(POSTED_BY) String postedBy, @Param(POSTED_BY_NAME) String postedByName);
+
+    boolean existsBySourceAndSourceReference(DraftAccountSource source, Long sourceReference);
 }

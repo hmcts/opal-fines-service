@@ -1,9 +1,64 @@
 openapi: 3.1.1
+servers:
+  - url: http://localhost:4550/
 info:
   title: Opal Fines Service - Testing Support
   version: 1.0.0
   description: APIs for supporting testing.
 paths:
+  /testing-support/automated-jobs/{name}:
+    post:
+      tags:
+        - Testing Support
+      summary: Run automated Job
+      description: Runs an automated job with the provided name
+      operationId: test_support_post_automated_job_by_name
+      parameters:
+        - in: path
+          name: name
+          description: The name of the job to run
+          schema:
+            type: string
+          required: true
+      responses:
+        '202':
+          description: Job triggered successfully
+        400:
+          description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        401:
+          description: Unauthorized
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        403:
+          description: Forbidden
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        404:
+          description: Not Found
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        500:
+          description: Internal server error
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        503:
+          description: Service unavailable
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
   /testing-support/interface-jobs:
     post:
       tags:
@@ -57,7 +112,6 @@ paths:
             application/json+problem:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
-
 
 components:
   schemas:

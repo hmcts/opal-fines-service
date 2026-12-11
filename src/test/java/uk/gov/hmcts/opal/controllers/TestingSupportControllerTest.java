@@ -40,6 +40,7 @@ import uk.gov.hmcts.opal.service.opal.OpalCreditorAccountService;
 import uk.gov.hmcts.opal.service.opal.SuspenseItemDeletionService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
+import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -66,6 +67,9 @@ class TestingSupportControllerTest {
 
     @Autowired
     private TestingSupportController controller;
+
+    @MockitoBean
+    private TaskRunnerUtil taskRunnerUtil;
 
     @MockitoBean
     private DynamicConfigService configService;
@@ -124,6 +128,13 @@ class TestingSupportControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertFalse(response.getBody().booleanValue());
+    }
+
+    @Test
+    void testSupportAutomatedJobsNamePost_returns202() {
+        ResponseEntity<Void> response = controller.testSupportPostAutomatedJobByName("AllPayOutFileGenerationJob");
+        verify(taskRunnerUtil).runAutomatedTask("automatedAllPayOutFileGenerationJob");
+        assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
     }
 
     @Test

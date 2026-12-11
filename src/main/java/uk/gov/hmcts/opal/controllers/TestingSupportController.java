@@ -52,19 +52,21 @@ import uk.gov.hmcts.opal.service.opal.OpalCreditorAccountService;
 import uk.gov.hmcts.opal.service.opal.SuspenseItemDeletionService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
-
+import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 /**
  * Endpoints used for testing purposes. I've moved single endpoints from other controller here (and kept all paths the
  * same) where the methods were annotated with ConditionalOnProperty. This annotation unfortunately only works at class
  * level. I have also included the controllers where they came from.
+ * New test added for Automated jobs - testingSupportAutomatedJobsNamePost.
  */
+
 @RestController
 @RequiredArgsConstructor
 @Slf4j(topic = "opal.TestingSupportController")
 @Tag(name = "Testing Support Controller")
 @ConditionalOnProperty(prefix = "opal.testing-support-endpoints", name = "enabled", havingValue = "true")
 @SuppressWarnings("java:S1874")
-public class TestingSupportController implements TestingSupportApi {
+public class TestingSupportController implements TestingSupportApi  {
     private static final long CURRENT_USER_ID = 0L;
 
     private final DynamicConfigService dynamicConfigService;
@@ -83,6 +85,7 @@ public class TestingSupportController implements TestingSupportApi {
     private final TestingSupportTillService testingSupportTillService;
     private final TestingSupportInterfaceJobService testingSupportInterfaceJobService;
     private final SuspenseItemDeletionService suspenseItemDeletionService;
+    private final TaskRunnerUtil taskRunnerUtil;
 
     @GetMapping("/testing-support/is-legacy-mode")
     @Operation(summary = "Retrieves whether legacy mode is enabled.")
@@ -308,5 +311,12 @@ public class TestingSupportController implements TestingSupportApi {
         InterfaceJobsCreateResponseTestingSupport response = testingSupportInterfaceJobService
             .createInterfaceJobs(request);
         return buildResponse(response);
+    }
+
+    @Override
+    public ResponseEntity<Void> testSupportPostAutomatedJobByName(String name) {
+        taskRunnerUtil.runAutomatedTask("automated" + name);
+
+        return ResponseEntity.accepted().build();
     }
 }
