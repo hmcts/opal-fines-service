@@ -299,8 +299,8 @@ class LegacyMinorCreditorServiceTest {
         verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
         verify(gatewayService, never()).postToGateway(eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
             eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class), any(), any());
-        //verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
-        //assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
     }
 
     @Test
@@ -338,8 +338,8 @@ class LegacyMinorCreditorServiceTest {
         // Assert
         assertEquals("500 Legacy gateway returned failure", exception.getMessage());
         verify(minorCreditorHistoryMapper).toLegacyRequest(101L, filters);
-        //verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
-        //assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
         verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
         verify(gatewayService, never()).postToGateway(eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
             eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class), any(), any());
