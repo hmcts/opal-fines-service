@@ -82,7 +82,8 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
         details.put(company ? "organisation_name" : "surname", UPDATED_NAME);
         ((ObjectNode) request.path("address")).put("address_line_1", "99 PDPO Road").put("postcode", "NW1 1AA");
         ((ObjectNode) request.path("payment")).put("account_name", UPDATED_NAME)
-            .put("account_reference", "PDPO-UPDATE").put("hold_payment", true);
+            .put("account_reference", "PDPO-UPDATE");
+        ((ObjectNode) request.path("payment_hold")).put("hold_payment", true);
 
         updateResponse = patchAccount(request, etag);
     }
@@ -159,7 +160,8 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
             assertEquals(length.intValue(), persisted.at(path).asString().length(), "Changed length at " + path);
         });
         assertEquals(maximumLengthRequest.at("/payment/pay_by_bacs"), persisted.at("/payment/pay_by_bacs"));
-        assertEquals(maximumLengthRequest.at("/payment/hold_payment"), persisted.at("/payment/hold_payment"));
+        assertEquals(maximumLengthRequest.at("/payment_hold/hold_payment"),
+            persisted.at("/payment/hold_payment"));
     }
 
     /**
@@ -211,6 +213,9 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
             assertTrue(account.path(field).isObject(), "Expected minor-creditor response group: " + field);
             request.set(field, account.path(field).deepCopy());
         }
+        JsonNode payment = request.path("payment");
+        request.putObject("payment_hold").set("hold_payment", payment.path("hold_payment").deepCopy());
+        ((ObjectNode) payment).remove("hold_payment");
         return request;
     }
 

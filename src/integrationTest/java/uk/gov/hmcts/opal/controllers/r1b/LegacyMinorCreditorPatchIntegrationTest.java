@@ -1,8 +1,10 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
@@ -45,6 +47,7 @@ import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -145,19 +148,124 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         );
 
         LegacyUpdateMinorCreditorAccountRequest legacyRequest = requestCaptor.getValue();
-        org.junit.jupiter.api.Assertions.assertEquals("607", legacyRequest.getCreditorAccountId());
-        org.junit.jupiter.api.Assertions.assertEquals("10", legacyRequest.getBusinessUnitId());
-        org.junit.jupiter.api.Assertions.assertEquals("L010JG", legacyRequest.getBusinessUnitUserId());
-        org.junit.jupiter.api.Assertions.assertEquals(BigInteger.ONE, legacyRequest.getAccountVersion());
-        org.junit.jupiter.api.Assertions.assertEquals("99008", legacyRequest.getPartyDetails().getPartyId());
-        org.junit.jupiter.api.Assertions.assertEquals("Updated Ltd",
+        assertEquals("607", legacyRequest.getCreditorAccountId());
+        assertEquals("10", legacyRequest.getBusinessUnitId());
+        assertEquals("L010JG", legacyRequest.getBusinessUnitUserId());
+        assertEquals(BigInteger.ONE, legacyRequest.getAccountVersion());
+        assertEquals("99008", legacyRequest.getPartyDetails().getPartyId());
+        assertEquals("Updated Ltd",
             legacyRequest.getPartyDetails().getOrganisationDetails().getOrganisationName());
-        org.junit.jupiter.api.Assertions.assertEquals("99 Updated Road", legacyRequest.getAddress().getAddressLine1());
-        org.junit.jupiter.api.Assertions.assertEquals("112233", legacyRequest.getPayment().getSortCode());
-        org.junit.jupiter.api.Assertions.assertEquals("12345678", legacyRequest.getPayment().getAccountNumber());
-        org.junit.jupiter.api.Assertions.assertEquals("Ref-01", legacyRequest.getPayment().getAccountReference());
-        org.junit.jupiter.api.Assertions.assertEquals(Boolean.TRUE, legacyRequest.getPayment().getPayByBacs());
-        org.junit.jupiter.api.Assertions.assertEquals(Boolean.TRUE, legacyRequest.getPayment().getHoldPayment());
+        assertEquals("99 Updated Road", legacyRequest.getAddress().getAddressLine1());
+        assertEquals("112233", legacyRequest.getPayment().getSortCode());
+        assertEquals("12345678", legacyRequest.getPayment().getAccountNumber());
+        assertEquals("Ref-01", legacyRequest.getPayment().getAccountReference());
+        assertEquals(Boolean.TRUE, legacyRequest.getPayment().getPayByBacs());
+        assertEquals(Boolean.TRUE, legacyRequest.getPayment().getHoldPayment());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422WithoutGatewayCall() throws Exception {
+        authorisePatchUser();
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(true));
+
+        performLegacyPatch(PATCH_MINOR_CREDITOR_ACCOUNT_ID, "\"1\"", request)
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.detail").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"))
+            .andExpect(jsonPath("$.unprocessableReason").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"));
+
+        verifyNoInteractions(gatewayService);
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_paymentOmitted_preservesLegacyBankDetails() throws Exception {
+        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment()
+            .paymentHold(new PaymentHoldCommon().holdPayment(false));
+
+        LegacyCreditorAccountPaymentDetails payment = sendLegacyPatchAndCapturePayment(request);
+
+        assertEquals("Existing Account", payment.getAccountName());
+        assertEquals("001122", payment.getSortCode());
+        assertEquals("87654321", payment.getAccountNumber());
+        assertEquals("Existing Ref", payment.getAccountReference());
+        assertEquals(Boolean.TRUE, payment.getPayByBacs());
+        assertEquals(Boolean.FALSE, payment.getHoldPayment());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_paymentHoldOmitted_preservesLegacyHold() throws Exception {
+        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment()
+            .payment(new CreditorAccountPaymentDetailsCommon()
+                .accountName("New Account")
+                .sortCode("654321")
+                .accountNumber("12345678")
+                .accountReference("New Ref")
+                .payByBacs(false));
+
+        LegacyCreditorAccountPaymentDetails payment = sendLegacyPatchAndCapturePayment(request);
+
+        assertEquals("New Account", payment.getAccountName());
+        assertEquals("654321", payment.getSortCode());
+        assertEquals("12345678", payment.getAccountNumber());
+        assertEquals("New Ref", payment.getAccountReference());
+        assertEquals(Boolean.FALSE, payment.getPayByBacs());
+        assertEquals(Boolean.TRUE, payment.getHoldPayment());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_paymentAndPaymentHoldOmitted_preservesBoth() throws Exception {
+        LegacyCreditorAccountPaymentDetails payment =
+            sendLegacyPatchAndCapturePayment(patchRequestWithoutPayment());
+
+        assertEquals("Existing Account", payment.getAccountName());
+        assertEquals("001122", payment.getSortCode());
+        assertEquals("87654321", payment.getAccountNumber());
+        assertEquals("Existing Ref", payment.getAccountReference());
+        assertEquals(Boolean.TRUE, payment.getPayByBacs());
+        assertEquals(Boolean.TRUE, payment.getHoldPayment());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_addressOnly_preservesExistingPartyDetails() throws Exception {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .address(new AddressDetailsCommon().addressLine1("99 Updated Road"));
+
+        LegacyUpdateMinorCreditorAccountRequest legacyRequest = sendLegacyPatchAndCaptureRequest(request);
+
+        assertEquals("99008", legacyRequest.getPartyDetails().getPartyId());
+        assertEquals(Boolean.FALSE, legacyRequest.getPartyDetails().getOrganisationFlag());
+        assertEquals("99 Updated Road", legacyRequest.getAddress().getAddressLine1());
+        assertEquals("Existing Account", legacyRequest.getPayment().getAccountName());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_partyDetailsOnly_preservesExistingAddress() throws Exception {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .partyDetails(new PartyDetailsCommon().partyId("99008").organisationFlag(true));
+
+        LegacyUpdateMinorCreditorAccountRequest legacyRequest = sendLegacyPatchAndCaptureRequest(request);
+
+        assertEquals(Boolean.TRUE, legacyRequest.getPartyDetails().getOrganisationFlag());
+        assertEquals("44 Hold St.", legacyRequest.getAddress().getAddressLine1());
+        assertEquals("Existing Account", legacyRequest.getPayment().getAccountName());
+        assertEquals(Boolean.TRUE, legacyRequest.getPayment().getPayByBacs());
     }
 
     @Test
@@ -413,8 +521,31 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
             .payment(
                 new CreditorAccountPaymentDetailsCommon()
                     .payByBacs(true)
-                    .holdPayment(true)
-            );
+            )
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
+    }
+
+    private void stubExistingLegacyAccount() {
+        LegacyGetMinorCreditorAccountResponse existingAccount = LegacyGetMinorCreditorAccountResponse.builder()
+            .accountVersion(BigInteger.ONE)
+            .creditorAccountId(PATCH_MINOR_CREDITOR_ACCOUNT_ID)
+            .partyDetails(LegacyPartyDetails.builder().partyId("99008").organisationFlag(false).build())
+            .address(AddressDetailsLegacy.builder().addressLine1("44 Hold St.").build())
+            .payment(LegacyCreditorAccountPaymentDetails.builder()
+                .accountName("Existing Account")
+                .sortCode("001122")
+                .accountNumber("87654321")
+                .accountReference("Existing Ref")
+                .payByBacs(true)
+                .holdPayment(true)
+                .build())
+            .build();
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyGetMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, existingAccount));
     }
 
     private LegacyUpdateMinorCreditorAccountResponse legacyHoldOnlyPatchResponse() {
@@ -455,15 +586,8 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
             .build();
     }
 
-    private ResultActions performLegacyPatch(
-        long creditorAccountId,
-        String ifMatch
-    ) throws Exception {
-        return performLegacyPatch(
-            creditorAccountId,
-            ifMatch,
-            patchMinorCreditorLegacyRequest()
-        );
+    private ResultActions performLegacyPatch(long creditorAccountId, String ifMatch) throws Exception {
+        return performLegacyPatch(creditorAccountId, ifMatch, patchMinorCreditorLegacyRequest());
     }
 
     private ResultActions performLegacyPatch(
@@ -471,18 +595,52 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         String ifMatch,
         PatchMinorCreditorAccountRequest request
     ) throws Exception {
+        stubExistingLegacyAccount();
         return mockMvc.perform(
             patch(URL_BASE + "/" + creditorAccountId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
                 .header("Authorization", userStateStub.getBearerToken())
                 .header("If-Match", ifMatch)
-                .header(
-                    "Business-Unit-Id",
-                    String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID)
-                )
+                .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
                 .content(objectMapper.writeValueAsString(request))
         );
+    }
+
+    private PatchMinorCreditorAccountRequest patchRequestWithoutPayment() {
+        return new PatchMinorCreditorAccountRequest()
+            .partyDetails(new PartyDetailsCommon().partyId("99008").organisationFlag(false))
+            .address(new AddressDetailsCommon().addressLine1("99 Updated Road"));
+    }
+
+    private LegacyCreditorAccountPaymentDetails sendLegacyPatchAndCapturePayment(
+        PatchMinorCreditorAccountRequest request
+    ) throws Exception {
+        return sendLegacyPatchAndCaptureRequest(request).getPayment();
+    }
+
+    private LegacyUpdateMinorCreditorAccountRequest sendLegacyPatchAndCaptureRequest(
+        PatchMinorCreditorAccountRequest request
+    ) throws Exception {
+        authorisePatchUser();
+        when(gatewayService.postToGateway(
+            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        )).thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyPatchResponse()));
+
+        performLegacyPatch(PATCH_MINOR_CREDITOR_ACCOUNT_ID, "\"1\"", request).andExpect(status().isOk());
+
+        ArgumentCaptor<LegacyUpdateMinorCreditorAccountRequest> requestCaptor =
+            ArgumentCaptor.forClass(LegacyUpdateMinorCreditorAccountRequest.class);
+        verify(gatewayService).postToGateway(
+            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            requestCaptor.capture(),
+            eq(null)
+        );
+        return requestCaptor.getValue();
     }
 
     private LegacyUpdateMinorCreditorAccountResponse legacyPatchResponse() {
@@ -527,7 +685,7 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("Ref-01")
-                .payByBacs(true)
-                .holdPayment(true));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 }

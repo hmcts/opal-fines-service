@@ -42,6 +42,7 @@ import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryItemType;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
+import uk.gov.hmcts.opal.exception.UnprocessableException;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
@@ -53,6 +54,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorHistoryPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorSearchPdplLoggingService;
@@ -560,60 +562,43 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_missingPaymentGroup_throwsIllegalArgument() {
-        assertThrows(
-            IllegalArgumentException.class, () ->
-                minorCreditorService.updateMinorCreditorAccount(1L, null, BigInteger.ONE, "10")
-        );
-    }
-
-    @Test
-    void updateMinorCreditorAccount_missingPaymentObject_throwsIllegalArgument() {
-        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
-            .address(new AddressDetailsCommon());
-
-        assertThrows(
-            IllegalArgumentException.class, () ->
-                minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
-        );
-    }
-
-    @Test
-    void updateMinorCreditorAccount_missingHoldPayment_throwsIllegalArgument() {
-        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
-            .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon());
-
-        assertThrows(
-            IllegalArgumentException.class, () ->
-                minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
-        );
-    }
-
-    @Test
-    void updateMinorCreditorAccount_missingPartyDetails_throwsIllegalArgument() {
+    void updateMinorCreditorAccount_partyDetailsOmittedWithAddressAndHold_isAllowed() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon().holdPayment(true));
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
 
-        assertThrows(
-            IllegalArgumentException.class, () ->
-                minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
-        );
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(true));
+
+        minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10");
+
+        verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10));
     }
 
     @Test
-    void updateMinorCreditorAccount_missingAddress_throwsIllegalArgument() {
+    void updateMinorCreditorAccount_addressOmittedWithPartyDetailsAndHold_isAllowed() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
-            .payment(new CreditorAccountPaymentDetailsCommon().holdPayment(true));
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
 
-        assertThrows(
-            IllegalArgumentException.class, () ->
-                minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
-        );
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(true));
+
+        minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10");
+
+        verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10));
     }
 
     @Test
@@ -624,7 +609,7 @@ class MinorCreditorServiceTest {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon().holdPayment(true));
+            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(false));
 
         // Act & Assert
         PermissionNotAllowedException ex = Assertions.assertThrows(
@@ -912,8 +897,12 @@ class MinorCreditorServiceTest {
             .payment(
                 new CreditorAccountPaymentDetailsCommon()
                     .payByBacs(true)
-                    .holdPayment(holdPayment)
-            );
+                    .accountName("Account Name")
+                    .sortCode("112233")
+                    .accountNumber("12345678")
+                    .accountReference("PAY-REF")
+            )
+            .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
     }
 
     private PatchMinorCreditorAccountRequest creditorDetailsPatchRequest(boolean holdPayment) {
@@ -931,12 +920,31 @@ class MinorCreditorServiceTest {
             .payment(
                 new CreditorAccountPaymentDetailsCommon()
                     .payByBacs(true)
-                    .holdPayment(holdPayment)
                     .accountName("Account Name")
                     .sortCode("112233")
                     .accountNumber("12345678")
                     .accountReference("PAY-REF")
-            );
+            )
+            .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
+    }
+
+    @Test
+    void updateMinorCreditorAccount_paymentOmitted_acceptsAndForwardsPaymentHoldOnly() {
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
+            .address(new AddressDetailsCommon())
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
+
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
+
+        minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10");
+
+        verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10));
     }
 
     private PatchMinorCreditorAccountRequest validPatchRequest() {
@@ -944,12 +952,12 @@ class MinorCreditorServiceTest {
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())
             .payment(new CreditorAccountPaymentDetailsCommon()
-                         .holdPayment(true)
                          .payByBacs(true)
                          .accountName("Account Name")
                          .sortCode("112233")
                          .accountNumber("12345678")
-                         .accountReference("PAY-REF"));
+                         .accountReference("PAY-REF"))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 
     private PatchMinorCreditorAccountRequest unchangedHoldPatchRequest() {
@@ -957,12 +965,12 @@ class MinorCreditorServiceTest {
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())
             .payment(new CreditorAccountPaymentDetailsCommon()
-                         .holdPayment(true)
                          .payByBacs(true)
                          .accountName("Account Name")
                          .sortCode("112233")
                          .accountNumber("12345678")
-                         .accountReference("PAY-REF"));
+                         .accountReference("PAY-REF"))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 
     private MinorCreditorAccountResponse responseWithBacsDetails() {
@@ -980,66 +988,72 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_missingPaymentGroup_throwsIllegalArgumentException() {
-        // Arrange
-        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(false))
-            .address(new AddressDetailsCommon());
-
-        // Act + Assert
-        IllegalArgumentException ex = Assertions.assertThrows(
+    void updateMinorCreditorAccount_emptyRequest_throwsIllegalArgumentException() {
+        IllegalArgumentException exception = assertThrows(
             IllegalArgumentException.class,
-            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
+            () -> minorCreditorService.updateMinorCreditorAccount(
+                1L, new PatchMinorCreditorAccountRequest(), BigInteger.ONE, "10")
         );
-        assertEquals("Payment, party_details and address groups must be provided", ex.getMessage());
+        assertEquals("At least one update section must be provided", exception.getMessage());
+        verifyNoInteractions(userStateService, minorCreditorSearchProxy);
     }
 
     @Test
     void updateMinorCreditorAccount_nullRequest_throwsIllegalArgumentException() {
-        IllegalArgumentException ex = Assertions.assertThrows(
+        IllegalArgumentException exception = assertThrows(
             IllegalArgumentException.class,
             () -> minorCreditorService.updateMinorCreditorAccount(1L, null, BigInteger.ONE, "10")
         );
-        assertEquals("Payment, party_details and address groups must be provided", ex.getMessage());
+        assertEquals("At least one update section must be provided", exception.getMessage());
+        verifyNoInteractions(userStateService, minorCreditorSearchProxy);
     }
 
     @Test
-    void updateMinorCreditorAccount_nullHoldPayment_throwsIllegalArgumentException() {
+    void updateMinorCreditorAccount_paymentOnly_isAllowed() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(false))
-            .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon());
+            .payment(new CreditorAccountPaymentDetailsCommon()
+                .accountName("Account Name")
+                .sortCode("112233")
+                .accountNumber("12345678")
+                .accountReference("PAY-REF")
+                .payByBacs(true));
 
-        IllegalArgumentException ex = Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
-        );
-        assertEquals("Payment, party_details and address groups must be provided", ex.getMessage());
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
+
+        minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10");
+
+        verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10));
     }
 
     @Test
-    void updateMinorCreditorAccount_missingPartyDetails_throwsIllegalArgumentException() {
+    void updateMinorCreditorAccount_bacsPaymentRequiresNonBlankBankDetails() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon().holdPayment(true));
+            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(true));
 
-        IllegalArgumentException ex = Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
-        );
-        assertEquals("Payment, party_details and address groups must be provided", ex.getMessage());
+        assertThrows(UnprocessableException.class,
+            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
+        verifyNoInteractions(userStateService, minorCreditorSearchProxy);
     }
 
     @Test
-    void updateMinorCreditorAccount_missingAddress_throwsIllegalArgumentException() {
+    void updateMinorCreditorAccount_paymentHoldOnly_isAllowed() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(false))
-            .payment(new CreditorAccountPaymentDetailsCommon().holdPayment(true));
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
 
-        IllegalArgumentException ex = Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
-        );
-        assertEquals("Payment, party_details and address groups must be provided", ex.getMessage());
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
+
+        minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10");
+
+        verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10));
     }
 }

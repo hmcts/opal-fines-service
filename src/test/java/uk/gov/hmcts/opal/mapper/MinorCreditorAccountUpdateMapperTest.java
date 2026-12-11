@@ -49,7 +49,8 @@ class MinorCreditorAccountUpdateMapperTest {
             .postcode("ZZ1 1ZZ");
 
         // Act
-        mapper.updateParty(partyDetails, address, party);
+        mapper.updatePartyDetails(partyDetails, party);
+        mapper.updateAddress(address, party);
 
         // Assert
         assertTrue(party.isOrganisation());
@@ -86,7 +87,8 @@ class MinorCreditorAccountUpdateMapperTest {
             .postcode("AA1 1AA");
 
         // Act
-        mapper.updateParty(partyDetails, address, party);
+        mapper.updatePartyDetails(partyDetails, party);
+        mapper.updateAddress(address, party);
 
         // Assert
         assertTrue(!party.isOrganisation());

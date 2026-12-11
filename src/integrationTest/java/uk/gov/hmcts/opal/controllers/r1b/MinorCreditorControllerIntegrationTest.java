@@ -39,6 +39,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
@@ -690,7 +691,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.detail").value("You do not have permission to access this resource"));
     }
 
-    void patchMinorCreditor_missingPayload_returns400() throws Exception {
+    void patchMinorCreditor_emptyRequest_returns400() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
@@ -705,30 +706,46 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
                 .content("{}"))
             .andExpect(status().isBadRequest())
-            .andExpect(content().string(org.hamcrest.Matchers.anything()));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.title").value("Bad Request"));
     }
 
-    private String patchMinorCreditorRequestJson(boolean holdPayment) {
-        return """
-            {
-              "party_details": {
-                "party_id": "99008",
-                "organisation_flag": false,
-                "individual_details": {
-                  "surname": "Updated",
-                  "forenames": "Creditor"
-                }
-              },
-              "address": {
-                "address_line_1": "99 Updated Road",
-                "postcode": "NW1 1AA"
-              },
-              "payment": {
-                "pay_by_bacs": true,
-                "hold_payment": %s
-              }
-            }
-            """.formatted(holdPayment);
+    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422() throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+
+        final Integer currentVersion = getCurrentCreditorAccountVersion();
+        final String currentAccountName = getCurrentCreditorAccountBankAccountName();
+        final String currentSortCode = getCurrentCreditorAccountBankSortCode();
+        final String currentAccountNumber = getCurrentCreditorAccountBankAccountNumber();
+        final String currentAccountReference = getCurrentCreditorAccountBankAccountReference();
+        final boolean currentPayByBacs = getCurrentCreditorAccountPayByBacs();
+
+        mockMvc.perform(patch(URL_BASE + "/" + PATCH_MINOR_CREDITOR_ACCOUNT_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", "\"" + currentVersion + "\"")
+                .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
+                .content("""
+                    {"payment":{"pay_by_bacs":true}}
+                    """))
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.detail").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"))
+            .andExpect(jsonPath("$.unprocessableReason").value(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank"));
+
+        assertEquals(currentVersion, getCurrentCreditorAccountVersion());
+        assertEquals(currentAccountName, getCurrentCreditorAccountBankAccountName());
+        assertEquals(currentSortCode, getCurrentCreditorAccountBankSortCode());
+        assertEquals(currentAccountNumber, getCurrentCreditorAccountBankAccountNumber());
+        assertEquals(currentAccountReference, getCurrentCreditorAccountBankAccountReference());
+        assertEquals(currentPayByBacs, getCurrentCreditorAccountPayByBacs());
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorPayoutHoldRequest() {
@@ -751,8 +768,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("MC-REF-01")
-                .payByBacs(true)
-                .holdPayment(holdPayment));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorWithoutPermissionRequest() {
@@ -770,8 +787,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .sortCode("445566")
                 .accountNumber("87654321")
                 .accountReference("DEL-REF-01")
-                .payByBacs(true)
-                .holdPayment(false));
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(false));
     }
 
     private Integer getCurrentCreditorAccountVersion() {

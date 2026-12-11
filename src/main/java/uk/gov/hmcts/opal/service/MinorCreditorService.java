@@ -17,8 +17,11 @@ import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
+import uk.gov.hmcts.opal.exception.UnprocessableException;
+import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
+import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountResponseMinorCreditorPayment;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
@@ -138,12 +141,18 @@ public class MinorCreditorService {
                 "CreditorAccount", minorCreditorId, "If-Match header is required", null);
         }
 
-        if (request == null
-            || request.getPayment() == null
-            || request.getPayment().getHoldPayment() == null
-            || request.getPartyDetails() == null
-            || request.getAddress() == null) {
-            throw new IllegalArgumentException("Payment, party_details and address groups must be provided");
+        if (request == null || request.getPartyDetails() == null && request.getAddress() == null
+            && request.getPayment() == null && request.getPaymentHold() == null) {
+            throw new IllegalArgumentException("At least one update section must be provided");
+        }
+
+        if (request.getPayment() != null && Boolean.TRUE.equals(request.getPayment().getPayByBacs())
+            && (!hasText(request.getPayment().getAccountName()) || !hasText(request.getPayment().getSortCode())
+                || !hasText(request.getPayment().getAccountNumber())
+                || !hasText(request.getPayment().getAccountReference()))) {
+            throw new UnprocessableException(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank");
         }
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
@@ -188,10 +197,7 @@ public class MinorCreditorService {
         PatchMinorCreditorAccountRequest request,
         MinorCreditorAccountResponse currentAccount
     ) {
-        boolean holdPaymentChanged = !Objects.equals(
-            request.getPayment().getHoldPayment(),
-            currentAccount.getPayment().getHoldPayment()
-        );
+        boolean holdPaymentChanged = hasPaymentHoldChanged(request, currentAccount);
 
         boolean creditorDetailsChanged =
             haveCreditorDetailsChanged(request, currentAccount);
@@ -219,40 +225,40 @@ public class MinorCreditorService {
         }
     }
 
+    private boolean hasPaymentHoldChanged(
+        PatchMinorCreditorAccountRequest request,
+        MinorCreditorAccountResponse currentAccount
+    ) {
+        return request.getPaymentHold() != null
+            && !Objects.equals(
+            request.getPaymentHold().getHoldPayment(),
+            currentAccount.getPayment().getHoldPayment()
+        );
+    }
+
     private boolean haveCreditorDetailsChanged(
         PatchMinorCreditorAccountRequest request,
         MinorCreditorAccountResponse currentAccount
     ) {
-        return !Objects.equals(
-            request.getPartyDetails(),
-            currentAccount.getPartyDetails()
-        ) || !Objects.equals(
-            request.getAddress(),
-            currentAccount.getAddress()
-        ) || !Objects.equals(
-            request.getPayment().getPayByBacs(),
-            currentAccount.getPayment().getPayByBacs()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getAccountName(),
-            currentAccount.getPayment().getAccountName()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getSortCode(),
-            currentAccount.getPayment().getSortCode()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getAccountNumber(),
-            currentAccount.getPayment().getAccountNumber()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getAccountReference(),
-            currentAccount.getPayment().getAccountReference()
-        );
+        return !Objects.equals(request.getPartyDetails(), currentAccount.getPartyDetails())
+            || !Objects.equals(request.getAddress(), currentAccount.getAddress())
+            || (request.getPayment() != null
+            && havePaymentDetailsChanged(request.getPayment(), currentAccount.getPayment()));
     }
 
-    private boolean hasChangedWhenProvided(
-        String requestedValue,
-        String currentValue
+    private boolean havePaymentDetailsChanged(
+        CreditorAccountPaymentDetailsCommon requested,
+        MinorCreditorAccountResponseMinorCreditorPayment current
     ) {
-        return requestedValue != null
-            && !Objects.equals(requestedValue, currentValue);
+        return !Objects.equals(requested.getPayByBacs(), current.getPayByBacs())
+            || hasChangedWhenProvided(requested.getAccountName(), current.getAccountName())
+            || hasChangedWhenProvided(requested.getSortCode(), current.getSortCode())
+            || hasChangedWhenProvided(requested.getAccountNumber(), current.getAccountNumber())
+            || hasChangedWhenProvided(requested.getAccountReference(), current.getAccountReference());
+    }
+
+    private boolean hasChangedWhenProvided(String requestedValue, String currentValue) {
+        return requestedValue != null && !Objects.equals(requestedValue, currentValue);
     }
 
     private void preserveOmittedBankDetails(
