@@ -48,7 +48,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void returnsFullCatalogueWithoutBusinessPermissions() throws Exception {
         Map<String, JsonNode> entries = catalogue(null);
@@ -61,7 +61,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
 
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "SYSTEM", "ADMIN,JUDICIAL"})
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void filtersByOneOrMoreCategories(String category) throws Exception {
         assertThat(catalogue(category).values())
@@ -70,14 +70,14 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void repeatedCategoriesDoNotDuplicateReasons() throws Exception {
         assertThat(catalogue("ADMIN,ADMIN")).isEqualTo(catalogue("ADMIN"));
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     @Transactional
     @Sql(statements = """
@@ -95,7 +95,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     @Transactional
     @Sql(statements = "DELETE FROM write_off_codes WHERE category = 'System'")
@@ -105,7 +105,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
 
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "ADMIN,", "ADMIN,,JUDICIAL", "ADMIN,UNKNOWN"})
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void rejectsInvalidFilterValues(String category) throws Exception {
         String body = mockMvc.perform(authenticatedCatalogue().param("category", category))
@@ -118,7 +118,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void acceptsRepeatedCategoryQueryParameters() throws Exception {
         assertThat(readCatalogue(authenticatedCatalogue().param("category", "ADMIN", "JUDICIAL")))
@@ -126,7 +126,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void acceptsBracketedCategoryQueryParameters() throws Exception {
         assertThat(readCatalogue(authenticatedCatalogue().param("category[]", "ADMIN", "JUDICIAL")))
@@ -135,7 +135,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
 
     @ParameterizedTest
     @ValueSource(strings = {"admin", "ADM-IN", " admin "})
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void acceptsSpringEnumAliases(String category) throws Exception {
         assertThat(catalogue(category)).isEqualTo(catalogue("ADMIN"));
@@ -143,7 +143,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
 
     @ParameterizedTest
     @ValueSource(strings = {MediaType.TEXT_PLAIN_VALUE, MediaType.APPLICATION_PROBLEM_JSON_VALUE})
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void rejectsAnIncompatibleResponseMediaType(String mediaType) throws Exception {
         mockMvc.perform(get(PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken)
@@ -153,7 +153,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void rejectsMissingInvalidAndExpiredAccessTokens() throws Exception {
         assertUnauthorized(get(PATH));
@@ -162,7 +162,7 @@ class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegration
     }
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void publishesCsvContract() throws Exception {
         mockMvc.perform(get("/swagger-ui/index.html"))

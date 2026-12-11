@@ -24,7 +24,7 @@ class WriteOffCodesReleaseFlagIntegrationTest extends AbstractIntegrationTest {
     private OpalWriteOffCodesService writeOffCodesService;
 
     @Test
-    @JiraStory("PO-12511")
+    @JiraStory("PO-12509")
     @JiraEpic("PO-12491")
     void returnsFeatureDisabledWhenWriteOffFlagIsOff() throws Exception {
         mockMvc.perform(get("/write-off-codes")
