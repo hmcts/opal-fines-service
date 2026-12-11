@@ -11,8 +11,18 @@ paths:
       tags:
         - Prisons
       summary: Get prisons
-      description: Returns prison reference data.
+      description: >-
+        In Opal mode, returns the full national list of prison identifiers and names.
+        In Legacy mode, returns legacy prison identifiers and names, with an exact business-unit match
+        when business_unit is supplied. Omit business_unit or leave it blank for the full legacy list.
       operationId: getPrisonsRefData
+      parameters:
+        - name: business_unit
+          in: query
+          required: false
+          description: Business unit identifier used to filter the list in Legacy mode.
+          schema:
+            $ref: './types.yaml#/components/schemas/BusinessUnitId'
       responses:
         '200':
           description: Prisons retrieved
@@ -28,6 +38,18 @@ paths:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         '403':
           description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '404':
+          description: Release 1C is disabled
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '406':
+          description: Invalid 16-bit business unit identifier
           content:
             application/problem+json:
               schema:
