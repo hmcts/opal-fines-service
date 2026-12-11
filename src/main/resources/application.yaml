@@ -197,6 +197,10 @@ opal:
       queue-name: ${SERVICEBUS_INTERFACE_FILE_QUEUE_NAME:banking-interfaces-preprocess-interface-file-fines}
       consumer-enabled: ${INTERFACE_FILE_CONSUMER_ENABLED:false}
 
+  payment-card-requests:
+    service-bus:
+      queue-name: ${SERVICEBUS_PAYMENT_CARD_REQUEST_QUEUE_NAME:defendant-account-payment-card-request-queue}
+
   ref-data:
     service-bus:
       consumer-enabled: ${REFDATA_CONSUMER_ENABLED:false}
