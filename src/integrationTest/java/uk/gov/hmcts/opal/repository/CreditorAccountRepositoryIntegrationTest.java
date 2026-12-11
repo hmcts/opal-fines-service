@@ -39,9 +39,11 @@ class CreditorAccountRepositoryIntegrationTest extends AbstractIntegrationTest {
     private static final long MAJOR_CREDITOR_ID = 950001L;
     private static final long CREDITOR_ACCOUNT_ID = 950010L;
 
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Autowired
     private CreditorAccountRepository creditorAccountRepository;
 
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Autowired
     private EntityManagerFactory entityManagerFactory;
 

@@ -48,6 +48,7 @@ public class CreditorAccountIntegrationTest extends AbstractIntegrationTest {
     private static final short BUSINESS_UNIT_ID = 12463;
     private static final long CREDITOR_ACCOUNT_ID = 99000000124631L;
 
+    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Autowired
     private NoteRepository noteRepository;
 
