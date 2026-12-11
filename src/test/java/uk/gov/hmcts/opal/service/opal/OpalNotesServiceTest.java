@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigInteger;
 import java.time.Clock;
@@ -48,6 +50,7 @@ import uk.gov.hmcts.opal.entity.SuspenseItemEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
+import uk.gov.hmcts.opal.exception.ResourceConflictException;
 import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.RecordTypeEnum;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
@@ -65,6 +68,7 @@ import uk.gov.hmcts.opal.util.PermissionUtil;
 class OpalNotesServiceTest {
 
     @Mock private NoteRepository repository;
+    @Mock private EntityManager entityManager;
     @Mock private DefendantAccountRepositoryService defendantAccountRepositoryService;
     @Mock private CreditorAccountRepository creditorAccountRepository;
     @Mock private SuspenseItemRepository suspenseItemRepository;
@@ -181,6 +185,22 @@ class OpalNotesServiceTest {
     }
 
     @Test
+    void addNote_rejectsStaleCreditorAccountVersion() {
+        CreditorAccountEntity account = new CreditorAccountEntity();
+        account.setCreditorAccountId(104L);
+        account.setVersionNumber(3L);
+        when(creditorAccountRepository.findByCreditorAccountIdForUpdate(104L)).thenReturn(Optional.of(account));
+
+        assertThrows(ObjectOptimisticLockingFailureException.class, () -> service.addNote(
+            buildRequest("104", RecordTypeEnum.CREDITOR_ACCOUNTS), "\"2\"", user, creditorTarget()));
+
+        assertThat(account.getVersionNumber()).isEqualTo(3L);
+        verify(creditorAccountRepository).findByCreditorAccountIdForUpdate(104L);
+        verifyNoInteractions(repository, entityManager, defendantAccountRepositoryService, suspenseItemRepository);
+        verify(creditorAccountRepository, never()).incrementVersionNumber(any(), any());
+    }
+
+    @Test
     void addNote_shouldSaveCreditorAccountNote() {
         when(clock.instant()).thenReturn(Instant.parse("2026-07-03T10:15:30Z"));
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
@@ -195,6 +215,8 @@ class OpalNotesServiceTest {
         when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_2,
             FeatureFlags.RELEASE_1B_1_2_ENABLED_PROPERTY, false)).thenReturn(false);
 
+        when(creditorAccountRepository.incrementVersionNumber(104L, 3L)).thenReturn(1);
+
         AddNoteRequestNotes req = buildRequest("104", NoteCommon.RecordTypeEnum.CREDITOR_ACCOUNTS);
 
         String result = service.addNote(req, "\"3\"", user, creditorTarget());
@@ -208,6 +230,11 @@ class OpalNotesServiceTest {
         assertThat(entity.getBusinessUnitUserId()).isEqualTo("78");
         assertThat(entity.getPostedByUsername()).isEqualTo("Creditor User");
         verify(creditorAccountRepository).findByCreditorAccountIdForUpdate(104L);
+        InOrder order = inOrder(repository, entityManager, creditorAccountRepository);
+        order.verify(repository).save(any(NoteEntity.class));
+        order.verify(entityManager).flush();
+        order.verify(creditorAccountRepository).incrementVersionNumber(104L, 3L);
+        verifyNoInteractions(defendantAccountRepositoryService);
     }
 
     @Test
@@ -393,6 +420,8 @@ class OpalNotesServiceTest {
         when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_2,
             FeatureFlags.RELEASE_1B_1_2_ENABLED_PROPERTY, false)).thenReturn(true);
 
+        when(creditorAccountRepository.incrementVersionNumber(104L, 3L)).thenReturn(1);
+
         AddNoteRequestNotes req = buildRequest("104", NoteCommon.RecordTypeEnum.CREDITOR_ACCOUNTS);
 
         String result = service.addNote(req, "\"3\"", user, creditorTarget());
@@ -406,6 +435,11 @@ class OpalNotesServiceTest {
         assertThat(entity.getBusinessUnitUserId()).isEqualTo("L080JG");
         assertThat(entity.getPostedByUsername()).isEqualTo("Creditor User");
         verify(creditorAccountRepository).findByCreditorAccountIdForUpdate(104L);
+        InOrder order = inOrder(repository, entityManager, creditorAccountRepository);
+        order.verify(repository).save(any(NoteEntity.class));
+        order.verify(entityManager).flush();
+        order.verify(creditorAccountRepository).incrementVersionNumber(104L, 3L);
+        verifyNoInteractions(defendantAccountRepositoryService);
     }
 
     @Test
@@ -425,6 +459,83 @@ class OpalNotesServiceTest {
                 "[ADD_ACCOUNT_ACTIVITY_NOTES] permission(s) are not enabled for the user in business unit: 78");
 
         verify(repository, never()).save(any(NoteEntity.class));
+    }
+
+    @Test
+    void addNote_throwsConflictWhenCreditorIncrementUpdatesNoRows() {
+        givenSavedCreditorNote();
+        when(creditorAccountRepository.incrementVersionNumber(104L, 3L)).thenReturn(0);
+
+        assertThrows(ResourceConflictException.class, this::addCreditorNote);
+
+        verify(entityManager).flush();
+        verify(creditorAccountRepository).incrementVersionNumber(104L, 3L);
+    }
+
+    @Test
+    void addNote_rejectsMissingCreditorBeforeSaving() {
+        when(creditorAccountRepository.findByCreditorAccountIdForUpdate(104L)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, this::addCreditorNote);
+
+        verifyNoInteractions(repository, entityManager);
+        verify(creditorAccountRepository, never()).incrementVersionNumber(any(), any());
+    }
+
+    @Test
+    void addNote_doesNotIncrementCreditorWhenSavingFails() {
+        givenCreditorNoteRequest();
+        DataIntegrityViolationException failure = new DataIntegrityViolationException("Save failed");
+        when(repository.save(any(NoteEntity.class))).thenThrow(failure);
+
+        assertSame(failure, assertThrows(DataIntegrityViolationException.class, this::addCreditorNote));
+
+        verifyNoInteractions(entityManager);
+        verify(creditorAccountRepository, never()).incrementVersionNumber(any(), any());
+    }
+
+    @Test
+    void addNote_doesNotIncrementCreditorWhenFlushingFails() {
+        givenSavedCreditorNote();
+        DataIntegrityViolationException failure = new DataIntegrityViolationException("Flush failed");
+        doThrow(failure).when(entityManager).flush();
+
+        assertSame(failure, assertThrows(DataIntegrityViolationException.class, this::addCreditorNote));
+
+        verify(creditorAccountRepository, never()).incrementVersionNumber(any(), any());
+    }
+
+    @Test
+    void addNote_propagatesCreditorIncrementFailure() {
+        givenSavedCreditorNote();
+        DataIntegrityViolationException failure = new DataIntegrityViolationException("Increment failed");
+        when(creditorAccountRepository.incrementVersionNumber(104L, 3L)).thenThrow(failure);
+
+        assertSame(failure, assertThrows(DataIntegrityViolationException.class, this::addCreditorNote));
+
+        verify(entityManager).flush();
+    }
+
+    private void givenCreditorNoteRequest() {
+        CreditorAccountEntity account = new CreditorAccountEntity();
+        account.setCreditorAccountId(104L);
+        account.setVersionNumber(3L);
+        when(creditorAccountRepository.findByCreditorAccountIdForUpdate(104L)).thenReturn(Optional.of(account));
+        when(clock.instant()).thenReturn(Instant.parse("2026-07-03T10:15:30Z"));
+        when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+        when(user.getDisplayName()).thenReturn("Creditor User");
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_2,
+            FeatureFlags.RELEASE_1B_1_2_ENABLED_PROPERTY, false)).thenReturn(false);
+    }
+
+    private void givenSavedCreditorNote() {
+        givenCreditorNoteRequest();
+        when(repository.save(any(NoteEntity.class))).thenReturn(NoteEntity.builder().noteId(1001L).build());
+    }
+
+    private String addCreditorNote() {
+        return service.addNote(buildRequest("104", RecordTypeEnum.CREDITOR_ACCOUNTS),
+            "\"3\"", user, creditorTarget());
     }
 
     private static AddNoteRequestNotes buildRequest(String recordId, NoteCommon.RecordTypeEnum recordType) {
