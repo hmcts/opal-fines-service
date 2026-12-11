@@ -80,7 +80,6 @@ components:
         - business_unit_id
         - interface_name
         - status
-        - interface_file
         - created_datetime
       properties:
         business_unit_id:
@@ -163,7 +162,6 @@ components:
       additionalProperties: false
       required:
         - interface_job_id
-        - interface_file_id
       properties:
         interface_job_id:
           $ref: './types.yaml#/components/schemas/BigInt'

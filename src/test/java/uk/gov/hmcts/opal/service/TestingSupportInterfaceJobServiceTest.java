@@ -126,6 +126,51 @@ public class TestingSupportInterfaceJobServiceTest {
     }
 
     @Test
+    void createInterfaceJobs_shouldCorrectlyCreateJobWithoutFileFromRequest() {
+        // Arrange
+        final short businessUnitId = 30;
+        final String interfaceName = "Inter Face Name";
+        final LocalDateTime created = LocalDateTime.of(2026, Month.APRIL, 1, 12, 0);
+        final LocalDateTime started = LocalDateTime.of(2026, Month.APRIL, 2, 10, 0);
+        final LocalDateTime completed = LocalDateTime.of(2026, Month.APRIL, 3, 9, 0);
+        BusinessUnitEntity businessUnit = mock(BusinessUnitEntity.class);
+        when(businessUnitService.getBusinessUnit(businessUnitId)).thenReturn(businessUnit);
+        when(userStateService.getPermittedBusinessUnitIds(List.of(businessUnitId),
+            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of(businessUnitId));
+        when(interfaceJobRepository.save(any(InterfaceJobEntity.class))).then(AdditionalAnswers.returnsFirstArg());
+
+        InterfaceJobsCreateItemTestingSupport jobItem = InterfaceJobsCreateItemTestingSupport.builder()
+            .businessUnitId(businessUnitId)
+            .interfaceName(interfaceName)
+            .status(InterfaceJobsJobStatus.COMPLETED)
+            .createdDatetime(created)
+            .startedDatetime(started)
+            .completedDatetime(completed)
+            .build();
+
+        InterfaceJobsCreateRequestTestingSupport request = new InterfaceJobsCreateRequestTestingSupport();
+        request.addInterfaceJobsItem(jobItem);
+
+        // Act
+        InterfaceJobsCreateResponseTestingSupport response = service.createInterfaceJobs(request);
+
+        // Assert
+        ArgumentCaptor<InterfaceJobEntity> jobEntityArgumentCaptor = ArgumentCaptor.forClass(InterfaceJobEntity.class);
+        verify(interfaceJobRepository, times(1)).save(jobEntityArgumentCaptor.capture());
+        InterfaceJobEntity createdJob = jobEntityArgumentCaptor.getValue();
+
+        assertThat(createdJob.getBusinessUnit()).isSameAs(businessUnit);
+        assertThat(createdJob.getInterfaceName()).isEqualTo(interfaceName);
+        assertThat(createdJob.getStatus()).isEqualTo(InterfaceJobStatus.COMPLETED);
+        assertThat(createdJob.getCreatedDateTime()).isEqualTo(created);
+        assertThat(createdJob.getStartedDateTime()).isEqualTo(started);
+        assertThat(createdJob.getCompletedDateTime()).isEqualTo(completed);
+        assertThat(createdJob.getInterfaceFiles()).isEmpty();
+
+        verify(interfaceJobMapper, times(1)).toCreateResponseItem(createdJob);
+    }
+
+    @Test
     void create_rejectsUserWithoutPermission() {
         // Arrange
         short businessUnitId = 200;

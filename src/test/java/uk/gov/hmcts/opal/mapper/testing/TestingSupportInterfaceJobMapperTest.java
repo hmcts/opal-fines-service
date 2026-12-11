@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
@@ -23,7 +23,7 @@ public class TestingSupportInterfaceJobMapperTest {
         when(file.getInterfaceFileId()).thenReturn(fileId);
         InterfaceJobEntity job = mock(InterfaceJobEntity.class);
         when(job.getInterfaceJobId()).thenReturn(jobId);
-        when(job.getInterfaceFiles()).thenReturn(List.of(file));
+        when(job.getInterfaceFile()).thenReturn(Optional.of(file));
 
         // Act
         InterfaceJobsCreateResponseItemTestingSupport responseItem = mapper.toCreateResponseItem(job);
@@ -31,5 +31,21 @@ public class TestingSupportInterfaceJobMapperTest {
         // Assert
         assertThat(responseItem.getInterfaceFileId()).isEqualTo(fileId);
         assertThat(responseItem.getInterfaceJobId()).isEqualTo(jobId);
+    }
+
+    @Test
+    void toCreateResponseItem_mapsCorrectlyWhenNoInterfaceFilePresent() {
+        // Arrange
+        long jobId = 220L;
+        InterfaceJobEntity job = mock(InterfaceJobEntity.class);
+        when(job.getInterfaceJobId()).thenReturn(jobId);
+        when(job.getInterfaceFile()).thenReturn(Optional.empty());
+
+        // Act
+        InterfaceJobsCreateResponseItemTestingSupport responseItem = mapper.toCreateResponseItem(job);
+
+        // Assert
+        assertThat(responseItem.getInterfaceJobId()).isEqualTo(jobId);
+        assertThat(responseItem.getInterfaceFileId()).isNull();
     }
 }

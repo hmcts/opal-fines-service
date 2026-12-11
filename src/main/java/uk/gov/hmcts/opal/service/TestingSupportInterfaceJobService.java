@@ -59,20 +59,22 @@ public class TestingSupportInterfaceJobService {
             .completedDateTime(createJobItem.getCompletedDatetime())
             .build();
 
-        InterfaceJobsCreateFileItemTestingSupport createFileItem = createJobItem.getInterfaceFile();
-        InterfaceFileEntity interfaceFile = InterfaceFileEntity.builder()
-            .fileName(createFileItem.getFileName())
-            .interfaceJob(interfaceJob)
-            .source(createFileItem.getSource().getValue())
-            .overrideInhibits(createFileItem.getOverrideInhibits())
-            .recordCount(createFileItem.getRecordCount())
-            .totalAmount(createFileItem.getTotalAmount())
-            .createdDateTime(createJobItem.getCreatedDatetime())
-            .sourceJsonId(createFileItem.getSourceJsonId())
-            .transformedJsonId(createFileItem.getTransformedJsonId())
-            .build();
+        if (createJobItem.getInterfaceFile() != null) {
+            InterfaceJobsCreateFileItemTestingSupport createFileItem = createJobItem.getInterfaceFile();
+            InterfaceFileEntity interfaceFile = InterfaceFileEntity.builder()
+                .fileName(createFileItem.getFileName())
+                .interfaceJob(interfaceJob)
+                .source(createFileItem.getSource().getValue())
+                .overrideInhibits(createFileItem.getOverrideInhibits())
+                .recordCount(createFileItem.getRecordCount())
+                .totalAmount(createFileItem.getTotalAmount())
+                .createdDateTime(createJobItem.getCreatedDatetime())
+                .sourceJsonId(createFileItem.getSourceJsonId())
+                .transformedJsonId(createFileItem.getTransformedJsonId())
+                .build();
 
-        interfaceJob.getInterfaceFiles().add(interfaceFile);
+            interfaceJob.getInterfaceFiles().add(interfaceFile);
+        }
 
         return interfaceJobRepository.save(interfaceJob);
     }
