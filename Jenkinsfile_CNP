@@ -36,6 +36,7 @@ def determineDevEnvironmentDeployment() {
   env.IS_LEGACY_MODE = "false"
 
   def githubApi = new GithubAPI(this)
+  env.RUN_FRONTEND_TESTS = githubApi.checkForLabel(env.BRANCH_NAME, 'run_frontend_tests').toString()
   if (githubApi.checkForLabel(env.BRANCH_NAME, "legacy_mode")) {
     env.IS_LEGACY_MODE = "true"
   }
@@ -45,14 +46,23 @@ def determineDevEnvironmentDeployment() {
   env.DEV_ENABLE_OPAL_SERVICE_BUS = true
   env.OPAL_LOGGING_SERVICE_API_URL = "https://opal-fines-service-pr-${env.CHANGE_ID}-logging-service.dev.platform.hmcts.net"
 
-  for (label in githubApi.getLabelsbyPattern(env.BRANCH_NAME, "enable_opal_")) {
+  def deploymentLabels = githubApi.getLabelsbyPattern(env.BRANCH_NAME, "enable_opal_").toList()
+  if (env.RUN_FRONTEND_TESTS == 'true' && !deploymentLabels.any { it ==~ /enable_opal_front_end.*/ }) {
+    deploymentLabels.add('enable_opal_front_end')
+  }
+  if (deploymentLabels.any { it ==~ /enable_opal_front_end.*/ }
+    && !deploymentLabels.any { it ==~ /enable_opal_user_service.*/ }) {
+    deploymentLabels.add('enable_opal_user_service')
+  }
+
+  for (label in deploymentLabels) {
     //Portal
     if (label ==~ /enable_opal_front_end.*/) {
       env.DEV_ENABLE_OPAL_FRONT_END = true
       env.OPAL_FRONT_END_URL = "https://opal-fines-service-pr-${env.CHANGE_ID}-frontend.dev.platform.hmcts.net"
 
       if (label ==~ /enable_opal_front_end:pr-.*/) {
-        env.OPAL_FRONT_END_IMAGE_SUFFIX = label.replace("enable_opal_front_end:", "")
+        env.DEV_OPAL_FRONT_END_IMAGE_SUFFIX = label.replace("enable_opal_front_end:", "")
       }
       echo "Deploying Opal Front end (${env.OPAL_FRONT_END_URL} - ${env.DEV_OPAL_FRONT_END_IMAGE_SUFFIX}) instance in PR environment"
     }
@@ -75,6 +85,92 @@ def determineDevEnvironmentDeployment() {
     }
   }
   echo "Deploying Opal logging service (${env.OPAL_LOGGING_SERVICE_API_URL} - ${env.DEV_OPAL_LOGGING_SERVICE_IMAGE_SUFFIX}) instance in PR environment"
+}
+
+def runFrontendFunctionalTests() {
+  if (env.RUN_FRONTEND_TESTS != 'true') {
+    echo 'Skipping frontend Cypress tests: run_frontend_tests label is absent'
+    return
+  }
+  if (env.DEV_ENABLE_OPAL_FRONT_END != 'true') {
+    echo 'Skipping frontend Cypress tests: bundled frontend is disabled'
+    return
+  }
+  if (env.IS_LEGACY_MODE == 'true') {
+    echo 'Skipping frontend Cypress tests: Opal suite does not support Legacy mode'
+    return
+  }
+
+  stage('Frontend Cypress tests') {
+    timeout(time: 60, unit: 'MINUTES') {
+      dir('frontend-cypress') {
+        deleteDir()
+        String imageSuffix = env.DEV_OPAL_FRONT_END_IMAGE_SUFFIX
+        String testRef = 'refs/heads/master'
+        if (imageSuffix ==~ /pr-[0-9]+/) {
+          testRef = "refs/pull/${imageSuffix.substring(3)}/head"
+        } else if (imageSuffix != 'latest') {
+          error "Unsupported frontend image suffix: ${imageSuffix}"
+        }
+        checkout changelog: false, poll: false, scm: [
+          $class: 'GitSCM',
+          branches: [[name: 'refs/remotes/origin/frontend-tests']],
+          userRemoteConfigs: [[
+            url: 'https://github.com/hmcts/opal-frontend.git',
+            refspec: "+${testRef}:refs/remotes/origin/frontend-tests"
+          ]],
+          extensions: [[$class: 'CloneOption', honorRefspec: true, noTags: true]]
+        ]
+        echo "Frontend tests: ${testRef}; deployed image tag: ${imageSuffix}"
+
+        String browser = (env.BROWSER_TO_RUN ?: 'edge').trim().toLowerCase()
+        if (browser == 'edge' && sh(returnStatus: true, script: '''
+          command -v microsoft-edge >/dev/null 2>&1 ||
+          command -v microsoft-edge-stable >/dev/null 2>&1 ||
+          command -v msedge >/dev/null 2>&1
+        ''') != 0) {
+          if (sh(returnStatus: true, script: '''
+            command -v google-chrome >/dev/null 2>&1 ||
+            command -v google-chrome-stable >/dev/null 2>&1 ||
+            command -v chrome >/dev/null 2>&1
+          ''') != 0) {
+            error 'Frontend functional tests require Edge or Chrome on the Jenkins agent'
+          }
+          echo 'Edge is unavailable; using Chrome for frontend functional tests'
+          browser = 'chrome'
+        }
+
+        withEnv(["TEST_URL=${env.OPAL_FRONT_END_URL}", "BROWSER_TO_RUN=${browser}", 'TEST_MODE=OPAL',
+                 'TEST_SPECS=cypress/e2e/functional/opal/**/*.feature', 'EXCLUDE_EXTENDED_TESTS=true']) {
+          boolean testsSucceeded = false
+          try {
+            timeout(time: 5, unit: 'MINUTES') {
+              waitUntil(initialRecurrencePeriod: 5000) {
+                sh(script: 'curl --fail --silent --output /dev/null --connect-timeout 10 --max-time 20 "$TEST_URL/health"',
+                   returnStatus: true) == 0
+              }
+            }
+            // Use the same shared-library Yarn entry point as the frontend functional stage.
+            new uk.gov.hmcts.contino.YarnBuilder(this).yarn('test:functional')
+            testsSucceeded = true
+          } finally {
+            try {
+              junit allowEmptyResults: !testsSucceeded,
+                    testResults: "functional-output/prod/${browser}/*test-result.xml"
+              failBuildOnUnstableResults()
+            } finally {
+              archiveArtifacts allowEmptyArchive: true, artifacts: 'functional-output/**,cypress/reports/**'
+              publishHTML target: [
+                allowMissing: true, alwaysLinkToLastBuild: true, keepAll: true,
+                reportDir: "functional-output/prod/${browser}/cucumber",
+                reportFiles: "${browser}-report.html", reportName: 'Frontend Cypress Functional Tests'
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 def copyReportOutputIfPresent(String targetDirectory, String sourceDirectory) {
@@ -215,6 +311,14 @@ withPipeline(type, product, component) {
   before('akschartsinstall') {
     onPR {
       determineDevEnvironmentDeployment()
+      if (env.RUN_FRONTEND_TESTS == 'true' && env.IS_LEGACY_MODE != 'true') {
+        loadVaultSecrets(['opal-${env}': [
+          [$class: 'AzureKeyVaultSecret', secretType: 'Secret', name: 'OpalTestUserEmail',
+           version: '', envVariable: 'OPAL_TEST_USER_EMAIL'],
+          [$class: 'AzureKeyVaultSecret', secretType: 'Secret', name: 'OpalTestUserPassword',
+           version: '', envVariable: 'OPAL_TEST_USER_PASSWORD']
+        ]])
+      }
     }
   }
 
@@ -280,6 +384,18 @@ withPipeline(type, product, component) {
         reportFiles          : "index.html",
         reportName           : "Integration Tests Report"
     ]
+  }
+
+  afterSuccess('functionalTest:dev') {
+    onPR {
+      runFrontendFunctionalTests()
+    }
+  }
+
+  afterSuccess('fullFunctionalTest:dev') {
+    onPR {
+      runFrontendFunctionalTests()
+    }
   }
 
   afterAlways('functionalTest:dev') {

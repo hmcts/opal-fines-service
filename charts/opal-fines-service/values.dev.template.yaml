@@ -44,6 +44,8 @@ java:
           alias: DOCMOSIS_API_KEY
         - name: docmosis-endpoint
           alias: DOCMOSIS_ENDPOINT
+        - name: launch-darkly-client-id-dev
+        - alias: LAUNCH_DARKLY_SDK_KEY
   environment:
     OPAL_REDIS_ENABLED: true
     REDIS_CONNECTION_STRING: redis://${SERVICE_NAME}-hmcts-redis-master:6379
@@ -58,19 +60,8 @@ java:
     OPAL_FILE_HANDLER_SERVICE_API_URL: "https://opal-file-handler-service.staging.platform.hmcts.net"
     OPAL_LEGACY_GATEWAY_URL: https://opal-legacy-db-stub-staging.platform.hmcts.net/opal
     TESTING_SUPPORT_ENDPOINTS_ENABLED: true
-    LAUNCH_DARKLY_ENABLED: false
-    IS_LEGACY_MODE: ${IS_LEGACY_MODE}
+    LAUNCH_DARKLY_ENABLED: true
     FLYWAY_LOCATIONS: classpath:db/migration/ddl, classpath:db/migration/data/allEnvs, classpath:db/migration/data/nle, classpath:db/migration/data/dev
-    RELEASE_1A_ENABLED: true
-    RELEASE_1B_ENABLED: true
-    RELEASE_1B_1_1_ENABLED: true
-    RELEASE_1B_1_2_ENABLED: true
-    RELEASE_1C_ENABLED: true
-    RELEASE_1C_WRITE_OFF_ENABLED: true
-    RELEASE_1C_PAYMENT_ENABLED: true
-    RELEASE_1C_BANKING_INTERFACES_ENABLED: true
-    RELEASE_1C_ENFORCEMENT_OPERATIONAL_REPORTING_ENABLED: true
-    RELEASE_1C_AUTO_ENFORCEMENT_CONFIG_ENABLED: true
     APPLICATIONINSIGHTS_ROLE_NAME: "opal-fines-service-pr-${CHANGE_ID}"
     SERVICEBUS_LOGGING_PDPL_QUEUE_NAME: "{{ .Release.Name}}-servicebus-logging-pdpl"
     SERVICEBUS_REPORT_QUEUE_NAME: "{{ .Release.Name}}-servicebus-report"
@@ -109,17 +100,23 @@ opal-frontend:
         secrets:
           - app-insights-connection-string
           - launch-darkly-client-id
+          - name: launch-darkly-client-id-dev
+          - alias: launch-darkly-client-id
     environment:
+      DYNATRACE_ENABLED: "${DYNATRACE_ENABLED}"
+      DYNATRACE_SCRIPT_URL: "${DYNATRACE_SCRIPT_URL}"
+      FEATURES_LAUNCH_DARKLY_ENABLED: true
+      FEATURES_SSO_ENABLED: false
+      FEATURES_APP_INSIGHTS_ENABLED: false
+      FEATURES_IP_LOGGING_ENABLED: true
+      FEATURE_FLAGS_OVERRIDE: ${OVERRIDE_FEATURE_FLAGS}
+      IS_LEGACY_MODE: ${IS_LEGACY_MODE}
       REDIS_CONNECTION_STRING: redis://${SERVICE_NAME}-hmcts-redis-master:6379
       OPAL_API_URL: "https://opal-fines-service-pr-${CHANGE_ID}.dev.platform.hmcts.net"
       OPAL_FINES_SERVICE_API_URL: "https://opal-fines-service-pr-${CHANGE_ID}.dev.platform.hmcts.net"
       OPAL_LEGACY_GATEWAY_URL: https://opal-legacy-db-stub-staging.platform.hmcts.net/opal
       OPAL_USER_SERVICE_API_URL: "${OPAL_USER_SERVICE_API_URL}"
       FRONTEND_HOSTNAME: "${OPAL_FRONT_END_URL}"
-      FEATURES_LAUNCH_DARKLY_ENABLED: false
-      FEATURE_FLAGS_OVERRIDE: true
-      FEATURES_SSO_ENABLED: false
-      FEATURES_APP_INSIGHTS_ENABLED: false
       APPLICATIONINSIGHTS_ROLE_NAME: "opal-fines-service-pr-${CHANGE_ID}-frontend"
 opal-user-service:
   enabled: ${DEV_ENABLE_OPAL_USER_SERVICE}
@@ -142,6 +139,8 @@ opal-user-service:
             alias: AAD_CLIENT_SECRET
           - name: OpalTestUserPassword
             alias: OPAL_TEST_USER_PASSWORD
+          - name: launch-darkly-client-id-dev
+          - alias: LAUNCH_DARKLY_SDK_KEY
     environment:
       REDIS_CONNECTION_STRING: redis://${SERVICE_NAME}-hmcts-redis-master:6379
       OPAL_USER_DB_HOST: "{{ .Release.Name }}-postgresql"
@@ -153,10 +152,9 @@ opal-user-service:
       FLYWAY_LOCATIONS: classpath:db/migration/ddl, classpath:db/migration/data/allEnvs, classpath:db/migration/data/nle, classpath:db/migration/data/dev
       OPAL_FRONTEND_URL: "${OPAL_FRONT_END_URL}"
       TESTING_SUPPORT_ENDPOINTS_ENABLED: true
-      LAUNCH_DARKLY_ENABLED: false
+      LAUNCH_DARKLY_ENABLED: true
       IS_LEGACY_MODE: ${IS_LEGACY_MODE}
       APPLICATIONINSIGHTS_ROLE_NAME: "opal-fines-service-pr-${CHANGE_ID}-user-service"
-      RELEASE_1A_ENABLED: true
     postgresql:
       enabled: false
 opal-logging-service:
