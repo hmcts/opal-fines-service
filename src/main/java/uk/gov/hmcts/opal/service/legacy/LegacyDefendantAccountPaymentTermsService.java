@@ -1,12 +1,18 @@
 package uk.gov.hmcts.opal.service.legacy;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openapitools.jackson.nullable.JsonNullable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService.Response;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
@@ -26,15 +32,17 @@ import uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTerms;
 import uk.gov.hmcts.opal.dto.legacy.LegacyPaymentTermsType;
 import uk.gov.hmcts.opal.dto.legacy.LegacyPostedDetails;
 import uk.gov.hmcts.opal.generated.model.AddPaymentTermsRequestDefendantAccount;
+import uk.gov.hmcts.opal.generated.model.DefendantAccountPaymentTermsResponse;
 import uk.gov.hmcts.opal.generated.model.EnforcementPostedDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.GetPaymentTermsResponseDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.InstalmentPeriodCommonStrict;
 import uk.gov.hmcts.opal.generated.model.PaymentTermsDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.PaymentTermsTypeCommonStrict;
 import uk.gov.hmcts.opal.mapper.legacy.LegacyPaymentTermsMapper;
-import uk.gov.hmcts.opal.generated.model.DefendantAccountPaymentTermsResponse;
 import uk.gov.hmcts.opal.mapper.legacy.DefendantAccountPaymentTermsLegacyResponseMapper;
 import uk.gov.hmcts.opal.service.iface.DefendantAccountPaymentTermsServiceInterface;
+import uk.gov.hmcts.opal.service.opal.DefendantAccountControlValidator;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.gov.hmcts.opal.util.VersionUtils;
 
 @Service
@@ -47,6 +55,9 @@ public class LegacyDefendantAccountPaymentTermsService implements DefendantAccou
     public static final String ADD_PAYMENT_CARD_REQUEST = "addDefendantAccountPaymentCard";
 
     private final GatewayService gatewayService;
+    private final LegacyDefendantAccountService legacyDefendantAccountService;
+    private final DefendantAccountControlValidator defendantAccountControlValidator;
+    private final FeatureToggleApi featureToggleApi;
     private final LegacyPaymentTermsMapper legacyPaymentTermsMapper;
 
     private final DefendantAccountPaymentTermsLegacyResponseMapper defendantAccountPaymentTermsLegacyMapper;
@@ -298,6 +309,14 @@ public class LegacyDefendantAccountPaymentTermsService implements DefendantAccou
 
         String requiredBusinessUnitUserId = requireBusinessUnitUserId(businessUnitUserId, businessUnitId);
         BigInteger version = VersionUtils.extractBigInteger(ifMatch);
+
+        if (featureToggleApi.isFeatureEnabledWithPropertyValueDefault(FeatureFlags.RELEASE_1B_1_1,
+            FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY, false)) {
+            BigDecimal accountBalance = legacyDefendantAccountService
+                .getAccountBalanceForPaymentCardRequest(defendantAccountId);
+            defendantAccountControlValidator.validatePaymentCardRequestBalance(accountBalance);
+        }
+
         AddPaymentCardLegacyRequest request = buildLegacyRequest(defendantAccountId, businessUnitId,
             requiredBusinessUnitUserId, version);
 
@@ -348,6 +367,11 @@ public class LegacyDefendantAccountPaymentTermsService implements DefendantAccou
     private void handleGatewayError(Response<?> gw) {
 
         log.error(":addPaymentCardRequest: Legacy Gateway error {}", gw.code);
+
+        if (gw.code != null && gw.code.value() == HttpStatus.CONFLICT.value()) {
+            throw HttpClientErrorException.create(gw.code, HttpStatus.CONFLICT.getReasonPhrase(), HttpHeaders.EMPTY,
+                gw.body == null ? null : gw.body.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+        }
 
         if (gw.isException()) {
             log.error(":addPaymentCardRequest: exception", gw.exception);

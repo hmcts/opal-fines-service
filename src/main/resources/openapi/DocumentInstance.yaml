@@ -1,0 +1,316 @@
+openapi: 3.1.1
+info:
+  title: Opal Fines Service - Document Instance
+  version: 1.0.0
+  description: API for adding document instances and retrieving their details and content.
+paths:
+  /document-instances:
+    post:
+      tags:
+        - document_instances
+      summary: Add document instance
+      description: Add a document instance for the supplied document and associated record.
+      operationId: add_document_instance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentInstanceCreateRequest'
+      responses:
+        "200":
+          description: Document instance added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentInstanceCreateResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "401":
+          description: Unauthorized
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "403":
+          description: Forbidden
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "500":
+          description: Internal server error
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "503":
+          description: Service unavailable
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
+  /document-instances/{id}:
+    get:
+      tags:
+        - document_instances
+      summary: Get document instance
+      description: Get details of the document instance with the supplied ID.
+      operationId: get_document_instance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Document instance ID.
+          schema:
+            $ref: './types.yaml#/components/schemas/BigInt'
+      responses:
+        "200":
+          description: Document instance details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentInstanceResponse'
+        "400":
+          description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "401":
+          description: Unauthorized
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "403":
+          description: Forbidden
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "404":
+          description: Document instance not found
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "500":
+          description: Internal server error
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "503":
+          description: Service unavailable
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
+  /document-instances/{id}/content:
+    get:
+      tags:
+        - document_instances
+      summary: Get document instance content
+      description: Get the raw JSON or PDF content stored in the document instance blob store.
+      operationId: get_document_instance_content
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Document instance ID.
+          schema:
+            $ref: './types.yaml#/components/schemas/BigInt'
+      responses:
+        "200":
+          description: Document instance content
+          content:
+            application/json:
+              schema:
+                description: Raw JSON fetched from the document instance blob store.
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+                description: Raw PDF fetched from the document instance blob store.
+        "400":
+          description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "401":
+          description: Unauthorized
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "403":
+          description: Forbidden
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "404":
+          description: Document instance or content not found
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "500":
+          description: Internal server error
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "503":
+          description: Service unavailable
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
+components:
+  schemas:
+    DocumentInstanceCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - document_id
+        - business_unit_id
+        - associated_record_type
+        - associated_record_id
+        - document_parameters
+      properties:
+        document_id:
+          type: string
+          description: Document code. DB Mapping - document_instances.document_id
+        business_unit_id:
+          $ref: './types.yaml#/components/schemas/BusinessUnitId'
+          description: DB Mapping - document_instances.business_unit_id
+        associated_record_type:
+          $ref: '#/components/schemas/DocumentInstanceAssociatedRecordType'
+          description: DB Mapping - document_instances.associated_record_type
+        associated_record_id:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - document_instances.associated_record_id
+        document_parameters:
+          type: object
+          additionalProperties: true
+          description: DB Mapping - document_instances.document_parameters_values
+
+    DocumentInstanceCreateResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - document_instance_id
+      properties:
+        document_instance_id:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - document_instances.document_instance_id
+
+    DocumentInstanceResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - document_instance_id
+        - document_id
+        - template_name
+        - requested_by
+        - requested_by_name
+        - requested_at
+        - source
+        - business_unit_id
+        - associated_record_type
+        - associated_record_id
+        - status
+      properties:
+        document_instance_id:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - document_instances.document_instance_id
+        document_id:
+          type: string
+          description: Document code. DB Mapping - document_instances.document_id
+        template_name:
+          type: string
+          description: DB Mapping - document_instances.template_name
+        location_uuid:
+          type: string
+          format: uuid
+          description: DB Mapping - document_instances.location_uuid
+        document_parameters:
+          type: object
+          additionalProperties: true
+          description: DB Mapping - document_instances.document_parameters_values
+        requested_by:
+          type: integer
+          format: int64
+          description: DB Mapping - document_instances.requested_by
+        requested_by_name:
+          type: string
+          description: DB Mapping - document_instances.requested_by_name
+        requested_at:
+          type: string
+          format: date-time
+          description: DB Mapping - document_instances.requested_at
+        generated_at:
+          type: string
+          format: date-time
+          description: DB Mapping - document_instances.generated_at
+        downloaded_by:
+          type: integer
+          format: int64
+          description: DB Mapping - document_instances.downloaded_by
+        downloaded_by_name:
+          type: string
+          description: DB Mapping - document_instances.downloaded_by_name
+        downloaded_at:
+          type: string
+          format: date-time
+          description: DB Mapping - document_instances.downloaded_at
+        source:
+          $ref: '#/components/schemas/DocumentInstanceSource'
+          description: Source of the document instance request.
+        business_unit_id:
+          $ref: './types.yaml#/components/schemas/BusinessUnitId'
+          description: DB Mapping - document_instances.business_unit_id
+        associated_record_type:
+          $ref: '#/components/schemas/DocumentInstanceAssociatedRecordType'
+          description: DB Mapping - document_instances.associated_record_type
+        associated_record_id:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - document_instances.associated_record_id
+        status:
+          $ref: '#/components/schemas/DocumentInstanceStatus'
+          description: DB Mapping - document_instances.status
+
+    DocumentInstanceSource:
+      type: string
+      enum:
+        - AUTO
+        - MANUAL
+        - NOT_ENFORCEMENT
+
+    DocumentInstanceAssociatedRecordType:
+      type: string
+      enum:
+        - defendant_accounts
+        - enforcements
+        - impositions
+        - payment_terms
+
+    DocumentInstanceStatus:
+      type: string
+      enum:
+        - NEW
+        - PAYLOAD_GENERATED
+        - PAYLOAD_GENERATION_FAILED
+        - RENDERING_FAILED
+        - READY
+        - DOWNLOADED

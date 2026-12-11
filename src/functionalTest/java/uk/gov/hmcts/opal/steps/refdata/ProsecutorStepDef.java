@@ -1,5 +1,9 @@
 package uk.gov.hmcts.opal.steps.refdata;
 
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import uk.gov.hmcts.opal.steps.CommonMethods;
+
 import static net.serenitybdd.rest.SerenityRest.then;
 import static org.hamcrest.Matchers.blankOrNullString;
 import static org.hamcrest.Matchers.not;
