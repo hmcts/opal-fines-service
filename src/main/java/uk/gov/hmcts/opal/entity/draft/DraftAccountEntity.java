@@ -1,5 +1,14 @@
 package uk.gov.hmcts.opal.entity.draft;
 
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.BUSINESS_UNIT_ID;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DB_PROC_NAME;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_ID;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_NO;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DRAFT_ACC_ID;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.JPA_PROC_NAME;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY;
+import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY_NAME;
+
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonRawValue;
@@ -21,11 +30,14 @@ import jakarta.persistence.StoredProcedureParameter;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigInteger;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -33,20 +45,9 @@ import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.converter.DraftAccountTypeConverter;
 import uk.gov.hmcts.opal.util.Versioned;
 
-import java.time.LocalDateTime;
-
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.BUSINESS_UNIT_ID;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DB_PROC_NAME;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_ID;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DEF_ACC_NO;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.DRAFT_ACC_ID;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.JPA_PROC_NAME;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY;
-import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY_NAME;
-
 @Entity
 @Table(name = "draft_accounts")
-@Data
+@Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -67,6 +68,7 @@ public class DraftAccountEntity implements Versioned {
     @SequenceGenerator(name = "draft_account_id_seq_generator", sequenceName = "draft_account_id_seq",
         allocationSize = 1)
     @Column(name = "draft_account_id", nullable = false)
+    @Setter
     private Long draftAccountId;
 
     @ManyToOne
@@ -76,34 +78,43 @@ public class DraftAccountEntity implements Versioned {
     @Column(name = "created_date", nullable = false)
     private LocalDateTime createdDate;
 
+    @Setter
     @Column(name = "submitted_by", length = 20, nullable = false)
     private String submittedBy;
 
+    @Setter
     @Column(name = "submitted_by_name", length = 100, nullable = false)
     private String submittedByName;
 
+    @Setter
     @Column(name = "validated_date")
     private LocalDateTime validatedDate;
 
+    @Setter
     @Column(name = "validated_by", length = 20)
     private String validatedBy;
 
+    @Setter
     @Column(name = "validated_by_name", length = 100)
     private String validatedByName;
 
+    @Setter
     @Column(name = "account", columnDefinition = "json", nullable = false)
     @ColumnTransformer(write = "?::jsonb")
     @JsonRawValue
     private String account;
 
+    @Setter
     @Column(name = "account_type", length = 30, nullable = false, columnDefinition = "t_da_account_type_enum")
     @ColumnTransformer(write = "?::t_da_account_type_enum")
     @Convert(converter = DraftAccountTypeConverter.class)
     private DraftAccountType accountType;
 
+    @Setter
     @Column(name = "account_id")
     private Long accountId;
 
+    @Setter
     @Column(name = "account_snapshot", columnDefinition = "json", nullable = false)
     @ColumnTransformer(write = "?::jsonb")
     @JsonRawValue
@@ -113,19 +124,22 @@ public class DraftAccountEntity implements Versioned {
     @ColumnTransformer(write = "?::t_dra_account_status_enum")
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    private DraftAccountStatus accountStatus;
+    private DraftAccountStatus accountStatus; // change via changeStatus() (do not add setter method)
 
     @Column(name = "account_status_date", nullable = false)
     private LocalDateTime accountStatusDate;
 
+    @Setter
     @Column(name = "status_message")
     private String statusMessage;
 
+    @Setter
     @Column(name = "timeline_data", columnDefinition = "json")
     @ColumnTransformer(write = "?::jsonb")
     @JsonRawValue
     private String timelineData;
 
+    @Setter
     @Column(name = "account_number", length = 25)
     private String accountNumber;
 
@@ -138,6 +152,7 @@ public class DraftAccountEntity implements Versioned {
     @Column(name = "source_reference")
     private Long sourceReference;
 
+    @Setter
     @Column(name = "version_number")
     @Version
     private Long versionNumber;
@@ -145,5 +160,15 @@ public class DraftAccountEntity implements Versioned {
     @Override
     public BigInteger getVersion() {
         return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
+    }
+
+    public void changeStatus(DraftAccountStatus newStatus, Clock clock) {
+        // accountStatus is nullable in the db, but this is incorrect. New draft accounts are SUBMITTED, and while
+        // waiting for Legacy the service uses LEGACY_PENDING, so no need for a null check here.
+        if (!accountStatus.canUpdateTo(newStatus)) {
+            throw new IllegalArgumentException("Cannot update from " + accountStatus + " to " + newStatus);
+        }
+        accountStatus = newStatus;
+        accountStatusDate = LocalDateTime.now(clock);
     }
 }

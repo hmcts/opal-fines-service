@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.dto.legacy.common;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.xml.bind.annotation.XmlElementWrapper;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
 import jakarta.xml.bind.annotation.XmlAccessType;
@@ -27,7 +28,8 @@ public class OrganisationDetails {
     @XmlElement(name = "organisation_name")
     private String organisationName;
 
-    @XmlElement(name = "organisation_aliases")
+    @XmlElementWrapper(name = "organisation_aliases")
+    @XmlElement(name = "organisation_aliases_element")
     private OrganisationAlias[] organisationAliases;
 
     @Data

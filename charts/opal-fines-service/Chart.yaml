@@ -3,19 +3,19 @@ appVersion: "1.0"
 description: A Helm chart for opal-fines-service app
 name: opal-fines-service
 home: https://github.com/hmcts/opal-fines-service
-version: 0.0.120
+version: 0.0.123
 maintainers:
   - name: HMCTS Opal Team
 dependencies:
   - name: java
-    version: 6.1.1
+    version: 6.1.2
     repository: 'oci://hmctsprod.azurecr.io/helm'
   - name: opal-user-service
     version: 0.0.60
     repository: 'oci://hmctsprod.azurecr.io/helm'
     condition: opal-user-service.enabled
   - name: opal-logging-service
-    version: 0.0.26
+    version: 0.0.27
     repository: 'oci://hmctsprod.azurecr.io/helm'
     condition: opal-logging-service.enabled
   - name: servicebus

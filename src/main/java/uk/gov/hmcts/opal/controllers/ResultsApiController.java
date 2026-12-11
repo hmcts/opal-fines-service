@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureDisabledException;
@@ -16,10 +17,11 @@ import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.generated.http.api.ResultsApi;
 import uk.gov.hmcts.opal.generated.model.GetResultByIdResponseResults;
 import uk.gov.hmcts.opal.generated.model.ResultsRefDataResponse;
-import uk.gov.hmcts.opal.service.opal.ResultService;
+import uk.gov.hmcts.opal.service.proxy.ResultsServiceProxy;
 import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @RestController
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Slf4j(topic = "opal.ResultsApiController")
 @RequiredArgsConstructor
 public class ResultsApiController implements ResultsApi {
@@ -32,7 +34,7 @@ public class ResultsApiController implements ResultsApi {
         "enforcement_override"
     );
 
-    private final ResultService resultService;
+    private final ResultsServiceProxy resultService;
     private final FeatureToggleApi featureToggleApi;
     private final HttpServletRequest request;
 
