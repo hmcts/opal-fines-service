@@ -25,6 +25,7 @@ import uk.gov.hmcts.opal.dto.legacy.common.IndividualDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPayment;
 import uk.gov.hmcts.opal.dto.legacy.common.OrganisationDetails;
+import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorAccountAtAGlanceEntity;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAtAGlanceDefendant;
@@ -140,7 +141,7 @@ class MinorCreditorAccountAtAGlanceResponseMapperTest {
     }
 
     @Test
-    void testEntityToOpalFullConversionForDefendant() {
+    void testEntityToOpalCompanyCreditorWithIndividualDefendant() {
         MinorCreditorAccountAtAGlanceEntity entity = MinorCreditorAccountAtAGlanceEntity.builder()
             .creditorId(66L)
             .versionNumber(2L)
@@ -158,10 +159,16 @@ class MinorCreditorAccountAtAGlanceResponseMapperTest {
             .defendantSurname("Skywalker")
             .payByBacs(Boolean.TRUE)
             .holdPayout(Boolean.FALSE)
-            .creditorOrganisation(Boolean.FALSE)
+            .creditorOrganisation(Boolean.TRUE)
+            .organisationName("The Empire")
             .build();
 
-        MinorCreditorAccountAtAGlanceResponse dto = mapper.toDto(entity, null);
+        PartyEntity defendantParty = PartyEntity.builder()
+            .organisation(false)
+            .build();
+
+        MinorCreditorAccountAtAGlanceResponse dto =
+            mapper.toDto(entity, null, defendantParty);
 
         assertNotNull(dto);
 
@@ -196,7 +203,7 @@ class MinorCreditorAccountAtAGlanceResponseMapperTest {
     }
 
     @Test
-    void testEntityToOpalFullConversionForOrganisation() {
+    void testEntityToOpalCompanyCreditorWithDifferentCompanyDefendant() {
         MinorCreditorAccountAtAGlanceEntity entity = MinorCreditorAccountAtAGlanceEntity.builder()
             .creditorId(66L)
             .versionNumber(2L)
@@ -213,7 +220,13 @@ class MinorCreditorAccountAtAGlanceResponseMapperTest {
             .organisationName("The Empire")
             .build();
 
-        MinorCreditorAccountAtAGlanceResponse dto = mapper.toDto(entity, null);
+        PartyEntity defendantParty = PartyEntity.builder()
+            .organisation(true)
+            .organisationName("Rebel Alliance")
+            .build();
+
+        MinorCreditorAccountAtAGlanceResponse dto =
+            mapper.toDto(entity, null, defendantParty);
 
         assertNotNull(dto);
 
@@ -239,7 +252,7 @@ class MinorCreditorAccountAtAGlanceResponseMapperTest {
         assertNull(defendant.getForenames().get());
         assertNull(defendant.getSurname());
         assertEquals(Boolean.TRUE, defendant.getOrganisation());
-        assertEquals("The Empire", defendant.getOrganisationName());
+        assertEquals("Rebel Alliance", defendant.getOrganisationName());
 
         // payment
         assertNotNull(dto.getPayment());

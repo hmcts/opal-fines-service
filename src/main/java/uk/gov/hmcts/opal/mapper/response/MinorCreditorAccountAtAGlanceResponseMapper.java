@@ -19,6 +19,7 @@ import uk.gov.hmcts.opal.generated.model.AddressDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.IndividualAliasCommonStrict;
 import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
+import uk.gov.hmcts.opal.generated.model.MinorCreditorAtAGlanceDefendant;
 import uk.gov.hmcts.opal.generated.model.OrganisationAliasCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommonStrict;
@@ -88,17 +89,29 @@ public interface MinorCreditorAccountAtAGlanceResponseMapper {
         @Mapping(target = "creditorAccountId", source = "entity.creditorId"),
         @Mapping(target = "version", source = "entity.versionNumber"),
 
-        @Mapping(target = "defendant.accountId", source = "entity.defendantAccountId"),
-        @Mapping(target = "defendant.accountNumber", source = "entity.defendantAccountNumber"),
-        @Mapping(target = "defendant.title", source = "entity.defendantTitle"),
-        @Mapping(target = "defendant.forenames", source = "entity.defendantForenames"),
-        @Mapping(target = "defendant.surname", source = "entity.defendantSurname"),
-        @Mapping(target = "defendant.organisation", source = "entity.creditorOrganisation"),
-        @Mapping(target = "defendant.organisationName", source = "entity.organisationName"),
+        @Mapping(target = "defendant", expression = "java(toDefendant(entity, defendantParty))"),
 
         @Mapping(target = "payment.isBacs", source = "entity.payByBacs"),
         @Mapping(target = "payment.holdPayment", source = "entity.holdPayout")
     })
-    MinorCreditorAccountAtAGlanceResponse toDto(MinorCreditorAccountAtAGlanceEntity entity, PartyEntity party);
+    MinorCreditorAccountAtAGlanceResponse toDto(
+        MinorCreditorAccountAtAGlanceEntity entity,
+        PartyEntity party,
+        PartyEntity defendantParty
+    );
+
+    @Mappings({
+        @Mapping(target = "accountId", source = "entity.defendantAccountId"),
+        @Mapping(target = "accountNumber", source = "entity.defendantAccountNumber"),
+        @Mapping(target = "title", source = "entity.defendantTitle"),
+        @Mapping(target = "forenames", source = "entity.defendantForenames"),
+        @Mapping(target = "surname", source = "entity.defendantSurname"),
+        @Mapping(target = "organisation", source = "defendantParty.organisation"),
+        @Mapping(target = "organisationName", source = "defendantParty.organisationName")
+    })
+    MinorCreditorAtAGlanceDefendant toDefendant(
+        MinorCreditorAccountAtAGlanceEntity entity,
+        PartyEntity defendantParty
+    );
 
 }
