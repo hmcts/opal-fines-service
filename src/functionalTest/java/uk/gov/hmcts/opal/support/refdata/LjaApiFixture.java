@@ -74,7 +74,7 @@ public class LjaApiFixture {
     private Optional<JsonNode> read(short id, Duration remaining) {
         Response response = withoutCredentialLogging(requests.get(), remaining)
             .get(baseUrl + "/local-justice-areas/" + id);
-        evidence(id, "Production single-LJA response", response);
+        evidence(id, response);
         assertThat(response.statusCode()).as("Production GET for LJA %s: %s", id, response.asString())
             .isIn(200, 404);
         try {
@@ -159,19 +159,19 @@ public class LjaApiFixture {
         return withoutCredentialLogging(request, REQUEST_TIMEOUT);
     }
 
-    private static RequestSpecification withoutCredentialLogging(RequestSpecification request, Duration remaining) {
+    static RequestSpecification withoutCredentialLogging(RequestSpecification request, Duration remaining) {
         // Apache's lease/connect/read timeouts are separate. Share the remaining budget between them;
         // zero means unbounded, so keep a one-millisecond floor even at the end of a poll window.
-        int timeoutMillis = (int) Math.max(1, Math.min(10_000, remaining.toMillis() / 3));
+        Duration requestTimeout = Duration.ofMillis(Math.clamp(remaining.toMillis() / 3, 1, 10_000));
         return request.config(config().logConfig(logConfig().blacklistHeader("Authorization"))
-            .httpClient(httpClientConfig().setParam("http.connection.timeout", timeoutMillis)
-                .setParam("http.socket.timeout", timeoutMillis)
-                .setParam("http.conn-manager.timeout", (long) timeoutMillis)));
+            .httpClient(httpClientConfig().connectionRequestTimeout(requestTimeout)
+                .connectTimeout(requestTimeout)
+                .readTimeout(requestTimeout)));
     }
 
-    private static void evidence(short id, String expected, Response response) {
+    private static void evidence(short id, Response response) {
         Serenity.recordReportData().withTitle("LJA " + id + " production API expected/actual")
-            .andContents("Expected: " + expected + "\nActual HTTP " + response.statusCode()
+            .andContents("Expected: Production single-LJA response\nActual HTTP " + response.statusCode()
                 + ": " + response.asString());
     }
 }

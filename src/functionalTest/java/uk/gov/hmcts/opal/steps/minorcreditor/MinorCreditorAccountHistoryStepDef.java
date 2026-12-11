@@ -227,6 +227,27 @@ public class MinorCreditorAccountHistoryStepDef extends BaseStepDef {
     }
 
     /**
+     * Requests unfiltered history for an explicit environment-specific Legacy account.
+     *
+     * @param accountId internal creditor-account identifier for the target environment.
+     */
+    @When("I request minor creditor account history for legacy account {long}")
+    public void requestLegacyMinorCreditorHistory(long accountId) {
+        getHistory(BearerTokenStepDef.getToken(), accountId, null);
+    }
+
+    /**
+     * Requests history for an explicit environment-specific Legacy account.
+     *
+     * @param accountId internal creditor-account identifier for the target environment.
+     * @param query query string to append to the request URI.
+     */
+    @When("I request minor creditor account history for legacy account {long} with query {string}")
+    public void requestLegacyMinorCreditorHistoryWithQuery(long accountId, String query) {
+        getHistory(BearerTokenStepDef.getToken(), accountId, query);
+    }
+
+    /**
      * Requests history for the seeded legacy account without an Authorization header.
      */
     @When("I request minor creditor account history for the seeded legacy minor creditor account without a token")

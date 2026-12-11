@@ -145,3 +145,18 @@ Raw results are in `target/zephyr-reports/cucumber-opal.json` (normal),
 `build/test-results/functional/opal` or `opal-tags`. Preserve them before another run overwrites them.
 Compilation, helper tests and dry runs do not establish live acceptance; run the tagged suite against
 the configured environment and inspect each scenario and its cleanup evidence.
+
+## Prosecutor publication regression
+
+The `@ProsecutorMessageConsumption` scenario publishes
+`src/functionalTest/resources/refdata/prosecutor/publication.json` to the test-support topic, polls
+`GET /prosecutors/{prosecutor_code}` for the expected prosecutor fields, then deletes the scenario-owned
+record through `/testing-support/ref-data/Prosecutor/{prosecutor_code}` and confirms it is absent. The
+fixture uses prosecutor code `318`; the scenario first confirms that code is absent and will not delete
+an existing record. Reference Data Message Consumption, the test-support endpoint, and release/auth
+configuration must be enabled on the selected service.
+
+The consumer processes messages asynchronously. `PROSECUTOR_PROCESSING_TIMEOUT_SECONDS` defaults to 660
+and `PROSECUTOR_POLL_INTERVAL_SECONDS` defaults to 1; both must be positive. Run the scenario serially
+against a disposable environment so another publisher cannot claim code `318` between the absence
+check and publication.

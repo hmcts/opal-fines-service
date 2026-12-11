@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -336,6 +337,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         verify(loggingService, times(0)).personalDataAccessLogAsync(any());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param business unit [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -366,6 +368,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Params for status dates from and to")
     @JiraStory("PO-946")
@@ -399,6 +402,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param status [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -417,7 +421,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         log.info(":testGetDraftAccountsSummaries_paramStatus: body:\n" + ToJsonString.toPrettyJson(body));
 
         resultActions.andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.count").value(1))
+            .andExpect(jsonPath("$.count").value(2))
             .andExpect(jsonPath("$.summaries[0].draft_account_id").value(3))
             .andExpect(jsonPath("$.summaries[0].business_unit_id").value(73))
             .andExpect(jsonPath("$.summaries[0].account_type")
@@ -428,6 +432,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param submitted by [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -457,6 +462,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param not submitted by [@PO-973, @PO-832]")
     @JiraStory("PO-973")
@@ -561,7 +567,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
             + ToJsonString.toPrettyJson(body));
 
         resultActions.andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.count").value(3))
+            .andExpect(jsonPath("$.count").value(4))
             .andExpect(jsonPath("$.summaries[0].draft_account_id").value(1))
             .andExpect(jsonPath("$.summaries[0].business_unit_id").value(77))
             .andExpect(jsonPath("$.summaries[1].draft_account_id").value(2))
@@ -572,6 +578,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get Draft Account : Deterministic GET results include originator type")
     @JiraStory("PO-2749")

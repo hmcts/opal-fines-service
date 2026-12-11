@@ -14,6 +14,7 @@ import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_SUSPENSE;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_SUSPENSE_ENABLED_PROPERTY;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -187,6 +188,7 @@ class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
         assertNoNoteCreated();
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-10403")
     @JiraEpic("PO-9048")
@@ -207,6 +209,7 @@ class SuspenseNotesIntegrationTest extends AbstractIntegrationTest {
         assertNoNoteCreated();
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-10403")
     @JiraEpic("PO-9048")

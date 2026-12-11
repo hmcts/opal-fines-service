@@ -43,7 +43,7 @@ Feature: Local Justice Areas Reference Data
     Then the LJA publication response status is 202
     And the LJA GET response contains the expected values
 
-  @LjaMessageConsumption @JIRA-STORY:PO-10823 @JIRA-EPIC:PO-9031
+  @LjaMessageConsumption @JIRA-STORY:PO-10823 @JIRA-EPIC:PO-9031 @ExtendedTest
   Scenario: A supplied LJA end date is ignored
     Given an LJA from the publication JSON fixture has been created and verified
     When I POST these changes to the same LJA

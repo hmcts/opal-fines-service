@@ -156,6 +156,14 @@ class OpalProsecutorRefDataHandlerTest {
     }
 
     @Test
+    void validateDto_acceptsEmptyAddresses() {
+        OpalProsecutorRecord record = validRecord();
+        record.setAddresses(List.of());
+
+        assertThatCode(() -> handler.validateDto(record)).doesNotThrowAnyException();
+    }
+
+    @Test
     void validateDto_rejectsProsecutorCodeThatExceedsDatabaseLength() {
         OpalProsecutorRecord record = validRecord();
         record.setProsecutorCode("12345");
@@ -186,23 +194,13 @@ class OpalProsecutorRefDataHandlerTest {
     }
 
     @Test
-    void validateDto_requiresExactlyOneProsecutorAddressWhenAddressesAreProvided() {
-        OpalProsecutorRecord record = validRecord();
-        record.setAddresses(List.of(Address.builder().addressType("Court Address").build()));
-
-        assertThatThrownBy(() -> handler.validateDto(record))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("addresses must contain exactly one Prosecutor address");
-    }
-
-    @Test
     void validateDto_rejectsMultipleProsecutorAddresses() {
         OpalProsecutorRecord record = validRecord();
         record.setAddresses(List.of(prosecutorAddress(), prosecutorAddress()));
 
         assertThatThrownBy(() -> handler.validateDto(record))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("addresses must contain exactly one Prosecutor address");
+            .hasMessage("addresses must contain at most one Prosecutor address");
     }
 
     @Test

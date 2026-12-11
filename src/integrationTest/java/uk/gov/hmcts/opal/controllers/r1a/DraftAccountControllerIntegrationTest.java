@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -158,6 +159,7 @@ class DraftAccountControllerIntegrationTest extends CommonDraftAccountController
     }
 
     //CEP5 - Unsupported Content Type for Response (406)
+    @Tag("ExtendedTest")
     @ParameterizedTest(name = "Unsupported accept header returns 406 [{index}]")
     @MethodSource("testCasesWithValidBodiesProvider")
     @JiraStory("PO-2719")

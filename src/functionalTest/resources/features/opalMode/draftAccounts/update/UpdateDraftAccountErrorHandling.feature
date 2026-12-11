@@ -5,7 +5,7 @@ Feature: Update Draft Account Error Handling
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
   @JIRA-STORY:PO-747 @JIRA-EPIC:PO-2220 @cleanUpData @JIRA-TEST-KEY:PO-5698
-  Scenario: Patching a draft account with invalid data is rejected
+  Scenario: Patching a draft account without an account status is rejected
     Given a draft account exists with the following details
       | source            | MAC                                     |
       | business_unit_id  | 73                                      |
@@ -15,11 +15,9 @@ Feature: Update Draft Account Error Handling
       | submitted_by      | BUUID                                   |
       | submitted_by_name | Laura Clerk                             |
     When I patch the draft account with the following details
-      | business_unit_id__ | 73                   |
-      | account_status     | Rejected             |
-      | validated_by       | BUUID_REVIEWER       |
-      | reason_text        | Reason for rejection |
-      | If-Match           | 0                    |
+      | business_unit_id | 73                   |
+      | reason_text      | Reason for rejection |
+      | If-Match         | 0                    |
     Then the request is rejected as bad request
 
   @JIRA-STORY:PO-747 @JIRA-EPIC:PO-2220 @cleanUpData @JIRA-TEST-KEY:PO-5699
