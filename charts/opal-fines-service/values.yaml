@@ -69,6 +69,8 @@ java:
           alias: SERVICEBUS_CREATE_DRAFT_ACCOUNT_QUEUE_NAME
         - name: servicebus-publish-draft-account-queue-name
           alias: SERVICEBUS_PUBLISH_DRAFT_ACCOUNT_QUEUE_NAME
+        - name: servicebus-ant-csv-file-processor-queue-name
+          alias: SERVICEBUS_ANT_CSV_PROCESSOR_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: true
     OPAL_FRONTEND_URL: https://opal-frontend{{ include `opal.envSuffix` . }}.{{ .Values.global.environment }}.apps.hmcts.net
