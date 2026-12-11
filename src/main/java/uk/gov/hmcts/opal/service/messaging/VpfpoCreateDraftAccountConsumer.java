@@ -29,8 +29,24 @@ public class VpfpoCreateDraftAccountConsumer implements QueueConsumerInterface {
 
     @Override
     public void consume(String payload) {
-        VpfpoCreateDraftAccountMessage request = parse(payload);
+        parse(payload).ifPresent(this::processRequest);
+    }
 
+    private Optional<VpfpoCreateDraftAccountMessage> parse(String payload) {
+        if (payload == null || payload.isBlank()) {
+            log.info("VPFPO draft account message payload is null or blank");
+            return Optional.empty();
+        }
+
+        try {
+            return Optional.of(objectMapper.readValue(payload, VpfpoCreateDraftAccountMessage.class));
+        } catch (JacksonException exc) {
+            log.info("VPFPO draft account message payload could not be parsed");
+            return  Optional.empty();
+        }
+    }
+
+    private void processRequest(VpfpoCreateDraftAccountMessage request) {
         if (draftAccountRepository.existsBySourceAndSourceReference(request.source(), request.sourceReference())) {
             log.info("This message was not processed: duplicate source={}, source_reference={}",
                 request.source(), request.sourceReference());
@@ -56,18 +72,6 @@ public class VpfpoCreateDraftAccountConsumer implements QueueConsumerInterface {
         }
 
         log.info("Draft account submitted: {}", converted.getDraftAccountId());
-    }
-
-    private VpfpoCreateDraftAccountMessage parse(String payload) {
-        if (payload == null || payload.isBlank()) {
-            throw new IllegalArgumentException("VPFPO draft account message payload is null or blank");
-        }
-
-        try {
-            return objectMapper.readValue(payload, VpfpoCreateDraftAccountMessage.class);
-        } catch (JacksonException exc) {
-            throw new IllegalArgumentException("VPFPO draft account message payload could not be parsed", exc);
-        }
     }
 
     private AddDraftAccountRequestDto convertRequest(VpfpoCreateDraftAccountMessage request,

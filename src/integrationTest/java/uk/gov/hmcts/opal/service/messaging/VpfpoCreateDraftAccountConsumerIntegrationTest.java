@@ -1,7 +1,7 @@
 package uk.gov.hmcts.opal.service.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
@@ -126,14 +126,12 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @Test
     @JiraEpic("PO-7459")
     @JiraStory("PO-10322")
-    void consume_throwsWhenAccountIsMissing() {
+    void consume_discardsPayloadWhenAccountIsMissing() {
         assertThat(opalLocalJusticeAreaRepository.findDraftAccountMappingByLjaCode(LJA_CODE))
             .contains(new DraftAccountMapping(BUSINESS_UNIT_ID, ENFORCING_COURT_ID));
         final long initialCount = draftAccountRepository.count();
 
-        assertThatThrownBy(() -> service.consume(payloadMissingAccount()))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("VPFPO draft account message payload could not be parsed");
+        assertThatCode(() -> service.consume(payloadMissingAccount())).doesNotThrowAnyException();
 
         assertNoDraftCreated(initialCount);
     }
@@ -141,7 +139,7 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @Test
     @JiraEpic("PO-7459")
     @JiraStory("PO-10322")
-    void consume_throwsWhenMappingIsMissing() {
+    void consume_discardsPayloadWhenMappingIsMissing() {
         assertThat(opalLocalJusticeAreaRepository.findById(UNMAPPED_LJA_CODE)).isPresent();
         assertThat(opalLocalJusticeAreaRepository.findDraftAccountMappingByLjaCode(UNMAPPED_LJA_CODE)).isEmpty();
         final long initialCount = draftAccountRepository.count();
