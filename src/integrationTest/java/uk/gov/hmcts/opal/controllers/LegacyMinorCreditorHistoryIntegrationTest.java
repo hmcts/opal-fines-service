@@ -383,7 +383,7 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
             eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class),
             eq(GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder()
                 .creditorAccountId(String.valueOf(MINOR_CREDITOR_ACCOUNT_ID)).build()), isNull())).thenReturn(
-            new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null));
+                    new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null));
         when(gatewayService.postToGateway(
             eq(LEGACY_ACTION),
             eq(MinorCreditorHistoryLegacyResponse.class),

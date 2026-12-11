@@ -140,7 +140,7 @@ class LegacyMinorCreditorServiceTest {
             MinorCreditorHistoryLegacyResponse.builder().build();
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
         stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
@@ -190,7 +190,7 @@ class LegacyMinorCreditorServiceTest {
             MinorCreditorHistoryLegacyResponse.builder().build();
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of(
                 MinorCreditorHistoryItemHistory.builder().type(TypeEnum.AMENDMENT).build(),
                 MinorCreditorHistoryItemHistory.builder().type(TypeEnum.FINANCIAL).build(),
@@ -307,7 +307,7 @@ class LegacyMinorCreditorServiceTest {
                 .build();
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, null, null, null);
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
         stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
