@@ -344,7 +344,8 @@ properties, nested tests and other test properties can still produce separate co
 To keep the context footprint small:
 
 - Reuse inherited mocks and spies, and stub their behaviour in the test when needed. Preserve real behaviour when it
-  is part of the coverage; a spy normally calls the real bean. Check shared defaults before adding new stubs.
+  is part of the coverage; a spy normally calls the real bean. Check shared defaults before adding new stubs and check 
+  whether the Mock can be added to AbstractIntegrationTest instead of the integration test subclass.
 - Add a bean override or custom `@TestPropertySource` only when the behaviour under test requires it and the shared
   setup cannot express it. Equivalent values declared through different configuration can still split the cache.
   Apply the same care to profiles, imports, dynamic properties and other context configuration.
