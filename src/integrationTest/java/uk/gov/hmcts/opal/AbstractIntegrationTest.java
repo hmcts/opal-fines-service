@@ -55,6 +55,7 @@ import uk.gov.hmcts.opal.support.UserStateStub;
 import uk.gov.hmcts.opal.util.UuidProvider;
 import org.springframework.web.client.RestClient;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
+import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthenticationService;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.repository.BusinessUnitLiteRepository;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
@@ -91,6 +92,9 @@ import uk.hmcts.zephyr.automation.junit5.extension.ZephyrAutomationExtension;
 @ExtendWith(ZephyrAutomationExtension.class)
 @SuppressWarnings({"java:S6813", "SpringJavaInjectionPointsAutowiringInspection"})
 public abstract class AbstractIntegrationTest {
+
+    @MockitoSpyBean
+    protected SystemUserAuthenticationService systemUserAuthenticationService;
 
     @MockitoBean
     protected Clock clock;

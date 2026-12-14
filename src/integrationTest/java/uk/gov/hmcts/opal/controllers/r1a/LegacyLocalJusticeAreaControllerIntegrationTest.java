@@ -288,12 +288,11 @@ class LegacyLocalJusticeAreaControllerIntegrationTest extends AbstractIntegratio
                 .content("{\"ljaCode\":\"00\"}"))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$[0].localJusticeAreaId").value(1))
-            .andExpect(jsonPath("$[0].name").value("AAAA Trial Court"))
-            .andExpect(jsonPath("$[0].addressLine1").value("Alpha Trial Courts"))
-            .andExpect(jsonPath("$[0].addressLine2").value("Court Quarter"))
-            .andExpect(jsonPath("$[0].addressLine3").value("666 Trial Street"))
-            .andExpect(jsonPath("$[0].postcode").value("TR12 1TR"));
+            .andExpect(jsonPath("$[?(@.localJusticeAreaId == 1)].name", hasItem("AAAA Trial Court")))
+            .andExpect(jsonPath("$[?(@.localJusticeAreaId == 1)].addressLine1", hasItem("Alpha Trial Courts")))
+            .andExpect(jsonPath("$[?(@.localJusticeAreaId == 1)].addressLine2", hasItem("Court Quarter")))
+            .andExpect(jsonPath("$[?(@.localJusticeAreaId == 1)].addressLine3", hasItem("666 Trial Street")))
+            .andExpect(jsonPath("$[?(@.localJusticeAreaId == 1)].postcode", hasItem("TR12 1TR")));
     }
 
     @Test
