@@ -56,3 +56,25 @@ appears in the Actions log. Confirm delivery in Teams or the flow run history.
 A partial report identifies unavailable repository results or activity counts.
 If the full card exceeds 28 KiB, Teams receives the counts and repository links.
 The Actions summary still lists every open Renovate PR from successful lookups.
+
+## Opal PR and branch review reports
+
+Two reports run daily in Fines Service using London time.
+
+| Workflow | Time | Coverage |
+| --- | --- | --- |
+| [Report long-running Opal PRs to Teams](../.github/workflows/teams-long-running-prs.yml) | 09:47 | Human-authored open PRs at least 30 days old across the eleven Task 2 repos, Opal Frontend and RM Prototype. The card includes the PR author, days open and time since the last commit. |
+| [Report stale Opal branches to Teams](../.github/workflows/teams-stale-branches.yml) | 15:47 | Branches in the eleven Task 2 repos with tips at least 30 days old that still need owner review. It links the branch and its PR when available and reports why it was selected. |
+
+Both workflows use the repository secret `OPAL_REVIEW_DIGEST_TEAMS_WEBHOOK`.
+Set it to the existing review cards' Teams Workflows webhook when the hosted
+reports are ready to post. Until the secret is configured, scheduled runs
+produce a GitHub Actions summary. Run either workflow manually with
+**Post the card to Teams** unchecked to preview its current results. To confirm
+delivery after a send, check the Teams channel or the Power Automate run.
+
+The branch report checks which tips are already on the default branch and
+looks up PR history for stale candidates. It excludes branches linked to open
+PRs, environment branches, Renovate branches and Russell's work. Failed
+repository lookups are listed explicitly. A card over 28 KiB shows repository
+counts and links to the full Actions summary.

@@ -6,9 +6,11 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.Period;
+import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
+import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountHeaderViewEntity;
@@ -47,8 +49,14 @@ public interface DefendantAccountHeaderSummaryMapper {
         @Mapping(target = "response.collectionOrder", source = "entity.collectionOrder"),
         @Mapping(target = "response.prosecutorCaseReference", source = "entity.prosecutorCaseReference"),
         @Mapping(target = "response.hasConsolidatedAccounts"),
+        @Mapping(target = "response.allowWriteoffs", source = ".", qualifiedByName = "toAllowWriteoffs"),
     })
-    DefendantAccountHeaderSummary toDto(DefendantAccountHeaderViewEntity entity);
+    DefendantAccountHeaderSummary toDto(DefendantAccountHeaderViewEntity entity, @Context boolean writeOffEnabled);
+
+    @Named("toAllowWriteoffs")
+    default Boolean toAllowWriteoffs(DefendantAccountHeaderViewEntity entity, @Context boolean writeOffEnabled) {
+        return writeOffEnabled ? Boolean.TRUE.equals(entity.getAllowWriteoffs()) : null;
+    }
 
     @Mapping(target = "welshSpeaking", constant = "N")
     BusinessUnitSummaryCommon toBusinessUnitSummary(DefendantAccountHeaderViewEntity entity);
