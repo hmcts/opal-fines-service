@@ -43,9 +43,14 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
 
     protected static final String URL_BASE = "/enforcement-accounts-types";
 
-    protected void authorizeWithPermission() {
+    private void setupUserWithAdminPermissions() {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short)1, FinesPermission.AUTO_ENFORCEMENT);
+        userStateStub.addAdminPermissions(FinesPermission.AUTO_ENFORCEMENT);
+    }
+
+    private void setupUserWithNonAdminPermissions() {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions((short) 1, FinesPermission.AUTO_ENFORCEMENT);
     }
 
     protected void authoriseNoPermissions() {
@@ -86,7 +91,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9459")
         void patch_updatesSingleObjectOnly() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -123,7 +128,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9460")
         void patch_updatesMultipleObjects() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -168,7 +173,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9453")
         void patch_updatingALowValueToHaveNullMinimumBalanceShouldError() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -205,7 +210,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9457")
         void patch_highPathNullBalanceAllowed() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -240,7 +245,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9455")
         void patch_versionNumberMisMatch() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -279,7 +284,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9452")
         void patch_enforcementAccountTypeNotFound() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -346,12 +351,49 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         }
 
         @Test
+        @DisplayName("OPAL: PATCH Enforcement Account Types - Valid permissions on non-admin BU returns an error")
+        @JiraStory("PO-2435")
+        @JiraEpic("PO-2433")
+        @JiraTestKey("PO-9454")
+        void patch_validPermissionsOnWrongBusinessUnitReturnsError() throws Exception {
+            setupUserWithNonAdminPermissions(); // Auto enforcement permission
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(userStateStub.getBearerToken());
+
+            List<EnforcementAccountTypeCommon> body = List.of(
+                EnforcementAccountTypeCommon.builder()
+                    .id(1L)
+                    .version(1L)
+                    .minimumBalance(new BigDecimal("200"))
+                    .build()
+            );
+            ResultActions res = mockMvc.perform(
+                patch(URL_BASE)
+                    .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                    .headers(headers)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(toJsonString(body))
+            );
+
+            res.andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.retriable").value("false"))
+                .andExpect(jsonPath("$.detail")
+                    .value("You do not have permission to access this resource"));
+
+            assertEnforcementAccountType(1, 1L, null);
+            assertEnforcementAccountType(2, 1L, null);
+            assertEnforcementAccountType(3, 1L, null);
+        }
+
+        @Test
         @DisplayName("OPAL: PATCH Enforcement Account Types - Transaction rolled back on mixed success")
         @JiraStory("PO-2435")
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9451")
         void patch_rollsbackOnMixedSuccessNullMinBalance() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -402,7 +444,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9458")
         void patch_rollsbackOnMixedSuccessVersionMismatch() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -453,7 +495,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9456")
         void patch_minBalanceNumericValidation() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());
@@ -496,7 +538,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9461")
         void getAllEnforcementAccountTypes_FeatureOff_404() throws Exception {
-            authorizeWithPermission(); // Auto enforcement permission
+            setupUserWithAdminPermissions(); // Auto enforcement permission
 
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userStateStub.getBearerToken());

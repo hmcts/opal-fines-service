@@ -40,6 +40,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitType;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
@@ -228,6 +229,10 @@ public class UserStateStub {
             .forEach(aShort -> businessUnitUsers.add(
                 createBusinessUnitUser("L0" + aShort + "JG", aShort, createAllPermissions())));
 
+        businessUnitUsers.add(
+            createBusinessUnitUser("ADMIN", (short)-1, Set.of(), true)
+        );
+
         Map<Domain, DomainBusinessUnitUsers> domains = new EnumMap<>(Domain.class);
         domains.put(
             Domain.FINES,
@@ -260,10 +265,16 @@ public class UserStateStub {
 
     private BusinessUnitUser createBusinessUnitUser(String businessUnitUserId, short businessUnitId,
         Set<Permission> permissions) {
+        return createBusinessUnitUser(businessUnitUserId, businessUnitId, permissions, false);
+    }
+
+    private BusinessUnitUser createBusinessUnitUser(String businessUnitUserId, short businessUnitId,
+        Set<Permission> permissions, boolean isAdmin) {
         return BusinessUnitUser.builder()
             .businessUnitUserId(businessUnitUserId)
             .businessUnitId(businessUnitId)
             .permissions(new HashSet<>(permissions))
+            .businessUnitType(isAdmin ? BusinessUnitType.ADMIN : BusinessUnitType.ACCOUNTING_DIVISION)
             .build();
     }
 
@@ -294,6 +305,26 @@ public class UserStateStub {
         if (businessUnitUserOpt.isEmpty()) {
             BusinessUnitUser businessUnitUser =
                 createBusinessUnitUser("L0" + businessUnitId + "JG", businessUnitId, permissions);
+            businessUnitUsers.getBusinessUnitUsers().add(businessUnitUser);
+            return;
+        }
+        businessUnitUserOpt.get().getPermissions().addAll(permissions);
+    }
+
+    public void addAdminPermissions(FinesPermission... values) {
+        Set<Permission> permissions = Arrays.stream(values)
+            .map(this::createPermission)
+            .collect(Collectors.toSet());
+        short adminBusinessUnitID = (short)-1;
+
+        DomainBusinessUnitUsers businessUnitUsers = getDomainBusinessUnitUsers();
+
+        Optional<BusinessUnitUser> businessUnitUserOpt =
+            businessUnitUsers.getBusinessUnitUserForBusinessUnit(adminBusinessUnitID);
+
+        if (businessUnitUserOpt.isEmpty()) {
+            BusinessUnitUser businessUnitUser =
+                createBusinessUnitUser("ADMIN", adminBusinessUnitID, permissions, true);
             businessUnitUsers.getBusinessUnitUsers().add(businessUnitUser);
             return;
         }
