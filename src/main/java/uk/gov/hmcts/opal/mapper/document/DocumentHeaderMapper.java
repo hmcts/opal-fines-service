@@ -22,7 +22,8 @@ public interface DocumentHeaderMapper {
     @Mapping(target = "unitAddressLine5.en", source = "addressEn.addressLine5")
     @Mapping(target = "unitAddressLine5.cy", source = "addressCy.addressLine5")
     @Mapping(target = "unitPostcode", source = "postcode")
-    @Mapping(target = "unitTelephoneNumber", source = "telephone")
+    @Mapping(target = "unitTelephoneNumber1", source = "telephone1")
+    @Mapping(target = "unitTelephoneNumber2", source = "telephone2")
     @Mapping(target = "unitEmail", source = "emailAddress")
     Header toHeader(DocumentHeaderEntity entity);
 }

@@ -21,7 +21,8 @@ class DocumentHeaderMapperTest {
             .addressEn(new DocumentHeaderAddress("EN 1", "EN 2", "EN 3", "EN 4", "EN 5"))
             .addressCy(new DocumentHeaderAddress("CY 1", "CY 2", "CY 3", "CY 4", "CY 5"))
             .postcode("TE1 1ST")
-            .telephone("01632 960001")
+            .telephone1("01632 960001")
+            .telephone2("01632 960002")
             .emailAddress("unit@example.invalid")
             .build();
 
@@ -33,7 +34,8 @@ class DocumentHeaderMapperTest {
             .unitAddressLine4(new LocalisedText("EN 4", "CY 4"))
             .unitAddressLine5(new LocalisedText("EN 5", "CY 5"))
             .unitPostcode("TE1 1ST")
-            .unitTelephoneNumber("01632 960001")
+            .unitTelephoneNumber1("01632 960001")
+            .unitTelephoneNumber2("01632 960002")
             .unitEmail("unit@example.invalid")
             .build());
     }
