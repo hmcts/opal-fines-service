@@ -284,23 +284,11 @@ public class OpalDefendantAccountPartyService implements DefendantAccountPartySe
             .ifPresent(dap::setAssociationType);
         dap.setDebtor(request.getIsDebtor());
 
-        PartyDetailsCommonStrict requestPartyDetails = request.getPartyDetails();
-        String requestOrganisationName = Optional.ofNullable(requestPartyDetails)
-            .map(PartyDetailsCommonStrict::getOrganisationDetails)
-            .map(OpalDefendantAccountPartyService::value)
-            .map(OrganisationDetailsCommonStrict::getOrganisationName)
-            .orElse("");
-        log.debug("replaceDefendantAccountParty:     request org: {}", requestOrganisationName);
-        log.debug("replaceDefendantAccountParty:  pre-update org: {}, party id: {}",
-            party.getOrganisationName(),
-            party.getPartyId());
+        log.debug("replaceDefendantAccountParty: party id: {}", party.getPartyId());
 
         OpalDefendantAccountBuilders.applyPartyCoreReplace(party, partyDetails);
         OpalDefendantAccountBuilders.applyPartyAddressReplace(party, request.getAddress());
         OpalDefendantAccountBuilders.applyPartyContactReplace(party, value(request.getContactDetails()));
-
-        log.debug("replaceDefendantAccountParty: post-update org: {}, party id: {}", party.getOrganisationName(),
-            party.getPartyId());
 
         boolean isDebtor = Boolean.TRUE.equals(request.getIsDebtor());
         replaceDebtorDetail(party.getPartyId(), value(request.getVehicleDetails()), value(request.getEmployerDetails()),
