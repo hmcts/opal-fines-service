@@ -33,8 +33,12 @@ public class Header {
     @JsonProperty("unit_postcode")
     private String unitPostcode;
 
-    @JsonProperty("unit_telephone_number")
-    private String unitTelephoneNumber;
+    @JsonProperty("unit_telephone_number_1")
+    private String unitTelephoneNumber1;
+
+
+    @JsonProperty("unit_telephone_number_2")
+    private String unitTelephoneNumber2;
 
     @JsonProperty("unit_email")
     private String unitEmail;

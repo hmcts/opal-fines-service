@@ -39,10 +39,10 @@ public class DocumentHeaderEntity {
         foreignKey = @ForeignKey(name = "dh_business_unit_id_fk"))
     private BusinessUnitEntity businessUnit;
 
-    @Column(name = "name_en", length = 50, nullable = false)
+    @Column(name = "name_en", length = 100, nullable = false)
     private String nameEn;
 
-    @Column(name = "name_cy", length = 50)
+    @Column(name = "name_cy", length = 100)
     private String nameCy;
 
     @JdbcTypeCode(SqlTypes.JSON)
@@ -56,8 +56,11 @@ public class DocumentHeaderEntity {
     @Column(name = "postcode", length = 10, nullable = false)
     private String postcode;
 
-    @Column(name = "telephone", length = 35, nullable = false)
-    private String telephone;
+    @Column(name = "telephone_1", length = 35, nullable = false)
+    private String telephone1;
+
+    @Column(name = "telephone_2", length = 35, nullable = false)
+    private String telephone2;
 
     @Column(name = "email_address", length = 80, nullable = false)
     private String emailAddress;
