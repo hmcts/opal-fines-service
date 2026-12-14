@@ -1,6 +1,5 @@
 package uk.gov.hmcts.opal.service.messaging;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jms.JmsException;
@@ -17,14 +16,21 @@ import uk.gov.hmcts.opal.exception.AntCsvFileProcessorQueueException;
 
 @Component
 @Slf4j(topic = "opal.AntCsvFileProcessorQueuePublisher")
-@RequiredArgsConstructor
 public class AntCsvFileProcessorQueuePublisherImpl implements AntCsvFileProcessorQueuePublisher {
 
-    @Qualifier("antCsvFileProcessorQueuePublisher")
     private final JmsTemplate jmsTemplate;
     private final ObjectMapper objectMapper;
     private final AntCsvProcessorServiceBusProperties properties;
     private final FeatureToggleApi featureToggleApi;
+
+    public AntCsvFileProcessorQueuePublisherImpl(
+        @Qualifier("antCsvFileProcessorQueuePublisher") JmsTemplate jmsTemplate,
+        ObjectMapper objectMapper, AntCsvProcessorServiceBusProperties properties, FeatureToggleApi featureToggleApi) {
+        this.jmsTemplate = jmsTemplate;
+        this.objectMapper = objectMapper;
+        this.properties = properties;
+        this.featureToggleApi = featureToggleApi;
+    }
 
     @Override
     public void publish(AntCsvFileProcessorQueueMessage message) {
