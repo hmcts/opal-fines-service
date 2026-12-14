@@ -76,7 +76,7 @@ public class DefendantTransactionEntity {
     @Column(name = "payment_reference", length = 10)
     private String paymentReference;
 
-    @Column(name = "text", length = 50)
+    @Column(name = "text", length = 100)
     private String text;
 
     @Column(name = "status", length = 1)
