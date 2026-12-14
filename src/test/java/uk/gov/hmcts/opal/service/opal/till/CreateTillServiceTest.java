@@ -32,20 +32,25 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
-import uk.gov.hmcts.opal.common.util.SecurityUtil;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
+import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
 import uk.gov.hmcts.opal.entity.PaymentReceivedFrom;
 import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.TransferSource;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.generated.model.TillsCreateAdditionalInformation;
+import uk.gov.hmcts.opal.generated.model.TillsCreatePayerType;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentDetails;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentIn;
-import uk.gov.hmcts.opal.generated.model.TillsCreatePayerType;
 import uk.gov.hmcts.opal.generated.model.TillsCreateRequest;
 import uk.gov.hmcts.opal.mapper.till.CreateTillMapper;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
@@ -53,7 +58,6 @@ import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.gov.hmcts.opal.service.report.PreAllocatedCashTillService;
-import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class CreateTillServiceTest {
@@ -126,7 +130,7 @@ class CreateTillServiceTest {
         givenUserDetails();
         when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(businessUnit));
         when(tillRepository.getNextTillNumber(BUSINESS_UNIT_ID)).thenReturn(42L);
-        when(createTillMapper.toTillEntity(eq(businessUnit), eq("7"), eq("Test User"), eq((short) 42),
+        when(createTillMapper.toTillEntity(eq(businessUnit), eq("BU10USER"), eq("Test User"), eq((short) 42),
             eq(new BigDecimal("25.00")), eq((short) 2), eq(NOW))).thenReturn(persistedTill);
         when(tillRepository.save(persistedTill)).thenReturn(persistedTill);
         when(createTillMapper.toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), any(), any()))
@@ -138,7 +142,7 @@ class CreateTillServiceTest {
         service.createTill(request);
 
         // Assert
-        verify(createTillMapper).toTillEntity(businessUnit, "7", "Test User", (short) 42,
+        verify(createTillMapper).toTillEntity(businessUnit, "BU10USER", "Test User", (short) 42,
             new BigDecimal("25.00"), (short) 2, NOW);
         verify(tillRepository).save(persistedTill);
 
@@ -260,6 +264,25 @@ class CreateTillServiceTest {
         verifyNoPersistence();
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t"})
+    void createTill_rejectsMissingOrBlankBusinessUnitUserId(String identifier) {
+        givenPermission();
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        when(userState.getName()).thenReturn("Test User");
+        when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(
+            BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build()));
+        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(
+            DomainBusinessUnitUsers.builder().businessUnitUsers(List.of(
+                new BusinessUnitUser(identifier, BUSINESS_UNIT_ID, Collections.emptySet()))).build());
+
+        assertThatThrownBy(() -> service.createTill(request(finesPayment(99L))))
+            .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoPersistence();
+    }
+
     private void verifyNoPersistence() {
         verify(tillRepository, never()).getNextTillNumber(any());
         verify(tillRepository, never()).save(any());
@@ -277,6 +300,10 @@ class CreateTillServiceTest {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.getUserId()).thenReturn(7L);
         when(userState.getName()).thenReturn("Test User");
+        when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(
+            DomainBusinessUnitUsers.builder().businessUnitUsers(List.of(
+                new BusinessUnitUser("OTHERBU", (short) 20, Collections.emptySet()),
+                new BusinessUnitUser("BU10USER", BUSINESS_UNIT_ID, Collections.emptySet()))).build());
     }
 
     private static TillsCreateRequest request(TillsCreatePaymentIn... payments) {
@@ -284,7 +311,7 @@ class CreateTillServiceTest {
     }
 
     private static TillsCreateRequest request(TillsCreateAdditionalInformation additionalInformation,
-                                              TillsCreatePaymentIn... payments) {
+        TillsCreatePaymentIn... payments) {
         return TillsCreateRequest.builder()
             .businessUnitId(BUSINESS_UNIT_ID)
             .paymentsIn(List.of(payments))
@@ -297,7 +324,7 @@ class CreateTillServiceTest {
     }
 
     private static TillsCreatePaymentIn payment(TillsCreatePaymentDetails.DestinationTypeEnum destinationType,
-                                                Long defendantAccountId) {
+        Long defendantAccountId) {
         return TillsCreatePaymentIn.builder()
             .defendantAccountId(defendantAccountId)
             .paymentDetails(TillsCreatePaymentDetails.builder()
