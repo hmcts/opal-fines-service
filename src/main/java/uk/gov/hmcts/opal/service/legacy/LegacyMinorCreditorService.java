@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.service.legacy;
 
+import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -100,6 +102,11 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
                 null
             );
 
+        if (response.hasErrorResponse()
+            && "-20013".equals(response.responseEntity.getErrorResponse().getErrorCode())) {
+            throw new EntityNotFoundException("Minor creditor account not found");
+        }
+
         checkResponseForError(response, "getMinorCreditorAtAGlance");
 
         return atAGlanceResponseMapper.toDto(response.responseEntity);
@@ -109,13 +116,7 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
     public MinorCreditorAccountHeaderSummaryResponse getHeaderSummary(Long minorCreditorAccountId) {
 
         Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> response =
-            gatewayService.postToGateway(GET_MINOR_CREDITORS_ACCOUNT_HEADER_SUMMARY,
-                GetMinorCreditorAccountHeaderSummaryLegacyResponse.class,
-                GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder()
-                    .creditorAccountId(String.valueOf(minorCreditorAccountId))
-                    .build(),
-                null
-            );
+            fetchLegacyHeaderSummary(minorCreditorAccountId);
 
         checkResponseForError(response, "getHeaderSummary");
 
@@ -169,9 +170,10 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
         if (mappedResponse != null) {
             Optional<CreditorAccountEntity> creditorAccount =
                 creditorAccountRepository.findById(minorCreditorAccountId);
-            mappedResponse.setBusinessUnitId(
-                creditorAccount.map(CreditorAccountEntity::getBusinessUnitId).orElse(null)
-            );
+
+            Short businessUnitId = resolveLegacyBusinessUnitId(minorCreditorAccountId);
+            mappedResponse.setBusinessUnitId(businessUnitId);
+
             mappedResponse.setRepayment(
                 creditorAccount.map(CreditorAccountEntity::isRepayment).orElse(false)
             );
@@ -196,6 +198,10 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             );
 
         checkResponseForError(response, "getMinorCreditorHistory");
+
+        if (historyIsEmpty(response.responseEntity)) {
+            getMinorCreditorAtAGlance(minorCreditorAccountId); // throws if account is missing
+        }
 
         return minorCreditorHistoryMapper.toOpal(response.responseEntity);
     }
@@ -257,7 +263,7 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             .orElse(List.of())
             .stream()
             .map(legacy -> MinorCreditorAccountSearchResultMinorCreditor.builder()
-                .creditorAccountId(legacy.getCreditorAccountId())
+                .creditorAccountId(formatMinorCreditorAccountId(legacy.getCreditorAccountId()))
                 .accountNumber(legacy.getAccountNumber())
                 .organisation(legacy.isOrganisation())
                 .organisationName(legacy.getOrganisationName())
@@ -286,6 +292,11 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             .creditorAccounts(mappedAccounts)
             .build();
     }
+    
+    private static boolean historyIsEmpty(MinorCreditorHistoryLegacyResponse response) {
+        return response != null
+            && (response.getHistoryItems() == null || response.getHistoryItems().isEmpty());
+    }
 
     private static <T> void checkResponseForError(Response<T> response, String method) {
         if (response.isError()) {
@@ -297,25 +308,73 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
             } else if (response.isLegacyFailure()) {
                 log.error(":{}: Legacy Failure: Body:\n{}", method, response.body);
                 throw createGatewayException(response.code, "Legacy gateway returned failure", response.body, null);
+            } else if (response.body == null) {
+                log.info("Account not found");
+                throw new EntityNotFoundException(method + " Account not found");
             }
-            log.error(":{}: Generic Legacy gateway error occurred", method);
+            log.error(":{}: Legacy Gateway Error: Body:\n{}", method, response.body);
             throw createGatewayException(response.code, "Legacy gateway error", response.body, null);
         } else if (response.isSuccessful()) {
             log.info(":{}: Legacy Gateway response: Success.", method);
         }
     }
 
-    private static RuntimeException createGatewayException(HttpStatusCode status, String fallbackStatusText,
-        String responseBody, Throwable exception) {
+    private static RuntimeException createGatewayException(
+        HttpStatusCode status,
+        String fallbackStatusText,
+        String responseBody,
+        Throwable exception
+    ) {
         HttpStatusCode statusCode =
             status == null || status == HttpStatus.OK ? HttpStatus.INTERNAL_SERVER_ERROR : status;
-
         String statusText =
             exception != null && exception.getMessage() != null ? exception.getMessage() : fallbackStatusText;
-
-        byte[] body = responseBody == null ? null : responseBody.getBytes(StandardCharsets.UTF_8);
-
+        byte[] body = responseBody == null ? "null".getBytes(StandardCharsets.UTF_8)
+            : responseBody.getBytes(StandardCharsets.UTF_8);
         return HttpServerErrorException.create(statusCode, statusText, HttpHeaders.EMPTY, body, StandardCharsets.UTF_8);
     }
 
+    // TODO: Temporary workaround:
+    //  Legacy search returns unprefixed creditor IDs, but the detail endpoints require the canonical legacy format
+    private String formatMinorCreditorAccountId(String minorCreditorAccountId) {
+        if (minorCreditorAccountId == null || !minorCreditorAccountId.matches("[0-9]{11,13}")) {
+            return minorCreditorAccountId;
+        }
+
+        return "2" + StringUtils.leftPad(minorCreditorAccountId, 13, '0');
+    }
+
+    private Short resolveLegacyBusinessUnitId(Long minorCreditorAccountId) {
+        try {
+            Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> response =
+                fetchLegacyHeaderSummary(minorCreditorAccountId);
+
+            if (response != null) {
+                checkResponseForError(response, "resolveLegacyBusinessUnitId");
+
+                if (response.isSuccessful() && response.responseEntity != null
+                    && response.responseEntity.getBusinessUnit() != null) {
+                    return Short.parseShort(response.responseEntity.getBusinessUnit().getBusinessUnitId());
+                }
+            }
+        } catch (RuntimeException exception) {
+            log.warn(":resolveLegacyBusinessUnitId: Unable to resolve business unit for creditor account {}, cause={}",
+                minorCreditorAccountId, exception.getClass().getSimpleName());
+            return null;
+        }
+
+        log.warn(":resolveLegacyBusinessUnitId: Missing or unsuccessful legacy business unit for creditor account {}",
+            minorCreditorAccountId);
+        return null;
+    }
+
+    private Response<GetMinorCreditorAccountHeaderSummaryLegacyResponse> fetchLegacyHeaderSummary(Long accountId) {
+        return gatewayService.postToGateway(GET_MINOR_CREDITORS_ACCOUNT_HEADER_SUMMARY,
+            GetMinorCreditorAccountHeaderSummaryLegacyResponse.class,
+            GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder()
+                .creditorAccountId(String.valueOf(accountId))
+                .build(),
+            null
+        );
+    }
 }

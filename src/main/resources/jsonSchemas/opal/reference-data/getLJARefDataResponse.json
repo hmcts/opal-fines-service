@@ -37,13 +37,13 @@
         "address_line_1": {
           "type": "string",
           "description": "The first line of the address of the LJA"
-        },
-        "required": [
-          "local_justice_area_id",
-          "name",
-          "address_line_1"
-        ]
-      }
+        }
+      },
+      "required": [
+        "local_justice_area_id",
+        "name",
+        "address_line_1"
+      ]
     }
   }
 }

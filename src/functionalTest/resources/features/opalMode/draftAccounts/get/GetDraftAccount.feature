@@ -70,9 +70,3 @@ Feature: Retrieve Draft Account
 
     # DraftAccountReadSecurityIT verifies no PDPO publisher calls for this rejected request.
     # In master builds #2558 and #2615, a later shared-staging audit included this draft ID.
-
-  @JIRA-STORY:PO-2360 @JIRA-LABEL:personal-data-processing-logging @cleanUpData @JIRA-EPIC:PO-2355 @JIRA-TEST-KEY:PO-5640
-  Scenario: An invalid token cannot create a draft account in the retrieval flow
-    # PDPO non-emission is verified in DraftAccountCreationSecurityIT without shared-environment log traffic.
-    When I attempt to create a draft account with an invalid token
-    Then the request is rejected as unauthorized

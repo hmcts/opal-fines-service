@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://opal-fines-service/createDefendantAccountLegacyRequest.json",
   "type": ["object", "null"],
   "properties": {
     "business_unit_id": {

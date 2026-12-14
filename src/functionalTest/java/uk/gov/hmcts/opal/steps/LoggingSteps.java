@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -53,7 +54,18 @@ public class LoggingSteps extends BaseStepDef {
             .map(Integer::parseInt)
             .orElse(1000);
 
+    private final LongSupplier nanoTime;
+    private final Runnable pauseBeforeRetry;
     private JsonNode latestPdpoSearchResponse;
+
+    public LoggingSteps() {
+        this(System::nanoTime, LoggingSteps::sleepBeforeRetry);
+    }
+
+    LoggingSteps(LongSupplier nanoTime, Runnable pauseBeforeRetry) {
+        this.nanoTime = nanoTime;
+        this.pauseBeforeRetry = pauseBeforeRetry;
+    }
 
     /**
      * Stores an invalid bearer token in the Serenity session for the current scenario.
@@ -201,76 +213,6 @@ public class LoggingSteps extends BaseStepDef {
         assertPdpoOperation(businessIdentifier, category,
             scenarioContext().getCreatedMinorCreditorAccountIdOrFail().toString(),
             PdplIdentifierType.MINOR_CREDITOR.name());
-    }
-
-    /**
-     * Checks for unwanted logs throughout the asynchronous logging observation window.
-     *
-     * @param businessIdentifier operation that must not be recorded for the scenario's company account.
-     */
-    @Then("the logging service does not emit {string} for the created minor creditor account")
-    public void loggingServiceDoesNotEmitMinorCreditorOperation(String businessIdentifier) {
-        Map<String, Object> criteria = pdpoSearchCriteria(businessIdentifier,
-            scenarioContext().getCreatedMinorCreditorAccountIdOrFail().toString(),
-            PdplIdentifierType.MINOR_CREDITOR.name());
-        assertNoPdpoLogs(criteria);
-    }
-
-    /**
-     * Checks that no matching logs appear throughout the asynchronous logging observation window.
-     *
-     * @param createdById actor identifier to search for, including invalid-token test identifiers.
-     * @param createdByType actor identifier type used by the logging service.
-     * @param businessIdentifier operation that must not have been logged.
-     */
-    @Then("no PDPO logs exist for created_by id {string}, type {string} and business_identifier {string}")
-    public void noPdpoLogsExistForCreatedBy(String createdById, String createdByType, String businessIdentifier) {
-        assertNoPdpoLogs(Map.of(
-            "created_by", Map.of("id", createdById, "type", createdByType),
-            "business_identifier", businessIdentifier
-        ));
-    }
-
-    /**
-     * Checks for unwanted draft-account logs regardless of which actor was recorded.
-     *
-     * @param draftAccountId account targeted by the rejected request.
-     * @param businessIdentifier operation that must not have been logged.
-     */
-    @Then("no PDPO logs exist for draft account {string} and business_identifier {string}")
-    public void noPdpoLogsExistForDraftAccount(String draftAccountId, String businessIdentifier) {
-        assertNoPdpoLogs(Map.of(
-            "business_identifier", businessIdentifier,
-            "individual_identifier", draftAccountId,
-            "individual_type", PdplIdentifierType.DRAFT_ACCOUNT.name()
-        ));
-    }
-
-    /**
-     * Checks for unwanted logs concerning the scenario's newly created draft account.
-     *
-     * @param businessIdentifier operation that must not have been logged.
-     */
-    @Then("no PDPO logs exist for the created draft account and business_identifier {string}")
-    public void noPdpoLogsExistForCreatedDraftAccount(String businessIdentifier) {
-        noPdpoLogsExistForDraftAccount(scenarioContext().getLastDraftAccountIdOrFail(), businessIdentifier);
-    }
-
-    private void assertNoPdpoLogs(Map<String, Object> criteria) {
-        observePdpoLogs(criteria, JsonNode::isEmpty, "Unexpected PDPO logs matching ");
-    }
-
-    private void observePdpoLogs(Map<String, Object> criteria, Predicate<JsonNode> acceptable, String failureMessage) {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(DEFAULT_TIMEOUT_SECONDS);
-        while (true) {
-            JsonNode response = searchPdpoLogs(criteria);
-            assertTrue(response.isArray(), "Expected a PDPO search response array but received: " + response);
-            assertTrue(acceptable.test(response), failureMessage + criteria + ": " + response);
-            if (System.nanoTime() >= deadline) {
-                return;
-            }
-            sleepBeforeRetry();
-        }
     }
 
     private void assertPdpoOperation(String businessIdentifier, String category, String individualId,
@@ -435,16 +377,16 @@ public class LoggingSteps extends BaseStepDef {
     private JsonNode waitForPdpoLogs(Map<String, Object> criteria, Predicate<JsonNode> matches,
         String expectation) {
         long timeoutNanos = TimeUnit.SECONDS.toNanos(DEFAULT_TIMEOUT_SECONDS);
-        long deadline = System.nanoTime() + timeoutNanos;
+        long deadline = nanoTime.getAsLong() + timeoutNanos;
         JsonNode lastResponse = null;
 
-        while (System.nanoTime() < deadline) {
+        while (nanoTime.getAsLong() < deadline) {
             lastResponse = searchPdpoLogs(criteria);
             if (matches.test(lastResponse)) {
                 return lastResponse;
             }
 
-            sleepBeforeRetry();
+            pauseBeforeRetry.run();
         }
 
         String lastBody = lastResponse == null ? "<no response>" : lastResponse.toString();

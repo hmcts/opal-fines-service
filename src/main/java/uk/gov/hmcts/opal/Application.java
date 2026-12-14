@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import uk.gov.hmcts.common.exceptions.StandardExceptionHandler;
 import uk.gov.hmcts.opal.common.controllers.advice.OpalGlobalExceptionHandler;
 import uk.gov.hmcts.opal.config.FeignConfiguration;
+import uk.gov.hmcts.opal.util.TaskRunnerUtil;
 
 @SpringBootApplication(
     scanBasePackages = {
@@ -33,6 +34,10 @@ public class Application {
     static final String AUTOMATED_TASK_PROPERTY = "opal.automated-task";
 
     public static void main(final String[] args) {
+        if (TaskRunnerUtil.isAutomatedTask(args)) {
+            System.exit(TaskRunnerUtil.runAutomatedTaskWithSpring(args));
+        }
+
         SpringApplication.run(Application.class, args);
     }
 

@@ -63,6 +63,8 @@ java:
           alias: DOCMOSIS_API_KEY
         - name: docmosis-endpoint
           alias: DOCMOSIS_ENDPOINT
+        - name: servicebus-create-draft-account-queue-name
+          alias: SERVICEBUS_CREATE_DRAFT_ACCOUNT_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: true
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
@@ -74,6 +76,7 @@ java:
     OPAL_FILE_HANDLER_SERVICE_API_URL: https://opal-file-handler-service.{{ ternary `staging` .Values.global.environment (eq .Values.global.environment `stg`) }}.platform.hmcts.net
     INTERFACE_FILE_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
     REPORT_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
+    CREATE_DRAFT_ACCOUNT_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
     FLYWAY_LOCATIONS: classpath:db/migration/ddl,classpath:db/migration/data/allEnvs
     SERVICEBUS_LOGGING_PDPL_PROTOCOL: amqps
     SERVICEBUS_PROTOCOL: amqps

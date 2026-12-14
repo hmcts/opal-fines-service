@@ -14,7 +14,7 @@ paths:
       tags:
         - Suspense Accounts
       summary: Get suspense item summary
-      description: Get suspense item summary
+      description: Returns the suspense item summary. The ETag is `"1"` when no version is stored.
       operationId: getSuspenseItemSummary
       security:
         - permissions: [
@@ -99,10 +99,9 @@ paths:
           'Manage Suspense Items' ]
       parameters:
         - in: header
-          name: BusinessUnitId
+          name: Business-Unit-Id
           schema:
-            type: integer
-            format: int64
+            $ref: './types.yaml#/components/schemas/BusinessUnitId'
           required: true
         - in: path
           name: suspenseItemId
@@ -140,6 +139,12 @@ paths:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         '404':
           description: Not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '408':
+          description: Request Timeout
           content:
             application/problem+json:
               schema:

@@ -24,12 +24,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
@@ -37,6 +39,8 @@ import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
+import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -62,9 +66,48 @@ class OpalDefendantAccountImpositionsIntegrationTest extends AbstractIntegration
     @MockitoBean
     private LoggingService loggingService;
 
+    @Autowired
+    private ResultOpalRepository opalResults;
+
+    @Autowired
+    private ResultLegacyRepository legacyResults;
+
     @BeforeEach
     void setUpLogging() {
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+    }
+
+    @Test
+    @Transactional
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-10769")
+    void getImpositions_usesOpalResultTitleWhenLegacyDiffers() throws Exception {
+        var opalResult = opalResults.findById("IGR001").orElseThrow();
+        opalResult.setResultTitle("Opal title");
+        opalResults.saveAndFlush(opalResult);
+        var legacyResult = legacyResults.findById("IGR001").orElseThrow();
+        legacyResult.setResultTitle("Legacy title");
+        legacyResults.saveAndFlush(legacyResult);
+
+        performGetImpositions(551002L)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.impositions", hasSize(1)))
+            .andExpect(jsonPath("$.impositions[0].imposition.result_title").value("Opal title"));
+    }
+
+    @Test
+    @Transactional
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-10769")
+    void getImpositions_includesResultAbsentFromLegacy() throws Exception {
+        legacyResults.deleteById("IGR001");
+        legacyResults.flush();
+
+        performGetImpositions(551002L)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.impositions", hasSize(1)))
+            .andExpect(jsonPath("$.impositions[0].imposition.result_id").value("IGR001"))
+            .andExpect(jsonPath("$.impositions[0].imposition.result_title").value("Imposition Graph Result"));
     }
 
     @Test

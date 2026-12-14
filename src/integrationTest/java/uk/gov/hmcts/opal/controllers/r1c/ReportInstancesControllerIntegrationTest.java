@@ -21,6 +21,7 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -294,6 +295,7 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.retriable").value(false));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2252")
     @JiraEpic("PO-2248")
@@ -428,6 +430,7 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
         resultActions.andExpect(status().isUnprocessableContent());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2252")
     @JiraEpic("PO-2248")
@@ -467,6 +470,7 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
             .andExpect(jsonPath("$.retriable").value(true));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2252")
     @JiraEpic("PO-2248")

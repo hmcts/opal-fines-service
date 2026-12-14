@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.io.InputStream;
 import java.time.Clock;
 import java.time.Duration;
@@ -56,6 +59,9 @@ class GenericReportServiceTest extends AbstractIntegrationTest {
 
     @Autowired
     private ReportRepository reportRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @MockitoBean
     private ReportBlobStore blobStore;
@@ -148,20 +154,26 @@ class GenericReportServiceTest extends AbstractIntegrationTest {
     @JiraStory("PO-2257")
     @JiraEpic("PO-2627")
     @JiraTestKey("PO-6320")
-    void generateReportInstanceContent_persistsReadyInstance_errorCase() {
+    void generateReportInstanceContent_replacesStoredErrorWhenUploadFails() {
         //Arrange
-        ReportEntity report = reportRepository.save(buildReportEntity("fp_register"));
-        ReportInstanceEntity instance = reportInstanceRepository.save(buildReportInstanceEntity(report));
-        when(blobStore.storeReport(any(InputStream.class))).thenThrow(new RuntimeException());
+        ReportEntity report = reportRepository.findById("fp_register").orElseThrow();
+        Long instanceId = reportInstanceRepository.saveAndFlush(buildReportInstanceEntity(report))
+            .getReportInstanceId();
+        entityManager.clear();
+        when(blobStore.storeReport(any(InputStream.class)))
+            .thenThrow(new IllegalStateException("Blob store unavailable"));
 
         //Act
         assertThrows(ReportGenerationException.class,
-            () -> service.generateReportInstanceContent(instance.getReportInstanceId()));
+            () -> service.generateReportInstanceContent(instanceId));
 
         //Assert
-        ReportInstanceEntity saved = reportInstanceRepository.findById(instance.getReportInstanceId()).orElseThrow();
+        entityManager.flush();
+        entityManager.clear();
+        ReportInstanceEntity saved = reportInstanceRepository.findById(instanceId).orElseThrow();
         assertThat(saved.getGenerationStatus()).isEqualTo(ReportInstanceGenerationStatus.ERROR);
-        assertThat(saved.getErrors()).isNotNull();
+        assertThat(saved.getErrors()).extracting(ReportError::error)
+            .isEqualTo("java.lang.IllegalStateException: Blob store unavailable");
     }
 
     private ReportEntity buildReportEntity(String id) {
@@ -176,6 +188,9 @@ class GenericReportServiceTest extends AbstractIntegrationTest {
         ReportInstanceEntity instance = new ReportInstanceEntity();
         instance.setReport(report);
         instance.setTemplateName(report.getTemplateName());
+        instance.setRequestedBy(123L);
+        instance.setRequestedByName("Test User");
+        instance.setRequestedAt(LocalDateTime.of(2026, 4, 7, 10, 15, 30));
         instance.setErrors(new ReportError("Error", "Existing error"));
         instance.setGenerationStatus(ReportInstanceGenerationStatus.ERROR);
 

@@ -22,8 +22,8 @@ public class TestingSupportReferenceDataApiController implements TestingSupportR
     }
 
     @Override
-    public ResponseEntity<Void> publishReferenceData(Map<String, Object> requestBody) {
-        testingSupportReferenceDataService.publishReferenceData(requestBody);
+    public ResponseEntity<Void> publishReferenceData(Map<String, Object> requestBody, Boolean triggerPull) {
+        testingSupportReferenceDataService.publishReferenceData(requestBody, Boolean.TRUE.equals(triggerPull));
         return ResponseEntity.accepted().build();
     }
 }

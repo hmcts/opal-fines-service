@@ -9,7 +9,7 @@ Feature: Alternate payment reference management
     Then the response status code is 404
 
   @JIRA-STORY:PO-10877
-  @JIRA-STORY:PO-10881
+  @JIRA-STORY:PO-10881 @JIRA-TEST-KEY:PO-12157
   Scenario: 02 - GET is forbidden without Manage Alternate Payment References permission
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account exists in business unit "77"
@@ -21,7 +21,7 @@ Feature: Alternate payment reference management
       | detail | You do not have permission to access this resource |
       | type   | https://hmcts.gov.uk/problems/forbidden            |
 
-  @JIRA-STORY:PO-10877
+  @JIRA-STORY:PO-10877 @JIRA-TEST-KEY:PO-12158
   Scenario: 03 - GET returns the defendant account's alternate payment reference
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account exists in business unit "77"
@@ -30,7 +30,7 @@ Feature: Alternate payment reference management
     Then the response status code is 200
     And the alternate payment references response is as expected
 
-  @JIRA-STORY:PO-10877
+  @JIRA-STORY:PO-10877 @JIRA-TEST-KEY:PO-12159
   Scenario: 04 - GET returns an empty list when the defendant has no alternate payment reference
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account exists in business unit "77"
@@ -38,7 +38,7 @@ Feature: Alternate payment reference management
     Then the response status code is 200
     And the alternate payment references response is an empty array
 
-  @JIRA-STORY:PO-10877
+  @JIRA-STORY:PO-10877 @JIRA-TEST-KEY:PO-12160
   Scenario: 05 - GET returns not found for a non-existent defendant account
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     When I retrieve alternate payment references for a non-existent defendant account
@@ -49,7 +49,7 @@ Feature: Alternate payment reference management
       | detail | The requested entity could not be found        |
       | type   | https://hmcts.gov.uk/problems/entity-not-found |
 
-  @JIRA-STORY:PO-10878
+  @JIRA-STORY:PO-10878 @JIRA-TEST-KEY:PO-12161
   Scenario: 06 - POST creates an alternate payment reference
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account exists in business unit "77"
@@ -57,7 +57,7 @@ Feature: Alternate payment reference management
     Then the response status code is 201
     And the POST response contains the expected alternate payment reference
 
-  @JIRA-STORY:PO-10878
+  @JIRA-STORY:PO-10878 @JIRA-TEST-KEY:PO-12162
   Scenario: 07 - POST rejects a duplicate alternate payment reference within a business unit
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -74,7 +74,7 @@ Feature: Alternate payment reference management
       | is_warning | true                                                                                    |
     And defendant account "Account2" has no alternate payment reference
 
-  @JIRA-STORY:PO-10878
+  @JIRA-STORY:PO-10878 @JIRA-TEST-KEY:PO-12163
   Scenario: 08 - POST rejects a second alternate payment reference for the same defendant account
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -91,7 +91,7 @@ Feature: Alternate payment reference management
       | is_warning | true                                                                                                                 |
     And defendant account "Account1" still has its existing alternate payment reference
 
-  @JIRA-STORY:PO-10878
+  @JIRA-STORY:PO-10878 @JIRA-TEST-KEY:PO-12164
   Scenario: 09 - POST allows the same alternate payment reference in different business units
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -102,7 +102,7 @@ Feature: Alternate payment reference management
     Then the response status code is 201
     And the POST response contains the expected alternate payment reference
 
-  @JIRA-STORY:PO-10878
+  @JIRA-STORY:PO-10878 @JIRA-TEST-KEY:PO-12165
   Scenario: 10 - POST rejects an alternate payment reference with invalid length
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -115,7 +115,7 @@ Feature: Alternate payment reference management
       | type   | https://hmcts.gov.uk/problems/json-schema-validation     |
     And defendant account "Account1" has no alternate payment reference
 
-  @JIRA-STORY:PO-10879
+  @JIRA-STORY:PO-10879 @JIRA-TEST-KEY:PO-12166
   Scenario: 11 - PATCH updates an alternate payment reference
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account exists in business unit "77"
@@ -125,7 +125,7 @@ Feature: Alternate payment reference management
     Then the response status code is 200
     And the PATCH response contains the expected alternate payment reference
 
-  @JIRA-STORY:PO-10879
+  @JIRA-STORY:PO-10879 @JIRA-TEST-KEY:PO-12167
   Scenario: 12 - PATCH rejects an update with an outdated version
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -143,7 +143,7 @@ Feature: Alternate payment reference management
       | retriable    | false                                                                                                                                                                     |
     And defendant account "Account1" still has its existing alternate payment reference
 
-  @JIRA-STORY:PO-10879
+  @JIRA-STORY:PO-10879 @JIRA-TEST-KEY:PO-12168
   Scenario: 13 - PATCH rejects a duplicate name in the same business unit
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -161,7 +161,7 @@ Feature: Alternate payment reference management
       | is_retryable | false                                                                                     |
     And defendant account "Account1" still has its existing alternate payment reference
 
-  @JIRA-STORY:PO-10879
+  @JIRA-STORY:PO-10879 @JIRA-TEST-KEY:PO-12169
   Scenario: 14 - PATCH allows the same name in a different business unit
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -174,7 +174,7 @@ Feature: Alternate payment reference management
     Then the response status code is 200
     And the PATCH response contains the expected alternate payment reference
 
-  @JIRA-STORY:PO-10879
+  @JIRA-STORY:PO-10879 @JIRA-TEST-KEY:PO-12170
   Scenario: 15 - PATCH rejects an alternate payment reference with invalid length
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"
@@ -189,7 +189,7 @@ Feature: Alternate payment reference management
       | type   | https://hmcts.gov.uk/problems/json-schema-validation     |
     And defendant account "Account1" still has its existing alternate payment reference
 
-  @JIRA-STORY:PO-10880
+  @JIRA-STORY:PO-10880 @JIRA-TEST-KEY:PO-12171
   Scenario: 16 - DELETE removes alternate payment references from supported account types
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account exists in business unit "77"
@@ -201,7 +201,7 @@ Feature: Alternate payment reference management
     Then the response status code is 200
     And the alternate payment references response is an empty array
 
-  @JIRA-STORY:PO-10880
+  @JIRA-STORY:PO-10880 @JIRA-TEST-KEY:PO-12172
   Scenario: 17 - DELETE rejects a request with an outdated version
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a defendant account "Account1" exists in business unit "77"

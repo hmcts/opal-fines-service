@@ -26,6 +26,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -118,6 +119,7 @@ class AlternatePaymentReferenceControllerIntegrationTest extends AbstractIntegra
                 objectMapper.readTree(result.andReturn().getResponse().getContentAsString()), ENDPOINT);
         }
 
+        @Tag("ExtendedTest")
         @Test
         @JiraStory("PO-10877")
         @JiraEpic("PO-7465")
@@ -303,6 +305,7 @@ class AlternatePaymentReferenceControllerIntegrationTest extends AbstractIntegra
             assertRejectedRequestHasNoPersistenceSideEffects();
         }
 
+        @Tag("ExtendedTest")
         @Test
         @JiraStory("PO-10878")
         @JiraEpic("PO-7465")
@@ -429,6 +432,7 @@ class AlternatePaymentReferenceControllerIntegrationTest extends AbstractIntegra
             assertRejectedRequestHasNoPersistenceSideEffects();
         }
 
+        @Tag("ExtendedTest")
         @Test
         @JiraStory("PO-10879")
         @JiraEpic("PO-7465")

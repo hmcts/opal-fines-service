@@ -13,6 +13,14 @@ paths:
       summary: Publish reference data
       description: Publishes a test reference data message to the reference data topic.
       operationId: publishReferenceData
+      parameters:
+        - name: triggerPull
+          in: query
+          required: false
+          description: Trigger the reference data consumer after publishing.
+          schema:
+            type: boolean
+            default: false
       requestBody:
         required: true
         content:

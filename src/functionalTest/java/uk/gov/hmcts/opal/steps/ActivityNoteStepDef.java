@@ -14,6 +14,7 @@ import org.json.JSONObject;
 import org.springframework.http.HttpHeaders;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import uk.gov.hmcts.opal.assertions.ActivityNoteAssertions;
 
 import java.util.UUID;
 
@@ -29,6 +30,7 @@ public class ActivityNoteStepDef extends BaseStepDef {
 
     private String noteMarker;
     private String submittedNoteText;
+    private boolean legacyMode;
 
     /**
      * Builds a distinct fixture so history can identify this submission independently of its full content.
@@ -52,6 +54,9 @@ public class ActivityNoteStepDef extends BaseStepDef {
     @When("I submit the activity-note fixture for the created {word} account")
     public void submitActivityNote(String accountType) throws JSONException {
         assertNotNull(submittedNoteText, "An activity-note fixture must be prepared before submission");
+        Response mode = authorisedJsonRequest().when().get(getTestUrl() + "/testing-support/is-legacy-mode");
+        assertEquals(200, mode.statusCode(), "Legacy mode lookup status");
+        legacyMode = Boolean.parseBoolean(mode.asString());
         String accountId;
         String accountPath;
         String recordType;
@@ -90,7 +95,7 @@ public class ActivityNoteStepDef extends BaseStepDef {
     }
 
     /**
-     * Identifies the submitted note by its marker, then checks its entire unmodified content and length.
+     * Checks the entire note, accounting for Legacy history returning a note as wrapped rows.
      */
     @Then("the account history contains the submitted activity note with exactly 1000 characters")
     public void historyContainsMaximumLengthActivityNote() {
@@ -100,16 +105,6 @@ public class ActivityNoteStepDef extends BaseStepDef {
         JsonNode historyItems = OBJECT_MAPPER.readTree(response.asString()).path("historyItems");
         assertTrue(historyItems.isArray(), "historyItems must be an array");
 
-        int matches = 0;
-        for (JsonNode item : historyItems) {
-            String text = item.path("details").path("noteText").asString("");
-            if (text.startsWith(noteMarker)) {
-                matches++;
-                assertEquals("Note", item.path("type").asString(), "History item type");
-                assertEquals(MAX_NOTE_LENGTH, text.length(), "Retrieved note_text length");
-                assertEquals(submittedNoteText, text, "Retrieved note_text must match the submitted fixture");
-            }
-        }
-        assertEquals(1, matches, "History must contain exactly one note with the submitted marker");
+        ActivityNoteAssertions.assertHistoryContainsNote(historyItems, noteMarker, submittedNoteText, legacyMode);
     }
 }

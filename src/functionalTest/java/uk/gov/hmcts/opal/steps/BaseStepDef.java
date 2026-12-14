@@ -65,7 +65,7 @@ public class BaseStepDef {
      * @return request specification configured for the current scenario user.
      */
     protected static RequestSpecification authorisedJsonRequestForCurrentUser() {
-        return buildJsonRequestWithToken(getToken(), false);
+        return jsonRequestWithOptionalToken(getToken());
     }
 
     /**
@@ -75,7 +75,12 @@ public class BaseStepDef {
      * @return request specification configured with the supplied bearer token when one is present.
      */
     protected static RequestSpecification jsonRequestWithOptionalToken(String token) {
-        return buildJsonRequestWithToken(token, false);
+        RequestSpecification request = SerenityRest.given().accept("*/*").contentType("application/json");
+        if (dataExists(token)) {
+            request = request.header("Authorization", "Bearer " + token);
+        }
+
+        return request;
     }
 
     /**
@@ -88,16 +93,6 @@ public class BaseStepDef {
     }
 
     /**
-     * Builds an authorised JSON request specification with full request logging enabled.
-     *
-     * @return request specification configured for the current scenario user with request logging
-     *         enabled.
-     */
-    protected RequestSpecification loggedAuthorisedJsonRequest() {
-        return buildJsonRequestWithToken(getToken(), true);
-    }
-
-    /**
      * Builds an authorised JSON request specification for the supplied bearer token.
      *
      * @param token bearer token to apply to the request when present.
@@ -105,27 +100,6 @@ public class BaseStepDef {
      */
     protected RequestSpecification jsonRequestWithToken(String token) {
         return jsonRequestWithOptionalToken(token);
-    }
-
-    /**
-     * Builds the shared JSON request specification used by functional-test steps.
-     *
-     * @param token bearer token to apply to the request when present.
-     * @param logAll whether full request logging should be enabled.
-     * @return request specification configured from the supplied token settings.
-     */
-    private static RequestSpecification buildJsonRequestWithToken(String token, boolean logAll) {
-        RequestSpecification request = SerenityRest.given();
-        if (logAll) {
-            request = request.log().all();
-        }
-
-        request = request.accept("*/*").contentType("application/json");
-        if (dataExists(token)) {
-            request = request.header("Authorization", "Bearer " + token);
-        }
-
-        return request;
     }
 
     /**

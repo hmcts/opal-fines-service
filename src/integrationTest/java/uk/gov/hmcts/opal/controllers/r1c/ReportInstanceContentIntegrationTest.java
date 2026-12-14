@@ -28,6 +28,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -196,6 +197,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
             verify(uuidProvider, never()).getUuid();
         }
 
+        @Tag("ExtendedTest")
         @Test
         @JiraStory("PO-10579")
         @JiraEpic("PO-3516")
@@ -328,6 +330,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
             ).doesNotThrowAnyException();
         }
 
+        @Tag("ExtendedTest")
         @Test
         @JiraStory("PO-2253")
         @JiraEpic("PO-2248")
@@ -430,6 +433,7 @@ class ReportInstanceContentIntegrationTest extends AbstractIntegrationTest {
                 );
         }
 
+        @Tag("ExtendedTest")
         @Test
         @Sql(scripts = "classpath:db/insertData/insert_missing_report_service_content_data.sql",
             executionPhase = BEFORE_TEST_METHOD)

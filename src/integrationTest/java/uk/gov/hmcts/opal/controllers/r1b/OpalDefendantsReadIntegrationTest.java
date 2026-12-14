@@ -16,9 +16,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
+import uk.gov.hmcts.opal.repository.ResultOpalRepository;
+
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -39,6 +45,54 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Slf4j(topic = "opal.OpalDefendantsReadIntegrationTest")
 class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
 
+    @Autowired
+    private ResultLegacyRepository legacyResults;
+
+    @Autowired
+    private ResultOpalRepository opalResults;
+
+    @Test
+    @Transactional
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-10769")
+    void enforcementOverrideUsesOpalResultTitle() throws Exception {
+        var legacy = legacyResults.findById("FWEC").orElseThrow();
+        var opal = opalResults.findById("FWEC").orElseThrow();
+        legacy.setResultTitle("Legacy override");
+        opal.setResultTitle("Opal override");
+        legacyResults.saveAndFlush(legacy);
+        opalResults.saveAndFlush(opal);
+
+        mockMvc.perform(get("/defendant-accounts/78/enforcement-status")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.enforcement_override.enforcement_override_result.enforcement_override_result_name")
+                .value("Opal override"));
+    }
+
+    @Test
+    @Transactional
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-10769")
+    void mostRecentEnforcementUsesOpalResult() throws Exception {
+        var legacy = legacyResults.findById("MPSO").orElseThrow();
+        var opal = opalResults.findById("MPSO").orElseThrow();
+        legacy.setResultTitle("Legacy enforcement");
+        legacy.setEnfNextPermittedActions("LEGACY");
+        opal.setResultTitle("Opal enforcement");
+        opal.setEnfNextPermittedActions("OPAL");
+        legacyResults.saveAndFlush(legacy);
+        opalResults.saveAndFlush(opal);
+
+        mockMvc.perform(get("/defendant-accounts/78/enforcement-status")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.last_enforcement_action.enforcement_action.result_id").value("MPSO"))
+            .andExpect(jsonPath("$.last_enforcement_action.enforcement_action.result_title").value("Opal enforcement"))
+            .andExpect(jsonPath("$.next_enforcement_action_data").value("OPAL"));
+    }
 
     @Autowired
     private LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;
@@ -265,6 +319,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
                     + ".language_display_name").value(is(nullValue())));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account Party - Null/Optional Fields [@PO-1588]")
     @JiraStory("PO-1588")
@@ -418,6 +473,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
         assertGet200JsonResponseMatchesBundledSpec(json, "/defendant-accounts/{id}/at-a-glance");
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance [@PO-1564] - Party is an organisation. \n"
         + "No language preferences set (as these are optional) \n"
@@ -451,6 +507,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.comments_and_notes").doesNotExist());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance [@PO-1564] - Party is an organisation. "
         + "One language preference not set (as this is optional)")
@@ -518,6 +575,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.retriable").value(false));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance - Verify aliases array organisation [@PO-2312]")
     @JiraStory("PO-2312")
@@ -566,6 +624,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.party_details.individual_details").doesNotExist());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("OPAL: Get Defendant Account At A Glance - Verify aliases array individual [@PO-2312]")
     @JiraStory("PO-2312")
