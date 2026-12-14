@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
 import tools.jackson.databind.annotation.JsonNaming;
 
@@ -17,14 +16,14 @@ import tools.jackson.databind.annotation.JsonNaming;
 @JsonNaming(SnakeCaseStrategy.class)
 public class AntCsvFileProcessorQueueMessage {
 
-    @Value("${opal.common.domain}")
+    @JsonProperty("domain")
     private String domain;
 
     @JsonProperty("fines_interface_job_id")
     private Long finesInterfaceJobId;
 
     @JsonProperty("business_unit_id")
-    private Long businessUnitId;
+    private Short businessUnitId;
 
     @JsonProperty("alternate_payment_references")
     private List<AprRecords> alternatePaymentReferences;

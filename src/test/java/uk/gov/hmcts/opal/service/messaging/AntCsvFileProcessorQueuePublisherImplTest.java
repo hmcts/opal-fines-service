@@ -136,7 +136,7 @@ public class AntCsvFileProcessorQueuePublisherImplTest {
         return AntCsvFileProcessorQueueMessage.builder()
             .domain("fines")
             .finesInterfaceJobId(42L)
-            .businessUnitId(10L)
+            .businessUnitId((short)10)
             .alternatePaymentReferences(List.of(
                 AprRecords.builder()
                     .accountingDivision("001")
