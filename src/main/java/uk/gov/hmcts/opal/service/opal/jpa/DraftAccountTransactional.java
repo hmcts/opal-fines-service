@@ -149,7 +149,6 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
         BusinessUnitEntity businessUnit = businessUnitRepository.getReferenceById(
             dto.getBusinessUnitId());
         String snapshot = createInitialSnapshot(dto, created, businessUnit, submittedBy, submittedByName);
-        log.debug(":submitDraftAccount: dto: \n{}", dto.toPrettyJson());
 
         return draftAccountRepository.save(
             toEntity(dto, created, businessUnit, snapshot, submittedBy, submittedByName));
@@ -192,8 +191,6 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
             )
         );
 
-        log.debug(":replaceDraftAccount: Replacing draft account with ID: {} and new snapshot: \n{}",
-                  draftAccountId, newSnapshot);
         return draftAccountRepository.save(existingAccount);
 
     }
@@ -204,8 +201,6 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
                                                  UserState userState, String validatedBy, String validatedByName) {
         DraftAccountEntity existingAccount = getDraftAccount(draftAccountId);
         verifyIfMatch(existingAccount, updateVersion, draftAccountId, "updateDraftAccount");
-
-        log.info(":updateDraftAccount: existing account: {}", existingAccount);
 
         if (!featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)
             && !(existingAccount.getBusinessUnit().getBusinessUnitId().equals(dto.getBusinessUnitId()))) {
