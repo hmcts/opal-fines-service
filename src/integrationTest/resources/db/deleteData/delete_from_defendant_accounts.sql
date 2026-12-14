@@ -278,3 +278,9 @@ WHERE defendant_account_id = 575700;
 
 DELETE FROM defendant_accounts
 WHERE defendant_account_id = 575700;
+
+-- Welsh header summary fixture
+DELETE FROM defendant_account_parties WHERE defendant_account_id = 990003;
+DELETE FROM parties WHERE party_id = 990003;
+DELETE FROM defendant_accounts WHERE defendant_account_id = 990003;
+DELETE FROM business_units WHERE business_unit_id = 9998;
