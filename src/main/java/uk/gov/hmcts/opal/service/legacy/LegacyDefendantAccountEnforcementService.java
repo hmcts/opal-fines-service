@@ -268,9 +268,9 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
                 if (response.isException()) {
                     log.error(":getEnforcementStatus:", response.exception);
                 } else if (response.isLegacyFailure()) {
-                    log.error(":getEnforcementStatus: Legacy Gateway: body: \n{}", response.body);
                     LegacyGetDefendantAccountEnforcementStatusResponse responseEntity = response.responseEntity;
-                    log.error(":getEnforcementStatus: Legacy Gateway: entity: \n{}", responseEntity.toXml());
+                    log.error(":getEnforcementStatus: Legacy Gateway: error response: \n{}",
+                        responseEntity.getErrorResponse());
                 }
             } else if (response.isSuccessful()) {
                 log.info(":getEnforcementStatus: Legacy Gateway response: Success.");
