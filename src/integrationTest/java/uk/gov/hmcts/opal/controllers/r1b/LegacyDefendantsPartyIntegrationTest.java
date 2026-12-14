@@ -32,7 +32,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.LegacyDefendantsPartyIntegrationTest")
-class LegacyDefendantsPartyIntegrationTest extends AbstractLegacyDefendantsIntegrationTest {
+class LegacyDefendantsPartyIntegrationTest extends AbstractLegacyDefendantsIntegrationTest implements Release1BEnabled {
 
     private static final String ALIASES_PATH =
         "$.defendant_account_party.party_details.organisation_details.organisation_aliases";

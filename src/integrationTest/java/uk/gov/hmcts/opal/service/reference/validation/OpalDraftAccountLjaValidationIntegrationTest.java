@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +14,6 @@ import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles("opal")
 @Transactional
 class OpalDraftAccountLjaValidationIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 

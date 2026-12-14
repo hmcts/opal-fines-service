@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.controllers.shared.AbstractFeatureToggleIntegrationTest;
-import uk.gov.hmcts.opal.release.Release1B11Enabled;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -25,7 +25,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @JiraStory("PO-11025")
 @JiraEpic("PO-10769")
 class PrisonsRelease1CFeatureToggleIntegrationTest extends AbstractFeatureToggleIntegrationTest
-    implements Release1B11Enabled {
+    implements Release1BEnabled {
 
     static Stream<Arguments> prisonEndpoints() {
         return Stream.of(

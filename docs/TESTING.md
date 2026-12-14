@@ -370,8 +370,8 @@ investigate context-cache/memory behaviour:
 | `./gradlew -PextendedTests=true integration` | Full integration regression and failures that depend on cross-family ordering or shared state. |
 
 The full `integration` task runs compatible Spring test classes next to each other so the worker can reuse their
-cached contexts. The orderer groups classes by the set of Spring configurations used by the class and its nested
-tests. Context-hierarchy and `@DirtiesContext` tests stay out of those groups. The context cache holds eight entries;
+cached contexts. The orderer groups classes whose Spring configurations overlap, including configurations used by
+nested tests. Context-hierarchy and `@DirtiesContext` tests stay out of those groups. The context cache holds eight entries;
 this trades additional memory for fewer reloads.
 To reproduce the original order for a comparison or investigation,
 run `./gradlew -PgroupIntegrationContexts=false integration`.

@@ -1,5 +1,7 @@
 package uk.gov.hmcts.opal.testsupport;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -28,12 +30,42 @@ public final class SpringContextClassOrderer implements ClassOrderer {
     @Override
     public void orderClasses(ClassOrdererContext context) {
         List<? extends ClassDescriptor> descriptors = context.getClassDescriptors();
-        Map<Set<MergedContextConfiguration>, Integer> firstPositions = new HashMap<>();
+        Map<ClassDescriptor, Set<MergedContextConfiguration>> contexts = new HashMap<>();
+        List<Set<MergedContextConfiguration>> groups = new ArrayList<>();
         Map<ClassDescriptor, Integer> positions = new HashMap<>();
         for (ClassDescriptor descriptor : descriptors) {
             Set<MergedContextConfiguration> key = reusableContexts(descriptor.getTestClass());
             int position = positions.size();
-            positions.put(descriptor, key == null ? position : firstPositions.computeIfAbsent(key, unused -> position));
+            positions.put(descriptor, position);
+            if (key == null) {
+                continue;
+            }
+            contexts.put(descriptor, key);
+            Set<MergedContextConfiguration> merged = new HashSet<>(key);
+            // A class can bridge previously separate groups through its nested tests.
+            boolean changed;
+            do {
+                changed = false;
+                for (var iterator = groups.iterator(); iterator.hasNext();) {
+                    Set<MergedContextConfiguration> group = iterator.next();
+                    if (!Collections.disjoint(merged, group)) {
+                        merged.addAll(group);
+                        iterator.remove();
+                        changed = true;
+                    }
+                }
+            } while (changed);
+            groups.add(merged);
+        }
+
+        Map<Set<MergedContextConfiguration>, Integer> firstPositions = new HashMap<>();
+        for (ClassDescriptor descriptor : descriptors) {
+            Set<MergedContextConfiguration> key = contexts.get(descriptor);
+            if (key != null) {
+                Set<MergedContextConfiguration> group = groups.stream().filter(g -> g.containsAll(key))
+                    .findFirst().orElseThrow();
+                positions.put(descriptor, firstPositions.computeIfAbsent(group, unused -> positions.get(descriptor)));
+            }
         }
 
         // Stable sort keeps discovery order among classes with the same position.

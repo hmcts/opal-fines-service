@@ -659,10 +659,6 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
     }
 
 
-    @TestPropertySource(properties = {
-        "launchdarkly.enabled=false",
-        "launchdarkly.default-flag-values.release-1c-banking-interfaces=false"
-    })
     @Nested
     class BankingInterfacesFeatureOff {
         @Test
