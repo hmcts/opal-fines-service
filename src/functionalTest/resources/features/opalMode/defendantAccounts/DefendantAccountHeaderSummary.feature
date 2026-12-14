@@ -14,6 +14,14 @@ Feature: Defendant Account Header Summary
     And the defendant account header summary contains the expected live values
       | prosecutor_case_reference | 12345 |
 
+  @cleanUpData @R1CWriteOff @ExcludeFromDemoNightlyAsNotLegacy @JIRA-STORY:PO-12520 @JIRA-EPIC:PO-12491
+  Scenario: Header summary returns write-off eligibility for a live Opal account
+    Given a live adult defendant account exists
+    When the "opal-test@dev.platform.hmcts.net" user requests defendant account header summary for the created defendant account
+    Then the defendant account header summary response is returned as documented
+    And the response must include a strong quoted ETag header
+    And the defendant account header summary confirms write-off eligibility
+
   @cleanUpData @JIRA-STORY:PO-2969 @JIRA-EPIC:PO-2630
   Scenario: E2E.02 Header summary returns stored values for a live parent or guardian defendant account
     Given a defendant account with header summary data exists for submitted by "PO2964-TFO-002" using fixture "draftAccounts/accountJson/parentOrGuardianAccount.json"
