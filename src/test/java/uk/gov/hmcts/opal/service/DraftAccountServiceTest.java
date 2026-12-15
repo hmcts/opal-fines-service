@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -66,6 +67,7 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
+import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
 import uk.gov.hmcts.opal.mapper.DraftAccountMapper;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
@@ -737,7 +739,7 @@ class DraftAccountServiceTest {
             .businessUnitId((short)1)
             .businessUnitUserId("USER01")
             .build();
-        doReturn(businessUnitUser).when(transactionTemplate).execute(any());
+        doReturn(businessUnitUser).doCallRealMethod().when(transactionTemplate).execute(any());
         Long draftAccountId = 1L;
         UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
@@ -811,7 +813,7 @@ class DraftAccountServiceTest {
             .businessUnitId((short)2)
             .businessUnitUserId("USER01")
             .build();
-        doReturn(businessUnitUser).when(transactionTemplate).execute(any());
+        doReturn(businessUnitUser).doCallRealMethod().when(transactionTemplate).execute(any());
         Long draftAccountId = 1L;
         final UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
             .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
@@ -860,6 +862,38 @@ class DraftAccountServiceTest {
     }
 
     @Test
+    void doesNotPublishWhenDraftAccountLoggingFails() {
+        // Arrange
+        long draftAccountId = 1L;
+        short businessUnitId = 2;
+        UserState userState = UserStateUtil.permissionUser(businessUnitId,
+            FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(businessUnitId).build();
+        when(draftAccountRepository.findById(draftAccountId))
+            .thenReturn(Optional.of(DraftAccountEntity.builder().businessUnit(businessUnit).build()));
+        DraftAccountEntity updated = DraftAccountEntity.builder()
+            .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
+            .versionNumber(1L)
+            .build();
+        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
+            .thenReturn(updated);
+        doThrow(new PdplLoggingException("queue unavailable")).when(pdplLoggingService)
+            .pdplForDraftAccount(updated, Action.RESUBMIT, userState);
+        UpdateDraftAccountRequestDto request = UpdateDraftAccountRequestDto.builder()
+            .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
+            .businessUnitId(businessUnitId)
+            .build();
+
+        // Act
+        assertThrows(PdplLoggingException.class,
+            () -> draftAccountService.updateDraftAccount(draftAccountId, request, "0"));
+
+        // Assert
+        verify(draftAccountPublishProxy, never()).publishDefendantAccount(any(), any());
+    }
+
+    @Test
     void testUpdateDraftAccount_rejected_preservesValidatedBy() {
         // This test isn't testing what it claims it is. The test for this should be on the
         // draftAccountTransactional - should we delete ?
@@ -867,7 +901,7 @@ class DraftAccountServiceTest {
             .businessUnitId((short)2)
             .businessUnitUserId("USER01")
             .build();
-        doReturn(businessUnitUser).when(transactionTemplate).execute(any());
+        doReturn(businessUnitUser).doCallRealMethod().when(transactionTemplate).execute(any());
         Long draftAccountId = 1L;
         UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
             .accountStatus(DraftAccountStatus.REJECTED)

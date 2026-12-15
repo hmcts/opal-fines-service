@@ -291,7 +291,6 @@ class DefendantAccountPartyServiceTest {
         AddPartyRequestDefendantAccount request = parentGuardianRequest(isDebtor);
         PartyResponseDefendantAccount response = responseWithPartyId("12345");
         stubPermittedAdd(response);
-        when(pdplLoggingService.logAddedParentGuardian("12345", userState)).thenReturn(true);
 
         PartyResponseDefendantAccount result = defendantAccountPartyService.addDefendantAccountParty(
             10L, "\"1\"", "5", request);
@@ -335,31 +334,6 @@ class DefendantAccountPartyServiceTest {
         assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(exception.getReason()).isEqualTo("Unable to record required Parent/Guardian PDPO log");
         verifyNoInteractions(pdplLoggingService);
-    }
-
-    @Test
-    void addDefendantAccountParty_queueRejectionDoesNotReturnSuccess() {
-        boolean isDebtor = false;
-        stubPermittedAdd(responseWithPartyId("12345"));
-        when(pdplLoggingService.logAddedParentGuardian("12345", userState)).thenReturn(false);
-
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
-            defendantAccountPartyService.addDefendantAccountParty(
-                10L, "\"1\"", "5", parentGuardianRequest(isDebtor)));
-
-        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-        verify(pdplLoggingService).logAddedParentGuardian("12345", userState);
-    }
-
-    @Test
-    void addDefendantAccountParty_queueExceptionDoesNotReturnSuccess() {
-        boolean isDebtor = false;
-        stubPermittedAdd(responseWithPartyId("12345"));
-        when(pdplLoggingService.logAddedParentGuardian("12345", userState))
-            .thenThrow(new IllegalStateException("queue unavailable"));
-
-        assertThrows(IllegalStateException.class, () -> defendantAccountPartyService.addDefendantAccountParty(
-            10L, "\"1\"", "5", parentGuardianRequest(isDebtor)));
     }
 
     @Test

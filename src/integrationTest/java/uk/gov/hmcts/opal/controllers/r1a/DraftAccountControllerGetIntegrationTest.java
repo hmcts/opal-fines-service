@@ -64,6 +64,21 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     }
 
     @Test
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void getDraftAccountWithholdsPersonalDataWhenLoggingFails() throws Exception {
+        userStateStub.addPermissions((short) 65, FinesPermission.values());
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        mockMvc.perform(get(URL_BASE + "/104")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+            .andExpect(jsonPath("$.account").doesNotExist());
+    }
+
+    @Test
     @DisplayName("Get Draft Account by ID [@PO-973, @PO-559]")
     @JiraStory("PO-973")
     @JiraStory("PO-559")

@@ -282,6 +282,31 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
     }
 
     @Test
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void replaceDraftAccountRollsBackWhenLoggingFails() throws Exception {
+        DraftAccountEntity before = getDraftAccount(5L);
+        String ifMatch = getIfMatchForDraftAccount(5L);
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        mockMvc.perform(put(URL_BASE + "/5")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", ifMatch)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validReplaceRequestBodyForPdpl(0L)))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+            .andExpect(jsonPath("$.account").doesNotExist());
+
+        DraftAccountEntity after = getDraftAccount(5L);
+        assertEquals(before.getAccount(), after.getAccount());
+        assertEquals(before.getAccountSnapshot(), after.getAccountSnapshot());
+        assertEquals(before.getAccountStatus(), after.getAccountStatus());
+        assertEquals(before.getVersion(), after.getVersion());
+    }
+
+    @Test
     @DisplayName("Replace draft account - Should create and call PDPLLoggingService [@PO-2359]")
     @JiraStory("PO-2359")
     @JiraEpic("PO-2355")

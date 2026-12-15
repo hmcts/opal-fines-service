@@ -151,10 +151,11 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
             .type(PdplIdentifierType.DRAFT_ACCOUNT)
             .build();
 
-        logPdpl(businessIdentifier,
+        logPdplOrThrow(businessIdentifier,
             action.getCategory(),
             List.of(individuals),
-            null, userState);
+            null, userState,
+            "Unable to queue draft-account PDPO log");
     }
 
     private boolean hasAnyIndividualMinor(JsonPathUtil.DocContext docContext) {

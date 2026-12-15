@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -36,6 +37,8 @@ import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -382,6 +385,48 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
                 .content(requestBody))
             .andExpect(status().isForbidden());
 
+    }
+
+    @Test
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void updateDraftAccountRollsBackWhenLoggingFails() throws Exception {
+        // Arrange
+        DraftAccountEntity seed = getDraftAccount(105L);
+        DraftAccountEntity before = draftAccountRepository.saveAndFlush(DraftAccountEntity.builder()
+            .businessUnit(seed.getBusinessUnit())
+            .createdDate(seed.getCreatedDate())
+            .submittedBy(seed.getSubmittedBy())
+            .submittedByName(seed.getSubmittedByName())
+            .account(seed.getAccount())
+            .accountType(seed.getAccountType())
+            .accountSnapshot(seed.getAccountSnapshot())
+            .accountStatus(DraftAccountStatus.SUBMITTED)
+            .accountStatusDate(seed.getCreatedDate())
+            .timelineData("[]")
+            .source(seed.getSource())
+            .build());
+        long draftAccountId = before.getDraftAccountId();
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        // Act
+        ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .header("authorization", userStateStub.getBearerToken())
+            .header("If-Match", before.getVersion().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(validUpdateRequestBody("65", "Publishing Pending", "X")));
+
+        // Assert
+        resultActions.andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+            .andExpect(jsonPath("$.account").doesNotExist());
+
+        DraftAccountEntity after = getDraftAccount(draftAccountId);
+        assertEquals(before.getAccountStatus(), after.getAccountStatus());
+        assertEquals(before.getTimelineData(), after.getTimelineData());
+        assertEquals(before.getVersion(), after.getVersion());
+        assertEquals(before.getAccountId(), after.getAccountId());
     }
 
     @Test

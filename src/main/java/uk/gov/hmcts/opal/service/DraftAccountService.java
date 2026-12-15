@@ -315,12 +315,15 @@ public class DraftAccountService {
         BusinessUnitUser businessUnitUser = getBusinessUnitUserAndCheckPermission(draftAccountId, userState);
         jsonSchemaValidationService.validateOrError(dto.toJson(), UPDATE_DRAFT_ACCOUNT_REQUEST_JSON);
         BigInteger updateVersion = extractBigInteger(ifMatch);
-        DraftAccountEntity updatedEntity = draftAccountTransactional.updateDraftAccount(draftAccountId, dto,
-            updateVersion, userState, businessUnitUser.getBusinessUnitUserId(),
-            userState.getDisplayName());
-        verifyUpdated(updatedEntity, updateVersion, draftAccountId, "updateDraftAccount");
-
-        loggingService.pdplForDraftAccount(updatedEntity, Action.RESUBMIT, userState);
+        DraftAccountEntity updatedEntity = transactionTemplate.execute(status -> {
+            DraftAccountEntity draftAccount = draftAccountTransactional.updateDraftAccount(draftAccountId, dto,
+                updateVersion, userState, businessUnitUser.getBusinessUnitUserId(),
+                userState.getDisplayName());
+            draftAccountRepository.flush();
+            verifyUpdated(draftAccount, updateVersion, draftAccountId, "updateDraftAccount");
+            loggingService.pdplForDraftAccount(draftAccount, Action.RESUBMIT, userState);
+            return draftAccount;
+        });
 
         if (updatedEntity.getAccountStatus().isPublishingPending()) {
             log.info(":updateDraftAccount: publishing: ");

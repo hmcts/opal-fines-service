@@ -49,6 +49,7 @@ public class DefendantAccountPartyService {
         }
     }
 
+    @Transactional
     public PartyResponseDefendantAccount addDefendantAccountParty(
         Long defendantAccountId, String ifMatch,
         String businessUnitId, AddPartyRequestDefendantAccount request) {
@@ -88,10 +89,7 @@ public class DefendantAccountPartyService {
 
         if (isNonPayingParentGuardian(request)) {
             String partyId = requireAddedPartyId(response);
-            if (!pdplLoggingService.logAddedParentGuardian(partyId, userState)) {
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Unable to queue Parent/Guardian PDPO log");
-            }
+            pdplLoggingService.logAddedParentGuardian(partyId, userState);
         }
     }
 

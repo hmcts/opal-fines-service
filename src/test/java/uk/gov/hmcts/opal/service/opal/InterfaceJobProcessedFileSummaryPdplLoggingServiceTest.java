@@ -2,6 +2,7 @@ package uk.gov.hmcts.opal.service.opal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -22,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.common.logging.LogUtil;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
+import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
@@ -78,8 +80,8 @@ class InterfaceJobProcessedFileSummaryPdplLoggingServiceTest {
     }
 
     @Test
-    @DisplayName("PO-2576 - isolates logging integration failures")
-    void containsLoggingIntegrationFailures() {
+    @DisplayName("PO-11857 - propagates logging integration failures")
+    void propagatesLoggingIntegrationFailures() {
         // Arrange
         when(userState.getUserId()).thenReturn(USER_ID);
         doThrow(new RuntimeException("logging unavailable"))
@@ -88,15 +90,15 @@ class InterfaceJobProcessedFileSummaryPdplLoggingServiceTest {
             new InterfaceJobProcessedFileSummaryPdplLoggingService(loggingService, Clock.systemUTC());
 
         // Act
-        service.logView(userState, List.of(1001L));
+        assertThrows(PdplLoggingException.class, () -> service.logView(userState, List.of(1001L)));
 
         // Assert
         verify(loggingService).personalDataAccessLogAsync(any());
     }
 
     @Test
-    @DisplayName("PO-2576 - handles a library retry exhaustion result")
-    void containsLoggingRetryExhaustion() {
+    @DisplayName("PO-11857 - propagates a library retry exhaustion result")
+    void propagatesLoggingRetryExhaustion() {
         // Arrange
         when(userState.getUserId()).thenReturn(USER_ID);
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
@@ -104,7 +106,7 @@ class InterfaceJobProcessedFileSummaryPdplLoggingServiceTest {
             new InterfaceJobProcessedFileSummaryPdplLoggingService(loggingService, Clock.systemUTC());
 
         // Act
-        service.logView(userState, List.of(1001L));
+        assertThrows(PdplLoggingException.class, () -> service.logView(userState, List.of(1001L)));
 
         // Assert
         verify(loggingService).personalDataAccessLogAsync(any());

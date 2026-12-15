@@ -188,6 +188,22 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("PO-11857 - withholds the ignored file summary when logging is rejected")
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void loggingFailureWithholdsIgnoredSummary() throws Exception {
+        stubPermittedOpalUser();
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        mockMvc.perform(get(IGNORED_URL).accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+            .andExpect(jsonPath("$.file_name").doesNotExist());
+
+        verify(loggingService).personalDataAccessLogAsync(any());
+    }
+
+    @Test
     @DisplayName("PO-11406 - makes a previously available summary unavailable once the till is allocated")
     @JiraStory("PO-11406")
     @JiraEpic("PO-2468")
@@ -375,19 +391,20 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("PO-2576 PDPO INT.05 - logging failure does not change the successful response")
-    @JiraStory("PO-2576")
-    @JiraEpic("PO-2468")
-    void loggingFailureDoesNotChangeSuccessfulResponse() throws Exception {
-
+    @DisplayName("PO-11857 - withholds the processed file summary when logging fails")
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void loggingFailureWithholdsSummary() throws Exception {
         stubPermittedOpalUser();
-        when(loggingService.personalDataAccessLogAsync(any())).thenThrow(new RuntimeException("logging unavailable"));
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.file_name").value("processed-summary.dat"));
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.file_name").doesNotExist());
 
-        verify(loggingService, times(1)).personalDataAccessLogAsync(any());
+        verify(loggingService).personalDataAccessLogAsync(any());
     }
 
     @Test

@@ -39,11 +39,11 @@ public class DefendantAccountPartyPdplLoggingService extends AbstractPdplLogging
         super(loggingService, clock);
     }
 
-    public boolean logAddedParentGuardian(String partyId, UserState userState) {
+    public void logAddedParentGuardian(String partyId, UserState userState) {
         ParticipantIdentifier parentGuardian = participant(partyId, PARENT_GUARDIAN);
 
-        return logPdpl(ADD_PARENT_GUARDIAN_BUSINESS_IDENTIFIER, PersonalDataProcessingCategory.COLLECTION,
-            List.of(parentGuardian), null, userState);
+        logPdplOrThrow(ADD_PARENT_GUARDIAN_BUSINESS_IDENTIFIER, PersonalDataProcessingCategory.COLLECTION,
+            List.of(parentGuardian), null, userState, "Unable to queue PDPO log for added Parent/Guardian");
     }
 
     public void queuePdpoForViewedParty(PartyResponseDefendantAccount response, UserState userState) {
