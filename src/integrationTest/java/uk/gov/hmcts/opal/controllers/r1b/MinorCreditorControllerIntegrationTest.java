@@ -614,7 +614,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .header("authorization", userStateStub.getBearerToken())
                 .header("If-Match", currentVersion)
                 .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
-                .content(objectMapper.writeValueAsString(patchMinorCreditorRequest(false))))
+                .content(objectMapper.writeValueAsString(patchMinorCreditorDetailsRequest())))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON));
     }
@@ -746,6 +746,11 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorRequest(boolean holdPayment) {
+        return patchMinorCreditorDetailsRequest()
+            .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
+    }
+
+    private PatchMinorCreditorAccountRequest patchMinorCreditorDetailsRequest() {
         return new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon()
                 .partyId("99008")
@@ -761,8 +766,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .sortCode("112233")
                 .accountNumber("12345678")
                 .accountReference("MC-REF-01")
-                .payByBacs(true))
-            .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
+                .payByBacs(true));
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorWithoutPermissionRequest() {

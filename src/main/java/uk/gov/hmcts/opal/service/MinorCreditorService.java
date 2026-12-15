@@ -193,28 +193,21 @@ public class MinorCreditorService {
         Short businessUnitId,
         PatchMinorCreditorAccountRequest request
     ) {
-        if (userState.hasBusinessUnitUserWithPermission(
-            businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
-            return;
-        }
-
-        if (!isPaymentHoldOnlyChange(request)) {
-            throw new PermissionNotAllowedException(
-                businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
-        }
-
-        if (!userState.hasBusinessUnitUserWithPermission(
+        if (request.getPaymentHold() != null && !userState.hasBusinessUnitUserWithPermission(
             businessUnitId, FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD)) {
             throw new PermissionNotAllowedException(
                 businessUnitId, FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
         }
-    }
 
-    private boolean isPaymentHoldOnlyChange(PatchMinorCreditorAccountRequest request) {
-        return request.getPaymentHold() != null
-            && request.getPayment() == null
-            && request.getAddress() == null
-            && request.getPartyDetails() == null;
+        boolean creditorDetailsIncluded = request.getPartyDetails() != null
+            || request.getAddress() != null
+            || request.getPayment() != null;
+
+        if (creditorDetailsIncluded && !userState.hasBusinessUnitUserWithPermission(
+            businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
+            throw new PermissionNotAllowedException(
+                businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        }
     }
 
     private MinorCreditorAccountResponse redactBacsDetailsWhenNotPermitted(
