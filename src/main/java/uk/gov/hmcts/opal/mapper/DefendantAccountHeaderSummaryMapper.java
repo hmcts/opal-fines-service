@@ -27,8 +27,10 @@ import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentStateSummaryCommon;
+import uk.gov.hmcts.opal.mapper.common.BusinessUnitSummaryMapper;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE,
+    uses = BusinessUnitSummaryMapper.class)
 public interface DefendantAccountHeaderSummaryMapper {
 
     @Mappings({
@@ -51,15 +53,19 @@ public interface DefendantAccountHeaderSummaryMapper {
         @Mapping(target = "response.hasConsolidatedAccounts"),
         @Mapping(target = "response.allowWriteoffs", source = ".", qualifiedByName = "toAllowWriteoffs"),
     })
-    DefendantAccountHeaderSummary toDto(DefendantAccountHeaderViewEntity entity, @Context boolean writeOffEnabled);
+    DefendantAccountHeaderSummary toDto(DefendantAccountHeaderViewEntity entity,
+                                        @Context WriteOffFeature writeOffFeature,
+                                        @Context boolean welshLanguageEnabled);
 
     @Named("toAllowWriteoffs")
-    default Boolean toAllowWriteoffs(DefendantAccountHeaderViewEntity entity, @Context boolean writeOffEnabled) {
-        return writeOffEnabled ? Boolean.TRUE.equals(entity.getAllowWriteoffs()) : null;
+    default Boolean toAllowWriteoffs(DefendantAccountHeaderViewEntity entity,
+                                    @Context WriteOffFeature writeOffFeature) {
+        return writeOffFeature.enabled() ? Boolean.TRUE.equals(entity.getAllowWriteoffs()) : null;
     }
 
-    @Mapping(target = "welshSpeaking", constant = "N")
-    BusinessUnitSummaryCommon toBusinessUnitSummary(DefendantAccountHeaderViewEntity entity);
+    @Mapping(target = "welshSpeaking", source = "welshLanguage", qualifiedByName = "toHeaderWelshSpeaking")
+    BusinessUnitSummaryCommon toBusinessUnitSummary(DefendantAccountHeaderViewEntity entity,
+                                                     @Context boolean welshLanguageEnabled);
 
     @Mapping(target = "imposedAmount", source = "imposed")
     @Mapping(target = "arrearsAmount", source = "arrears")
@@ -146,4 +152,6 @@ public interface DefendantAccountHeaderSummaryMapper {
         return version == null ? null : BigInteger.valueOf(version);
     }
 
+    record WriteOffFeature(boolean enabled) {
+    }
 }
