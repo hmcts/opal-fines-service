@@ -7,6 +7,7 @@ Feature: Update defendant accounts
       | account           | draftAccounts/accountJson/adultAccount.json |
       | account_type      | Fine                                         |
       | account_status    | Submitted                                    |
+      | source            | MAC                                          |
     When I patch the created defendant account using fixture "defendantAccounts/updateJson/commentAndNotesMaxLengths.json"
     When I request at-a-glance for the created defendant account
     Then the at-a-glance response contains comments and notes from fixture "defendantAccounts/updateJson/commentAndNotesMaxLengths.json"
@@ -18,6 +19,7 @@ Feature: Update defendant accounts
       | account           | draftAccounts/accountJson/adultAccount.json |
       | account_type      | Fine                                         |
       | account_status    | Submitted                                    |
+      | source            | MAC                                          |
     When I patch the created defendant account using fixture "defendantAccounts/updateJson/enforcementCourtUpdate.json"
     Then the created defendant account enforcement status contains the following data
       | enforcement_overview.enforcement_court.court_id | 770000000021 |
@@ -29,6 +31,7 @@ Feature: Update defendant accounts
       | account           | draftAccounts/accountJson/adultAccount.json |
       | account_type      | Fine                                         |
       | account_status    | Submitted                                    |
+      | source            | MAC                                          |
     When I patch the created defendant account using fixture "defendantAccounts/updateJson/collectionOrderUpdate.json"
     Then the created defendant account enforcement status contains the following data
       | enforcement_overview.collection_order.collection_order_flag | false |
