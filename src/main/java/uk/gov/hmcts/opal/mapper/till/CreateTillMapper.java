@@ -2,8 +2,10 @@ package uk.gov.hmcts.opal.mapper.till;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.mapstruct.ValueMapping;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DestinationType;
@@ -15,8 +17,6 @@ import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.TransferSource;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.generated.model.TillsCreateAdditionalInformation;
-import uk.gov.hmcts.opal.generated.model.TillsCreateIndividualPayer;
-import uk.gov.hmcts.opal.generated.model.TillsCreateOrganisationPayer;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePayerDetails;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentDetails;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentIn;
@@ -63,39 +63,32 @@ public interface CreateTillMapper {
                                 String additionalInformation, AssociatedRecordType associatedRecordType,
                                 String associatedRecordId);
 
-    default PartyEntity toIndividualParty(TillsCreatePayerDetails payerDetails) {
-        TillsCreateIndividualPayer individual = payerDetails.getIndividual();
+    @BeanMapping(ignoreByDefault = true)
+    @Mapping(target = "organisation", constant = "false")
+    @Mapping(target = "organisationName", expression = "java(null)")
+    @Mapping(target = "forenames", source = "individual.forenames", qualifiedByName = "trimToNull")
+    @Mapping(target = "surname", source = "individual.surname", qualifiedByName = "trimToNull")
+    @Mapping(target = "title", source = "individual.title", qualifiedByName = "trimToNull")
+    @Mapping(target = "addressLine1", source = "addressLine1", qualifiedByName = "trimToNull")
+    @Mapping(target = "addressLine2", source = "addressLine2", qualifiedByName = "trimToNull")
+    @Mapping(target = "addressLine3", source = "addressLine3", qualifiedByName = "trimToNull")
+    @Mapping(target = "postcode", source = "postcode", qualifiedByName = "trimToNull")
+    PartyEntity toIndividualParty(TillsCreatePayerDetails payerDetails);
 
-        return PartyEntity.builder()
-            .organisation(false)
-            .organisationName(null)
-            .forenames(text(individual.getForenames()))
-            .surname(text(individual.getSurname()))
-            .title(text(individual.getTitle()))
-            .addressLine1(text(payerDetails.getAddressLine1()))
-            .addressLine2(text(payerDetails.getAddressLine2()))
-            .addressLine3(text(payerDetails.getAddressLine3()))
-            .postcode(text(payerDetails.getPostcode()))
-            .build();
-    }
+    @BeanMapping(ignoreByDefault = true)
+    @Mapping(target = "organisation", constant = "true")
+    @Mapping(target = "organisationName", source = "organisation.organisationName", qualifiedByName = "trimToNull")
+    @Mapping(target = "forenames", expression = "java(null)")
+    @Mapping(target = "surname", expression = "java(null)")
+    @Mapping(target = "title", expression = "java(null)")
+    @Mapping(target = "addressLine1", source = "addressLine1", qualifiedByName = "trimToNull")
+    @Mapping(target = "addressLine2", source = "addressLine2", qualifiedByName = "trimToNull")
+    @Mapping(target = "addressLine3", source = "addressLine3", qualifiedByName = "trimToNull")
+    @Mapping(target = "postcode", source = "postcode", qualifiedByName = "trimToNull")
+    PartyEntity toOrganisationParty(TillsCreatePayerDetails payerDetails);
 
-    default PartyEntity toOrganisationParty(TillsCreatePayerDetails payerDetails) {
-        TillsCreateOrganisationPayer organisation = payerDetails.getOrganisation();
-
-        return PartyEntity.builder()
-            .organisation(true)
-            .organisationName(text(organisation.getOrganisationName()))
-            .forenames(null)
-            .surname(null)
-            .title(null)
-            .addressLine1(text(payerDetails.getAddressLine1()))
-            .addressLine2(text(payerDetails.getAddressLine2()))
-            .addressLine3(text(payerDetails.getAddressLine3()))
-            .postcode(text(payerDetails.getPostcode()))
-            .build();
-    }
-
-    private static String text(String value) {
+    @Named("trimToNull")
+    default String text(String value) {
         if (value == null) {
             return null;
         }
