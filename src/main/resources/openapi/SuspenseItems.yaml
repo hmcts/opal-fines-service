@@ -180,6 +180,99 @@ paths:
             application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
+
+  /suspense-items/{suspense_item_id}/transfer-defendant/{defendant_account_id}:
+    post:
+      tags:
+        - Suspense Items
+      summary: Transfer Suspense Item to Defendant
+      description: >-
+        Transfers money from a suspense item to a defendant account, allocates the amount across the
+        account's impositions, and returns any overpayment to suspense.
+      operationId: transferSuspenseItemToDefendant
+      security:
+        - permissions:
+            - Manage Suspense Items (in the specified BU)
+      parameters:
+        - in: path
+          name: suspense_item_id
+          description: DB Mapping - suspense_items.suspense_item_id
+          required: true
+          schema:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        - in: path
+          name: defendant_account_id
+          description: DB Mapping - defendant_accounts.defendant_account_id
+          required: true
+          schema:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        - in: header
+          name: Business-Unit-Id
+          description: DB Mapping - business_units.business_unit_id
+          required: true
+          schema:
+            $ref: './types.yaml#/components/schemas/BusinessUnitId'
+        - in: header
+          name: If-Match
+          description: Current version of the suspense item.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferSuspenseItemToDefendantRequest'
+      responses:
+        '201':
+          description: Suspense item transferred to defendant account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferSuspenseItemToDefendantResponse'
+        '400':
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '404':
+          description: Suspense item or defendant account not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '412':
+          description: Suspense item version does not match If-Match
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '500':
+          description: Internal server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '503':
+          description: Service unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
 components:
   securitySchemes:
     permissions:
@@ -409,3 +502,89 @@ components:
           description: >-
             DB Mapping - court_fees_received.court_fee_received_id. Returned only when a related court fee
             record exists and the repayment conditions result in a record being created.
+
+    TransferSuspenseItemToDefendantRequest:
+      title: Transfer Suspense Item to Defendant Request
+      type: object
+      additionalProperties: false
+      required:
+        - defendant_account_version
+        - amount
+        - note_text
+      properties:
+        defendant_account_version:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - defendant_accounts.version_number
+        amount:
+          type: number
+          multipleOf: 0.01
+          description: DB Mapping - suspense_transactions.amount. Stored as a negative value.
+        note_text:
+          type: string
+          description: DB Mapping - notes.note_text
+
+    TransferSuspenseItemToDefendantResponse:
+      title: Transfer Suspense Item to Defendant Response
+      type: object
+      additionalProperties: false
+      required:
+        - defendant_account_version
+        - suspense_item_version
+        - suspense_transaction_id
+        - note_id
+        - control_total_id
+        - defendant_transaction_id
+      properties:
+        defendant_account_version:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - defendant_accounts.version_number
+        suspense_item_version:
+          type: array
+          minItems: 1
+          maxItems: 2
+          description: >-
+            The original suspense item version is always returned. A second version is returned when
+            an overpayment suspense item is created. DB Mapping - suspense_items.version_number
+          items:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        suspense_item:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - suspense_items.suspense_item_id. Returned when an overpayment is transferred back to suspense.
+        suspense_transaction_id:
+          type: array
+          minItems: 1
+          maxItems: 2
+          description: >-
+            The transfer suspense transaction ID is always returned. An overpayment suspense transaction ID is
+            also returned when an overpayment is transferred back to suspense. DB Mapping - suspense_transactions.suspense_transaction_id
+          items:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        note_id:
+          $ref: './types.yaml#/components/schemas/BigInt'
+          description: DB Mapping - notes.note_id
+        control_total_id:
+          type: array
+          minItems: 1
+          description: DB Mapping - control_totals.control_total_id
+          items:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        defendant_transaction_id:
+          type: array
+          minItems: 1
+          maxItems: 2
+          description: >-
+            The transfer from suspense defendant transaction ID is always returned. A transfer to suspense
+            defendant transaction ID is also returned when an overpayment is transferred back to suspense.
+            DB Mapping - defendant_transactions.defendant_transaction_id
+          items:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        allocation_id:
+          type: array
+          description: DB Mapping - allocations.allocation_id. Returned when allocations are created.
+          items:
+            $ref: './types.yaml#/components/schemas/BigInt'
+        creditor_transaction_id:
+          type: array
+          description: DB Mapping - creditor_transactions.creditor_transaction_id
+          items:
+            $ref: './types.yaml#/components/schemas/BigInt'
