@@ -56,7 +56,8 @@ class PdplMessageBatcherTest {
         assertThat(wireSize(original)).isGreaterThan(TRANSPORT_LIMIT);
 
         List<PersonalDataProcessingLogDetails> batches =
-            new PdplMessageBatcher(mapper, queueLogDetailsMapper, TRANSPORT_LIMIT, HEADER_BUDGET, "PDPO").split(original);
+            new PdplMessageBatcher(mapper, queueLogDetailsMapper, TRANSPORT_LIMIT, HEADER_BUDGET, "PDPO")
+                .split(original);
 
         assertThat(batches).hasSizeGreaterThan(1);
         assertBatches(original, batches, TRANSPORT_LIMIT);
@@ -85,7 +86,9 @@ class PdplMessageBatcherTest {
         PersonalDataProcessingLogDetails original = details(List.of(
             participant("x".repeat(10000), PdplIdentifierType.DRAFT_ACCOUNT)));
 
-        assertThatThrownBy(() -> new PdplMessageBatcher(mapper, queueLogDetailsMapper, 1024, 128, "PDPO").split(original))
+        assertThatThrownBy(() -> new PdplMessageBatcher(
+            mapper, queueLogDetailsMapper, 1024, 128, "PDPO")
+            .split(original))
             .isInstanceOf(PdplLoggingException.class).hasMessageContaining("transport limit");
     }
 
