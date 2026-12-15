@@ -1,0 +1,22 @@
+Timing is on.
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:351: NOTICE:  === Setting up test data for v_enforcement_status tests ===
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:351: NOTICE:  Test data setup completed: defendant_account_id = 999801
+DO
+Time: 11.579 ms
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:489: NOTICE:  === TEST 1: Comprehensive test for enforcement status view ===
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:489: NOTICE:  TEST 1 PASSED: All enforcement status information retrieved and validated successfully
+DO
+Time: 4.376 ms
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:601: NOTICE:  === TEST 2: Test for organisation party type ===
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:601: NOTICE:  TEST 2 PASSED: Organisation party type correctly identified
+DO
+Time: 4.274 ms
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:698: NOTICE:  === TEST 3: Test employer flag functionality ===
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:698: NOTICE:  TEST 3 PASSED: Employer flag functionality correctly implemented
+DO
+Time: 1.568 ms
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:727: NOTICE:  === Cleaning up test data ===
+psql:create_view_v_enforcement_status_unit_tests_v3.sql:727: NOTICE:  Test data cleanup completed. Not all test data could be cleaned up.
+DO
+Time: 1.610 ms
+Timing is off.
