@@ -89,16 +89,19 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
     }
 
     /**
-     * Verifies the PATCH response and a subsequent GET expose the updated data and existing version increments.
+     * Verifies PATCH returns the account ID and new version, then GET exposes updated details.
      */
-    @Then("the minor creditor update returns the changed details and preserves version behaviour")
+    @Then("the minor creditor update returns its ID and new version, and GET returns the changed details")
     public void assertUpdatedMinorCreditor() {
         assertNotNull(updateResponse, "No minor-creditor update response is available");
         assertEquals(200, updateResponse.statusCode(),
             "Expected minor-creditor update success: " + updateResponse.asString());
         assertTrue(updateResponse.contentType().startsWith("application/json"));
         assertEquals("\"" + initialVersion.add(BigInteger.ONE) + "\"", updateResponse.getHeader(HttpHeaders.ETAG));
-        assertUpdatedDetails(MAPPER.readTree(updateResponse.asString()));
+        JsonNode updatePayload = MAPPER.readTree(updateResponse.asString());
+        assertEquals(2, updatePayload.size(), "Expected only the account ID and version in PATCH response");
+        assertEquals(accountId.longValue(), updatePayload.path("creditor_account_id").asLong());
+        assertEquals(initialVersion.add(BigInteger.ONE).longValue(), updatePayload.path("version").asLong());
 
         Response persisted = getAccount();
         assertEquals("\"" + initialVersion.add(BigInteger.TWO) + "\"", persisted.getHeader(HttpHeaders.ETAG));

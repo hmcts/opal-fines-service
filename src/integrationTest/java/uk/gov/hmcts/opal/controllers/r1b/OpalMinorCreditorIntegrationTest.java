@@ -113,11 +113,9 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + (version + 1) + "\""))
-                .andExpect(jsonPath("$.creditor_account_id").value(607))
-                .andExpect(jsonPath("$.party_details.individual_details.surname").value("Updated"))
-                .andExpect(jsonPath("$.address.postcode").value("NW1 1AA"))
-                .andExpect(jsonPath("$.payment.account_name").value("Creditor Updated"))
-                .andExpect(jsonPath("$.payment.hold_payment").value(true));
+                .andExpect(content().json("""
+                    {"creditor_account_id":607,"version":%d}
+                    """.formatted(version + 1), true));
 
             assertEquals(version + 2, currentVersion());
             assertTrue(amendments().size() > amendmentsBefore);
@@ -208,8 +206,9 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             update(request(true), version)
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + (version + 1) + "\""))
-                .andExpect(jsonPath("$.party_details.organisation_flag").value(true))
-                .andExpect(jsonPath("$.payment.hold_payment").value(true));
+                .andExpect(content().json("""
+                    {"creditor_account_id":607,"version":%d}
+                    """.formatted(version + 1), true));
 
             assertEquals(version + 2, currentVersion());
             verify(loggingService, never()).personalDataAccessLogAsync(any());
@@ -676,10 +675,6 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
             .orElseThrow();
 
-        PartyEntity partyBefore = partyRepository
-            .findById(accountBefore.getMinorCreditorPartyId())
-            .orElseThrow();
-
         assertFalse(accountBefore.isHoldPayout());
 
         String accountNameBefore = accountBefore.getBankAccountName();
@@ -689,35 +684,6 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
 
         PatchMinorCreditorAccountRequest request =
             new PatchMinorCreditorAccountRequest()
-                .partyDetails(
-                    new PartyDetailsCommon()
-                        .partyId(String.valueOf(partyBefore.getPartyId()))
-                        .organisationFlag(false)
-                        .individualDetails(
-                            new IndividualDetailsCommon()
-                                .title(partyBefore.getTitle())
-                                .forenames(partyBefore.getForenames())
-                                .surname(partyBefore.getSurname())
-                                .age(
-                                    partyBefore.getAge() == null
-                                        ? null
-                                        : partyBefore.getAge().toString()
-                                )
-                        )
-                )
-                .address(
-                    new AddressDetailsCommon()
-                        .addressLine1(partyBefore.getAddressLine1())
-                        .addressLine2(partyBefore.getAddressLine2())
-                        .addressLine3(partyBefore.getAddressLine3())
-                        .addressLine4(partyBefore.getAddressLine4())
-                        .addressLine5(partyBefore.getAddressLine5())
-                        .postcode(partyBefore.getPostcode())
-                )
-                .payment(
-                    new CreditorAccountPaymentDetailsCommon()
-                        .payByBacs(accountBefore.isPayByBacs())
-                )
                 .paymentHold(new PaymentHoldCommon().holdPayment(true));
 
         ResultActions resultActions = mockMvc.perform(
@@ -738,10 +704,11 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
 
         resultActions
             .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, "\"" + (accountBefore.getVersionNumber() + 1) + "\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.creditor_account_id")
-                .value(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID))
-            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+            .andExpect(content().json("""
+                {"creditor_account_id":607,"version":%d}
+                """.formatted(accountBefore.getVersionNumber() + 1), true));
 
         CreditorAccountEntity accountAfter = creditorAccountRepository
             .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)

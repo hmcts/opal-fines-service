@@ -125,17 +125,9 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         resultActions.andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"2\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.creditor_account_id").value(PATCH_MINOR_CREDITOR_ACCOUNT_ID))
-            .andExpect(jsonPath("$.party_details.party_id").value("99008"))
-            .andExpect(jsonPath("$.party_details.organisation_flag").value(true))
-            .andExpect(jsonPath("$.party_details.organisation_details.organisation_name").value("Updated Ltd"))
-            .andExpect(jsonPath("$.address.address_line_1").value("99 Updated Road"))
-            .andExpect(jsonPath("$.payment.account_name").value("Updated Account"))
-            .andExpect(jsonPath("$.payment.sort_code").value("112233"))
-            .andExpect(jsonPath("$.payment.account_number").value("12345678"))
-            .andExpect(jsonPath("$.payment.account_reference").value("Ref-01"))
-            .andExpect(jsonPath("$.payment.pay_by_bacs").value(true))
-            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+            .andExpect(content().json("""
+                {"creditor_account_id":607,"version":2}
+                """, true));
 
         ArgumentCaptor<LegacyUpdateMinorCreditorAccountRequest> requestCaptor =
             ArgumentCaptor.forClass(LegacyUpdateMinorCreditorAccountRequest.class);
@@ -300,9 +292,9 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
             .andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"2\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.creditor_account_id")
-                .value(PATCH_MINOR_CREDITOR_ACCOUNT_ID))
-            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+            .andExpect(content().json("""
+                {"creditor_account_id":607,"version":2}
+                """, true));
 
         ArgumentCaptor<LegacyUpdateMinorCreditorAccountRequest> requestCaptor =
             ArgumentCaptor.forClass(LegacyUpdateMinorCreditorAccountRequest.class);
@@ -322,19 +314,19 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
             legacyRequest.getPayment().getHoldPayment()
         );
         org.junit.jupiter.api.Assertions.assertEquals(
-            "Hold Test",
+            "Existing Account",
             legacyRequest.getPayment().getAccountName()
         );
         org.junit.jupiter.api.Assertions.assertEquals(
-            "123456",
+            "001122",
             legacyRequest.getPayment().getSortCode()
         );
         org.junit.jupiter.api.Assertions.assertEquals(
-            "12345678",
+            "87654321",
             legacyRequest.getPayment().getAccountNumber()
         );
         org.junit.jupiter.api.Assertions.assertEquals(
-            "HOLDREF",
+            "Existing Ref",
             legacyRequest.getPayment().getAccountReference()
         );
     }
@@ -500,28 +492,6 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
 
     private PatchMinorCreditorAccountRequest holdOnlyPatchRequest() {
         return new PatchMinorCreditorAccountRequest()
-            .partyDetails(
-                new PartyDetailsCommon()
-                    .partyId("99008")
-                    .organisationFlag(false)
-                    .individualDetails(
-                        new uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon()
-                            .title("Ms")
-                            .forenames("Hold")
-                            .surname("Tester")
-                    )
-            )
-            .address(
-                new AddressDetailsCommon()
-                    .addressLine1("44 Hold St.")
-                    .addressLine2("Holdton")
-                    .addressLine3("Held")
-                    .postcode("HE1 2LD")
-            )
-            .payment(
-                new CreditorAccountPaymentDetailsCommon()
-                    .payByBacs(true)
-            )
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 

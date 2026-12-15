@@ -712,7 +712,7 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_holdPermissionWithoutMinorCreditorMaintenance_updatesHold() {
+    void updateMinorCreditorAccount_paymentHoldOnly_isAllowedWithHoldPermission() {
         UserState userState = UserStateUtil.permissionUser(
             (short) 10,
             FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
@@ -735,6 +735,57 @@ class MinorCreditorServiceTest {
 
         verify(minorCreditorSearchProxy).updateMinorCreditorAccount(
             eq(1L), any(), eq(BigInteger.ONE), any(), any(), eq((short) 10)
+        );
+    }
+
+    @Test
+    void updateMinorCreditorAccount_holdPermissionCannotUpdateOtherSections() {
+        assertHoldPermissionCannotUpdate(new PatchMinorCreditorAccountRequest()
+            .address(new AddressDetailsCommon().addressLine1("Updated Street"))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true)));
+    }
+
+    @Test
+    void updateMinorCreditorAccount_holdPermissionCannotUpdatePartyDetails() {
+        assertHoldPermissionCannotUpdate(new PatchMinorCreditorAccountRequest()
+            .partyDetails(new PartyDetailsCommon().partyId("2").organisationFlag(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true)));
+    }
+
+    @Test
+    void updateMinorCreditorAccount_holdPermissionCannotUpdatePaymentDetails() {
+        assertHoldPermissionCannotUpdate(new PatchMinorCreditorAccountRequest()
+            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(false))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true)));
+    }
+
+    @Test
+    void updateMinorCreditorAccount_holdPermissionCannotUpdateAddressWithoutHoldSection() {
+        assertHoldPermissionCannotUpdate(
+            new PatchMinorCreditorAccountRequest()
+                .address(new AddressDetailsCommon().addressLine1("Updated Street"))
+        );
+    }
+
+    private void assertHoldPermissionCannotUpdate(PatchMinorCreditorAccountRequest request) {
+        UserState userState = UserStateUtil.permissionUser(
+            (short) 10,
+            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+        );
+
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(false));
+
+        PermissionNotAllowedException exception = assertThrows(
+            PermissionNotAllowedException.class,
+            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10")
+        );
+
+        assertThat(exception.getPermission())
+            .containsExactly(FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        verify(minorCreditorSearchProxy, never()).updateMinorCreditorAccount(
+            any(), any(), any(), any(), any(), any()
         );
     }
 
@@ -794,11 +845,14 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_holdChangeWithoutPaymentHoldPermission_throwsPermissionNotAllowed() {
-        UserState userState = UserStateUtil.permissionUser(
-            (short) 10,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
-        );
+    void updateMinorCreditorAccount_holdOnlyWithoutAnyRequiredPermission_throwsPermissionNotAllowed() {
+        UserState userState = mock(UserState.class);
+        when(userState.hasBusinessUnitUserWithPermission(
+            (short) 10, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
+        )).thenReturn(false);
+        when(userState.hasBusinessUnitUserWithPermission(
+            (short) 10, FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+        )).thenReturn(false);
         MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
         PatchMinorCreditorAccountRequest request = holdOnlyPatchRequest(true);
 
@@ -884,24 +938,6 @@ class MinorCreditorServiceTest {
 
     private PatchMinorCreditorAccountRequest holdOnlyPatchRequest(boolean holdPayment) {
         return new PatchMinorCreditorAccountRequest()
-            .partyDetails(
-                new PartyDetailsCommon()
-                    .partyId("1")
-                    .organisationFlag(true)
-            )
-            .address(
-                new AddressDetailsCommon()
-                    .addressLine1("1 Existing Street")
-                    .postcode("AA1 1AA")
-            )
-            .payment(
-                new CreditorAccountPaymentDetailsCommon()
-                    .payByBacs(true)
-                    .accountName("Account Name")
-                    .sortCode("112233")
-                    .accountNumber("12345678")
-                    .accountReference("PAY-REF")
-            )
             .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
     }
 
@@ -929,7 +965,7 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_paymentOmitted_acceptsAndForwardsPaymentHoldOnly() {
+    void updateMinorCreditorAccount_paymentOmitted_acceptsPartyAddressAndHoldUpdate() {
         UserState userState = UserStateUtil.permissionUser((short) 10,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
@@ -938,6 +974,8 @@ class MinorCreditorServiceTest {
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
 
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(false));
         when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
             any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
 
@@ -948,19 +986,6 @@ class MinorCreditorServiceTest {
     }
 
     private PatchMinorCreditorAccountRequest validPatchRequest() {
-        return new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
-            .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon()
-                         .payByBacs(true)
-                         .accountName("Account Name")
-                         .sortCode("112233")
-                         .accountNumber("12345678")
-                         .accountReference("PAY-REF"))
-            .paymentHold(new PaymentHoldCommon().holdPayment(true));
-    }
-
-    private PatchMinorCreditorAccountRequest unchangedHoldPatchRequest() {
         return new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())
@@ -1009,7 +1034,7 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_paymentOnly_isAllowed() {
+    void updateMinorCreditorAccount_paymentOnly_isAllowedWithMaintenancePermission() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .payment(new CreditorAccountPaymentDetailsCommon()
                 .accountName("Account Name")
@@ -1021,6 +1046,8 @@ class MinorCreditorServiceTest {
         UserState userState = UserStateUtil.permissionUser((short) 10,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(false));
         when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
             any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
 
@@ -1041,13 +1068,15 @@ class MinorCreditorServiceTest {
     }
 
     @Test
-    void updateMinorCreditorAccount_paymentHoldOnly_isAllowed() {
+    void updateMinorCreditorAccount_paymentHoldOnly_isAllowedWithMaintenancePermission() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
 
         UserState userState = UserStateUtil.permissionUser((short) 10,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(false));
         when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
             any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
 

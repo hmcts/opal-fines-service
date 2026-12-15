@@ -87,11 +87,9 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
         result.andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"2\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.creditor_account_id").value(MINOR_CREDITOR_ACCOUNT_ID))
-            .andExpect(jsonPath("$.party_details.party_id").value("99008"))
-            .andExpect(jsonPath("$.party_details.individual_details.surname").value("Updated"))
-            .andExpect(jsonPath("$.address.postcode").value("NW1 1AA"))
-            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+            .andExpect(content().json("""
+                {"creditor_account_id":607,"version":2}
+                """, true));
 
         CreditorAccountEntity creditorAccount = getCurrentCreditorAccount();
         assertTrue(creditorAccount.isHoldPayout());

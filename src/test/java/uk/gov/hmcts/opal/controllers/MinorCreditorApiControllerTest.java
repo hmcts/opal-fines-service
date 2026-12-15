@@ -25,6 +25,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.generated.model.GetMinorCreditorHistory200Response;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountResponseMinorCreditor;
+import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountUpdateResponseMinorCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
@@ -132,12 +133,13 @@ class MinorCreditorApiControllerTest {
 
         when(minorCreditorService.updateMinorCreditorAccount(101L, request, BigInteger.ONE, "77")).thenReturn(response);
 
-        ResponseEntity<MinorCreditorAccountResponseMinorCreditor> result =
+        ResponseEntity<MinorCreditorAccountUpdateResponseMinorCreditor> result =
             minorCreditorApiController.patchMinorCreditorAccount(101L, "77", request, "\"1\"");
 
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertEquals("\"2\"", result.getHeaders().getETag());
-        assertSame(response, result.getBody());
+        assertEquals(101L, result.getBody().getCreditorAccountId());
+        assertEquals(2L, result.getBody().getVersion());
         verify(minorCreditorService).updateMinorCreditorAccount(101L, request, BigInteger.ONE, "77");
     }
 

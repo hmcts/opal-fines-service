@@ -126,7 +126,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/minorCreditorAccountResponse"
+                $ref: "#/components/schemas/minorCreditorAccountUpdateResponse"
         400:
           description: Bad request
           content:
@@ -567,6 +567,18 @@ components:
                   description: DB Mapping - creditor_accounts.hold_payout
               required:
                 - hold_payment
+    minorCreditorAccountUpdateResponse:
+      title: Minor Creditor Account Update Response
+      additionalProperties: false
+      type: object
+      required:
+        - creditor_account_id
+        - version
+      properties:
+        creditor_account_id:
+          $ref: "./types.yaml#/components/schemas/BigInt"
+        version:
+          $ref: "./types.yaml#/components/schemas/BigInt"
     MinorCreditorSearchRequest:
       title: Post Minor Creditor Accounts Search Request
       type: object

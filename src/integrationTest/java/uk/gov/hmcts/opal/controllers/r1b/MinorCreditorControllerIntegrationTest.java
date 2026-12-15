@@ -346,18 +346,11 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
         log.info(":patchMinorCreditor_payoutHold_success body:\n{}", ToJsonString.toPrettyJson(body));
 
         a.andExpect(status().isOk())
-            .andExpect(header().exists("ETag"))
+            .andExpect(header().string("ETag", "\"" + (currentVersion + 1) + "\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.creditor_account_id").value(PATCH_MINOR_CREDITOR_ACCOUNT_ID))
-            .andExpect(jsonPath("$.party_details.individual_details.surname").value("Updated"))
-            .andExpect(jsonPath("$.party_details.individual_details.forenames").value("Creditor"))
-            .andExpect(jsonPath("$.address.postcode").value("NW1 1AA"))
-            .andExpect(jsonPath("$.payment.account_name").value("Creditor Updated"))
-            .andExpect(jsonPath("$.payment.sort_code").value("112233"))
-            .andExpect(jsonPath("$.payment.account_number").value("12345678"))
-            .andExpect(jsonPath("$.payment.account_reference").value("MC-REF-01"))
-            .andExpect(jsonPath("$.payment.hold_payment").value(true))
-            .andExpect(jsonPath("$.payment.pay_by_bacs").value(true));
+            .andExpect(content().json("""
+                {"creditor_account_id":607,"version":%d}
+                """.formatted(currentVersion + 1), true));
 
         assertTrue(getCurrentCreditorAccountHoldPayout());
         assertEquals("Creditor Updated", getCurrentCreditorAccountBankAccountName());
