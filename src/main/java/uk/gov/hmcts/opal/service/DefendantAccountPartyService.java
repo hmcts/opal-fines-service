@@ -143,7 +143,9 @@ public class DefendantAccountPartyService {
         Long defendantAccountPartyId, Short businessUnitId, String ifMatch,
         RemoveDefendantAccountPartyRequestDefendantAccount request) {
 
-        log.debug(":removeDefendantAccountParty: buId: {},  request: \n{}", businessUnitId, request.toPrettyJson());
+        log.debug(":removeDefendantAccountParty: buId: {}, defendant account party id {}, partyId: {}", businessUnitId,
+            request.getDefendantAccountPartyId(),
+            request.getPartyDetails().getPartyId());
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
 
