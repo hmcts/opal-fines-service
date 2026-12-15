@@ -98,10 +98,10 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, response.exception.getMessage(),
                     response.exception);
             } else if (response.hasErrorResponse()) {
-                log.error(":AddEnforcement: legacy error response: \n{}", response.body);
+                log.error(":AddEnforcement: legacy error response: \n{}", response.responseEntity.getErrorResponse());
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, LEGACY_FAILURE_MESSAGE);
             } else if (response.isLegacyFailure()) {
-                log.error(":AddEnforcement: legacy failure body:\n{}", response.body);
+                log.error(":AddEnforcement: legacy failure");
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, LEGACY_FAILURE_MESSAGE);
             }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unknown error during addEnforcement");
