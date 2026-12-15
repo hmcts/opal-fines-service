@@ -23,9 +23,7 @@ import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
-import java.math.BigInteger;
 import java.time.LocalDateTime;
-import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -37,7 +35,7 @@ import org.hibernate.type.SqlTypes;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorEntity;
 import uk.gov.hmcts.opal.util.LocalDateTimeAdapter;
-import uk.gov.hmcts.opal.util.Versioned;
+import uk.gov.hmcts.opal.util.VersionedLong;
 
 @Data
 @SuperBuilder
@@ -59,7 +57,7 @@ import uk.gov.hmcts.opal.util.Versioned;
         @NamedAttributeNode("majorCreditor")
     }
 )
-public class CreditorAccountEntity implements Versioned {
+public class CreditorAccountEntity implements VersionedLong {
 
     public static final String ENTITY_GRAPH_LITE = "CreditorAccountEntity.lite";
     public static final String ENTITY_GRAPH_FULL = "CreditorAccountEntity.full";
@@ -130,9 +128,4 @@ public class CreditorAccountEntity implements Versioned {
     @Column(name = "version_number")
     @Version
     private Long versionNumber;
-
-    @Override
-    public BigInteger getVersion() {
-        return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
-    }
 }

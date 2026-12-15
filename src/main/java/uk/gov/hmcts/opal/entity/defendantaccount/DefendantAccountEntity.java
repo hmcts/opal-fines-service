@@ -22,11 +22,9 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -42,7 +40,7 @@ import uk.gov.hmcts.opal.entity.converter.OriginatorTypeConverter;
 import uk.gov.hmcts.opal.entity.court.CourtEntity;
 import uk.gov.hmcts.opal.util.HasAssociatedRecordType;
 import uk.gov.hmcts.opal.util.LocalDateAdapter;
-import uk.gov.hmcts.opal.util.Versioned;
+import uk.gov.hmcts.opal.util.VersionedLong;
 
 @Entity
 @Data
@@ -54,7 +52,7 @@ import uk.gov.hmcts.opal.util.Versioned;
 @JsonIdentityInfo(generator = ObjectIdGenerators.PropertyGenerator.class, property = "defendantAccountId")
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
-public class DefendantAccountEntity implements Versioned, HasAssociatedRecordType {
+public class DefendantAccountEntity implements VersionedLong, HasAssociatedRecordType {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "defendant_account_id_seq")
@@ -254,11 +252,6 @@ public class DefendantAccountEntity implements Versioned, HasAssociatedRecordTyp
     @Column(name = "version_number")
     @Version
     private Long versionNumber;
-
-    @Override
-    public BigInteger getVersion() {
-        return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
-    }
 
     public boolean isInBusinessUnit(String businessUnitId) {
         return businessUnit != null

@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -125,7 +124,7 @@ class EnforcementAccountTypeServiceTest {
         EnforcementAccountTypeEntity mockEntity = mock(EnforcementAccountTypeEntity.class);
         when(repository.findById(0L)).thenReturn(Optional.of(mockEntity));
         when(repository.findAllById(List.of(0L))).thenReturn(List.of(mockEntity));
-        when(mockEntity.getVersion()).thenReturn(BigInteger.ZERO);
+        when(mockEntity.getVersionNumber()).thenReturn(0L);
         List<PatchEnforcementAccountTypeRequestInner> request = List.of(
             mock(PatchEnforcementAccountTypeRequestInner.class)
         );

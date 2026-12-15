@@ -20,8 +20,6 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.StoredProcedureParameter;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import java.math.BigInteger;
-import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,7 +29,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.converter.DraftAccountTypeConverter;
-import uk.gov.hmcts.opal.util.Versioned;
+import uk.gov.hmcts.opal.util.VersionedLong;
 
 import java.time.LocalDateTime;
 
@@ -60,7 +58,7 @@ import static uk.gov.hmcts.opal.entity.draft.StoredProcedureNames.POSTED_BY_NAME
     @StoredProcedureParameter(mode = ParameterMode.OUT, name = DEF_ACC_NO, type = String.class),
     @StoredProcedureParameter(mode = ParameterMode.OUT, name = DEF_ACC_ID, type = Long.class)
 })
-public class DraftAccountEntity implements Versioned {
+public class DraftAccountEntity implements VersionedLong {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "draft_account_id_seq_generator")
@@ -141,9 +139,4 @@ public class DraftAccountEntity implements Versioned {
     @Column(name = "version_number")
     @Version
     private Long versionNumber;
-
-    @Override
-    public BigInteger getVersion() {
-        return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
-    }
 }

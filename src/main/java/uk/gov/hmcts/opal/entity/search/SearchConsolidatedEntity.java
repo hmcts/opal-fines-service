@@ -3,14 +3,12 @@ package uk.gov.hmcts.opal.entity.search;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import java.math.BigInteger;
 import java.util.List;
-import java.util.Optional;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Immutable;
-import uk.gov.hmcts.opal.util.Versioned;
+import uk.gov.hmcts.opal.util.VersionedLong;
 
 @Getter
 @Entity
@@ -18,7 +16,7 @@ import uk.gov.hmcts.opal.util.Versioned;
 @Immutable
 @SuperBuilder
 @NoArgsConstructor
-public class SearchConsolidatedEntity extends SearchDefendantAccount implements Versioned {
+public class SearchConsolidatedEntity extends SearchDefendantAccount implements VersionedLong {
 
     @Column(name = "has_collection_order")
     private Boolean hasCollectionOrder;
@@ -31,9 +29,4 @@ public class SearchConsolidatedEntity extends SearchDefendantAccount implements 
 
     @Column(name = "warnings")
     private List<String> warnings;
-
-    @Override
-    public BigInteger getVersion() {
-        return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
-    }
 }
