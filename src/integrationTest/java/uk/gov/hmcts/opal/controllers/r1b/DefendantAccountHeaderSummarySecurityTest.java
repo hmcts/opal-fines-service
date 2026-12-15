@@ -15,10 +15,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-class DefendantAccountHeaderSummarySecurityTest extends AbstractIntegrationWithSecurityTest {
+class DefendantAccountHeaderSummarySecurityTest extends AbstractIntegrationWithSecurityTest
+    implements Release1CEnabled {
 
     @ParameterizedTest
     @NullSource

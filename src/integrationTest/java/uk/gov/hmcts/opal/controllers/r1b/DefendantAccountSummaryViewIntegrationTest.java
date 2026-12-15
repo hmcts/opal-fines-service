@@ -28,14 +28,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.ResultMatcher;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
-import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.service.persistence.DefendantAccountHeaderViewRepositoryService;
 import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -50,12 +47,6 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     private static final short OTHER_BUSINESS_UNIT_ID = 65;
     private static final String ELIGIBILITY_FIELD = "allow_writeoffs";
     private static final String INTERNAL_READ_FAILURE = "Synthetic internal header read failure";
-
-    @MockitoSpyBean
-    private FeatureToggleApi featureToggleApi;
-
-    @MockitoSpyBean
-    private DefendantAccountHeaderViewRepositoryService headerViewRepositoryService;
 
     @Test
     @JiraStory("PO-12510")

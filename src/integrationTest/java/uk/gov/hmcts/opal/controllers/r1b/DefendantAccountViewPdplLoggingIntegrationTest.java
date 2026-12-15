@@ -21,6 +21,7 @@ import static uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCa
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -81,12 +82,14 @@ class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefenda
             """, Boolean.class, ACCOUNT_WITH_PARENT_GUARDIAN);
 
         Logger applicationLogger = (Logger) LoggerFactory.getLogger("opal");
+        Level originalLogLevel = applicationLogger.getLevel();
         ListAppender<ILoggingEvent> diagnostics = new ListAppender<>();
         String header;
         diagnostics.start();
         try {
             setStoredEligibility(true);
             setDefendantDebtorFlag(individualType == DEFENDANT_ACCOUNT);
+            applicationLogger.setLevel(Level.DEBUG);
             applicationLogger.addAppender(diagnostics);
             header = requestHeader(ACCOUNT_WITH_PARENT_GUARDIAN)
                 .andExpect(status().isOk())
@@ -95,6 +98,7 @@ class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefenda
                 .andReturn().getResponse().getContentAsString();
         } finally {
             applicationLogger.detachAppender(diagnostics);
+            applicationLogger.setLevel(originalLogLevel);
             diagnostics.stop();
             assertAll(
                 () -> setStoredEligibility(originalEligibility),
