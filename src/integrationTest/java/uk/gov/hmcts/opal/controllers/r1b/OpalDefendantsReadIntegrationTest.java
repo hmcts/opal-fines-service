@@ -372,7 +372,8 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.comments_and_notes.free_text_note_1").exists())
             .andExpect(jsonPath("$.comments_and_notes.free_text_note_2").exists())
             .andExpect(jsonPath("$.comments_and_notes.free_text_note_3").exists());
-        verify(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -410,7 +411,8 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.enforcement_status").exists())
             .andExpect(jsonPath("$.enforcement_status.last_enforcement_action").exists())
             .andExpect(jsonPath("$.comments_and_notes").doesNotExist());
-        verify(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -654,6 +656,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.party_details.individual_details.individual_aliases[2].forenames").value("Ana"))
             .andExpect(jsonPath("$.party_details.individual_details.individual_aliases[2].surname").value("Williams"))
             .andExpect(jsonPath("$.party_details.organisation_details").doesNotExist());
-        verify(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 }

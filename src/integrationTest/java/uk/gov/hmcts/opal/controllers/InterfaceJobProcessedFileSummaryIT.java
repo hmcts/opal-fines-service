@@ -332,7 +332,8 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest impleme
 
         doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
             List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
-        doThrow(new AccessDeniedException("Unexpected token type")).when(userStateService).getUserStateFromSecurityContext();
+        doThrow(new AccessDeniedException("Unexpected token type")).when(userStateService)
+            .getUserStateFromSecurityContext();
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())

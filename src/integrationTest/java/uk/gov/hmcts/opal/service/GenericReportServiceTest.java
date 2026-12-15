@@ -163,7 +163,8 @@ class GenericReportServiceTest extends AbstractIntegrationTest implements Releas
         Long instanceId = reportInstanceRepository.saveAndFlush(buildReportInstanceEntity(report))
             .getReportInstanceId();
         entityManager.clear();
-        doThrow(new IllegalStateException("Blob store unavailable")).when(blobStore).storeReport(any(InputStream.class));
+        doThrow(new IllegalStateException("Blob store unavailable")).when(blobStore)
+            .storeReport(any(InputStream.class));
 
         //Act
         assertThrows(ReportGenerationException.class,

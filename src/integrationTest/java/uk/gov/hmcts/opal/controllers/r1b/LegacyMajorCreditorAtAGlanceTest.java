@@ -3,7 +3,6 @@ package uk.gov.hmcts.opal.controllers.r1b;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -43,7 +42,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest implement
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7588")
     void getAtAGlance_successReturnsMappedResponseAndEtag() throws Exception {
-        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         ResultActions resultActions = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
             .accept(MediaType.APPLICATION_JSON)
@@ -74,7 +74,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest implement
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7590")
     void getAtAGlance_repeatedRequestReturnsConsistentResponse() throws Exception {
-        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         ResultActions first = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
             .accept(MediaType.APPLICATION_JSON)
@@ -110,7 +111,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest implement
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7587")
     void getAtAGlance_permissionInDifferentBusinessUnitReturns200() throws Exception {
-        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
                 .accept(MediaType.APPLICATION_JSON)
@@ -140,7 +142,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest implement
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7586")
     void getAtAGlance_notFoundReturns404() throws Exception {
-        doReturn(permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, 999999L)
                 .accept(MediaType.APPLICATION_JSON)

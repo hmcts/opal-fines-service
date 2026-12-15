@@ -161,7 +161,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.parent_guardian_party_id").value("990002"))
             .andExpect(jsonPath("$.fixed_penalty_ticket_number").value("FPN990001"))
             .andExpect(jsonPath("$.prosecutor_case_reference").value("PCR990001"));
-        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -197,7 +198,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.parent_guardian_party_id").isEmpty())
             .andExpect(jsonPath("$.fixed_penalty_ticket_number").value("888"))
             .andExpect(jsonPath("$.prosecutor_case_reference").value("090A"));
-        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -221,7 +223,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.prosecutor_case_reference").value("090A"))
             .andExpect(jsonPath("$.payment_state_summary").exists())
             .andExpect(jsonPath("$.party_details").exists());
-        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -243,7 +246,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.originator_name").value("Header Summary New Originator"))
             .andExpect(jsonPath("$.collection_order").value(false))
             .andExpect(jsonPath("$.has_consolidated_accounts").value(true));
-        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test

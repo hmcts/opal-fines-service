@@ -98,12 +98,12 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
         ArgumentCaptor<LegacyGetDefendantAccountRequest> requestCaptor =
             ArgumentCaptor.forClass(LegacyGetDefendantAccountRequest.class);
 
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null)).when(gatewayService).postToGateway(
-            eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
-            eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
-            requestCaptor.capture(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null))
+            .when(gatewayService).postToGateway(
+                eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
+                eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
+                requestCaptor.capture(),
+                isNull());
 
         performGetConsolidatedAccounts(233300L)
             .andExpect(status().isOk())
@@ -186,7 +186,8 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9411")
     void getConsolidatedAccounts_whenPermissionInSameBusinessUnit_returnsOk() throws Exception {
-        doReturn(UserStateUtil.permissionUser((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(UserStateUtil.permissionUser((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            .when(userStateService).getUserStateV1FromSecurityContext();
         mockLegacyResponse(legacyResponse());
 
         performGetConsolidatedAccounts(233300L)
@@ -200,7 +201,8 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9406")
     void getConsolidatedAccounts_whenPermissionInDifferentBusinessUnit_returnsOk() throws Exception {
-        doReturn(UserStateUtil.permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(UserStateUtil.permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            .when(userStateService).getUserStateV1FromSecurityContext();
         mockLegacyResponse(legacyResponse());
 
         performGetConsolidatedAccounts(233300L)
@@ -265,14 +267,14 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
                 eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull()
             )).thenReturn(new GatewayService.Response<>(HttpStatus.OK,
                 LegacyGetDefendantAccountHeaderSummaryResponse.builder()
-                    .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build(), null, null));
+                    .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build(), null, null))
+            ;
         } else {
             when(gatewayService.postToGateway(
                 eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
                 eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
                 any(),
-                isNull()
-            )).thenThrow(HttpClientErrorException.create(
+                isNull())).thenThrow(HttpClientErrorException.create(
                 HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
         }
 
@@ -330,12 +332,12 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9410")
     void getConsolidatedAccounts_returnsOnlyDocumentedFields() throws Exception {
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null)).when(gatewayService).postToGateway(
-            eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
-            eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
-            any(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null))
+            .when(gatewayService).postToGateway(
+                eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
+                eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
+                any(),
+                isNull());
 
         MvcResult result = performGetConsolidatedAccounts(233300L)
             .andExpect(status().isOk())
@@ -360,12 +362,12 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
     }
 
     private void mockLegacyResponse(LegacyGetDefendantAccountConsolidatedAccountsResponse response) {
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, response, null, null)).when(gatewayService).postToGateway(
-            eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
-            eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
-            any(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, response, null, null))
+            .when(gatewayService).postToGateway(
+                eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
+                eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
+                any(),
+                isNull());
     }
 
     private LegacyGetDefendantAccountConsolidatedAccountsResponse legacyResponse() {

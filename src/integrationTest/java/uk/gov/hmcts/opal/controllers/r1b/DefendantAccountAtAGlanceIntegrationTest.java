@@ -54,7 +54,8 @@ class DefendantAccountAtAGlanceIntegrationTest extends AbstractOpalDefendantsInt
             .andExpect(jsonPath("$.account_status_code").value("L"))
             .andExpect(jsonPath("$.account_balance").value("-500.0"));
 
-        verify(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test

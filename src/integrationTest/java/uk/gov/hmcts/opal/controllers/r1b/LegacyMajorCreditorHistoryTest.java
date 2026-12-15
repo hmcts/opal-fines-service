@@ -13,7 +13,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -72,7 +71,8 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest implements 
 
     @BeforeEach
     void setUp() {
-        doReturn(UserStateUtil.permissionUser((short) 77, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
+        doReturn(UserStateUtil.permissionUser((short) 77, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
     }
 
     @Test
@@ -220,12 +220,12 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest implements 
                 .errorMessage("Account not found")
                 .build())
             .build();
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, response, null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
-            eq(LegacyMajorCreditorHistoryResponse.class),
-            any(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, response, null, null)).when(gatewayService)
+            .postToGateway(
+                eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
+                eq(LegacyMajorCreditorHistoryResponse.class),
+                any(),
+                isNull());
 
         getHistory()
             .andExpect(status().isNotFound())
@@ -250,18 +250,18 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest implements 
                     .errorMessage("Account not found")
                     .build())
                 .build();
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
-            eq(LegacyMajorCreditorHistoryResponse.class),
-            any(),
-            isNull()
-        );
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
-            eq(GetMajorCreditorAccountHeaderSummaryLegacyResponse.class),
-            any(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null))
+            .when(gatewayService).postToGateway(
+                eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
+                eq(LegacyMajorCreditorHistoryResponse.class),
+                any(),
+                isNull());
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null))
+            .when(gatewayService).postToGateway(
+                eq(GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+                eq(GetMajorCreditorAccountHeaderSummaryLegacyResponse.class),
+                any(),
+                isNull());
 
         getHistory()
             .andExpect(status().isNotFound())
@@ -284,18 +284,18 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest implements 
                     .creditorAccountId(MAJOR_CREDITOR_ACCOUNT_ID)
                     .build())
                 .build();
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
-            eq(LegacyMajorCreditorHistoryResponse.class),
-            any(),
-            isNull()
-        );
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
-            eq(GetMajorCreditorAccountHeaderSummaryLegacyResponse.class),
-            any(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null))
+            .when(gatewayService).postToGateway(
+                eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
+                eq(LegacyMajorCreditorHistoryResponse.class),
+                any(),
+                isNull());
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null))
+            .when(gatewayService).postToGateway(
+                eq(GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+                eq(GetMajorCreditorAccountHeaderSummaryLegacyResponse.class),
+                any(),
+                isNull());
 
         getHistory()
             .andExpect(status().isOk())
@@ -318,18 +318,18 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest implements 
                     .errorMessage("ORA-06550: procedure failure")
                     .build())
                 .build();
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
-            eq(LegacyMajorCreditorHistoryResponse.class),
-            any(),
-            isNull()
-        );
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
-            eq(GetMajorCreditorAccountHeaderSummaryLegacyResponse.class),
-            any(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null))
+            .when(gatewayService).postToGateway(
+               eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
+                eq(LegacyMajorCreditorHistoryResponse.class),
+                any(),
+                isNull());
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null))
+            .when(gatewayService).postToGateway(
+                eq(GET_MAJOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+                eq(GetMajorCreditorAccountHeaderSummaryLegacyResponse.class),
+                any(),
+                isNull());
 
         getHistory()
             .andExpect(status().isInternalServerError())
@@ -400,12 +400,12 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest implements 
     }
 
     private void stubLegacyResponse() {
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null)).when(gatewayService).postToGateway(
-            eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
-            eq(LegacyMajorCreditorHistoryResponse.class),
-            any(),
-            isNull()
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null))
+            .when(gatewayService).postToGateway(
+                eq(GET_MAJOR_CREDITOR_ACCOUNT_HISTORY),
+                eq(LegacyMajorCreditorHistoryResponse.class),
+                any(),
+                isNull());
     }
 
     private void stubGatewayException(RuntimeException exception) {

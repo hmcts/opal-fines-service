@@ -72,11 +72,10 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     void stubCurrentMinorCreditorAccount() {
         doReturn(new GatewayService.Response<>(HttpStatus.OK, currentMinorCreditorAccountResponse()))
             .when(gatewayService).postToGateway(
-            eq(GET_MINOR_CREDITOR_ACCOUNT),
-            eq(LegacyGetMinorCreditorAccountResponse.class),
-            any(),
-            eq(null)
-        );
+                eq(GET_MINOR_CREDITOR_ACCOUNT),
+                eq(LegacyGetMinorCreditorAccountResponse.class),
+                any(),
+                eq(null));
 
         doReturn(
             new GatewayService.Response<>(
@@ -105,12 +104,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @JiraTestKey("PO-7605")
     void patchMinorCreditor_success_returns200() throws Exception {
         authorisePatchUser();
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyPatchResponse())).when(gatewayService).postToGateway(
-            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
-            eq(LegacyUpdateMinorCreditorAccountResponse.class),
-            any(),
-            eq(null)
-        );
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyPatchResponse())).when(gatewayService)
+            .postToGateway(
+                eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+                eq(LegacyUpdateMinorCreditorAccountResponse.class),
+                any(),
+                eq(null));
 
         ResultActions resultActions = performLegacyPatch(PATCH_MINOR_CREDITOR_ACCOUNT_ID, "\"1\"");
 
@@ -171,11 +170,10 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
 
         doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyHoldOnlyPatchResponse()))
             .when(gatewayService).postToGateway(
-            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
-            eq(LegacyUpdateMinorCreditorAccountResponse.class),
-            any(),
-            eq(null)
-        );
+                eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+                eq(LegacyUpdateMinorCreditorAccountResponse.class),
+                any(),
+                eq(null));
 
         ResultActions resultActions = performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -255,12 +253,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     void patchMinorCreditor_timeout_returns408() throws Exception {
         authorisePatchUser();
         doThrow(HttpClientErrorException.create(
-            HttpStatusCode.valueOf(408), "Request Timeout", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
-            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
-            eq(LegacyUpdateMinorCreditorAccountResponse.class),
-            any(),
-            eq(null)
-        );
+            HttpStatusCode.valueOf(408), "Request Timeout", HttpHeaders.EMPTY, null, null))
+            .when(gatewayService).postToGateway(
+                eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+                eq(LegacyUpdateMinorCreditorAccountResponse.class),
+                any(),
+                eq(null));
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -277,12 +275,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     void patchMinorCreditor_staleVersion_returns409() throws Exception {
         authorisePatchUser();
         doThrow(HttpClientErrorException.create(
-            HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
-            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
-            eq(LegacyUpdateMinorCreditorAccountResponse.class),
-            any(),
-            eq(null)
-        );
+            HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY, null, null)).when(gatewayService)
+            .postToGateway(
+                eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+                eq(LegacyUpdateMinorCreditorAccountResponse.class),
+                any(),
+                eq(null));
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -299,12 +297,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     void patchMinorCreditor_serviceUnavailable_returns503() throws Exception {
         authorisePatchUser();
         doThrow(HttpServerErrorException.create(
-            HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
-            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
-            eq(LegacyUpdateMinorCreditorAccountResponse.class),
-            any(),
-            eq(null)
-        );
+            HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", HttpHeaders.EMPTY, null, null))
+            .when(gatewayService).postToGateway(
+                eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+                eq(LegacyUpdateMinorCreditorAccountResponse.class),
+                any(),
+                eq(null));
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,
@@ -321,12 +319,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     void patchMinorCreditor_serverError_returns500() throws Exception {
         authorisePatchUser();
         doThrow(HttpServerErrorException.create(
-            HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", HttpHeaders.EMPTY, null, null)).when(gatewayService).postToGateway(
-            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
-            eq(LegacyUpdateMinorCreditorAccountResponse.class),
-            any(),
-            eq(null)
-        );
+            HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", HttpHeaders.EMPTY, null, null))
+            .when(gatewayService).postToGateway(
+                eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+                eq(LegacyUpdateMinorCreditorAccountResponse.class),
+                any(),
+                eq(null));
 
         performLegacyPatch(
             PATCH_MINOR_CREDITOR_ACCOUNT_ID,

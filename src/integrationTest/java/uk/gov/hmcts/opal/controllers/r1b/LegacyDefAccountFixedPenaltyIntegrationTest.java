@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -52,8 +51,9 @@ public class LegacyDefAccountFixedPenaltyIntegrationTest extends AbstractIntegra
         ArgumentCaptor<LegacyDefendantAccountGetFixedPenaltyRequest> requestCaptor =
             ArgumentCaptor.forClass(LegacyDefendantAccountGetFixedPenaltyRequest.class);
 
-        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null)).when(gatewayService).postToGateway(eq("getDefendantAccountFixedPenalty"),
-            eq(LegacyDefendantAccountGetFixedPenaltyResponse.class), requestCaptor.capture(), isNull());
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null))
+            .when(gatewayService).postToGateway(eq("getDefendantAccountFixedPenalty"),
+                eq(LegacyDefendantAccountGetFixedPenaltyResponse.class), requestCaptor.capture(), isNull());
 
         ResultActions resultActions = mockMvc.perform(get(BASE_URL + 12345L + "/fixed-penalty")
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())

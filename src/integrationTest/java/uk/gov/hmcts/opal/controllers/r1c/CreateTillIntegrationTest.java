@@ -7,7 +7,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -249,7 +248,8 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest implements Relea
         userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
-        doThrow(new ReportGenerationException("Report creation failed", new RuntimeException())).when(preAllocatedCashTillService).createPreAllocatedReportInstance(anyLong(), anyLong(), anyString());
+        doThrow(new ReportGenerationException("Report creation failed", new RuntimeException()))
+            .when(preAllocatedCashTillService).createPreAllocatedReportInstance(anyLong(), anyLong(), anyString());
 
         mockMvc.perform(post(URL)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())

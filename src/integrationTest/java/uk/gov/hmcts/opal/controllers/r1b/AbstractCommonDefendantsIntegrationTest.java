@@ -64,7 +64,8 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
             .andExpect(jsonPath("$.party_details.individual_details.forenames").value("Anna"))
             .andExpect(jsonPath("$.party_details.individual_details.surname").value("Graham"))
             .andExpect(jsonPath("$.party_details.organisation_details").doesNotExist());
-        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @DisplayName("Get header summary for organisation defendant account [@PO-2287]")
@@ -109,7 +110,8 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
             .andExpect(jsonPath("$.party_details.organisation_flag").value(false))
             .andExpect(jsonPath("$.party_details.individual_details.forenames").value("Anna"))
             .andExpect(jsonPath("$.party_details.individual_details.surname").value("Graham"));
-        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @DisplayName("PO-2297: header-summary (organisation) returns correct defendant_party_id from"
