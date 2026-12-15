@@ -10,6 +10,8 @@ import static uk.gov.hmcts.opal.service.opal.OpalDefendantAccountBuilders.buildE
 import static uk.gov.hmcts.opal.service.opal.OpalDefendantAccountBuilders.filterDefendantParty;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_PAYMENT;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_PAYMENT_ENABLED_PROPERTY;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -152,7 +154,10 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
         DefendantAccountHeaderViewEntity entity = defendantAccountHeaderViewRepositoryService
             .getHeaderViewById(defendantAccountId);
 
-        return defendantAccountHeaderSummaryMapper.toDto(entity);
+        boolean writeOffEnabled = featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1C_WRITE_OFF, RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY, false);
+
+        return defendantAccountHeaderSummaryMapper.toDto(entity, writeOffEnabled);
     }
 
     @Override
