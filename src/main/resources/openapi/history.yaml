@@ -181,7 +181,7 @@ components:
           type: string
           maxLength: 100
         status:
-          $ref: './DocumentInstance.yaml#/components/schemas/DocumentInstanceListStatus'
+          $ref: './DocumentInstance.yaml#/components/schemas/DocumentInstanceStatus'
     creditorTransactionDetails:
       name: transactionDetails
       type: object
