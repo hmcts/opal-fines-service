@@ -1,0 +1,77 @@
+Timing is on.
+psql:p_audit_finalise_unit_tests_v3.sql:41: NOTICE:  === Cleanup data before tests ===
+psql:p_audit_finalise_unit_tests_v3.sql:41: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_audit_finalise_unit_tests_v3.sql:41: NOTICE:  table "temp_cred_ac_amendment_list" does not exist, skipping
+psql:p_audit_finalise_unit_tests_v3.sql:41: NOTICE:  Data cleanup before tests completed
+DO
+Time: 11.109 ms
+psql:p_audit_finalise_unit_tests_v3.sql:253: NOTICE:  === TEST 1: Test defendant_accounts amendment detection with changes ===
+psql:p_audit_finalise_unit_tests_v3.sql:253: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90001, pi_record_type = defendant_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:253: INFO:  p_audit_finalise: Processed defendant account with 7 amendments recorded
+psql:p_audit_finalise_unit_tests_v3.sql:253: INFO:  p_audit_finalise: Successfully completed with 7 total amendments recorded
+psql:p_audit_finalise_unit_tests_v3.sql:253: NOTICE:  TEST 1 PASSED: Defendant accounts amendment detection works correctly
+DO
+Time: 171.318 ms
+psql:p_audit_finalise_unit_tests_v3.sql:391: NOTICE:  === TEST 2: Test creditor_accounts amendment detection with changes ===
+psql:p_audit_finalise_unit_tests_v3.sql:391: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90003, pi_record_type = creditor_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:391: INFO:  p_audit_finalise: Processed creditor account with 7 amendments recorded
+psql:p_audit_finalise_unit_tests_v3.sql:391: INFO:  p_audit_finalise: Successfully completed with 7 total amendments recorded
+psql:p_audit_finalise_unit_tests_v3.sql:391: NOTICE:  TEST 2 PASSED: Creditor accounts amendment detection works correctly
+DO
+Time: 8.908 ms
+psql:p_audit_finalise_unit_tests_v3.sql:532: NOTICE:  === TEST 3: Test no amendments when no changes made ===
+psql:p_audit_finalise_unit_tests_v3.sql:532: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90004, pi_record_type = defendant_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:532: INFO:  p_audit_finalise: Processed defendant account with 0 amendments recorded
+psql:p_audit_finalise_unit_tests_v3.sql:532: INFO:  p_audit_finalise: Successfully completed with 0 total amendments recorded
+psql:p_audit_finalise_unit_tests_v3.sql:532: NOTICE:  TEST 3 PASSED: No amendments created when no changes made
+DO
+Time: 156.407 ms
+psql:p_audit_finalise_unit_tests_v3.sql:573: NOTICE:  === TEST 4: Test error handling - NULL associated_account_id ===
+psql:p_audit_finalise_unit_tests_v3.sql:573: INFO:  p_audit_finalise: Starting with pi_associated_account_id = <NULL>, pi_record_type = defendant_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:573: NOTICE:  Error in p_audit_finalise: P3005 - Associated account ID cannot be null
+psql:p_audit_finalise_unit_tests_v3.sql:573: NOTICE:  Expected error caught: P3005 - Associated account ID cannot be null
+psql:p_audit_finalise_unit_tests_v3.sql:573: NOTICE:  TEST 4 PASSED: Error handling works correctly for NULL associated_account_id
+DO
+Time: 0.888 ms
+psql:p_audit_finalise_unit_tests_v3.sql:613: NOTICE:  === TEST 5: Test error handling - Invalid record type ===
+psql:p_audit_finalise_unit_tests_v3.sql:613: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 12345, pi_record_type = cheques
+psql:p_audit_finalise_unit_tests_v3.sql:613: NOTICE:  Error in p_audit_finalise: P3006 - Invalid record type: cheques. Must be defendant_accounts or creditor_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:613: NOTICE:  Expected error caught: P3006 - Invalid record type: cheques. Must be defendant_accounts or creditor_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:613: NOTICE:  TEST 5 PASSED: Error handling works correctly for invalid record type
+DO
+Time: 0.894 ms
+psql:p_audit_finalise_unit_tests_v3.sql:654: NOTICE:  === TEST 6: Test error handling - NULL business_unit_id ===
+psql:p_audit_finalise_unit_tests_v3.sql:654: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 12345, pi_record_type = defendant_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:654: NOTICE:  Error in p_audit_finalise: P3007 - Business unit ID cannot be null
+psql:p_audit_finalise_unit_tests_v3.sql:654: NOTICE:  Expected error caught: P3007 - Business unit ID cannot be null
+psql:p_audit_finalise_unit_tests_v3.sql:654: NOTICE:  TEST 6 PASSED: Error handling works correctly for NULL business_unit_id
+DO
+Time: 0.590 ms
+psql:p_audit_finalise_unit_tests_v3.sql:695: NOTICE:  === TEST 7: Test error handling - NULL posted_by ===
+psql:p_audit_finalise_unit_tests_v3.sql:695: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 12345, pi_record_type = defendant_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:695: NOTICE:  Error in p_audit_finalise: P3008 - Posted by cannot be null
+psql:p_audit_finalise_unit_tests_v3.sql:695: NOTICE:  Expected error caught: P3008 - Posted by cannot be null
+psql:p_audit_finalise_unit_tests_v3.sql:695: NOTICE:  TEST 7 PASSED: Error handling works correctly for NULL posted_by
+DO
+Time: 0.467 ms
+psql:p_audit_finalise_unit_tests_v3.sql:763: NOTICE:  === TEST 8: Test error handling - Missing temporary table ===
+psql:p_audit_finalise_unit_tests_v3.sql:763: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 90005, pi_record_type = defendant_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:763: NOTICE:  Error in p_audit_finalise: P3009 - Temporary table temp_def_ac_amendment_list does not exist. Call p_audit_initialise first.
+psql:p_audit_finalise_unit_tests_v3.sql:763: NOTICE:  Expected error caught: P3009 - Temporary table temp_def_ac_amendment_list does not exist. Call p_audit_initialise first.
+psql:p_audit_finalise_unit_tests_v3.sql:763: NOTICE:  TEST 8 PASSED: Error handling works correctly for missing temporary table
+DO
+Time: 1.022 ms
+psql:p_audit_finalise_unit_tests_v3.sql:811: NOTICE:  === TEST 9: Test error handling - Non-existent defendant account ID ===
+psql:p_audit_finalise_unit_tests_v3.sql:811: INFO:  p_audit_finalise: Starting with pi_associated_account_id = 999999, pi_record_type = defendant_accounts
+psql:p_audit_finalise_unit_tests_v3.sql:811: NOTICE:  Error in p_audit_finalise: P3010 - No defendant account found with ID: 999999
+psql:p_audit_finalise_unit_tests_v3.sql:811: NOTICE:  Expected error caught: P3010 - No defendant account found with ID: 999999
+psql:p_audit_finalise_unit_tests_v3.sql:811: NOTICE:  TEST 9 PASSED: Error handling works correctly for non-existent defendant account ID
+DO
+Time: 5.206 ms
+psql:p_audit_finalise_unit_tests_v3.sql:832: NOTICE:  === Cleanup test data ===
+psql:p_audit_finalise_unit_tests_v3.sql:832: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_audit_finalise_unit_tests_v3.sql:832: NOTICE:  table "temp_cred_ac_amendment_list" does not exist, skipping
+psql:p_audit_finalise_unit_tests_v3.sql:832: NOTICE:  Test data cleanup completed
+DO
+Time: 4.071 ms
+Timing is off.
