@@ -547,9 +547,11 @@ components:
             an overpayment suspense item is created. DB Mapping - suspense_items.version_number
           items:
             $ref: './types.yaml#/components/schemas/BigInt'
-        suspense_item:
+        suspense_item_id:
           $ref: './types.yaml#/components/schemas/BigInt'
-          description: DB Mapping - suspense_items.suspense_item_id. Returned when an overpayment is transferred back to suspense.
+          description: >-
+            DB Mapping - suspense_items.suspense_item_id. Returned when an overpayment is transferred back to
+            suspense as a new suspense item.
         suspense_transaction_id:
           type: array
           minItems: 1
@@ -580,11 +582,15 @@ components:
             $ref: './types.yaml#/components/schemas/BigInt'
         allocation_id:
           type: array
-          description: DB Mapping - allocations.allocation_id. Returned when allocations are created.
+          description: >-
+            DB Mapping - allocations.allocation_id. Returned when allocations are created for impositions
+            receiving an amount.
           items:
             $ref: './types.yaml#/components/schemas/BigInt'
         creditor_transaction_id:
           type: array
-          description: DB Mapping - creditor_transactions.creditor_transaction_id
+          description: >-
+            DB Mapping - creditor_transactions.creditor_transaction_id. Returned for each imposition that
+            receives an allocation, as a creditor transaction is created for each amount allocated.
           items:
             $ref: './types.yaml#/components/schemas/BigInt'
