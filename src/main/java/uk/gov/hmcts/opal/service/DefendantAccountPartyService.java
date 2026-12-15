@@ -145,7 +145,7 @@ public class DefendantAccountPartyService {
 
         log.debug(":removeDefendantAccountParty: buId: {}, defendant account party id {}, partyId: {}", businessUnitId,
             request.getDefendantAccountPartyId(),
-            request.getPartyDetails().getPartyId());
+            request.getPartyDetails() != null ? request.getPartyDetails().getPartyId() : "[party details null]");
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
 
