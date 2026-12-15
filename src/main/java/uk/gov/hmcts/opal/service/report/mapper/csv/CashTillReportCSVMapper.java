@@ -23,7 +23,6 @@ import uk.gov.hmcts.opal.service.report.CashTillReportRow;
 @Component
 public class CashTillReportCSVMapper implements ReportCSVMapper<CashTillReportData> {
 
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String REPORT_NAME = "Cash Till report";
     private static final List<String> REPORT_HEADINGS = List.of(
         "HEADER1", CashTillReportField.REPORT_TYPE.label(), CashTillReportField.TILL_NUMBER.label(),
