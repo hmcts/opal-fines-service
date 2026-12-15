@@ -1,7 +1,7 @@
 java:
   applicationPort: 4550
   image: 'hmctsprod.azurecr.io/opal/fines-service:latest'
-  ingressHost: opal-fines-service.{{ .Values.global.environment }}.platform.hmcts.net
+  ingressHost: opal-fines-service{{ include `opal.envSuffix` . }}.{{ .Values.global.environment }}.platform.hmcts.net
   keyVaults:
     opal:
       secrets:
@@ -67,13 +67,13 @@ java:
           alias: SERVICEBUS_CREATE_DRAFT_ACCOUNT_QUEUE_NAME
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: true
-    OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
+    OPAL_FRONTEND_URL: https://opal-frontend{{ include `opal.envSuffix` . }}.{{ .Values.global.environment }}.apps.hmcts.net
     TESTING_SUPPORT_ENDPOINTS_ENABLED: true
     LAUNCH_DARKLY_ENABLED: true
     OPAL_REDIS_ENABLED: true
-    OPAL_LEGACY_GATEWAY_URL: https://opal-legacy-db-stub-{{ .Values.global.environment }}.platform.hmcts.net/opal
-    OPAL_USER_SERVICE_API_URL: https://opal-user-service.{{ .Values.global.environment }}.platform.hmcts.net
-    OPAL_FILE_HANDLER_SERVICE_API_URL: https://opal-file-handler-service.{{ ternary `staging` .Values.global.environment (eq .Values.global.environment `stg`) }}.platform.hmcts.net
+    OPAL_LEGACY_GATEWAY_URL: https://opal-legacy-db-stub{{ include `opal.envSuffix` . }}-{{ .Values.global.environment }}.platform.hmcts.net/opal
+    OPAL_USER_SERVICE_API_URL: https://opal-user-service{{ include `opal.envSuffix` . }}.{{ .Values.global.environment }}.platform.hmcts.net
+    OPAL_FILE_HANDLER_SERVICE_API_URL: https://opal-file-handler-service{{ include `opal.envSuffix` . }}.{{ ternary `staging` .Values.global.environment (eq .Values.global.environment `stg`) }}.platform.hmcts.net
     INTERFACE_FILE_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
     REPORT_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
     CREATE_DRAFT_ACCOUNT_CONSUMER_ENABLED: '{{ eq .Values.global.environment `stg` }}'
