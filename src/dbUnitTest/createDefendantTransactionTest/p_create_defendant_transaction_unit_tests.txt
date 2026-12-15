@@ -1,0 +1,67 @@
+Timing is on.
+BEGIN
+Time: 0.076 ms
+SET
+Time: 0.097 ms
+SET
+Time: 0.556 ms
+psql:<stdin>:75: NOTICE:  === Setting up test data ===
+DO
+Time: 3.927 ms
+psql:<stdin>:153: NOTICE:  === TEST 1: Full write-off ===
+psql:<stdin>:153: NOTICE:  TEST 1 PASSED
+psql:<stdin>:153: NOTICE:  === TEST 2: Partial write-off ===
+psql:<stdin>:153: NOTICE:  TEST 2 PASSED
+DO
+Time: 3.053 ms
+psql:<stdin>:236: NOTICE:  === TEST 3: missing account ===
+psql:<stdin>:236: NOTICE:  TEST 3 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 4: missing imposition ===
+psql:<stdin>:236: NOTICE:  TEST 4 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 5: missing amount ===
+psql:<stdin>:236: NOTICE:  TEST 5 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 6: missing reason ===
+psql:<stdin>:236: NOTICE:  TEST 6 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 7: blank details ===
+psql:<stdin>:236: NOTICE:  TEST 7 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 8: missing actor ===
+psql:<stdin>:236: NOTICE:  TEST 8 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 9: missing actor name ===
+psql:<stdin>:236: NOTICE:  TEST 9 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 10: unknown imposition ===
+psql:<stdin>:236: NOTICE:  TEST 10 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 11: wrong account ===
+psql:<stdin>:236: NOTICE:  TEST 11 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 12: zero amount ===
+psql:<stdin>:236: NOTICE:  TEST 12 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 13: negative amount ===
+psql:<stdin>:236: NOTICE:  TEST 13 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 14: fractional penny ===
+psql:<stdin>:236: NOTICE:  TEST 14 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 15: amount overflow ===
+psql:<stdin>:236: NOTICE:  TEST 15 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 16: non-finite amount ===
+psql:<stdin>:236: NOTICE:  TEST 16 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 17: unknown reason ===
+psql:<stdin>:236: NOTICE:  TEST 17 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 18: overlength details ===
+psql:<stdin>:236: NOTICE:  TEST 18 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 19: overlength actor ===
+psql:<stdin>:236: NOTICE:  TEST 19 PASSED
+psql:<stdin>:236: NOTICE:  === TEST 20: overlength actor name ===
+DO
+Time: 1.798 ms
+psql:<stdin>:236: NOTICE:  TEST 20 PASSED
+ALTER TABLE
+Time: 0.382 ms
+psql:<stdin>:302: NOTICE:  === TEST 21: Safe persistence error and caller rollback ===
+psql:<stdin>:302: NOTICE:  TEST 21 PASSED
+DO
+Time: 0.577 ms
+ALTER TABLE
+Time: 0.157 ms
+psql:<stdin>:321: NOTICE:  Cleanup completed
+DO
+Time: 6.900 ms
+COMMIT
+Time: 1.058 ms
