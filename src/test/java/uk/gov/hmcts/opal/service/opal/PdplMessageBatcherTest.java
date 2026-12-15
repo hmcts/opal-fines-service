@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.config.ObjectMapperConfiguration;
@@ -26,6 +27,7 @@ import uk.gov.hmcts.opal.logging.integration.config.PdpoAsyncJmsConfig;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
+import uk.gov.hmcts.opal.logging.integration.mapper.PdpoQueueLogDetailsMapper;
 import uk.gov.hmcts.opal.logging.integration.messaging.PdpoLogMessage;
 
 class PdplMessageBatcherTest {
@@ -33,6 +35,7 @@ class PdplMessageBatcherTest {
     private static final int TRANSPORT_LIMIT = 262144;
     private static final int HEADER_BUDGET = 65536;
     private final ObjectMapper mapper = new ObjectMapperConfiguration().snakeCaseObjectMapper();
+    private final PdpoQueueLogDetailsMapper queueLogDetailsMapper = Mappers.getMapper(PdpoQueueLogDetailsMapper.class);
 
     @ParameterizedTest
     @ValueSource(ints = {-1, 0, 1})
@@ -41,7 +44,7 @@ class PdplMessageBatcherTest {
         int limit = wireSize(original) + HEADER_BUDGET + spareBytes;
 
         List<PersonalDataProcessingLogDetails> batches =
-            new PdplMessageBatcher(mapper, limit, HEADER_BUDGET, "PDPO").split(original);
+            new PdplMessageBatcher(mapper, queueLogDetailsMapper, limit, HEADER_BUDGET, "PDPO").split(original);
 
         assertThat(batches.size()).isEqualTo(spareBytes < 0 ? 2 : 1);
         assertBatches(original, batches, limit);
@@ -49,15 +52,15 @@ class PdplMessageBatcherTest {
 
     @Test
     void largePayloadPreservesEveryParticipantExactlyOnceAndAllMetadata() throws Exception {
-        PersonalDataProcessingLogDetails original = details(participants(10000));
+        PersonalDataProcessingLogDetails original = details(participants(20000));
         assertThat(wireSize(original)).isGreaterThan(TRANSPORT_LIMIT);
 
         List<PersonalDataProcessingLogDetails> batches =
-            new PdplMessageBatcher(mapper, TRANSPORT_LIMIT, HEADER_BUDGET, "PDPO").split(original);
+            new PdplMessageBatcher(mapper, queueLogDetailsMapper, TRANSPORT_LIMIT, HEADER_BUDGET, "PDPO").split(original);
 
         assertThat(batches).hasSizeGreaterThan(1);
         assertBatches(original, batches, TRANSPORT_LIMIT);
-        assertThat(original.getIndividuals()).hasSize(10000);
+        assertThat(original.getIndividuals()).hasSize(20000);
     }
 
     @Test
@@ -65,12 +68,13 @@ class PdplMessageBatcherTest {
         List<ParticipantIdentifier> individuals = IntStream.range(0, 8)
             .mapToObj(i -> participant("漢😀".repeat(12) + i, PdplIdentifierType.DRAFT_ACCOUNT)).toList();
         PersonalDataProcessingLogDetails original = details(individuals);
-        int characterCount = mapper.writeValueAsString(new PdpoLogMessage("PDPO", original)).length();
+        int characterCount = mapper.writeValueAsString(
+            new PdpoLogMessage("PDPO", queueLogDetailsMapper.toQueueLogDetails(original))).length();
         assertThat(wireSize(original)).isGreaterThan(characterCount);
         int limit = characterCount + HEADER_BUDGET;
 
         List<PersonalDataProcessingLogDetails> batches =
-            new PdplMessageBatcher(mapper, limit, HEADER_BUDGET, "PDPO").split(original);
+            new PdplMessageBatcher(mapper, queueLogDetailsMapper, limit, HEADER_BUDGET, "PDPO").split(original);
 
         assertThat(batches).hasSizeGreaterThan(1);
         assertBatches(original, batches, limit);
@@ -81,14 +85,14 @@ class PdplMessageBatcherTest {
         PersonalDataProcessingLogDetails original = details(List.of(
             participant("x".repeat(10000), PdplIdentifierType.DRAFT_ACCOUNT)));
 
-        assertThatThrownBy(() -> new PdplMessageBatcher(mapper, 1024, 128, "PDPO").split(original))
+        assertThatThrownBy(() -> new PdplMessageBatcher(mapper, queueLogDetailsMapper, 1024, 128, "PDPO").split(original))
             .isInstanceOf(PdplLoggingException.class).hasMessageContaining("transport limit");
     }
 
     @ParameterizedTest
     @CsvSource({"0, 0", "1024, -1", "1024, 1024", "1024, 2048"})
     void rejectsInvalidTransportBudget(int limit, int overhead) {
-        assertThatThrownBy(() -> new PdplMessageBatcher(mapper, limit, overhead, "PDPO"))
+        assertThatThrownBy(() -> new PdplMessageBatcher(mapper, queueLogDetailsMapper, limit, overhead, "PDPO"))
             .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -108,7 +112,7 @@ class PdplMessageBatcherTest {
         Session session = mock(Session.class);
         when(session.createTextMessage(anyString())).thenReturn(mock(TextMessage.class));
         new PdpoAsyncJmsConfig().pdpoMessageConverter(mapper)
-            .toMessage(new PdpoLogMessage("PDPO", details), session);
+            .toMessage(new PdpoLogMessage("PDPO", queueLogDetailsMapper.toQueueLogDetails(details)), session);
         ArgumentCaptor<String> payload = ArgumentCaptor.forClass(String.class);
         verify(session).createTextMessage(payload.capture());
         return payload.getValue().getBytes(StandardCharsets.UTF_8).length;

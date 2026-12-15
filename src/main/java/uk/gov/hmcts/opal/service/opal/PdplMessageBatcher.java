@@ -9,6 +9,7 @@ import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
+import uk.gov.hmcts.opal.logging.integration.mapper.PdpoQueueLogDetailsMapper;
 import uk.gov.hmcts.opal.logging.integration.messaging.PdpoLogMessage;
 
 /**
@@ -18,10 +19,12 @@ import uk.gov.hmcts.opal.logging.integration.messaging.PdpoLogMessage;
 public class PdplMessageBatcher {
 
     private final ObjectMapper objectMapper;
+    private final PdpoQueueLogDetailsMapper pdpoQueueLogDetailsMapper;
     private final int payloadBudget;
     private final String logType;
 
     public PdplMessageBatcher(ObjectMapper objectMapper,
+        PdpoQueueLogDetailsMapper pdpoQueueLogDetailsMapper,
         @Value("${logging-service.pdpl.async.max-message-size-bytes:262144}") int maxMessageSizeBytes,
         @Value("${logging-service.pdpl.async.message-overhead-bytes:65536}") int messageOverheadBytes,
         @Value("${logging-service.pdpl.async.log-type:PDPO}") String logType) {
@@ -30,6 +33,7 @@ public class PdplMessageBatcher {
             throw new IllegalArgumentException("PDPO message overhead must fit within the positive transport limit");
         }
         this.objectMapper = objectMapper;
+        this.pdpoQueueLogDetailsMapper = pdpoQueueLogDetailsMapper;
         this.payloadBudget = maxMessageSizeBytes - messageOverheadBytes;
         this.logType = logType;
     }
@@ -57,7 +61,8 @@ public class PdplMessageBatcher {
             .individuals(List.copyOf(individuals))
             .build();
 
-        if (objectMapper.writeValueAsBytes(new PdpoLogMessage(logType, batch)).length <= payloadBudget) {
+        if (objectMapper.writeValueAsBytes(new PdpoLogMessage(logType,
+            pdpoQueueLogDetailsMapper.toQueueLogDetails(batch))).length <= payloadBudget) {
             batches.add(batch);
             return;
         }

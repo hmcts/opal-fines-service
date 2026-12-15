@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -31,6 +32,7 @@ import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
+import uk.gov.hmcts.opal.logging.integration.mapper.PdpoQueueLogDetailsMapper;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.service.opal.DraftAccountPdplLoggingService.Action;
 
@@ -43,10 +45,17 @@ class DraftAccountPdplLoggingServiceTest {
     @Mock
     private LoggingService loggingService;
 
+    private final PdpoQueueLogDetailsMapper queueLogDetailsMapper = Mappers.getMapper(PdpoQueueLogDetailsMapper.class);
+
     private DraftAccountPdplLoggingService serviceWithNow(OffsetDateTime now) {
         Clock fixedClock = Clock.fixed(now.toInstant(), ZoneOffset.UTC);
         return new DraftAccountPdplLoggingService(loggingService, fixedClock,
-            new PdplMessageBatcher(new ObjectMapperConfiguration().snakeCaseObjectMapper(), 262144, 65536, "PDPO"));
+            new PdplMessageBatcher(
+                new ObjectMapperConfiguration().snakeCaseObjectMapper(),
+                queueLogDetailsMapper,
+                262144,
+                65536,
+                "PDPO"));
     }
 
     @Test
