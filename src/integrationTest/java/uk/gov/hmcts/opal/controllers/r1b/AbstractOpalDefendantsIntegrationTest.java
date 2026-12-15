@@ -20,7 +20,6 @@ import uk.gov.hmcts.opal.repository.AliasRepository;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
 import uk.gov.hmcts.opal.repository.DebtorDetailRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountPartiesRepository;
-import uk.gov.hmcts.opal.service.opal.DefendantAccountSummaryPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 
 @ActiveProfiles({"integration"})
@@ -40,9 +39,6 @@ public abstract class AbstractOpalDefendantsIntegrationTest extends AbstractInte
 
     @Autowired
     protected JsonSchemaValidationService jsonSchemaValidationService;
-
-    @Autowired
-    protected DefendantAccountSummaryPdplLoggingService loggingService;
 
     @Autowired
     protected DebtorDetailRepository debtorDetailRepository;

@@ -67,7 +67,6 @@ class DefendantSearchPdplTest extends AbstractIntegrationTest implements Release
     @JiraStory("PO-10775")
     @JiraEpic("PO-10729")
     void consolidationLogsAllReturnedIndividualsAfterFlagResolution() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         String body = search(searchRequest("17", false, true))
             .andExpect(status().isOk())

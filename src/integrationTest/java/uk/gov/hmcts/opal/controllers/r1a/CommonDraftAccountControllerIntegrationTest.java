@@ -3,7 +3,6 @@ package uk.gov.hmcts.opal.controllers.r1a;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.lenient;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -112,7 +111,6 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
         doReturn(FIXED_CLOCK.getZone()).when(clock).getZone();
         SecurityEventLoggingService loggerSpy = AopTestUtils.getUltimateTargetObject(securityEventLoggingService);
         doNothing().when(loggerSpy).logEvent(any(), any(), any(), any(), any(), any());
-        lenient().when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     protected static String validUpdateRequestBody(Long businessUnitId, DraftAccountStatus status, String reasonText) {

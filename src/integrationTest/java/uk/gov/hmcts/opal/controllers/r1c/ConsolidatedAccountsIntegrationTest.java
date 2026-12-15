@@ -25,7 +25,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,7 +33,6 @@ import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.controllers.r1b.AbstractOpalDefendantsIntegrationTest;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
@@ -61,9 +59,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Tag("ExtendedTest")
 class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1CEnabled {
 
-    @Autowired
-    private LoggingService loggingService;
-
     private static final long MASTER_ACCOUNT_ID = 233300L;
     private static final long CHILD_ACCOUNT_ID = 233301L;
     private static final long OTHER_MASTER_ACCOUNT_ID = 233302L;
@@ -77,7 +72,6 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
     void setupConsolidatedAccountsData() {
         authorise(BUSINESS_UNIT_ID, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
         mockUserWithPermission(BUSINESS_UNIT_ID);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

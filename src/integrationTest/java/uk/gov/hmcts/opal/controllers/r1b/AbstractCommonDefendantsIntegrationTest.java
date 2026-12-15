@@ -22,7 +22,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultHandlers;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.generated.model.GetEnforcementStatusResponse.DefendantAccountTypeEnum;
-import uk.gov.hmcts.opal.service.opal.DefendantAccountSummaryPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -38,14 +37,11 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
     @Autowired
     JsonSchemaValidationService jsonSchemaValidationService;
 
-    @Autowired
-    protected DefendantAccountSummaryPdplLoggingService loggingService;
-
 
     @DisplayName("Get header summary for individual defendant account [@PO-2287]")
     @JiraStory("PO-2287")
     void getHeaderSummary_Individual(Logger log) throws Exception {
-        doNothing().when(loggingService).logHeaderSummary(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), any());
         ResultActions resultActions =
             mockMvc.perform(get(URL_BASE + "/77/header-summary")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -68,7 +64,7 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
             .andExpect(jsonPath("$.party_details.individual_details.forenames").value("Anna"))
             .andExpect(jsonPath("$.party_details.individual_details.surname").value("Graham"))
             .andExpect(jsonPath("$.party_details.organisation_details").doesNotExist());
-        verify(loggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @DisplayName("Get header summary for organisation defendant account [@PO-2287]")
@@ -96,7 +92,7 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
         + "defendantAccountPartyId bug fix validation")
     @JiraStory("PO-2297")
     void testGetHeaderSummary_Individual_UsesDefendantAccountPartyId(Logger log) throws Exception {
-        doNothing().when(loggingService).logHeaderSummary(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), any());
 
         // Act
         ResultActions resultActions =
@@ -113,7 +109,7 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
             .andExpect(jsonPath("$.party_details.organisation_flag").value(false))
             .andExpect(jsonPath("$.party_details.individual_details.forenames").value("Anna"))
             .andExpect(jsonPath("$.party_details.individual_details.surname").value("Graham"));
-        verify(loggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @DisplayName("PO-2297: header-summary (organisation) returns correct defendant_party_id from"

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -51,7 +50,6 @@ class DefendantSearchR1cDisabledTest extends AbstractIntegrationTest implements 
     @JiraEpic("PO-3685")
     @JiraTestKey("PO-7573")
     void postDefendantAccountsSearch_returnsOkWithoutConsolidatedSearchWhenRelease1cDisabled() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         mockMvc.perform(post(DEFENDANTS_SEARCH_URL)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())

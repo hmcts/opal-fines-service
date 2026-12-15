@@ -3,8 +3,6 @@ package uk.gov.hmcts.opal.controllers.r1b;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDate;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -47,12 +44,6 @@ public class DefAccSearchTest extends AbstractIntegrationTest implements Release
     private static final String DEFENDANT_ACCOUNT_SEARCH_API_URL = "/defendant-accounts/search";
 
     private static final String AUTHORIZATION_HEADER = "authorization";
-
-    @BeforeEach
-    void setUpLogging() {
-        when(loggingService.personalDataAccessLogAsync(any(PersonalDataProcessingLogDetails.class)))
-            .thenReturn(true);
-    }
 
     @Test
     @JiraEpic("PO-2630")

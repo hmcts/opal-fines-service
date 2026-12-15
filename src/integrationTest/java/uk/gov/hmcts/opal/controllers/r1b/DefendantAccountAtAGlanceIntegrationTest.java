@@ -35,7 +35,7 @@ class DefendantAccountAtAGlanceIntegrationTest extends AbstractOpalDefendantsInt
     @JiraEpic("PO-812")
     @JiraTestKey("PO-5811")
     void int01_getAtAGlance_returnsActivePaymentTermsSummary() throws Exception {
-        doNothing().when(loggingService).logAtAGlance(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), any());
         ResultActions resultActions = mockMvc.perform(
             get(URL_BASE + "/{defendantAccountId}/at-a-glance", ACCOUNT_MULTI_TERMS_ONE_ACTIVE).with(
                     userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -54,7 +54,7 @@ class DefendantAccountAtAGlanceIntegrationTest extends AbstractOpalDefendantsInt
             .andExpect(jsonPath("$.account_status_code").value("L"))
             .andExpect(jsonPath("$.account_balance").value("-500.0"));
 
-        verify(loggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test

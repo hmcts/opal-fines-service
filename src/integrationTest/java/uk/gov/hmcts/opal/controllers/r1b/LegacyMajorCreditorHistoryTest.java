@@ -73,7 +73,6 @@ class LegacyMajorCreditorHistoryTest extends AbstractIntegrationTest implements 
     @BeforeEach
     void setUp() {
         doReturn(UserStateUtil.permissionUser((short) 77, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService).getUserStateV1FromSecurityContext();
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

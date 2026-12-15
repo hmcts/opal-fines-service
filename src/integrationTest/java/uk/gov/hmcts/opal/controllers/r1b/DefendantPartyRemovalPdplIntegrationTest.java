@@ -13,11 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
@@ -32,9 +30,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @DisplayName("Remove Defendant Account Party integration tests")
 class DefendantPartyRemovalPdplIntegrationTest extends AbstractOpalDefendantsIntegrationTest
     implements Release1BEnabled {
-
-    @Autowired
-    private LoggingService loggingService;
 
     private static final long ACCOUNT_ID = 24010L;
     private static final long DEFENDANT_ACCOUNT_PARTY_ID = 9900000999101L;
@@ -56,7 +51,6 @@ class DefendantPartyRemovalPdplIntegrationTest extends AbstractOpalDefendantsInt
     @DisplayName("Successful removal queues one Parent/Guardian erasure log")
     void delete_whenPdplLogIsQueued_removesParentGuardian() throws Exception {
         int currentVersion = versionFor(ACCOUNT_ID);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         removeParentGuardian(currentVersion).andExpect(status().isOk());
 

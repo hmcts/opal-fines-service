@@ -1,7 +1,5 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
@@ -14,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectBadRequest;
 
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.jdbc.Sql;
@@ -38,11 +35,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 )
 @DisplayName("Minor Creditor Controller Search Integration Test")
 public class MinorCreditorSearchTest extends AbstractIntegrationTest implements Release1BEnabled {
-
-    @BeforeEach
-    void acceptPdpoLogs() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     private static final String MINOR_CREDITOR_SEARCH_URL = "/minor-creditor-accounts/search";
 

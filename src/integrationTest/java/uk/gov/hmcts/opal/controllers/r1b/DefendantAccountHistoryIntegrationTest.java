@@ -25,13 +25,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
@@ -52,15 +50,11 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_opal_account_history.sql", executionPhase = AFTER_TEST_METHOD)
 class DefendantAccountHistoryIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
-    @Autowired
-    private LoggingService loggingService;
-
     private static final long DEFENDANT_ACCOUNT_ID = 262200L;
 
     @BeforeEach
     void authoriseUser() {
         authorise((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

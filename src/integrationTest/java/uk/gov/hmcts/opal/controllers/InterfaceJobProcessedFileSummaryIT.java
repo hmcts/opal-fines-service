@@ -101,7 +101,6 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest impleme
 
     @BeforeEach
     void setUpTestDoubles() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         when(clock.instant()).thenReturn(PDPO_LOGGED_AT);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
     }

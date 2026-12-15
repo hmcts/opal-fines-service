@@ -75,7 +75,6 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
     @BeforeEach
     void setupUserState() {
         doReturn(UserStateUtil.allPermissionsUser()).when(userStateService).getUserStateV1FromSecurityContext();
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         doAnswer(invocation -> {
             LegacyGetDefendantAccountRequest request = invocation.getArgument(2);
             boolean organisation = "233302".equals(request.getDefendantAccountId());

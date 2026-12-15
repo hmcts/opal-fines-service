@@ -2,8 +2,6 @@ package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectBadRequestWithoutStatus;
 
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -48,11 +45,6 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest impl
 
     @Autowired
     private CreditorAccountRepository creditorAccountRepository;
-
-    @BeforeEach
-    void allowPdpoQueueing() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     @Test
     @JiraStory("PO-1992")

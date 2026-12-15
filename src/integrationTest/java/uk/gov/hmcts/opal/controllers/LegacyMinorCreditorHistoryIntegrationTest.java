@@ -83,7 +83,6 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
             BUSINESS_UNIT_ID,
             FinesPermission.SEARCH_AND_VIEW_ACCOUNTS
         )).when(userStateService).getUserStateV1FromSecurityContext();
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

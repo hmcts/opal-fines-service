@@ -17,10 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
@@ -34,9 +32,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 class OpalDefendantPartyPdplLoggingIntegrationTest extends AbstractOpalDefendantsIntegrationTest
     implements Release1BEnabled {
 
-    @Autowired
-    private LoggingService loggingService;
-
     private static final long DEFENDANT_ACCOUNT_ID = 77L;
     private static final long DEFENDANT_PARTY_ID = 77L;
     private static final long PARENT_GUARDIAN_ACCOUNT_ID = 10004L;
@@ -45,7 +40,6 @@ class OpalDefendantPartyPdplLoggingIntegrationTest extends AbstractOpalDefendant
     @BeforeEach
     void authoriseUserAndAcceptPdpoLogs() {
         authorise((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

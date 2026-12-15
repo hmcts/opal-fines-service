@@ -1,7 +1,5 @@
 package uk.gov.hmcts.opal.controllers;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -77,7 +75,6 @@ class InterfaceJobProcessedFileSummarySecurityIT extends AbstractIntegrationWith
     void permitsValidCallerWithBusinessUnitPermission() throws Exception {
         userStateStub.addPermissions(BUSINESS_UNIT_ID,
             FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         mockMvc.perform(get(URL)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())

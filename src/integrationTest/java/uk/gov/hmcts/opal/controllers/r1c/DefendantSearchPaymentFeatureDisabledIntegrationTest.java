@@ -1,7 +1,5 @@
 package uk.gov.hmcts.opal.controllers.r1c;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -29,11 +26,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 class DefendantSearchPaymentFeatureDisabledIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String DEFENDANTS_SEARCH_URL = "/defendant-accounts/search";
-
-    @BeforeEach
-    void setUpLogging() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     @Test
     @DisplayName("PO-3631: collection_order is omitted when release-1c-payment is disabled")

@@ -1,7 +1,5 @@
 package uk.gov.hmcts.opal.controllers.shared;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 
@@ -51,7 +49,6 @@ public class LegacyNotesIntegrationTest extends NotesIntegrationTest implements 
     @JiraStory("PO-10341")
     @JiraEpic("PO-812")
     void testPostAddNoteThenFetchHeaderSummaryForLegacyOnlyAccount() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         super.legacyOnlyAccountAddNoteThenFetchHeaderSummary(log);
     }
 
@@ -59,7 +56,6 @@ public class LegacyNotesIntegrationTest extends NotesIntegrationTest implements 
     @JiraStory("PO-10341")
     @JiraEpic("PO-812")
     void testPostAddNoteThenFetchHistoryForLegacyOnlyAccount() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         super.legacyOnlyAccountAddNoteThenFetchHistory(log);
     }

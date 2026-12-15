@@ -2,8 +2,6 @@ package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -60,11 +57,6 @@ class LegacyDefendantsPartyIntegrationTest extends AbstractLegacyDefendantsInteg
              "language_preferences": null
         }
         """;
-
-    @BeforeEach
-    void setupLoggingService() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     private HttpHeaders partyHeaders() {
         HttpHeaders headers = new HttpHeaders();

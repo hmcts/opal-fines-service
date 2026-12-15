@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
@@ -41,7 +40,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
@@ -67,15 +65,7 @@ import tools.jackson.databind.node.ObjectNode;
 class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
     @Autowired
-    private LoggingService loggingService;
-
-    @Autowired
     private PartyRepository partyRepository;
-
-    @BeforeEach
-    void allowPdpoQueueing() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     @Nested
     @Sql(scripts = {"classpath:db/insertData/update_into_parties.sql",

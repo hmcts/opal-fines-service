@@ -31,7 +31,6 @@ abstract class MinorCreditorSearchPdplTestSupport extends AbstractIntegrationTes
     @BeforeEach
     void authoriseSearch() {
         userStateStub.addPermissions((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     protected ResultActions search(String accountNumber) throws Exception {

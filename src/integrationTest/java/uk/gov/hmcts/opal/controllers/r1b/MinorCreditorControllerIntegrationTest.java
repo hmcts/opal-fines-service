@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -46,11 +45,6 @@ import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
  * Common tests for both Opal and Legacy modes, to ensure 100% compatibility.
  */
 abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegrationTest {
-
-    @BeforeEach
-    void acceptPdpoLogs() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     protected static final String URL_BASE = "/minor-creditor-accounts";
     private static final Long GET_MINOR_CREDITOR_ACCOUNT_ID = 607L;

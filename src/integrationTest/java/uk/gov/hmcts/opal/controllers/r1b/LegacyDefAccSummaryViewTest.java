@@ -1,7 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -43,7 +42,6 @@ public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest impleme
     @JiraStory("PO-12510")
     @JiraEpic("PO-12491")
     void omitsWriteOffEligibilityInBothFlagStates() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         ObjectNode enabled = headerSummary(true);
         ObjectNode disabled = headerSummary(false);
@@ -59,7 +57,6 @@ public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest impleme
     @DisplayName("PO-2336 INT.01 - Get defendant account header summary maps has_consolidated_accounts to true")
     @JiraTestKey("PO-9417")
     void int01_getDefendantAccountHeaderSummary_mapsHasConsolidatedAccountsTrue() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         ResultActions resultActions = mockMvc.perform(
             get(DEFENDANT_ACCOUNTS_SUMMARY_URL, 77L)

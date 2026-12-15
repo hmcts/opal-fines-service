@@ -1,8 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -67,7 +65,6 @@ public class OpalNotesR1B12IntegrationTest extends AbstractIntegrationTest imple
     @JiraStory("PO-11203")
     @DisplayName("Add Note Stores BusinessUnitUserId In PostedBy For Defendant Accounts")
     void addNote_storesBusinessUnitUserIdInPostedByForDefendantAccounts() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         AddNoteRequestNotes requestNotes = createAddNoteRequestNotes(77L, RecordTypeEnum.DEFENDANT_ACCOUNTS);
 

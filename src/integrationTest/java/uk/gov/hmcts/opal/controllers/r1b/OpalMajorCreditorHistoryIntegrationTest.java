@@ -61,7 +61,6 @@ class OpalMajorCreditorHistoryIntegrationTest extends AbstractIntegrationTest im
     void setUpAuthorisedUser() {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(BUSINESS_UNIT_ID, SEARCH_AND_VIEW_ACCOUNTS);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

@@ -35,7 +35,6 @@ import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
@@ -43,7 +42,6 @@ import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -54,9 +52,6 @@ class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefenda
 
     private static final String HEADER_SUMMARY_URL = "/defendant-accounts/{id}/header-summary";
     private static final long ACCOUNT_WITH_PARENT_GUARDIAN = 990001L;
-
-    @Autowired
-    private LoggingService loggingService;
 
     @BeforeEach
     void setup() {
