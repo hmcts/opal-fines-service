@@ -280,8 +280,8 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
     @Transactional
     public DraftAccountEntity publishDefendantAccount(DraftAccountEntity publishEntity) {
         Map<String, Object> outputs = publishAccountStoredProc(publishEntity);
-        String accountNumber = outputs.getOrDefault(DEF_ACC_NO, "<null>").toString();
-        Long accountId = Long.parseLong(outputs.getOrDefault(DEF_ACC_ID, "0").toString());
+        final String accountNumber = outputs.getOrDefault(DEF_ACC_NO, "<null>").toString();
+        final Long accountId = Long.parseLong(outputs.getOrDefault(DEF_ACC_ID, "0").toString());
         log.debug(":publishDefendantAccount: \n\nPublished, account id: {}\n\n", accountId);
 
         Long draftAccountId = publishEntity.getDraftAccountId();
