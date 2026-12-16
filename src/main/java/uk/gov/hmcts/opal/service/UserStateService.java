@@ -33,13 +33,8 @@ public class UserStateService {
     public UserStateV2 checkForAuthorisedUser() {
         return userStateClientService.getUserStateByAuthenticatedUser()
             .filter(UserStateV2.class::isInstance)
-            .map(UserStateV2.class::cast)
             .map(userState -> userStateMapper.toUserStateSpecific(userState, Domain.FINES))
             .orElseGet(this::getUserStateFromSecurityContext);
-    }
-
-    public UserStateV2 checkForAuthorisedUser(String authorization) {
-        return checkForAuthorisedUser();
     }
 
     public UserStateV2 getUserStateFromSecurityContext() {

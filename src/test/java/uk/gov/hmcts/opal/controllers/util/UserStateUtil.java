@@ -45,15 +45,6 @@ public class UserStateUtil {
             .build();
     }
 
-    public static UserStateV2 permissionUser(Set<BusinessUnitUserV2> permissions) {
-        return UserStateV2.builder()
-            .userId(1L)
-            .username("normal@users.com")
-            .name("Normal User")
-            .domains(Map.of(Domain.FINES, domainBusinessUnitUsers(List.copyOf(permissions))))
-            .build();
-    }
-
     public static BusinessUnitUserV2 permissions(Short buid, PermissionV2... permissions) {
         return permissions(buid, new HashSet<>(Arrays.asList(permissions)));
     }

@@ -36,7 +36,7 @@ public final class GetReportInstanceContentTestData {
         return reportInstance;
     }
 
-    public static StoredReportContent createStoredReportContent(Map<String, Object> reportData) {
+    static StoredReportContent createStoredReportContent(Map<String, Object> reportData) {
         return StoredReportContent.builder()
             .reportData(reportData)
             .build();

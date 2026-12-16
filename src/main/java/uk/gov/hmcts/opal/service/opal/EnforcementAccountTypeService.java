@@ -45,7 +45,7 @@ public class EnforcementAccountTypeService {
 
         checkPermissions();
 
-        List<EnforcementAccountTypeEntity> entities = new ArrayList<EnforcementAccountTypeEntity>();
+        List<EnforcementAccountTypeEntity> entities = new ArrayList<>();
         for (PatchEnforcementAccountTypeRequestInner requestObject : request) {
 
             EnforcementAccountTypeEntity entity = repository.findById(requestObject.getId())
@@ -71,7 +71,7 @@ public class EnforcementAccountTypeService {
         }
 
         List<EnforcementAccountTypeEntity> updatedEntities = repository.findAllById(
-            entities.stream().mapToLong(x -> x.getEnforcementAccountTypeId()).boxed().toList());
+            entities.stream().mapToLong(EnforcementAccountTypeEntity::getEnforcementAccountTypeId).boxed().toList());
 
         return mapper.toEnforcementAccountTypeCommonList(updatedEntities);
     }

@@ -16,7 +16,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,8 +53,8 @@ class DefendantAccountPartyServiceTest {
     @InjectMocks
     private DefendantAccountPartyService defendantAccountPartyService;
 
-    @Captor
-    private ArgumentCaptor<String> stringCaptor;
+    // @Captor
+    // private ArgumentCaptor<String> stringCaptor;
 
     @Test
     void getDefendantAccountParty_whenUserHasPermissionAndPartyIsDefendant_returnsResponse() {
@@ -488,7 +487,6 @@ class DefendantAccountPartyServiceTest {
     void addDefendantAccountParty_whenBusinessUnitUserMissing_usesUserNameForPostedByAndEmptyBusinessUnitUserId() {
         // Arrange
         Long defendantAccountId = 11L;
-        Long defendantAccountPartyId = 22L;
         String ifMatch = "W/\"2\"";
         String businessUnitId = "7";
         short buId = Short.parseShort(businessUnitId);
@@ -566,7 +564,6 @@ class DefendantAccountPartyServiceTest {
     void addDefendantAccountParty_whenUserLacksPermission_throwsPermissionNotAllowedException() {
         // Arrange
         Long defendantAccountId = 100L;
-        Long defendantAccountPartyId = 200L;
         String ifMatch = "W/\"X\"";
         Short businessUnitId = 3;
         String stringBusinessUnitId = String.valueOf(businessUnitId);

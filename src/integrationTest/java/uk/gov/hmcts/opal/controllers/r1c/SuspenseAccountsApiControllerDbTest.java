@@ -51,8 +51,6 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
 
     private static final String HISTORY_URL = "/suspense-items/{suspenseItemId}/history";
 
-    private static final String AUTH_HEADER = "Bearer some_value";
-
     @ParameterizedTest
     @EnumSource(value = PermissionV2.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
     @JiraStory("PO-9026")

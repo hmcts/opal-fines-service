@@ -537,7 +537,7 @@ class SuspenseHistoryDetailsIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
     @DisplayName("Nullable payment fields still reject empty, incorrectly typed and mixed details shapes")
-    void historyContract_rejectsInvalidDetails(String details) throws Exception {
+    void historyContract_rejectsInvalidDetails(String details) {
         assertThrows(AssertionError.class, () -> assertDetailsContract(details));
     }
 
