@@ -20,6 +20,7 @@ import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectBadRequestWit
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -48,6 +49,72 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Slf4j(topic = "opal.DraftAccountControllerPutIntegrationTest")
 @DisplayName("DraftAccountControllerPutIntegrationTest")
 class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControllerIntegrationTest {
+
+    @Test
+    @Transactional
+    @DisplayName("Replace draft account validates payment-term enforcement against Opal results")
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-5741")
+    void replaceValidatesPaymentTermsEnforcementAgainstSelectedResults() throws Exception {
+        seedConflictingEnforcementResults();
+        long id = 5L;
+        String request = validReplaceRequestBody(0L);
+        String response = mockMvc.perform(put(URL_BASE + "/" + id)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(id))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(withPaymentTermsEnforcement(request, "PRIS")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.payment_terms.enforcements[0].result_id").value("PRIS"))
+            .andReturn().getResponse().getContentAsString();
+        jsonSchemaValidationService.validateOrError(response, GET_DRAFT_ACCOUNT_RESPONSE);
+        String savedAccount = getDraftAccount(id).getAccount();
+        assertEquals("PRIS", objectMapper.readTree(savedAccount)
+            .at("/payment_terms/enforcements/0/result_id").asText());
+        mockMvc.perform(put(URL_BASE + "/" + id)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(id))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(withPaymentTermsEnforcement(request, "NOENF")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value(containsString("result id NOENF is not an enforcement result")));
+        assertEquals(objectMapper.readTree(savedAccount), objectMapper.readTree(getDraftAccount(id).getAccount()));
+    }
+
+    @Test
+    @Transactional
+    @DisplayName("Replace draft account validates impositions against Opal results")
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-5741")
+    void putValidatesImpositionsAgainstOpalResults() throws Exception {
+        seedConflictingImpositionResults();
+        long id = 5L;
+        String request = validReplaceRequestBody(0L);
+        String response = mockMvc.perform(put(URL_BASE + "/" + id)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(id))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request.replace("\"result_id\": \"FO\"", "\"result_id\": \"OPIM\"")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.account.offences[0].impositions[0].result_id").value("OPIM"))
+            .andReturn().getResponse().getContentAsString();
+        jsonSchemaValidationService.validateOrError(response, GET_DRAFT_ACCOUNT_RESPONSE);
+        assertEquals("OPIM", objectMapper.readTree(getDraftAccount(id).getAccount())
+            .at("/offences/0/impositions/0/result_id").asText());
+        mockMvc.perform(put(URL_BASE + "/" + id)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", getIfMatchForDraftAccount(id))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request.replace("\"result_id\": \"FO\"", "\"result_id\": \"LGIM\"")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value(containsString("result id LGIM is not an imposition result")));
+        assertEquals("OPIM", objectMapper.readTree(getDraftAccount(id).getAccount())
+            .at("/offences/0/impositions/0/result_id").asText());
+    }
 
     @Test
     @DisplayName("Replace draft account - Should return updated draft account [@PO-973, @PO-746]")
@@ -134,6 +201,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             jsonSchemaValidationService.validateOrError(request, SchemaPaths.REPLACE_DRAFT_ACCOUNT_REQUEST));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when originator_type is missing")
     @JiraStory("PO-747")
@@ -152,6 +220,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when originator_type is blank")
     @JiraStory("PO-747")
@@ -170,6 +239,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when originator_type has invalid value")
     @JiraStory("PO-747")
@@ -188,6 +258,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when timeline_data is supplied")
     @JiraStory("PO-747")
@@ -478,6 +549,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Put Draft Account : Deterministic and includes originator type")
     @JiraStory("PO-746")
@@ -515,6 +587,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .isEqualTo(r2);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when imposition result is not an imposition")
     @JiraStory("PO-5747")
@@ -600,6 +673,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5742: Replace draft account - Should reject TFO confiscation originator from prosecutors")
     @JiraStory("PO-5742")
@@ -664,6 +738,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5742: Replace draft account - Should reject confiscation LJA name mismatch")
     @JiraStory("PO-5742")
@@ -717,6 +792,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("PO-5746: Replace draft account - Should return 400 for an invalid offence ID")
     @JiraStory("PO-5746")
@@ -831,6 +907,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when payment term enforcement result is missing")
     @JiraStory("PO-5752")
@@ -898,6 +975,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals(before.getTimelineData(), after.getTimelineData());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when payment term enforcement result is not an enforcement")
     @JiraStory("PO-5752")
@@ -925,6 +1003,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             ));
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Replace draft account - Should return 400 when payment term enforcement result is inactive")
     @JiraStory("PO-5752")

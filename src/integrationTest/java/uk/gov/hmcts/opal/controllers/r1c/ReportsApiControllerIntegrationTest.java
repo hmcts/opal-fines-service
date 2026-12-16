@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -69,6 +70,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(status().isForbidden());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get report by ID - not acceptable for invalid format request [@PO-2250]")
     @JiraStory("PO-2250")
@@ -112,6 +114,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.can_manually_create").value(false));
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Get report by ID - optional fields null or empty [@PO-2250]")
         @JiraStory("PO-2250")
@@ -129,6 +132,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.permission").value(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.name()));
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Get report by ID - retention period is ISO-8601 [@PO-2250]")
         @JiraStory("PO-2250")
@@ -141,6 +145,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.retention_period").value("PT720H"));
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Get report by ID - report parameters as JSON object [@PO-2250]")
         @JiraStory("PO-2250")
@@ -158,6 +163,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.report_parameters.filters.mandatory").value(false));
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Get report by ID - supported file types preserve order and enums [@PO-2250]")
         @JiraStory("PO-2250")
@@ -206,6 +212,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
             ), actualFields);
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Get report by ID - response is idempotent [@PO-2250]")
         @JiraStory("PO-2250")
@@ -386,6 +393,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.retriable").value(false));
         }
 
+        @Tag("ExtendedTest")
         @ParameterizedTest(
             name = "Get report by ID - invalid BU warning threshold ''{0}'' returns 500 [@PO-7225]"
         )

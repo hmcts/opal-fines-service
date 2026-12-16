@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -164,6 +165,29 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
             .andExpect(status().isForbidden());
     }
 
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t"})
+    @JiraStory("PO-11434")
+    @JiraEpic("PO-11419")
+    void postTills_rejectsMissingUserName(String name) throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.getUserState().setName(name);
+        long tillsBefore = tillRepository.count();
+        long paymentsBefore = paymentInRepository.count();
+
+        mockMvc.perform(post(URL)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_REQUEST))
+            .andExpect(status().isInternalServerError());
+
+        assertThat(tillRepository.count()).isEqualTo(tillsBefore);
+        assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore);
+        verifyNoInteractions(preAllocatedCashTillService);
+    }
+
     @Test
     @JiraStory("PO-3630")
     @JiraEpic("PO-2439")
@@ -194,10 +218,12 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         assertThat(tillRepository.count()).isEqualTo(tillsBefore + 1);
         assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore + 1);
         assertThat(till.getBusinessUnit().getBusinessUnitId()).isEqualTo(BUSINESS_UNIT_ID);
+        assertThat(till.getOwnedBy()).isEqualTo("L010JG");
         assertThat(till.getStatus()).isEqualTo(TillStatusEnum.Created);
         assertThat(till.getTotalAmount()).isEqualByComparingTo("12.34");
         assertThat(till.getPaymentsCount()).isEqualTo((short) 1);
         assertThat(till.isAutoPayment()).isFalse();
+        assertThat(till.getOwnedByName()).isEqualTo("Pablo");
 
         assertThat(payments).singleElement().satisfies(payment -> {
             assertThat(payment.getTillEntity().getTillId()).isEqualTo(tillId);

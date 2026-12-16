@@ -60,12 +60,81 @@ or Zephyr. It runs under `check` and `build`.
 
 ## Test design
 
+### Choosing test coverage
+
+Before adding a test, identify the regression it would catch and check the
+existing assertions for that outcome. Weigh the confidence a new case adds
+against its maintenance and build-time cost. Use existing coverage when it
+already proves the outcome. When behaviour changes, prefer adapting an
+existing test while preserving the other outcomes it covers.
+
+- Add a focused case for a distinct outcome or an uncovered regression. Use
+  the existing test class and fixtures where they fit. Treat repeated assertions
+  at the same boundary with interchangeable data as low-value coverage.
+  Consolidate repetitive tests and use parameterised cases for input variations
+  that exercise a distinct boundary. Keep cases independent and easy to diagnose.
+- Use the smallest test level that proves the behaviour. Use unit tests for
+  isolated branching, validation, mapping, security decisions and error handling.
+  Use integration and functional tests where the outcome depends on a real
+  boundary, such as database transactions, Spring wiring or a multi-service
+  flow. Repeat a test outcome at another level only when it gives distinct
+  evidence. When unit tests cover a service method's input variations, use
+  representative API cases to verify request binding, endpoint validation,
+  authorisation and response mapping as applicable. If a focused test replaces
+  broader coverage, preserve the outcomes and boundary checks that still matter.
+  Tests that exercise generated code, frameworks or libraries should verify
+  the Fines behaviour or configuration that uses them.
+- Keep real sleeps and wall-clock polling out of unit tests. Reuse existing
+  [Spring test contexts and fixtures](#integration-context-groups) where possible.
+  When a test needs a new Spring context, container or substantial real wait,
+  explain in the PR what it proves and why the lighter setups are insufficient.
+
+### Deterministic test outcomes
+
+Identify what a pass demonstrates and what a failure tells the maintainer.
+A passing run can show that the expected behaviour occurred once. If the same
+code and inputs can fail because of unrelated timing, shared data, or an
+external service, that failure gives unreliable evidence about the behaviour
+under test.
+
+Control test data, time, dependencies, or how the test observes completion to
+make its result repeatable. Omit or remove tests whose outcomes still depend
+on conditions outside their scope. A longer timeout or a move to Extended or
+nightly leaves the failure ambiguous. When deployed wiring or a timing
+guarantee is itself the behaviour under test, use a focused check that
+identifies the failing boundary. Keep its failure and cleanup paths bounded.
+
+### Choosing core or Extended
+
+Keep representative checks for important behaviour and failure paths in the
+core lane. Prefer Extended for slower, deterministic tests that provide useful
+additional coverage, such as extra boundary combinations or wider end-to-end
+scenarios. Apply the same reliability standard in both lanes.
+
+Mark JUnit tests with `@Tag("ExtendedTest")` and Opal Cucumber scenarios with
+`@ExtendedTest`. Prefer tagging individual cases. Tag a whole class or feature
+when every case in it belongs in Extended.
+
+Local Gradle and the nightly integration and Opal functional stages include
+Extended by default. [Regular Jenkins builds](../Jenkinsfile_CNP) use the core
+lane by default. Apply the `ExtendedTests` GitHub label before a PR build when
+the change needs Extended coverage. [Renovate](../.github/renovate.json) adds
+that label automatically.
+
+For code and test changes, aim to run a full local build with
+`./gradlew -PextendedTests=true build` before pushing and opening the PR.
+Run any relevant live functional and smoke checks separately.
+
+### Assertions and fixtures
+
 Mirror the production packages, use descriptive `*Test` class names and
-assert observable outcomes. Use unit tests for branching, validation, mapping,
-security and error handling. Prefer focused integration tests for database,
-framework and external boundary behaviour. Use real DTOs and value objects.
-Reserve mocks for collaborators and external boundaries. Assert actual field
-values, state and effects where those are the contract.
+assert observable outcomes. Use real DTOs and value objects. Reserve mocks for
+collaborators and external boundaries. Assert actual field values, state and
+effects where those are the contract.
+
+Assert on log or console output only when the output itself is the behaviour
+under test. Exercise restricted methods through their owning class's public
+behaviour or a public collaborator that owns that behaviour.
 
 For data-changing integration tests, assert the resulting state as well as the
 HTTP response. Prefer typed repositories, projections or other compiler-checked
@@ -234,6 +303,13 @@ dependency path before changing versions. Document any CVE suppression with
 its rationale, scope, expiry and mitigating controls. Record exact results
 and unresolved environment or compatibility checks in the handoff.
 
+Compare the failed revision with the last green run and any same-commit rerun.
+For Renovate failures, trace the actual resolved dependency, including
+transitives outside the update. An OWASP database schema or analysis startup
+error after a plugin upgrade warrants checking the CI cache before changing
+application code or adding a suppression. Distinguish a Sonar scanner or
+service failure from a quality gate that completed and rejected the result.
+
 ## Shared-library upgrades
 
 For an upgrade such as `opal-common-lib`, record the old and new versions and
@@ -250,6 +326,13 @@ against a local candidate from a consumer build with the published artifact.
 
 ## Integration context groups
 
+For full-context tests, reuse [AbstractIntegrationTest](../src/integrationTest/java/uk/gov/hmcts/opal/AbstractIntegrationTest.java)
+and its existing MockMvc, container and user-state setup. Use
+[AbstractIntegrationWithSecurityTest](../src/integrationTest/java/uk/gov/hmcts/opal/AbstractIntegrationWithSecurityTest.java)
+when JWT validation, issuer or JWKS handling, or Spring Security enforcement
+is the behaviour under test. For HTTP contract checks, reuse
+`JsonSchemaValidationService` and `SchemaPaths` where a response schema exists.
+
 `integration` remains the authoritative full suite, including for CI. Use a family to isolate a failure or
 investigate context-cache/memory behaviour:
 
@@ -260,6 +343,11 @@ investigate context-cache/memory behaviour:
 | `./gradlew -PextendedTests=true integrationLegacy` | Fixed legacy-mode contexts, including mode properties: investigate gateway/stub integration. |
 | `./gradlew -PextendedTests=true integrationSecurity` | Real security/JWT contexts: investigate authentication, permissions, or JWKS failures. Security takes precedence over Opal/legacy mode. |
 | `./gradlew -PextendedTests=true integration` | Full integration regression and failures that depend on cross-family ordering or shared state. |
+
+The full `integration` task runs compatible Spring test classes next to each other so the worker can reuse their
+cached contexts. The orderer groups by Spring's merged configuration and keeps nested, context-hierarchy and
+`@DirtiesContext` tests out of those groups. To reproduce the original order for a comparison or investigation,
+run `./gradlew -PgroupIntegrationContexts=false integration`.
 
 Java 21 and Docker/Testcontainers are required, including the normal integration images and legacy gateway on
 port 4553. All five tasks share the existing test JVM, cache limit, lane rules, and local stub setup. Override
@@ -297,6 +385,13 @@ For a Linux worker's peak RSS, capture `VmHWM` from `/proc/<worker-pid>/status` 
 The worker PID is recorded in its diagnostic JSON.
 
 ## Functional test tasks
+
+Reuse the feature files and steps for the affected Opal, Legacy or smoke
+runner. Use [BaseStepDef](../src/functionalTest/java/uk/gov/hmcts/opal/steps/BaseStepDef.java)
+for target URLs and authenticated requests, and check flags, test identity
+and downstream services before live execution. For selection and step-binding
+checks, pass `-Dcucumber.execution.dry-run=true` to `functionalOpalTags`.
+Use a live target when verifying HTTP or deployed behaviour.
 
 Use the standard functional suite for normal backend functional coverage:
 

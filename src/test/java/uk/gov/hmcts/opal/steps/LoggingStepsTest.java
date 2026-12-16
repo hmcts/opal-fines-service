@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.RETURNS_SELF;
-import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -20,6 +19,7 @@ import io.restassured.specification.RequestSpecification;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.LongSupplier;
 import net.serenitybdd.core.Serenity;
 import net.serenitybdd.rest.SerenityRest;
 import org.junit.jupiter.api.AfterEach;
@@ -90,7 +90,7 @@ class LoggingStepsTest {
         try (MockedStatic<SerenityRest> rest = mockStatic(SerenityRest.class)) {
             rest.when(SerenityRest::given).thenReturn(request);
 
-            new LoggingSteps().loggingServiceContainsThesePdpoLogs(table("123", "2"));
+            pollTwiceWithoutWaiting().loggingServiceContainsThesePdpoLogs(table("123", "2"));
 
             verify(request, times(2)).post(anyString());
         }
@@ -147,65 +147,22 @@ class LoggingStepsTest {
             .isInstanceOf(AssertionError.class).hasMessageContaining("No created draft-account IDs");
     }
 
-    @Test
-    void observesEmptySearchThroughoutTheWindow() {
-        RequestSpecification request = requestReturning("[]");
-        try (MockedStatic<SerenityRest> rest = mockStatic(SerenityRest.class)) {
-            rest.when(SerenityRest::given).thenReturn(request);
-
-            new LoggingSteps().noPdpoLogsExistForCreatedBy("invalidToken", "OPAL_USER_ID", "Rejected operation");
-
-            ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-            verify(request, atLeast(2)).body(body.capture());
-            var criteria = new ObjectMapper().readTree(body.getValue());
-            assertThat(criteria.size()).isEqualTo(2);
-            assertThat(criteria.path("created_by").path("id").asString()).isEqualTo("invalidToken");
-            assertThat(criteria.path("created_by").path("type").asString()).isEqualTo("OPAL_USER_ID");
-            assertThat(criteria.path("business_identifier").asString()).isEqualTo("Rejected operation");
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"invalidToken", "PATCH007"})
-    void rejectsLogsArrivingAfterAnEmptySearch(String actor) {
-        RequestSpecification request = requestReturning("[]");
-        when(request.post(anyString())).thenReturn(
-            new ResponseBuilder().setStatusCode(200).setBody("[]").build(),
-            new ResponseBuilder().setStatusCode(200).setBody("[" + LOG + "]").build());
-        try (MockedStatic<SerenityRest> rest = mockStatic(SerenityRest.class)) {
-            rest.when(SerenityRest::given).thenReturn(request);
-
-            assertThatThrownBy(() -> new LoggingSteps().noPdpoLogsExistForCreatedBy(
-                actor, "OPAL_USER_ID", "Rejected operation"))
-                .isInstanceOf(AssertionError.class).hasMessageContaining("Unexpected PDPO logs matching")
-                .hasMessageContaining(actor).hasMessageContaining("Rejected operation");
-            verify(request, times(2)).post(anyString());
-        }
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"{}", "null", "[{}]"})
-    void rejectsNonArrayOrNonEmptyAbsenceResponse(String responseBody) {
-        RequestSpecification request = requestReturning(responseBody);
-        try (MockedStatic<SerenityRest> rest = mockStatic(SerenityRest.class)) {
-            rest.when(SerenityRest::given).thenReturn(request);
-
-            assertThatThrownBy(() -> new LoggingSteps().noPdpoLogsExistForCreatedBy(
-                "invalidToken", "OPAL_USER_ID", "Rejected operation"))
-                .isInstanceOf(AssertionError.class);
-        }
+    private LoggingSteps pollTwiceWithoutWaiting() {
+        LongSupplier nanoTime = mock(LongSupplier.class);
+        // Keep the deadline far enough away for two searches, then stop polling.
+        when(nanoTime.getAsLong()).thenReturn(0L, 0L, 0L, Long.MAX_VALUE);
+        return new LoggingSteps(nanoTime, () -> { });
     }
 
     @Test
-    void rejectsFailedSearchRatherThanTreatingItAsAbsence() {
+    void rejectsFailedSearch() {
         RequestSpecification request = requestReturning("[]");
         when(request.post(anyString())).thenReturn(
             new ResponseBuilder().setStatusCode(503).setBody("Unavailable").build());
         try (MockedStatic<SerenityRest> rest = mockStatic(SerenityRest.class)) {
             rest.when(SerenityRest::given).thenReturn(request);
 
-            assertThatThrownBy(() -> new LoggingSteps().noPdpoLogsExistForCreatedBy(
-                "invalidToken", "OPAL_USER_ID", "Rejected operation"))
+            assertThatThrownBy(() -> new LoggingSteps().loggingServiceContainsThesePdpoLogs(table("123", "1")))
                 .isInstanceOf(AssertionError.class).hasMessageContaining("PDPO log search failed");
         }
     }
@@ -228,7 +185,7 @@ class LoggingStepsTest {
         try (MockedStatic<SerenityRest> rest = mockStatic(SerenityRest.class)) {
             rest.when(SerenityRest::given).thenReturn(request);
 
-            new LoggingSteps().loggingServiceCoversDraftAccountList(listOperations());
+            pollTwiceWithoutWaiting().loggingServiceCoversDraftAccountList(listOperations());
 
             ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
             verify(request, times(2)).body(body.capture());
@@ -315,26 +272,6 @@ class LoggingStepsTest {
             List.of("created_by_id", "created_by_type", "business_identifier"),
             List.of("actor", "OPAL_USER_ID", "Get Draft Account - Defendant")),
             new DataTableTypeRegistryTableConverter(new DataTableTypeRegistry(Locale.UK)));
-    }
-
-    @Test
-    void searchesCreatedAccountWithoutFilteringOutUnexpectedActors() {
-        ScenarioContextHolder.current().addDraftAccountId("123");
-        RequestSpecification request = requestReturning("[" + LOG + "]");
-        try (MockedStatic<SerenityRest> rest = mockStatic(SerenityRest.class)) {
-            rest.when(SerenityRest::given).thenReturn(request);
-
-            assertThatThrownBy(() -> new LoggingSteps().noPdpoLogsExistForCreatedDraftAccount("Rejected operation"))
-                .isInstanceOf(AssertionError.class).hasMessageContaining("Unexpected PDPO logs");
-
-            ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-            verify(request).body(body.capture());
-            var criteria = new ObjectMapper().readTree(body.getValue());
-            assertThat(criteria.has("created_by")).isFalse();
-            assertThat(criteria.path("individual_identifier").asString()).isEqualTo("123");
-            assertThat(criteria.path("individual_type").asString()).isEqualTo("DRAFT_ACCOUNT");
-            assertThat(criteria.path("business_identifier").asString()).isEqualTo("Rejected operation");
-        }
     }
 
     private DataTable table(String individualId, String count) {

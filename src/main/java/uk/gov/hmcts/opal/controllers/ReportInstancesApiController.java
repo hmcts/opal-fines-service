@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -30,6 +31,7 @@ import uk.gov.hmcts.opal.service.report.ReportInstanceCreationService;
 import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @RestController
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Slf4j(topic = "opal.ReportInstancesApiController")
 @RequiredArgsConstructor
 public class ReportInstancesApiController implements ReportInstancesApi {

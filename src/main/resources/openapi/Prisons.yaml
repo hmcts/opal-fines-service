@@ -137,7 +137,7 @@ components:
           description: DB Mapping - prisons.prison_id
         name:
           type: string
-          maxLength: 35
+          maxLength: 200
           description: DB Mapping - prisons.name
 
     PrisonsPrison:

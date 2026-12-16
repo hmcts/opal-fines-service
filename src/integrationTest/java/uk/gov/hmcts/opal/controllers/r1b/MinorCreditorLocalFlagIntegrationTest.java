@@ -65,9 +65,10 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
     void patchMinorCreditorAccount_whenLocalDefaultEnabled_returns200() throws Exception {
         PatchMinorCreditorAccountRequest request = patchMinorCreditorAccountRequest();
 
-        userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
+        userStateStub.addPermissions(
+            BUSINESS_UNIT_ID,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
         );
 
         ResultActions result = mockMvc.perform(patch("/minor-creditor-accounts/" + MINOR_CREDITOR_ACCOUNT_ID)

@@ -4,10 +4,8 @@ Feature: Local Justice Areas Reference Data
   Background:
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
-  @JIRA-STORY:PO-312 @JIRA-EPIC:PO-304
-
-  @JIRA-TEST-KEY:PO-5711 @ExtendedTest
-  Scenario: Local justice areas reference data can be retrieved
+  @JIRA-STORY:PO-312 @JIRA-EPIC:PO-304 @JIRA-TEST-KEY:PO-5736
+  Scenario: Local justice area reference data is available
     When I make a request to the LJA ref data api with
     Then the LJA ref data matching to result
 
@@ -45,7 +43,7 @@ Feature: Local Justice Areas Reference Data
     Then the LJA publication response status is 202
     And the LJA GET response contains the expected values
 
-  @LjaMessageConsumption @JIRA-STORY:PO-10823 @JIRA-EPIC:PO-9031
+  @LjaMessageConsumption @JIRA-STORY:PO-10823 @JIRA-EPIC:PO-9031 @ExtendedTest
   Scenario: A supplied LJA end date is ignored
     Given an LJA from the publication JSON fixture has been created and verified
     When I POST these changes to the same LJA

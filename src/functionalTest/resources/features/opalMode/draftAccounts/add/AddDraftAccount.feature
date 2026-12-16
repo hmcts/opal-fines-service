@@ -238,8 +238,8 @@ Feature: Create Draft Accounts
       | account.originator_id               | 001                                                     |
       | account.originator_name             | Met Police Traffic Offence Reports |
 
-  @JIRA-STORY:PO-559 @JIRA-STORY:PO-2357 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5624
+  @JIRA-STORY:PO-559 @JIRA-STORY:PO-691 @JIRA-STORY:PO-2357 @JIRA-EPIC:PO-2219 @cleanUpData @JIRA-TEST-KEY:PO-5624
   Scenario: Reject draft-account creation with an invalid token
-    # PDPO non-emission is verified in DraftAccountCreationSecurityIT without shared-environment log traffic.
+    # DraftAccountWriteSecurityIT verifies that rejected creation does not publish a PDPO audit event.
     When I attempt to create a draft account with an invalid token
     Then the request is rejected as unauthorized
