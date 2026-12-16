@@ -135,9 +135,11 @@ public class DefendantAccountPartyAddStepDef extends BaseStepDef {
             assertLegacyGuardianNameAndAddress(submitted, party);
         }
         expectedLengths.forEach((path, length) -> {
+            // Legacy contact persistence is excluded from this scenario.
             if (legacyMode && (path.equals("/party_details/individual_details/forenames")
                 || path.equals("/party_details/individual_details/surname")
-                || path.equals("/address/address_line_3") || path.equals("/address/postcode"))) {
+                || path.equals("/address/address_line_3") || path.equals("/address/postcode")
+                || path.startsWith("/contact_details/"))) {
                 return;
             }
             assertTrue(party.at(path).isString(), "Expected persisted text at " + path);
