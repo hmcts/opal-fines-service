@@ -1,0 +1,275 @@
+NOTICE:  === Cleanup data before tests ===
+NOTICE:  Cleanup completed
+NOTICE:  === Setting up test data ===
+NOTICE:  Test data setup completed
+NOTICE:  === TEST 1: A manual partial payment updates the individual fields ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 6.25
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 6.25
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 18.75
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 18.75
+NOTICE:  TEST 1 PASSED
+NOTICE:  === TEST 2: An automatic overpayment settles the account and sends the excess to suspense ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 80.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 80.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 20.00
+NOTICE:  TEST 2 PASSED
+NOTICE:  === TEST 3: Two payments to the same account use the latest account balance ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 60.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 60.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 40.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 40.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 20.00
+NOTICE:  TEST 3 PASSED
+NOTICE:  === TESTS 4–7: payment 9999003417010 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  Payment 9999003417010 passed
+NOTICE:  === TESTS 4–7: payment 9999003417011 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  Payment 9999003417011 passed
+NOTICE:  === TESTS 4–7: payment 9999003417012 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  Payment 9999003417012 passed
+NOTICE:  === TESTS 4–7: payment 9999003417013 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  Payment 9999003417013 passed
+NOTICE:  === TEST 8: A zero-balance account records PAYMNT and sends the full receipt to suspense ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 8 PASSED
+NOTICE:  === TEST 9: An unknown defendant account sends the payment to suspense ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 9 PASSED
+NOTICE:  === TESTS 10–12: payment 9999003417016 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  Payment 9999003417016 passed
+NOTICE:  === TESTS 10–12: payment 9999003417017 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  Payment 9999003417017 passed
+NOTICE:  === TESTS 10–12: payment 9999003417019 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  Payment 9999003417019 passed
+NOTICE:  === TEST 13: An automatic payment can override an enforcement inhibit ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 13 PASSED
+NOTICE:  === TEST 14: A consolidated account allocates to its top-level master ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 14 PASSED
+NOTICE:  === TEST 15: An exact court fee creates one received record ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 40.00
+NOTICE:  TEST 15 PASSED
+NOTICE:  === TEST 16: A single court fee receipt is capped at the total for its fee items ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 80.00
+NOTICE:  TEST 16 PASSED
+NOTICE:  === TEST 17: A partial court fee creates one non-overpayment record ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 20.00
+NOTICE:  TEST 17 PASSED
+NOTICE:  === TEST 18: A court fee code resolves the fee and defaults to one item ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 40.00
+NOTICE:  TEST 18 PASSED
+NOTICE:  === TEST 19: Separate fee and excess payments share a suspense item ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 40.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 19 PASSED
+NOTICE:  === TEST 20: A manual suspense payment retains its reason and creates a note ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 20 PASSED
+NOTICE:  === TESTS 21–22: payment 9999003417041 ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 30.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 30.00
+NOTICE:  Error in p_allocate_till: P4114 - Payment 9999003417041 was not fully allocated to impositions
+NOTICE:  Payment 9999003417041 passed
+NOTICE:  === TESTS 21–22: payment 9999003417042 ===
+NOTICE:  Error in p_allocate_till: P4114 - Payment 9999003417042 was not fully allocated to impositions
+NOTICE:  Payment 9999003417042 passed
+NOTICE:  === TEST 23: A later payment failure rolls back every earlier change in the till ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 40.00
+NOTICE:  Error in p_insert_creditor_transactions: P3811 - Payment reference cannot be null or blank
+NOTICE:  Error in p_allocate_payments: P3811 - Payment reference cannot be null or blank
+NOTICE:  Error details: p_insert_creditor_transactions: pi_payment_reference is required
+NOTICE:  Error in p_allocate_till: P3811 - Payment reference cannot be null or blank
+NOTICE:  Error details: p_insert_creditor_transactions: pi_payment_reference is required
+NOTICE:  Expected error caught: P0001 - Error in p_allocate_till: P3811 - Payment reference cannot be null or blank
+NOTICE:  TEST 23 PASSED
+NOTICE:  === TEST 24: A missing court fee is rejected ===
+NOTICE:  Error in p_allocate_till: P0002 - query returned no rows
+NOTICE:  Error details: 
+NOTICE:  Expected error caught: P0001 - Error in p_allocate_till: P0002 - query returned no rows
+NOTICE:  TEST 24 PASSED
+NOTICE:  === TEST 25: A court fee from another business unit is rejected ===
+NOTICE:  Error in p_allocate_till: P0002 - query returned no rows
+NOTICE:  Error details: 
+NOTICE:  Expected error caught: P0001 - Error in p_allocate_till: P0002 - query returned no rows
+NOTICE:  TEST 25 PASSED
+NOTICE:  === TEST 26: A zero court fee item count is rejected ===
+NOTICE:  Error in p_allocate_till: P4110 - Payment 9999003417062 must specify a positive number of court fee items
+NOTICE:  Expected error caught: P4110 - Payment 9999003417062 must specify a positive number of court fee items
+NOTICE:  TEST 26 PASSED
+NOTICE:  === TEST 27: A defendant account from another business unit is rejected ===
+NOTICE:  Error in p_allocate_till: P4112 - Defendant account 9999003417063 belongs to a different business unit
+NOTICE:  Expected error caught: P4112 - Defendant account 9999003417063 belongs to a different business unit
+NOTICE:  TEST 27 PASSED
+NOTICE:  === TEST 28: A positive defendant account balance is rejected ===
+NOTICE:  Error in p_allocate_till: P4113 - Defendant account 9999003417064 has an invalid positive account balance
+NOTICE:  Expected error caught: P4113 - Defendant account 9999003417064 has an invalid positive account balance
+NOTICE:  TEST 28 PASSED
+NOTICE:  === TEST 29: A payment with a different mode from its till is rejected ===
+NOTICE:  Error in p_allocate_till: P4109 - Payment 9999003417065 has a different allocation mode from its till
+NOTICE:  Expected error caught: P4109 - Payment 9999003417065 has a different allocation mode from its till
+NOTICE:  TEST 29 PASSED
+NOTICE:  === TEST 30: A zero payment is rejected ===
+NOTICE:  Error in p_allocate_till: P4108 - Payment 9999003417066 must have a positive amount
+NOTICE:  Expected error caught: P4108 - Payment 9999003417066 must have a positive amount
+NOTICE:  TEST 30 PASSED
+NOTICE:  === TEST 31: A negative payment is rejected ===
+NOTICE:  Error in p_allocate_till: P4108 - Payment 9999003417067 must have a positive amount
+NOTICE:  Expected error caught: P4108 - Payment 9999003417067 must have a positive amount
+NOTICE:  TEST 31 PASSED
+NOTICE:  === TEST 32: A null till ID is rejected ===
+NOTICE:  Error in p_allocate_till: P4101 - Till ID cannot be null
+NOTICE:  Expected error caught: P4101 - Till ID cannot be null
+NOTICE:  TEST 32 PASSED
+NOTICE:  === TEST 33: A null business unit is rejected ===
+NOTICE:  Error in p_allocate_till: P4102 - Business unit ID cannot be null
+NOTICE:  Expected error caught: P4102 - Business unit ID cannot be null
+NOTICE:  TEST 33 PASSED
+NOTICE:  === TEST 34: A blank posting user is rejected ===
+NOTICE:  Error in p_allocate_till: P4103 - Posted by cannot be null or blank
+NOTICE:  Expected error caught: P4103 - Posted by cannot be null or blank
+NOTICE:  TEST 34 PASSED
+NOTICE:  === TEST 35: A null posting name is rejected ===
+NOTICE:  Error in p_allocate_till: P4104 - Posted by name cannot be null or blank
+NOTICE:  Expected error caught: P4104 - Posted by name cannot be null or blank
+NOTICE:  TEST 35 PASSED
+NOTICE:  === TEST 36: An unknown till is rejected ===
+NOTICE:  Error in p_allocate_till: P4105 - Till 9999003417999 was not found
+NOTICE:  Expected error caught: P4105 - Till 9999003417999 was not found
+NOTICE:  TEST 36 PASSED
+NOTICE:  === TEST 37: A till business unit mismatch is rejected ===
+NOTICE:  Error in p_allocate_till: P4106 - Till 9999003417083 belongs to a different business unit
+NOTICE:  Expected error caught: P4106 - Till 9999003417083 belongs to a different business unit
+NOTICE:  TEST 37 PASSED
+NOTICE:  === TEST 38: An allocated till containing a pending payment is rejected ===
+NOTICE:  Error in p_allocate_till: P4107 - Allocated till 9999003417072 contains unallocated payments
+NOTICE:  Expected error caught: P4107 - Allocated till 9999003417072 contains unallocated payments
+NOTICE:  TEST 38 PASSED
+NOTICE:  === TEST 39: A legacy automatic JSON string supplies the payment reference ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 39 PASSED
+NOTICE:  === TEST 40: Root JSON supplies a manual payment reference and source ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 216
+NOTICE:  Amount: 25.00
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 1
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 40 PASSED
+NOTICE:  === TEST 41: Automatic suspense without a reason defaults to unidentified ===
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 25.00
+NOTICE:  TEST 41 PASSED
+NOTICE:  === TEST 42: Reconcile totals with the zero-balance PAYMNT and the capped court fee ===
+NOTICE:  TEST 42 PASSED
+NOTICE:  === Cleanup data after tests ===
+NOTICE:  Cleanup completed
+NOTICE:  All p_allocate_till unit tests passed
+DO
+
+Query returned successfully in 148 msec.
