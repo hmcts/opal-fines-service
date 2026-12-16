@@ -113,6 +113,17 @@
     <packageUrl regex="true">^pkg:maven/com\.microsoft\.azure/msal4j@1\.(22|26)\.0$</packageUrl>
     <cve>CVE-2024-35255</cve>
   </suppress>
+  <suppress until="2027-01-27Z">
+    <notes><![CDATA[
+    Reviewed 2026-12-16. CVE-2026-109461 affects Microsoft Authentication Library
+    for Node.js, not the MSAL4J Java library. Dependency-Check matched MSAL4J
+    1.26.0 to a generic Microsoft Authentication Library CPE. Remove this
+    suppression when the CPE match or vulnerability metadata is corrected.
+    https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109461
+    ]]></notes>
+    <packageUrl>pkg:maven/com.microsoft.azure/msal4j@1.26.0</packageUrl>
+    <cve>CVE-2026-109461</cve>
+  </suppress>
   <suppress until="2026-07-31Z">
     <notes><![CDATA[
     Reviewed 2026-06-11.
