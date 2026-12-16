@@ -216,7 +216,7 @@ public class OpalDefendantAccountEnforcementService
             hearingDate,
             hearingCourtId,
             hearingDate,
-            VersionUtils.extractBigInteger(ifMatch).longValue()
+            VersionUtils.extractLong(ifMatch)
         );
 
         // The stored procedure updates defendant_accounts outside Hibernate. Refresh the managed account so chained
@@ -231,7 +231,7 @@ public class OpalDefendantAccountEnforcementService
                 businessUnitId.toString(),
                 businessUnitUserId,
                 userState.getUserName(),
-                defendantEntity.getVersion().toString(),
+                defendantEntity.getVersionNumber().toString(),
                 AddPaymentTermsRequestDefendantAccount.builder()
                     .paymentTerms(enforcementPaymentTermsMapper.toPaymentTerms(enforcementPaymentTerms))
                     .requestPaymentCard(false)

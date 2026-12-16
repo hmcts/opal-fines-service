@@ -139,6 +139,7 @@ class VersionUtilsTest {
         Versioned current = new NativeVersion(1000L);
         Versioned supplied = new NativeVersion(1000L);
 
+        assertEquals("\"1000\"", VersionUtils.createETag(current));
         assertTrue(VersionUtils.versionsAreEqual(current, supplied));
         VersionUtils.verifyVersions(current, supplied, 1L, "update");
         VersionUtils.verifyIfMatch(current, "\"1000\"", 1L, "update");

@@ -217,7 +217,6 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
 
         log.info(":updateDraftAccount: new status: {}", newStatus);
         existingAccount.setAccountStatus(newStatus);
-        existingAccount.setVersionNumber(updateVersion.longValueExact());
 
         if (newStatus.isPublishingPending()) {
             LocalDateTime validationTimestamp = LocalDateTime.now(clock);
@@ -262,7 +261,7 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
         verifyVersions(dbDraftAccount, entity, draftAccountId, "updateStatus");
 
         dbDraftAccount.setAccountStatus(status);
-        dbDraftAccount.setVersionNumber(entity.getVersion().longValueExact());
+        dbDraftAccount.setVersionNumber(entity.getVersionNumber());
         dbDraftAccount.setAccountStatusDate(LocalDateTime.now(clock));
 
         // These are specific to the results from the 'publish' activity, success
@@ -287,7 +286,7 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
         verifyVersions(dbDraftAccount, publishEntity, draftAccountId, "updateStatus");
 
         dbDraftAccount.setAccountStatus(PUBLISHED);
-        dbDraftAccount.setVersionNumber(publishEntity.getVersion().longValueExact());
+        dbDraftAccount.setVersionNumber(publishEntity.getVersionNumber());
         dbDraftAccount.setAccountStatusDate(LocalDateTime.now(clock));
 
         // These are specific to the results from the 'publish' activity, success

@@ -95,7 +95,7 @@ public class VersionUtils {
     }
 
     public static String createETag(Versioned versioned) {
-        return "\"" + versioned.getVersion() + "\"";
+        return "\"" + versionOf(versioned) + "\"";
     }
 
     public static BigInteger extractBigInteger(String ifMatch) {

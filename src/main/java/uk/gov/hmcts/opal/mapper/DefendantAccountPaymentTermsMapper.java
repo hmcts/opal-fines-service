@@ -21,7 +21,7 @@ public interface DefendantAccountPaymentTermsMapper {
     @Mapping(target = "paymentTerms", source = ".")
     @Mapping(target = "paymentCardLastRequested", source = "defendantAccount.paymentCardRequestedDate")
     @Mapping(target = "lastEnforcement", source = "defendantAccount.lastEnforcement")
-    @Mapping(target = "version", source = "defendantAccount.version", defaultValue = "1L")
+    @Mapping(target = "version", source = "defendantAccount.versionNumber", defaultValue = "1L")
     DefendantAccountPaymentTermsResponse toResponse(PaymentTermsEntity entity);
 
     @Mapping(target = "daysInDefault", source = "jailDays")

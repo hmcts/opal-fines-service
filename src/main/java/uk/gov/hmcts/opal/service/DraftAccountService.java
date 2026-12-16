@@ -290,7 +290,7 @@ public class DraftAccountService {
                 .replaceDraftAccount(draftAccountId, dto, draftAccountTransactional, ifMatch,
                                      unitUser.getBusinessUnitUserId(), userState.getDisplayName());
             verifyUpdated(replacedEntity, dto, draftAccountId, "replaceDraftAccount");
-            log.debug(":replaceDraftAccount: replaced with version: {}", replacedEntity.getVersion());
+            log.debug(":replaceDraftAccount: replaced with version: {}", replacedEntity.getVersionNumber());
 
             loggingService.pdplForDraftAccount(replacedEntity, Action.REPLACE, userState);
 
