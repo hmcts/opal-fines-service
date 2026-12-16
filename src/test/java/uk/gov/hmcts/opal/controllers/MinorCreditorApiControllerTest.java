@@ -139,7 +139,6 @@ class MinorCreditorApiControllerTest {
         assertEquals(HttpStatus.OK, result.getStatusCode());
         assertEquals("\"2\"", result.getHeaders().getETag());
         assertEquals(101L, result.getBody().getCreditorAccountId());
-        assertEquals(2L, result.getBody().getVersion());
         verify(minorCreditorService).updateMinorCreditorAccount(101L, request, BigInteger.ONE, "77");
     }
 

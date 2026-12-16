@@ -86,7 +86,6 @@ public class MinorCreditorApiController implements MinorCreditorApi {
         MinorCreditorAccountUpdateResponseMinorCreditor response =
             MinorCreditorAccountUpdateResponseMinorCreditor.builder()
                 .creditorAccountId(result.getCreditorAccountId())
-                .version(result.getVersion().longValueExact())
                 .build();
 
         return buildResponse(result, response);

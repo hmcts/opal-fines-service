@@ -114,8 +114,8 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + (version + 1) + "\""))
                 .andExpect(content().json("""
-                    {"creditor_account_id":607,"version":%d}
-                    """.formatted(version + 1), true));
+                    {"creditor_account_id":607}
+                    """, true));
 
             assertEquals(version + 2, currentVersion());
             assertTrue(amendments().size() > amendmentsBefore);
@@ -207,8 +207,8 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + (version + 1) + "\""))
                 .andExpect(content().json("""
-                    {"creditor_account_id":607,"version":%d}
-                    """.formatted(version + 1), true));
+                    {"creditor_account_id":607}
+                    """, true));
 
             assertEquals(version + 2, currentVersion());
             verify(loggingService, never()).personalDataAccessLogAsync(any());
@@ -707,8 +707,8 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             .andExpect(header().string(HttpHeaders.ETAG, "\"" + (accountBefore.getVersionNumber() + 1) + "\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(content().json("""
-                {"creditor_account_id":607,"version":%d}
-                """.formatted(accountBefore.getVersionNumber() + 1), true));
+                {"creditor_account_id":607}
+                """, true));
 
         CreditorAccountEntity accountAfter = creditorAccountRepository
             .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)

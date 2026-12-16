@@ -88,7 +88,7 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
             .andExpect(header().string("ETag", "\"2\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(content().json("""
-                {"creditor_account_id":607,"version":2}
+                {"creditor_account_id":607}
                 """, true));
 
         CreditorAccountEntity creditorAccount = getCurrentCreditorAccount();

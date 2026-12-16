@@ -349,8 +349,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             .andExpect(header().string("ETag", "\"" + (currentVersion + 1) + "\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(content().json("""
-                {"creditor_account_id":607,"version":%d}
-                """.formatted(currentVersion + 1), true));
+                {"creditor_account_id":607}
+                """, true));
 
         assertTrue(getCurrentCreditorAccountHoldPayout());
         assertEquals("Creditor Updated", getCurrentCreditorAccountBankAccountName());

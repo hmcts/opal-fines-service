@@ -573,11 +573,8 @@ components:
       type: object
       required:
         - creditor_account_id
-        - version
       properties:
         creditor_account_id:
-          $ref: "./types.yaml#/components/schemas/BigInt"
-        version:
           $ref: "./types.yaml#/components/schemas/BigInt"
     MinorCreditorSearchRequest:
       title: Post Minor Creditor Accounts Search Request
