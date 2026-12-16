@@ -27,6 +27,7 @@ components:
             - Financial
             - Note
             - Payment terms
+            - orders_and_notices
         details:
           oneOf:
             - $ref: './common.yaml#/components/schemas/amendmentType'
@@ -34,6 +35,7 @@ components:
             - $ref: '#/components/schemas/noteDetails'
             - $ref: '#/components/schemas/defendantTransactionDetails'
             - $ref: './common.yaml#/components/schemas/paymentTerms'
+            - $ref: '#/components/schemas/orderAndNoticeHistoryDetails'
           description: History item details
         amount:
           $ref: './types.yaml#/components/schemas/monetaryNegativeOrPositive'
@@ -56,11 +58,13 @@ components:
             - Amendment
             - Financial
             - Note
+            - orders_and_notices
         details:
           oneOf:
             - $ref: './common.yaml#/components/schemas/amendmentType'
             - $ref: '#/components/schemas/noteDetails'
             - $ref: '#/components/schemas/creditorTransactionDetails'
+            - $ref: '#/components/schemas/orderAndNoticeHistoryDetails'
           description: History item details
         amount:
           $ref: './types.yaml#/components/schemas/monetaryNegativeOrPositive'
@@ -102,8 +106,8 @@ components:
         warrantNumber:
           type: string
         hearingDate:
-            type: string
-            format: date
+          type: string
+          format: date
         hearingCourt:
           $ref: './common.yaml#/components/schemas/courtReference'
         caseNumber:
@@ -144,11 +148,11 @@ components:
           type: string
           format: date-time
         associatedRecordType:
-            type: string
+          type: string
         associatedRecordId:
-            type: string
+          type: string
         accountNumber:
-            type: string
+          type: string
         sendingCourt:
           type: string
         impositionDate:
@@ -158,7 +162,26 @@ components:
           type: string
         amountImposed:
           $ref: './types.yaml#/components/schemas/monetaryZeroOrNegative'
-
+    orderAndNoticeHistoryDetails:
+      name: orderAndNoticeHistoryDetails
+      type: object
+      additionalProperties: false
+      required:
+        - document_id
+        - document_instance_Id
+        - title
+        - status
+      properties:
+        document_id:
+          type: string
+          maxLength: 12
+        document_instance_Id:
+          $ref: './types.yaml#/components/schemas/BigInt'
+        title:
+          type: string
+          maxLength: 100
+        status:
+          $ref: './DocumentInstance.yaml#/components/schemas/DocumentInstanceStatus'
     creditorTransactionDetails:
       name: transactionDetails
       type: object
