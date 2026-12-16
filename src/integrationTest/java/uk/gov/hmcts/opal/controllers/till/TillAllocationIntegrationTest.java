@@ -1,6 +1,10 @@
 package uk.gov.hmcts.opal.controllers.till;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -168,6 +172,9 @@ class TillAllocationIntegrationTest extends AbstractIntegrationWithSecurityTest 
                 .contentType(MediaType.APPLICATION_JSON).content(request(item(createdId, FIRST_BU))))
             .andExpect(status().isUnauthorized());
 
+        verify(securityEventLoggingService).logEvent(eq("Authorisation Access Control"), eq("Failure"), isNull(),
+            eq("Authentication"), any(), argThat(details ->
+                details.get("Details") instanceof String reason && reason.contains("Jwt expired at")));
         assertUnchanged();
     }
 

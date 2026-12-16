@@ -33,10 +33,21 @@ public class AbstractIntegrationWithSecurityTest extends AbstractIntegrationTest
     protected static String expiredToken;
     protected static String jwksPath;
     protected static String jwkResponse;
+    private static RSAKey signingKey;
+
+    @Autowired
+    private SecurityItProperties securityItProperties;
 
     @Override
     @BeforeEach
     public void beforeEach() {
+        try {
+            RSASSASigner signer = new RSASSASigner(signingKey);
+            validToken = validToken(signingKey, signer, securityItProperties.getIssuerUri());
+            expiredToken = expiredToken(signingKey, signer, securityItProperties.getIssuerUri());
+        } catch (JOSEException ex) {
+            throw new IllegalStateException("Unable to create security test tokens", ex);
+        }
         super.beforeEach();
         stubFor(get(jwksPath)
             .willReturn(aResponse()
@@ -49,24 +60,21 @@ public class AbstractIntegrationWithSecurityTest extends AbstractIntegrationTest
         return new UserStateStub(validToken);
     }
 
-    //We must stub the WireMock endpoints only once so this code must be in a static block.
-    //Otherwise the access token signatures can get out of step with the keystore in WireMock.
     @BeforeAll
-    static void beforeAll(@Autowired SecurityItProperties securityItProperties) throws JOSEException {
+    static synchronized void beforeAll(@Autowired SecurityItProperties securityItProperties) throws JOSEException {
         URI jwksUri = URI.create(securityItProperties.getWireMockJwksUri());
         jwksPath = jwksUri.getPath();
 
-        RSAKey rsaKey = new RSAKeyGenerator(2048)
-            .keyUse(KeyUse.SIGNATURE)
-            .algorithm(new Algorithm("RS256"))
-            .keyID(securityItProperties.getKey())
-            .generate();
-
-        var rsaPublicJWK = rsaKey.toPublicJWK();
+        // Spring may reuse a decoder and its cached JWKS across test classes.
+        if (signingKey == null) {
+            signingKey = new RSAKeyGenerator(2048)
+                .keyUse(KeyUse.SIGNATURE)
+                .algorithm(new Algorithm("RS256"))
+                .keyID(securityItProperties.getKey())
+                .generate();
+        }
+        var rsaPublicJWK = signingKey.toPublicJWK();
         jwkResponse = format("{\"keys\": [%s]}", rsaPublicJWK.toJSONString());
-        RSASSASigner signer = new RSASSASigner(rsaKey);
-        validToken = validToken(rsaKey, signer, securityItProperties.getIssuerUri());
-        expiredToken = expiredToken(rsaKey, signer, securityItProperties.getIssuerUri());
     }
 
 
