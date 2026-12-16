@@ -17,11 +17,14 @@ import java.util.Objects;
 import jdk.jfr.Description;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import uk.gov.hmcts.opal.dto.VersionedResponse;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.AdjustmentDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitSummaryLiteCommon;
@@ -55,8 +58,9 @@ public class SuspenseAccountsApiControllerTest {
     @InjectMocks
     private SuspenseAccountsApiController suspenseAccountsApiController;
 
-    @Test
-    public void testGetSuspenseAccountsSummary() {
+    @ParameterizedTest
+    @ValueSource(longs = { 0L, 7L, Long.MAX_VALUE })
+    void getSummary_returnsVersionEtag(long version) {
         //  Set up test data
         SuspenseItemSummaryCommonStrict itemSummary = SuspenseItemSummaryCommonStrict
             .builder()
@@ -76,7 +80,8 @@ public class SuspenseAccountsApiControllerTest {
             .build();
 
         //  Mock the service
-        when(suspenseAccountsSummaryService.getSuspenseAccountsSummary(any(), any())).thenReturn(itemSummary);
+        when(suspenseAccountsSummaryService.getSuspenseAccountsSummary(any(), any())).thenReturn(
+            new VersionedResponse<>(itemSummary, version));
 
         //  Call the method under test
         ResponseEntity<SuspenseItemSummaryCommonStrict> response =
@@ -85,6 +90,7 @@ public class SuspenseAccountsApiControllerTest {
         //  Assert the result
         assertEquals(itemSummary, response.getBody());
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("\"" + version + "\"", response.getHeaders().getETag());
         verify(suspenseAccountsSummaryService).getSuspenseAccountsSummary((short) 122, BigInteger.valueOf(123));
 
         assertNotNull(response.getBody());
@@ -108,11 +114,10 @@ public class SuspenseAccountsApiControllerTest {
     }
 
     @Test
-    void getSummary_rejectsMissingItem() {
+    void getSummary_returnsEmptySummaryForMissingItem() {
         when(suspenseAccountsSummaryService.getSuspenseAccountsSummary((short) 123, BigInteger.valueOf(12345)))
             .thenReturn(null);
 
-        //  Exception not thrown now!
         SuspenseItemSummaryCommonStrict expected = SuspenseItemSummaryCommonStrict.builder().build();
         ResponseEntity<SuspenseItemSummaryCommonStrict> response =
             suspenseAccountsApiController.getSuspenseItemSummary((short) 123, 12345L);

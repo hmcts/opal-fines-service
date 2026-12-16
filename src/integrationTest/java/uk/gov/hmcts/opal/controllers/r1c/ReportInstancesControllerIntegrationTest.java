@@ -51,6 +51,7 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
     private static final String REPORT_2BUs_ID = "IT-report-2";
     private static final String REPORT_NO_MANUAL_CREATION = "it_report_full";
     private static final Long USER_ID = 41L;
+    private static final String USER_EMAIL = "report.request@example.com";
     private static final String USER_NAME = "Mx User Person";
 
     @MockitoBean
@@ -64,7 +65,7 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
     void setupUserState() {
         userStateStub.setUserState(userStateStub.getDefaultUserStateBuilder()
             .userId(USER_ID)
-            .username(USER_NAME)
+            .username(USER_EMAIL)
             .name(USER_NAME)
             .build());
 

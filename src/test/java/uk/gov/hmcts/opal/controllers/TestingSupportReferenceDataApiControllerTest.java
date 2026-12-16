@@ -36,10 +36,10 @@ class TestingSupportReferenceDataApiControllerTest {
     void publishReferenceData_publishesRequestBody() {
         Map<String, Object> requestBody = Map.of("header", Map.of("data_product", "LJA"));
 
-        ResponseEntity<Void> response = controller.publishReferenceData(requestBody);
+        ResponseEntity<Void> response = controller.publishReferenceData(requestBody, true);
 
         assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
         assertFalse(response.hasBody());
-        verify(service).publishReferenceData(requestBody);
+        verify(service).publishReferenceData(requestBody, true);
     }
 }

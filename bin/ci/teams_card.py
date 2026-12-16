@@ -1,7 +1,26 @@
 """Shared Teams card layout, Jenkins links and webhook delivery."""
 
+import base64
 import json
 import subprocess
+import zlib
+
+
+CARD_LIMIT_BYTES = 28 * 1024
+
+
+def banner_image(colour):
+    """A one-pixel PNG, tiled by Teams to give the repository heading a solid background."""
+    def chunk(kind, data):
+        return (len(data).to_bytes(4, "big") + kind + data
+                + (zlib.crc32(kind + data) & 0xFFFFFFFF).to_bytes(4, "big"))
+
+    pixel = bytes.fromhex(colour[1:])
+    png = (b"\x89PNG\r\n\x1a\n"
+           + chunk(b"IHDR", b"\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00")
+           + chunk(b"IDAT", zlib.compress(b"\x00" + pixel))
+           + chunk(b"IEND", b""))
+    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
 
 
 def jenkins_actions(job_url, number, latest_title, console=False):

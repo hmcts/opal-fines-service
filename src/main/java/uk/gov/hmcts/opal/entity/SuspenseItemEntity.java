@@ -41,6 +41,8 @@ import uk.gov.hmcts.opal.util.Versioned;
 @XmlAccessorType(XmlAccessType.FIELD)
 public class SuspenseItemEntity implements Versioned {
 
+    public static final long DEFAULT_VERSION = 1L;
+
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "suspense_item_id_seq_generator")
     @SequenceGenerator(name = "suspense_item_id_seq_generator", sequenceName = "suspense_item_id_seq",
@@ -78,6 +80,6 @@ public class SuspenseItemEntity implements Versioned {
 
     @Override
     public BigInteger getVersion() {
-        return BigInteger.valueOf(versionNumber == null ? 0L : versionNumber);
+        return BigInteger.valueOf(versionNumber == null ? DEFAULT_VERSION : versionNumber);
     }
 }

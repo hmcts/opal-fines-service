@@ -24,6 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
@@ -67,7 +68,8 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
 
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(BUSINESS_UNIT_ID,
-            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
 
         ResultActions result = mockMvc.perform(patch("/minor-creditor-accounts/" + MINOR_CREDITOR_ACCOUNT_ID)

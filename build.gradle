@@ -841,7 +841,7 @@ tasks.register('functionalOpalTagsR1AAndR1BOnly', Test) {
 
   doFirst {
     systemProperty 'cucumber.filter.tags',
-      demoCucumberTagsForTestSelection('(@R1A or @R1BDrop1 or @R1BDrop2) and not @Ignore')
+      demoCucumberTagsForTestSelection('(@R1A or @R1BDrop1 or @R1BDrop2 or @R1BDrop3) and not @Ignore')
   }
 
   finalizedBy 'copyR1AAndR1BDemoCucumberJson', 'mergeFunctionalOpalTagsR1AAndR1BOnlyResults', 'aggregate', 'copyR1AAndR1BDemoFunctionalReport'
@@ -1428,10 +1428,10 @@ ext['postgresql.version'] = '42.7.13'
 
 dependencies {
 
-    implementation 'uk.gov.hmcts:opal-common-lib:0.3.45'
-    implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.10'
-    implementation 'com.azure:azure-identity:1.19.0'
-    implementation 'com.azure:azure-messaging-servicebus:7.19.1'
+  implementation 'uk.gov.hmcts:opal-common-lib:0.3.45'
+  implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.11'
+  implementation 'com.azure:azure-identity:1.19.0'
+  implementation 'com.azure:azure-messaging-servicebus:7.19.1'
 
 
 
@@ -1492,7 +1492,8 @@ dependencies {
   implementation 'tools.jackson.core:jackson-databind'
   compileOnly 'org.projectlombok:lombok:1.18.48'
   annotationProcessor 'org.projectlombok:lombok:1.18.48'
-  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.17.Final'
+  annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+  annotationProcessor 'org.hibernate.orm:hibernate-processor:7.4.18.Final'
 
   implementation('uk.gov.hmcts:spring-exception-handler:1.0.3') {
     exclude group: 'com.microsoft.azure', module: 'applicationinsights-spring-boot-starter'

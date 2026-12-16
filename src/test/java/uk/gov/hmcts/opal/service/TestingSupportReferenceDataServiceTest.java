@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import com.azure.messaging.servicebus.ServiceBusSenderClient;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -31,6 +34,7 @@ import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.refdata.RefDataHandlerRegistry;
+import uk.gov.hmcts.opal.refdata.RefDataServiceBusSessionPuller;
 import uk.gov.hmcts.opal.refdata.RefDataUpdateHandler;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 
@@ -51,6 +55,10 @@ class TestingSupportReferenceDataServiceTest {
     private CacheManager cacheManager;
     @Mock
     private Cache cache;
+    @Mock
+    private ObjectProvider<RefDataServiceBusSessionPuller> puller;
+    @Mock
+    private RefDataServiceBusSessionPuller sessionPuller;
 
     private ObjectMapper objectMapper;
     private TestingSupportReferenceDataService service;
@@ -59,7 +67,7 @@ class TestingSupportReferenceDataServiceTest {
     void setUp() {
         objectMapper = new ObjectMapper();
         service = new TestingSupportReferenceDataService(handlerRegistry, objectMapper,
-            jsonSchemaValidationService, senderClient, cacheManager);
+            jsonSchemaValidationService, senderClient, cacheManager, puller);
     }
 
     @Test
@@ -154,16 +162,30 @@ class TestingSupportReferenceDataServiceTest {
             "payload", Map.of("records", List.of(Map.of("lja_code", "0810"))));
         String expectedBody = objectMapper.valueToTree(requestBody).toString();
 
-        service.publishReferenceData(requestBody);
+        doAnswer(invocation -> {
+            Consumer<RefDataServiceBusSessionPuller> action = invocation.getArgument(0);
+            action.accept(sessionPuller);
+            return null;
+        }).when(puller).ifAvailable(org.mockito.ArgumentMatchers.any());
+
+        service.publishReferenceData(requestBody, true);
 
         ArgumentCaptor<ServiceBusMessage> messageCaptor = ArgumentCaptor.forClass(ServiceBusMessage.class);
-        InOrder validationBeforeSend = inOrder(jsonSchemaValidationService, senderClient);
+        InOrder validationBeforeSend = inOrder(jsonSchemaValidationService, senderClient, sessionPuller);
         validationBeforeSend.verify(jsonSchemaValidationService).validateOrError(expectedBody, REF_DATA_SCHEMA);
         validationBeforeSend.verify(senderClient).sendMessage(messageCaptor.capture());
+        validationBeforeSend.verify(sessionPuller).pullSessionMessages();
 
         ServiceBusMessage message = messageCaptor.getValue();
         assertThat(objectMapper.readTree(message.getBody().toString())).isEqualTo(objectMapper.readTree(expectedBody));
         assertThat(message.getSessionId()).isEqualTo(REF_DATA_SESSION_ID);
+    }
+
+    @Test
+    void publishReferenceData_doesNotPullWhenDisabled() {
+        service.publishReferenceData(Map.of("header", Map.of()), false);
+
+        verifyNoInteractions(puller, sessionPuller);
     }
 
     @Test
@@ -172,8 +194,8 @@ class TestingSupportReferenceDataServiceTest {
         JsonSchemaValidationException failure = new JsonSchemaValidationException("Invalid reference data message");
         doThrow(failure).when(jsonSchemaValidationService).validateOrError(anyString(), eq(REF_DATA_SCHEMA));
 
-        assertThatThrownBy(() -> service.publishReferenceData(requestBody)).isSameAs(failure);
+        assertThatThrownBy(() -> service.publishReferenceData(requestBody, true)).isSameAs(failure);
 
-        verifyNoInteractions(senderClient);
+        verifyNoInteractions(senderClient, puller);
     }
 }

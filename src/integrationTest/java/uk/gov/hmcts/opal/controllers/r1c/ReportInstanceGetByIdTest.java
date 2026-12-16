@@ -338,12 +338,12 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
     @JiraStory("PO-2254")
     @JiraEpic("PO-2248")
     @JiraTestKey("PO-8278")
-    void getReportInstance_attempt406() throws Exception {
+    void getReportInstance_rejectsNonNumericId() throws Exception {
         ResultActions result = mockMvc.perform(
             get(REPORT_INSTANCE_URL_BASE + "/" + "NOT_A_NUMBER")
                 .header("authorization", "Bearer some_value"));
 
-        result.andExpect(status().isNotAcceptable());
+        result.andExpect(status().isBadRequest());
     }
 
 }

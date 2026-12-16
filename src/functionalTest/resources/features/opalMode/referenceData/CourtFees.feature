@@ -36,7 +36,7 @@ Feature: Court Fees Reference Data
   @JIRA-STORY:PO-3701
   Scenario: Court-fee requests reject a non-numeric business-unit query parameter
     When I request court fees with business unit "not-a-number"
-    Then the court fees request is rejected with standard problem status 406 and title "Not Acceptable"
+    Then the court fees request is rejected with standard problem status 400 and title "Bad Request"
 
   # AC1: the user must be authorised for the requested business unit.
   @JIRA-STORY:PO-3701

@@ -98,6 +98,8 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
         void grantUpdatePermission() {
             userStateStub.setupWithNoPermissions();
             userStateStub.addPermissions((short) 10, PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            userStateStub.addPermissions((short) 10, PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+                                                     PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD);
         }
 
         @Test
@@ -867,6 +869,112 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
         assertFalse(partyRepository.findById(partyId).isPresent());
         assertFalse(creditorAccountRepository.findById(creditorAccountId).isPresent());
 
+    }
+
+    @Test
+    @JiraStory("PO-11669")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_holdOnlyWithPaymentHoldPermission_returns200() throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(
+            MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
+        );
+
+        CreditorAccountEntity accountBefore = creditorAccountRepository
+            .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+            .orElseThrow();
+
+        PartyEntity partyBefore = partyRepository
+            .findById(accountBefore.getMinorCreditorPartyId())
+            .orElseThrow();
+
+        assertFalse(accountBefore.isHoldPayout());
+
+        String accountNameBefore = accountBefore.getBankAccountName();
+        String sortCodeBefore = accountBefore.getBankSortCode();
+        String accountNumberBefore = accountBefore.getBankAccountNumber();
+        String accountReferenceBefore = accountBefore.getBankAccountReference();
+
+        PatchMinorCreditorAccountRequest request =
+            new PatchMinorCreditorAccountRequest()
+                .partyDetails(
+                    new PartyDetailsCommon()
+                        .partyId(String.valueOf(partyBefore.getPartyId()))
+                        .organisationFlag(false)
+                        .individualDetails(
+                            new IndividualDetailsCommon()
+                                .title(partyBefore.getTitle())
+                                .forenames(partyBefore.getForenames())
+                                .surname(partyBefore.getSurname())
+                                .age(
+                                    partyBefore.getAge() == null
+                                        ? null
+                                        : partyBefore.getAge().toString()
+                                )
+                        )
+                )
+                .address(
+                    new AddressDetailsCommon()
+                        .addressLine1(partyBefore.getAddressLine1())
+                        .addressLine2(partyBefore.getAddressLine2())
+                        .addressLine3(partyBefore.getAddressLine3())
+                        .addressLine4(partyBefore.getAddressLine4())
+                        .addressLine5(partyBefore.getAddressLine5())
+                        .postcode(partyBefore.getPostcode())
+                )
+                .payment(
+                    new CreditorAccountPaymentDetailsCommon()
+                        .payByBacs(accountBefore.isPayByBacs())
+                        .holdPayment(true)
+                );
+
+        ResultActions resultActions = mockMvc.perform(
+            patch(URL_BASE + "/" + INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header(
+                    HttpHeaders.IF_MATCH,
+                    "\"" + accountBefore.getVersionNumber() + "\""
+                )
+                .header(
+                    "Business-Unit-Id",
+                    String.valueOf(MINOR_CREDITOR_BUSINESS_UNIT_ID)
+                )
+                .content(objectMapper.writeValueAsString(request))
+        );
+
+        resultActions
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.creditor_account_id")
+                .value(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID))
+            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+
+        CreditorAccountEntity accountAfter = creditorAccountRepository
+            .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+            .orElseThrow();
+
+        assertAll(
+            () -> assertTrue(accountAfter.isHoldPayout()),
+            () -> assertEquals(
+                accountNameBefore,
+                accountAfter.getBankAccountName()
+            ),
+            () -> assertEquals(
+                sortCodeBefore,
+                accountAfter.getBankSortCode()
+            ),
+            () -> assertEquals(
+                accountNumberBefore,
+                accountAfter.getBankAccountNumber()
+            ),
+            () -> assertEquals(
+                accountReferenceBefore,
+                accountAfter.getBankAccountReference()
+            )
+        );
     }
 
     private void authoriseMinorCreditorRead() {

@@ -5,12 +5,13 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
+import uk.gov.hmcts.opal.entity.LocalJusticeAreaTypeLegacy;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OffenceRepository;
 import uk.gov.hmcts.opal.repository.ProsecutorLegacyRepository;
-import uk.gov.hmcts.opal.repository.ResultRepository;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.util.JsonPathUtil.DocContext;
 
 @Service
@@ -19,7 +20,7 @@ public class LegacyDraftAccountReferenceValidationService extends AbstractDraftA
     private final OpalDraftAccountReferenceValidationService opalService;
     private final CourtLiteRepository courtLiteRepository;
     private final OffenceRepository offenceRepository;
-    private final ResultRepository resultRepository;
+    private final ResultLegacyRepository resultRepository;
     private final CreditorAccountRepository creditorAccountRepository;
     private final LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;
     private final ProsecutorLegacyRepository prosecutorLegacyRepository;
@@ -54,7 +55,9 @@ public class LegacyDraftAccountReferenceValidationService extends AbstractDraftA
 
     @Override
     Optional<String> findLocalJusticeAreaName(String localJusticeAreaKey) {
-        return findName(localJusticeAreaKey, localJusticeAreaLegacyRepository::findById,
+        return findName(localJusticeAreaKey, id -> localJusticeAreaLegacyRepository.findById(id)
+                .filter(area -> area.getLjaType() == LocalJusticeAreaTypeLegacy.LJA
+                    || area.getLjaType() == LocalJusticeAreaTypeLegacy.CRWCRT),
             LocalJusticeAreaLegacyEntity::getName);
     }
 

@@ -26,6 +26,9 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.dto.VersionedResponse;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
 import uk.gov.hmcts.opal.service.proxy.SuspenseAccountSummaryServiceProxy;
 
@@ -47,12 +50,14 @@ class SuspenseAccountsSummaryServiceTest {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userWith(permission));
         SuspenseItemSummaryCommonStrict expected =
             SuspenseItemSummaryCommonStrict.builder().suspenseItemId(1L).balance("100.0").build();
-        when(proxy.getSuspenseAccountsSummary((short) 123, BigInteger.valueOf(12345))).thenReturn(expected);
+        when(proxy.getSuspenseAccountsSummary((short) 123, BigInteger.valueOf(12345)))
+            .thenReturn(new VersionedResponse<>(expected, 7L));
 
-        SuspenseItemSummaryCommonStrict result = service.getSuspenseAccountsSummary((short) 123,
+        VersionedResponse<SuspenseItemSummaryCommonStrict> result = service.getSuspenseAccountsSummary((short) 123,
             BigInteger.valueOf(12345));
 
-        assertEquals(expected, result);
+        assertEquals(expected, result.getData());
+        assertEquals(7L, result.getVersion());
         verify(proxy).getSuspenseAccountsSummary((short) 123, BigInteger.valueOf(12345));
     }
 
