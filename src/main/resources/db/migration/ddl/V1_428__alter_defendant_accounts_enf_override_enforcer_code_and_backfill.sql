@@ -36,3 +36,5 @@ DROP INDEX IF EXISTS da_enf_override_enforcer_id_idx;
 
 ALTER TABLE defendant_accounts
     DROP COLUMN IF EXISTS enf_override_enforcer_id;
+
+COMMENT ON COLUMN defendant_accounts.enf_override_enforcer_code IS 'The enforcer that will be allocated to enforcement override result';

@@ -37,3 +37,5 @@ DROP INDEX IF EXISTS ea_allocations_enforcer_id_idx;
 ALTER TABLE enforcer_allocations
     ALTER COLUMN enforcer_code SET NOT NULL,
     DROP COLUMN IF EXISTS enforcer_id;
+
+COMMENT ON COLUMN enforcer_allocations.enforcer_code IS 'Code of the enforcer this allocation is for';

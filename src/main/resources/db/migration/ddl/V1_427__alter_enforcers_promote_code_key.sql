@@ -27,3 +27,9 @@ ALTER TABLE enforcers
     DROP CONSTRAINT IF EXISTS enf_business_unit_id_fk,
     DROP COLUMN IF EXISTS business_unit_id,
     DROP COLUMN IF EXISTS enforcer_id;
+
+COMMENT ON COLUMN enforcers.enforcer_code IS 'Unique business key of this record';
+COMMENT ON COLUMN enforcers.address_line_4 IS 'Enforcer address line 4';
+COMMENT ON COLUMN enforcers.address_line_5 IS 'Enforcer address line 4';
+COMMENT ON COLUMN enforcers.address_line_4_cy IS 'Enforcer address line 4 in welsh';
+COMMENT ON COLUMN enforcers.address_line_5_cy IS 'Enforcer address line 5 in welsh';
