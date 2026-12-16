@@ -6,9 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.generated.model.AddPartyRequestDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.DefendantAccountParty;
@@ -38,14 +38,14 @@ public class DefendantAccountPartyService {
 
         UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
             PartyResponseDefendantAccount response = defendantAccountPartyServiceProxy.getDefendantAccountParty(
                 defendantAccountId,
                 defendantAccountPartyId);
             pdplLoggingService.queuePdpoForViewedParty(response, userState);
             return response;
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
     }
 
@@ -65,7 +65,7 @@ public class DefendantAccountPartyService {
             .orElse(userState.getUsername());
 
         if (userState.hasBusinessUnitUserWithPermission(buId,
-                                                        FinesPermission.ACCOUNT_MAINTENANCE)) {
+                                                        PermissionV2.ACCOUNT_MAINTENANCE)) {
             PartyResponseDefendantAccount response =
                 defendantAccountPartyServiceProxy.addDefendantAccountParty(defendantAccountId,
                                                                businessUnitId,
@@ -79,7 +79,7 @@ public class DefendantAccountPartyService {
             return response;
 
         } else {
-            throw new PermissionNotAllowedException(buId, FinesPermission.ACCOUNT_MAINTENANCE);
+            throw new PermissionNotAllowedException(buId, PermissionV2.ACCOUNT_MAINTENANCE);
         }
     }
 
@@ -128,12 +128,12 @@ public class DefendantAccountPartyService {
             .orElse(userState.getUsername());
 
         if (userState.hasBusinessUnitUserWithPermission(buId,
-                FinesPermission.ACCOUNT_MAINTENANCE)) {
+                PermissionV2.ACCOUNT_MAINTENANCE)) {
             return defendantAccountPartyServiceProxy.replaceDefendantAccountParty(defendantAccountId,
                 defendantAccountPartyId, request, ifMatch, businessUnitId, postedBy, userState.getUsername(),
                 getBusinessUnitUserIdForBusinessUnit(userState, buId));
         } else {
-            throw new PermissionNotAllowedException(buId, FinesPermission.ACCOUNT_MAINTENANCE);
+            throw new PermissionNotAllowedException(buId, PermissionV2.ACCOUNT_MAINTENANCE);
         }
     }
 
@@ -152,7 +152,7 @@ public class DefendantAccountPartyService {
             .orElse(userState.getUsername());
 
         if (userState.hasBusinessUnitUserWithPermission(businessUnitId,
-            FinesPermission.ACCOUNT_MAINTENANCE)) {
+            PermissionV2.ACCOUNT_MAINTENANCE)) {
             RemoveDefendantAccountPartyResponseDefendantAccount response = defendantAccountPartyServiceProxy
                 .removeDefendantAccountParty(defendantAccountId,
                 defendantAccountPartyId, businessUnitId,
@@ -161,7 +161,7 @@ public class DefendantAccountPartyService {
             pdplLoggingService.logRemovedParentGuardian(defendantAccountPartyId, request, response, userState);
             return response;
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.ACCOUNT_MAINTENANCE);
+            throw new PermissionNotAllowedException(PermissionV2.ACCOUNT_MAINTENANCE);
         }
     }
 

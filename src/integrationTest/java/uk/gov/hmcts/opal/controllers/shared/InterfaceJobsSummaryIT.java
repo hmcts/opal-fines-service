@@ -25,7 +25,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -54,7 +54,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9404")
     void returnsSummary() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+            LUTON_AND_CARDIFF, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -79,7 +79,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9398")
     void filtersByPermission() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+            LUTON_AND_CARDIFF, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -100,7 +100,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9401")
     void filtersByStatus() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+            LUTON_AND_CARDIFF, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -120,7 +120,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9397")
     void filtersByCompletedDate() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+            LUTON_AND_CARDIFF, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -140,7 +140,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9400")
     void filtersByInterfaceAndBu() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            CARDIFF_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(CARDIFF_ONLY);
+            CARDIFF_ONLY, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(CARDIFF_ONLY);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2575")
@@ -160,7 +160,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9402")
     void returnsJoinedData() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+            LUTON_ONLY, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")
@@ -183,7 +183,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9396")
     void returnsDocumentedFields() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+            LUTON_ONLY, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
 
         MvcResult result = mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")
@@ -214,7 +214,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9399")
     void rejectsInvalidStatus() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+            LUTON_ONLY, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")
@@ -231,7 +231,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9405")
     void usesRowLevelPermissions() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            LUTON_AND_CARDIFF, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -242,7 +242,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.interface_jobs", hasSize(0)));
 
         verify(userStateService).getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            LUTON_AND_CARDIFF, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
     }
 
     @Test
@@ -252,7 +252,7 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraTestKey("PO-9403")
     void returnsDeterministicResponse() throws Exception {
         when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+            LUTON_ONLY, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
 
         MvcResult firstResult = mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")

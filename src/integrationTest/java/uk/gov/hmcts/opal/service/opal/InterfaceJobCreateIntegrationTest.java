@@ -19,7 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
@@ -170,7 +170,7 @@ class InterfaceJobCreateIntegrationTest extends AbstractIntegrationTest {
         for (Short businessUnitId : businessUnitIds) {
             List<Short> businessUnitIdList = List.of(businessUnitId);
             when(userStateService.getPermittedBusinessUnitIds(
-                businessUnitIdList, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(businessUnitIdList);
+                businessUnitIdList, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(businessUnitIdList);
         }
     }
 

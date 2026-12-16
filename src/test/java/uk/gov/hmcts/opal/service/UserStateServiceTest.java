@@ -22,7 +22,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authentication.service.AccessTokenService;
 import uk.gov.hmcts.opal.common.user.authorisation.client.mapper.UserStateMapper;
@@ -30,6 +29,7 @@ import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClien
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 
 @ExtendWith(MockitoExtension.class)
@@ -93,11 +93,11 @@ class UserStateServiceTest {
     @Test
     void getPermittedBusinessUnitIds_filtersUsingPermissionCode() {
         setUserState(userState(
-            businessUnitUser((short) 10, FinesPermission.ACCOUNT_ENQUIRY),
-            businessUnitUser((short) 20, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)));
+            businessUnitUser((short) 10, PermissionV2.ACCOUNT_ENQUIRY),
+            businessUnitUser((short) 20, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)));
 
         List<Short> permittedIds = userStateService.getPermittedBusinessUnitIds(
-            List.of((short) 10, (short) 20), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            List.of((short) 10, (short) 20), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         assertEquals(List.of((short) 20), permittedIds);
     }
@@ -105,12 +105,12 @@ class UserStateServiceTest {
     @Test
     void getBusinessUnitIdsFor_returnsDistinctPermittedUnits() {
         setUserState(userState(
-            businessUnitUser((short) 10, FinesPermission.ACCOUNT_ENQUIRY),
-            businessUnitUser((short) 20, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS),
-            businessUnitUser((short) 30, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)));
+            businessUnitUser((short) 10, PermissionV2.ACCOUNT_ENQUIRY),
+            businessUnitUser((short) 20, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS),
+            businessUnitUser((short) 30, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)));
 
         List<Short> businessUnitIds = userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         assertEquals(List.of((short) 20, (short) 30), businessUnitIds);
     }
@@ -147,10 +147,10 @@ class UserStateServiceTest {
             .domains(Map.of(Domain.FINES, finesUsers)).build();
     }
 
-    private BusinessUnitUserV2 businessUnitUser(Short businessUnitId, FinesPermission permission) {
+    private BusinessUnitUserV2 businessUnitUser(Short businessUnitId, PermissionV2 permission) {
         return BusinessUnitUserV2.builder()
             .businessUnitId(businessUnitId)
-            .permissions(Set.of(permission.toCommonPermission()))
+            .permissions(Set.of(permission))
             .build();
     }
 }

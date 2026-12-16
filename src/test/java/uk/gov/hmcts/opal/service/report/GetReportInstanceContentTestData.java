@@ -2,7 +2,7 @@ package uk.gov.hmcts.opal.service.report;
 
 import java.util.List;
 import java.util.Map;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
 import uk.gov.hmcts.opal.entity.report.SupportedFileType;
@@ -12,7 +12,7 @@ public final class GetReportInstanceContentTestData {
     private GetReportInstanceContentTestData() {
     }
 
-    public static ReportEntity createReportEntity(String reportId, FinesPermission permission) {
+    public static ReportEntity createReportEntity(String reportId, PermissionV2 permission) {
         ReportEntity reportEntity = new ReportEntity();
         reportEntity.setReportId(reportId);
         reportEntity.setPermission(permission);
@@ -27,7 +27,7 @@ public final class GetReportInstanceContentTestData {
 
     public static ReportInstanceEntity createReportInstanceEntity(
         String reportId,
-        FinesPermission permission,
+        PermissionV2 permission,
         List<Short> businessUnits
     ) {
         ReportInstanceEntity reportInstance = new ReportInstanceEntity();

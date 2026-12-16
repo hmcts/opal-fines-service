@@ -38,8 +38,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.client.HttpClientErrorException;
 import uk.gov.hmcts.common.exceptions.standard.UnauthorizedException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.exception.DefendantAccountNotFoundException;
 import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
@@ -86,21 +86,21 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void handleRequiredPermission_returnsForbiddenProblem() {
-        RequiredPermissionException ex = new RequiredPermissionException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        RequiredPermissionException ex = new RequiredPermissionException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         ResponseEntity<ProblemDetail> response = globalExceptionHandler.handleRequiredPermissionException(ex);
 
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
         assertEquals(MediaType.APPLICATION_PROBLEM_JSON, response.getHeaders().getContentType());
         assertEquals("Forbidden", response.getBody().getTitle());
-        assertEquals("User requires permission: Search and View Accounts", response.getBody().getDetail());
+        assertEquals("User requires permission: Search and view accounts", response.getBody().getDetail());
         assertEquals(false, response.getBody().getProperties().get("retriable"));
     }
 
     @Test
     void handlePermissionNotAllowed_returnsForbiddenProblem() {
         PermissionNotAllowedException ex =
-            new PermissionNotAllowedException((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+            new PermissionNotAllowedException((short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         ResponseEntity<ProblemDetail> response = globalExceptionHandler.handlePermissionNotAllowedException(ex);
 

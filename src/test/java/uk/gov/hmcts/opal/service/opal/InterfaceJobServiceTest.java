@@ -32,8 +32,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor.SpecificationFluentQuery;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
@@ -115,7 +115,7 @@ class InterfaceJobServiceTest {
             .build();
 
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of((short) 77), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of((short) 77));
+            List.of((short) 77), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of((short) 77));
         when(businessUnitService.getBusinessUnit((short) 77)).thenReturn(businessUnit);
         when(interfaceJobMapper.toJobEntity(requestItem, businessUnit)).thenReturn(unsavedJob);
         when(interfaceJobRepository.save(unsavedJob)).thenReturn(savedJob);
@@ -126,7 +126,7 @@ class InterfaceJobServiceTest {
 
         assertEquals(List.of(createResponse), result.getInterfaceJobs());
         verify(userStateService).getPermittedBusinessUnitIds(
-            List.of((short) 77), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            List.of((short) 77), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         verify(businessUnitService).getBusinessUnit((short) 77);
         verify(interfaceJobRepository).save(unsavedJob);
         verify(interfaceFileRepository).save(unsavedFile);
@@ -143,7 +143,7 @@ class InterfaceJobServiceTest {
             .build();
 
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of((short) 77), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            List.of((short) 77), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         PermissionNotAllowedException exception = assertThrows(
             PermissionNotAllowedException.class, () -> interfaceJobService.create(request));
@@ -151,7 +151,7 @@ class InterfaceJobServiceTest {
         assertEquals("[PROCESS_AND_ALLOCATE_PAYMENTS] permission(s) are not enabled for the user in business unit: 77",
             exception.getMessage());
         verify(userStateService).getPermittedBusinessUnitIds(
-            List.of((short) 77), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            List.of((short) 77), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         verify(businessUnitService, never()).getBusinessUnit((short) 77);
         verifyNoInteractions(interfaceJobRepository);
         verifyNoInteractions(interfaceFileRepository);
@@ -166,14 +166,14 @@ class InterfaceJobServiceTest {
             .build();
 
         when(userStateService.getPermittedBusinessUnitIds(
-            requestedBusinessUnitIds, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            requestedBusinessUnitIds, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         InterfaceJobsSummaryResponse result = interfaceJobService.getSummary(searchCriteria);
 
         assertEquals(List.of(), result.getInterfaceJobs());
         assertEquals(List.of(), searchCriteria.getPermittedBusinessUnitIds());
         verify(userStateService).getPermittedBusinessUnitIds(
-            requestedBusinessUnitIds, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            requestedBusinessUnitIds, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         verifyNoInteractions(interfaceJobRepository);
         verifyNoInteractions(interfaceJobMapper);
     }
@@ -207,7 +207,7 @@ class InterfaceJobServiceTest {
         when(fluentQuery.sortBy(sortCaptor.capture())).thenReturn(fluentQuery);
         when(fluentQuery.page(Pageable.unpaged())).thenReturn(mockPage);
         when(userStateService.getPermittedBusinessUnitIds(
-            requestedBusinessUnitIds, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
+            requestedBusinessUnitIds, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS))
             .thenReturn(List.of((short) 20));
         when(interfaceJobRepository.findBy(any(Specification.class), any(Function.class))).thenAnswer(invocation -> {
             Function<SpecificationFluentQuery<InterfaceJobEntity>, Page<InterfaceJobEntity>> queryFunction =
@@ -227,7 +227,7 @@ class InterfaceJobServiceTest {
         assertSummarySort(sortCaptor.getValue());
         verify(interfaceJobRepository).findBy(any(Specification.class), any(Function.class));
         verify(userStateService).getPermittedBusinessUnitIds(
-            requestedBusinessUnitIds, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            requestedBusinessUnitIds, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         verify(interfaceJobMapper).toSummaryResponse(interfaceJob, firstFile);
         verify(interfaceJobMapper).toSummaryResponse(interfaceJob, secondFile);
     }
@@ -290,7 +290,7 @@ class InterfaceJobServiceTest {
         InterfaceJobEntity job = processJob(123L, InterfaceJobStatus.CREATED);
         when(interfaceJobRepository.findAllByInterfaceJobIdIn(List.of(123L))).thenReturn(List.of(job));
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         assertThrows(PermissionNotAllowedException.class,
             () -> interfaceJobService.process(processRequest(123L, BUSINESS_UNIT_ID, true)));
@@ -304,7 +304,7 @@ class InterfaceJobServiceTest {
         InterfaceJobEntity job = processJob(123L, InterfaceJobStatus.CREATED);
         when(interfaceJobRepository.findAllByInterfaceJobIdIn(List.of(123L))).thenReturn(List.of(job));
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(null);
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(null);
 
         assertThrows(PermissionNotAllowedException.class,
             () -> interfaceJobService.process(processRequest(123L, BUSINESS_UNIT_ID, true)));
@@ -419,7 +419,7 @@ class InterfaceJobServiceTest {
 
     private void permitProcessingBusinessUnit() {
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS))
             .thenReturn(List.of(BUSINESS_UNIT_ID));
     }
 

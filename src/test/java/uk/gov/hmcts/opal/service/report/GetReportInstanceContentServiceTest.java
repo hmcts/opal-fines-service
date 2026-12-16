@@ -46,9 +46,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
 import uk.gov.hmcts.opal.entity.ReportInstanceFileEntity;
 import uk.gov.hmcts.opal.entity.report.SupportedFileType;
@@ -104,7 +104,7 @@ class GetReportInstanceContentServiceTest {
         mock_authenticationContext();
         reportInstance = createReportInstanceEntity(
             REPORT_ID,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
             List.of((short) 77)
         );
         reportInstance.setReportInstanceId(1L);
@@ -199,7 +199,7 @@ class GetReportInstanceContentServiceTest {
         }
 
         @Test
-        void whenCsvRequested_generatesFileContent_happyPath() throws Exception {
+        void whenCsvRequested_generatesFileContent_happyPath() {
             mock_reportInstanceAtLocation(LOCATION);
             mock_reportTemplateLookup();
             mock_storedReportContent(REPORT_JSON);
@@ -344,8 +344,7 @@ class GetReportInstanceContentServiceTest {
         }
 
         @Test
-        void retrieveOrGenerateReportContent_whenExistingReportContentIsNotPresent_generatesAndStoresContent()
-            throws Exception {
+        void retrieveOrGenerateReportContent_whenExistingReportContentIsNotPresent_generatesAndStoresContent() {
             byte[] expected = "generated content".getBytes(StandardCharsets.UTF_8);
             when(reportInstanceFileRepository.findByReportInstanceIdAndFileType(1L, SupportedFileType.CSV))
                 .thenReturn(Optional.empty());
@@ -391,14 +390,14 @@ class GetReportInstanceContentServiceTest {
         void whenBusinessUnitsMissing_throwsPermissionNotAllowedException_sadPath(List<Short> businessUnits) {
             reportInstance.setBusinessUnit(businessUnits);
             mock_reportInstanceAtLocation(LOCATION);
-            when(authToken.hasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.toCommonPermission()))
+            when(authToken.hasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
 
             assertAll(
                 () -> assertThatThrownBy(() -> getReportInstanceContentService.getReportInstanceContent(1L, JSON))
                     .isInstanceOf(PermissionNotAllowedException.class),
                 () -> verify(authToken, never())
-                    .hasPermissionInBusinessUnit(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.toCommonPermission(),
+                    .hasPermissionInBusinessUnit(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
                         (short) 77)
             );
         }
@@ -455,9 +454,9 @@ class GetReportInstanceContentServiceTest {
         @Test
         void whenUserLacksBusinessUnitPermission_throwsPermissionNotAllowedException() {
             mock_reportInstanceAtLocation(LOCATION);
-            when(authToken.hasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.toCommonPermission()))
+            when(authToken.hasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
-            when(authToken.hasPermissionInBusinessUnit(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.toCommonPermission(),
+            when(authToken.hasPermissionInBusinessUnit(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
                 (short) 77)).thenReturn(false);
 
             assertAll(
@@ -490,9 +489,9 @@ class GetReportInstanceContentServiceTest {
     }
 
     private void mock_hasPermissionForReportAndBusinessUnit() {
-        when(authToken.hasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.toCommonPermission()))
+        when(authToken.hasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
             .thenReturn(true);
-        when(authToken.hasPermissionInBusinessUnit(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.toCommonPermission(),
+        when(authToken.hasPermissionInBusinessUnit(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
             (short) 77))
             .thenReturn(true);
     }

@@ -1,7 +1,7 @@
 package uk.gov.hmcts.opal.service;
 
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.SEARCH_AND_VIEW_ACCOUNTS;
 import static uk.gov.hmcts.opal.common.user.authorisation.model.Domain.FINES;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.SEARCH_AND_VIEW_ACCOUNTS;
 
 import jakarta.persistence.EntityNotFoundException;
 import java.time.LocalDate;
@@ -10,9 +10,9 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
 import uk.gov.hmcts.opal.dto.EnforcementStatus;
@@ -182,7 +182,7 @@ public class DefendantAccountService {
 
         UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.ACCOUNT_MAINTENANCE)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.ACCOUNT_MAINTENANCE)) {
 
             //TODO Must be a way to enforce this through the OpenAPI code gen
             int nonNullCount = 0;
@@ -220,7 +220,7 @@ public class DefendantAccountService {
                 defendantAccountId, businessUnitId, updateRequest, postedBy, userState.getUsername()
             );
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.ACCOUNT_MAINTENANCE);
+            throw new PermissionNotAllowedException(PermissionV2.ACCOUNT_MAINTENANCE);
         }
     }
 

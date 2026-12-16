@@ -1,6 +1,5 @@
 package uk.gov.hmcts.opal.controllers.util;
 
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
@@ -37,16 +36,6 @@ public class UserStateUtil {
         return allFinesPermissionUser();
     }
 
-    public static UserStateV2 permissionUser(Short buid, FinesPermission... permissions) {
-        return UserStateV2.builder()
-            .userId(1L)
-            .username("normal@users.com")
-            .name("Normal User")
-            .domains(Map.of(Domain.FINES,
-                domainBusinessUnitUsers(List.of(permissions(buid, permissionsFor(permissions))))))
-            .build();
-    }
-
     public static UserStateV2 permissionUser(Short buid, PermissionV2... permissions) {
         return UserStateV2.builder()
             .userId(1L)
@@ -77,14 +66,14 @@ public class UserStateUtil {
             .build();
     }
 
-    public static Set<PermissionV2> permissionsFor(FinesPermission... permissions) {
+    public static Set<PermissionV2> permissionsFor(PermissionV2... permissions) {
         return Arrays.stream(permissions)
             .map(UserStateUtil::permissionFor)
             .collect(Collectors.toSet());
     }
 
-    public static PermissionV2 permissionFor(FinesPermission permission) {
-        return permission.toCommonPermission();
+    public static PermissionV2 permissionFor(PermissionV2 permission) {
+        return permission;
     }
 
     private static DomainBusinessUnitUsersV2 domainBusinessUnitUsers(List<BusinessUnitUserV2> businessUnitUsers) {

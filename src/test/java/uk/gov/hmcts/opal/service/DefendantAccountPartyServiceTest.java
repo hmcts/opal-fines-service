@@ -22,9 +22,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.generated.model.AddPartyRequestDefendantAccount;
@@ -67,7 +67,7 @@ class DefendantAccountPartyServiceTest {
             "12345", DefendantAccountParty.DefendantAccountPartyTypeEnum.DEFENDANT);
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(defendantAccountPartyServiceProxy.getDefendantAccountParty(defendantAccountId, defendantAccountPartyId))
             .thenReturn(expectedResponse);
 
@@ -78,7 +78,7 @@ class DefendantAccountPartyServiceTest {
         // Assert
         assertThat(actual).isSameAs(expectedResponse);
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verify(defendantAccountPartyServiceProxy).getDefendantAccountParty(defendantAccountId, defendantAccountPartyId);
         verify(pdplLoggingService).queuePdpoForViewedParty(expectedResponse, userState);
     }
@@ -91,7 +91,7 @@ class DefendantAccountPartyServiceTest {
         PartyResponseDefendantAccount response = responseWithParty(
             "12345", DefendantAccountParty.DefendantAccountPartyTypeEnum.PARENT_GUARDIAN);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(defendantAccountPartyServiceProxy.getDefendantAccountParty(defendantAccountId, defendantAccountPartyId))
             .thenReturn(response);
 
@@ -112,7 +112,7 @@ class DefendantAccountPartyServiceTest {
         PartyResponseDefendantAccount response = responseWithParty(
             "12345", DefendantAccountParty.DefendantAccountPartyTypeEnum.DEFENDANT);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
             .thenReturn(true);
         when(defendantAccountPartyServiceProxy.getDefendantAccountParty(defendantAccountId, defendantAccountPartyId))
             .thenReturn(response);
@@ -135,7 +135,7 @@ class DefendantAccountPartyServiceTest {
         PartyResponseDefendantAccount response = responseWithParty(
             "12345", DefendantAccountParty.DefendantAccountPartyTypeEnum.PARENT_GUARDIAN);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
             .thenReturn(true);
         when(defendantAccountPartyServiceProxy.getDefendantAccountParty(defendantAccountId, defendantAccountPartyId))
             .thenReturn(response);
@@ -154,7 +154,7 @@ class DefendantAccountPartyServiceTest {
         Long defendantAccountPartyId = 2L;
         ResponseStatusException notFound = new ResponseStatusException(HttpStatus.NOT_FOUND);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
             .thenReturn(true);
         when(defendantAccountPartyServiceProxy.getDefendantAccountParty(defendantAccountId, defendantAccountPartyId))
             .thenThrow(notFound);
@@ -175,7 +175,7 @@ class DefendantAccountPartyServiceTest {
         Long defendantAccountPartyId = 2L;
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
 
         // Act & Assert
         PermissionNotAllowedException ex = assertThrows(
@@ -184,10 +184,10 @@ class DefendantAccountPartyServiceTest {
                     .getDefendantAccountParty(defendantAccountId, defendantAccountPartyId)
         );
 
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(defendantAccountPartyServiceProxy, pdplLoggingService);
     }
 
@@ -382,14 +382,14 @@ class DefendantAccountPartyServiceTest {
     void addDefendantAccountParty_nonPayingParentGuardianWithoutPermissionDoesNotCallPdpoLogger() {
         short businessUnitId = 3;
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE))
+        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ACCOUNT_MAINTENANCE))
             .thenReturn(false);
 
         PermissionNotAllowedException exception = assertThrows(PermissionNotAllowedException.class, () ->
             defendantAccountPartyService.addDefendantAccountParty(
                 100L, "W/\"1\"", String.valueOf(businessUnitId), parentGuardianRequest(false)));
 
-        assertThat(exception.getPermission()).containsExactly(FinesPermission.ACCOUNT_MAINTENANCE);
+        assertThat(exception.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE);
         assertThat(exception.getBusinessUnitId()).isEqualTo(businessUnitId);
         verifyNoInteractions(defendantAccountPartyServiceProxy, pdplLoggingService);
     }
@@ -544,7 +544,7 @@ class DefendantAccountPartyServiceTest {
         DefendantAccountParty request = new DefendantAccountParty();
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE))
+        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ACCOUNT_MAINTENANCE))
             .thenReturn(false);
 
         // Act & Assert
@@ -554,11 +554,11 @@ class DefendantAccountPartyServiceTest {
                 defendantAccountId, defendantAccountPartyId, ifMatch, stringBusinessUnitId, request)
         );
 
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.ACCOUNT_MAINTENANCE);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE);
         assertThat(ex.getBusinessUnitId()).isEqualTo(businessUnitId);
 
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE);
+        verify(userState).hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ACCOUNT_MAINTENANCE);
         verifyNoInteractions(defendantAccountPartyServiceProxy);
     }
 
@@ -573,7 +573,7 @@ class DefendantAccountPartyServiceTest {
         AddPartyRequestDefendantAccount request = new AddPartyRequestDefendantAccount();
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE))
+        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ACCOUNT_MAINTENANCE))
             .thenReturn(false);
 
         // Act & Assert
@@ -583,11 +583,11 @@ class DefendantAccountPartyServiceTest {
                 defendantAccountId, ifMatch, stringBusinessUnitId, request)
         );
 
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.ACCOUNT_MAINTENANCE);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE);
         assertThat(ex.getBusinessUnitId()).isEqualTo(businessUnitId);
 
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE);
+        verify(userState).hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ACCOUNT_MAINTENANCE);
         verifyNoInteractions(defendantAccountPartyServiceProxy);
     }
 
@@ -718,7 +718,7 @@ class DefendantAccountPartyServiceTest {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.hasBusinessUnitUserWithPermission(
             businessUnitId,
-            FinesPermission.ACCOUNT_MAINTENANCE
+            PermissionV2.ACCOUNT_MAINTENANCE
         )).thenReturn(false);
 
         PermissionNotAllowedException ex = assertThrows(
@@ -728,10 +728,10 @@ class DefendantAccountPartyServiceTest {
         );
 
         // When the user does not have the correct permission, the call is not passed to the proxy
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.ACCOUNT_MAINTENANCE);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE);
         assertThat(ex.getBusinessUnitId()).isNull();
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE);
+        verify(userState).hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ACCOUNT_MAINTENANCE);
         verifyNoInteractions(defendantAccountPartyServiceProxy);
         verifyNoInteractions(pdplLoggingService);
     }
@@ -767,7 +767,7 @@ class DefendantAccountPartyServiceTest {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.getBusinessUnitUserForBusinessUnit(businessUnitId)).thenReturn(businessUnitUser);
         when(userState.getUsername()).thenReturn(userName);
-        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE))
+        when(userState.hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ACCOUNT_MAINTENANCE))
             .thenReturn(true);
     }
 }

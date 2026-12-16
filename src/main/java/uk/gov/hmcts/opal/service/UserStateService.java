@@ -10,13 +10,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authentication.service.AccessTokenService;
 import uk.gov.hmcts.opal.common.user.authorisation.client.mapper.UserStateMapper;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 
 @Service
@@ -54,7 +54,7 @@ public class UserStateService {
         return userState;
     }
 
-    public List<Short> getPermittedBusinessUnitIds(List<Short> requestedBusinessUnitIds, FinesPermission permission) {
+    public List<Short> getPermittedBusinessUnitIds(List<Short> requestedBusinessUnitIds, PermissionV2 permission) {
         return getUserStateFromSecurityContext()
             .getDomainBusinessUnitUsers(Domain.FINES)
             .filterBusinessUnitsByBusinessUnitUsersWithAnyPermissions(
@@ -63,7 +63,7 @@ public class UserStateService {
             .toList();
     }
 
-    public List<Short> getBusinessUnitIdsFor(FinesPermission permission) {
+    public List<Short> getBusinessUnitIdsFor(PermissionV2 permission) {
         return Optional.ofNullable(getUserStateFromSecurityContext()
             .getDomainBusinessUnitUsers(Domain.FINES)
             .getBusinessUnitUsers())

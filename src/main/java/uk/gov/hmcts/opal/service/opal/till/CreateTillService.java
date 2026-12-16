@@ -14,8 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
@@ -70,9 +70,9 @@ public class CreateTillService {
 
     private void checkPermission(Short businessUnitId) {
         if (!getOpalJwtAuthenticationTokenForCurrentUser()
-            .hasPermissionInBusinessUnit(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS.toCommonPermission(),
+            .hasPermissionInBusinessUnit(PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS,
                 businessUnitId)) {
-            throw new PermissionNotAllowedException(businessUnitId, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            throw new PermissionNotAllowedException(businessUnitId, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         }
     }
 

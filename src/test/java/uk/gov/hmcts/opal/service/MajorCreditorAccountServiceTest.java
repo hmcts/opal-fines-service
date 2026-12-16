@@ -22,8 +22,8 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.GetMajorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.dto.GetMajorCreditorAccountHeaderSummaryResponse;
@@ -57,7 +57,7 @@ class MajorCreditorAccountServiceTest {
             GetMajorCreditorAccountAtAGlanceResponse response = new GetMajorCreditorAccountAtAGlanceResponse();
 
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
             when(majorCreditorAccountProxy.getAtAGlance(123L)).thenReturn(response);
 
@@ -71,7 +71,7 @@ class MajorCreditorAccountServiceTest {
         @Test
         void whenUserLacksPermission_throwsForbidden_sadPath() {
             UserStateV2 userState = mock(UserStateV2.class);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(false);
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
@@ -81,7 +81,7 @@ class MajorCreditorAccountServiceTest {
             );
 
             assertAll(
-                () -> assertThat(exception.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS),
+                () -> assertThat(exception.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS),
                 () -> verifyNoInteractions(majorCreditorAccountProxy)
             );
         }
@@ -99,7 +99,7 @@ class MajorCreditorAccountServiceTest {
             response.setBusinessUnitDetails(new BusinessUnitSummaryCommon().businessUnitId((short) 77));
 
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
             when(majorCreditorAccountProxy.getHeaderSummary(123L)).thenReturn(response);
 
@@ -109,17 +109,15 @@ class MajorCreditorAccountServiceTest {
             assertNotNull(result);
             assertEquals(response, result);
             verify(userStateService).getUserStateFromSecurityContext();
-            verify(userState).hasBusinessUnitUserWithPermission((short) 77,
-                FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
             verify(userStateService).getUserStateFromSecurityContext();
-            verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
             verify(majorCreditorAccountProxy).getHeaderSummary(123L);
         }
 
         @Test
         void whenUserLacksPermission_throwsForbidden_sadPath() {
             UserStateV2 userState = mock(UserStateV2.class);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(false);
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
@@ -129,7 +127,7 @@ class MajorCreditorAccountServiceTest {
             );
 
             assertAll(
-                () -> assertThat(exception.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS),
+                () -> assertThat(exception.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS),
                 () -> verifyNoInteractions(majorCreditorAccountProxy)
             );
         }
@@ -139,7 +137,7 @@ class MajorCreditorAccountServiceTest {
             UserStateV2 userState = mock(UserStateV2.class);
 
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(false);
 
             PermissionNotAllowedException exception = assertThrows(
@@ -148,7 +146,7 @@ class MajorCreditorAccountServiceTest {
             );
 
             assertAll(
-                () -> assertThat(exception.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS),
+                () -> assertThat(exception.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS),
                 () -> assertThat(exception.getBusinessUnitId()).isNull()
             );
         }
@@ -166,7 +164,7 @@ class MajorCreditorAccountServiceTest {
             GetMajorCreditorHistoryResponse response = GetMajorCreditorHistoryResponse.builder().build();
 
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
             when(majorCreditorAccountProxy.getHistory(123L, dateFrom, dateTo, itemTypes)).thenReturn(response);
 
@@ -201,7 +199,7 @@ class MajorCreditorAccountServiceTest {
         @Test
         void whenUserLacksPermission_throwsForbidden_sadPath() {
             UserStateV2 userState = mock(UserStateV2.class);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(false);
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
@@ -211,7 +209,7 @@ class MajorCreditorAccountServiceTest {
             );
 
             assertAll(
-                () -> assertThat(exception.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS),
+                () -> assertThat(exception.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS),
                 () -> verifyNoInteractions(majorCreditorAccountProxy, pdplLoggingService)
             );
         }
@@ -220,7 +218,7 @@ class MajorCreditorAccountServiceTest {
         void whenDateRangeIsInvalid_throwsBadRequestBeforeProxyCall_sadPath() {
             UserStateV2 userState = mock(UserStateV2.class);
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
 
             IllegalArgumentException exception = assertThrows(
@@ -243,7 +241,7 @@ class MajorCreditorAccountServiceTest {
         void whenItemTypeIsUnsupported_throwsBadRequestBeforeProxyCall_sadPath() {
             UserStateV2 userState = mock(UserStateV2.class);
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
 
             IllegalArgumentException exception = assertThrows(
@@ -260,7 +258,7 @@ class MajorCreditorAccountServiceTest {
 
     private void mockAuthorisedHistory(UserStateV2 userState, GetMajorCreditorHistoryResponse response) {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(majorCreditorAccountProxy.getHistory(123L, null, null, null)).thenReturn(response);
     }
 }

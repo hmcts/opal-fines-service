@@ -172,7 +172,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-11419")
     void postTills_rejectsMissingUserName(String name) throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         userStateStub.getUserState().setName(name);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();

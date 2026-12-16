@@ -23,7 +23,6 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.repository.ConfigurationItemRepository;
@@ -111,7 +110,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.is_bespoke_journey").value(true))
                 .andExpect(jsonPath("$.shown_as_worklist").value(true))
                 .andExpect(jsonPath("$.retention_period").value("PT720H"))
-                .andExpect(jsonPath("$.permission").value(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.name()))
+                .andExpect(jsonPath("$.permission").value(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS.name()))
                 .andExpect(jsonPath("$.can_manually_create").value(false));
         }
 
@@ -130,7 +129,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.report_parameters").isEmpty())
                 .andExpect(jsonPath("$.supported_file_types").isArray())
                 .andExpect(jsonPath("$.supported_file_types").isEmpty())
-                .andExpect(jsonPath("$.permission").value(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.name()));
+                .andExpect(jsonPath("$.permission").value(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS.name()));
         }
 
         @Tag("ExtendedTest")
@@ -261,7 +260,7 @@ class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
                     .with(userStateStub.getAuthenticaitonRequestPostProcessor()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.report_id").value(reportId))
-                .andExpect(jsonPath("$.permission").value(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.name()));
+                .andExpect(jsonPath("$.permission").value(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS.name()));
         }
 
         @ParameterizedTest

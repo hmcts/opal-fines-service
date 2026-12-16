@@ -68,7 +68,7 @@ class SuspenseAccountsHistoryServiceTest {
         UserStateV2 user = UserStateV2.builder().userId(1L).username("test-user")
             .domains(Map.of(Domain.FINES, DomainBusinessUnitUsersV2
                 .builder()
-                .businessUnitUsers(List.of(BusinessUnitUserV2.builder().build()))
+                .businessUnitUsers(List.of())
                 .build()))
             .build();
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(user);

@@ -39,8 +39,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.logging.LogUtil;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobProcessedFileSummaryEntity;
@@ -249,7 +249,7 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     void rejectsAllocatedTillWithoutPermission() throws Exception {
         setTillStatus(TillStatusEnum.Allocated);
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())
@@ -297,7 +297,7 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     void rejectsUserWithoutBusinessUnitPermission() throws Exception {
 
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())
@@ -342,7 +342,7 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     void rejectsCallerWithoutOpalUserIdentity() throws Exception {
 
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS))
             .thenReturn(List.of(BUSINESS_UNIT_ID));
         when(userStateService.getUserStateFromSecurityContext())
             .thenThrow(new AccessDeniedException("Unexpected token type"));
@@ -452,7 +452,7 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     void rejectsIgnoredFileWithoutInterfaceJobBusinessUnitPermission() throws Exception {
 
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         mockMvc.perform(get(IGNORED_URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())
@@ -463,7 +463,7 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
 
     private void stubPermittedOpalUser() {
         when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
+            List.of(BUSINESS_UNIT_ID), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS))
             .thenReturn(List.of(BUSINESS_UNIT_ID));
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateV2.builder()
             .userId(1L)

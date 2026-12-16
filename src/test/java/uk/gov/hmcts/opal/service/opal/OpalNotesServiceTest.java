@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -18,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,12 +34,13 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
@@ -80,8 +83,17 @@ class OpalNotesServiceTest {
     void addNote_savesSuspenseItemNoteAndIncrementsVersion() {
         SuspenseItemEntity item = SuspenseItemEntity.builder().suspenseItemId(105L).versionNumber(3L).build();
         when(suspenseItemRepository.findBySuspenseItemId(105L)).thenReturn(Optional.of(item));
-        when(user.getBusinessUnitUserForBusinessUnit((short) 78)).thenReturn(Optional.of(
-            BusinessUnitUserV2.builder().businessUnitUserId("USER-78").build()));
+        BusinessUnitUserV2 businessUnitUser = BusinessUnitUserV2.builder()
+            .businessUnitId((short) 78)
+            .businessUnitUserId("USER-78")
+            .build();
+
+        DomainBusinessUnitUsersV2 domainUsers =
+            new DomainBusinessUnitUsersV2(List.of(businessUnitUser));
+
+        doReturn(domainUsers)
+            .when(user)
+            .getDomainBusinessUnitUsers(Domain.FINES);
         when(user.getName()).thenReturn("Suspense User");
         when(clock.instant()).thenReturn(Instant.parse("2026-11-04T10:15:30Z"));
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
@@ -263,7 +275,10 @@ class OpalNotesServiceTest {
             permissionUtil = mockStatic(PermissionUtil.class);
             securityUtil.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(token);
             permissionUtil.when(() -> PermissionUtil.getRequiredBusinessUnitUser(userState, BUSINESS_UNIT_ID))
-                .thenReturn(BusinessUnitUser.builder().businessUnitUserId(BUSINESS_UNIT_USER_ID).build());
+                .thenReturn(BusinessUnitUserV2.builder()
+                    .businessUnitId(BUSINESS_UNIT_ID)
+                    .businessUnitUserId(BUSINESS_UNIT_USER_ID)
+                    .build());
         }
 
         @AfterEach

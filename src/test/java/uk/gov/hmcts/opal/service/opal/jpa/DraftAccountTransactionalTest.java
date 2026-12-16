@@ -570,6 +570,7 @@ class DraftAccountTransactionalTest {
         when(featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)).thenReturn(true);
         Long draftAccountId = 1L;
         UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
+            .businessUnitId((short) 2)
             .accountStatus(DraftAccountStatus.PUBLISHING_FAILURE_RESOLVED)
             .build();
 
@@ -587,7 +588,7 @@ class DraftAccountTransactionalTest {
 
         // Act
         DraftAccountEntity result = draftAccountTransactional
-            .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, mock(UserState.class),
+            .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, mock(UserStateV2.class),
                 "", "");
 
         // Assert
@@ -838,7 +839,7 @@ class DraftAccountTransactionalTest {
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
             draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
-                BigInteger.ZERO, mock(UserState.class), "", "")
+                BigInteger.ZERO, mock(UserStateV2.class), "", "")
         );
         assertEquals("Invalid account status for update: PUBLISHING_FAILURE_RESOLVED", exception.getMessage());
         verify(draftAccountRepository, never()).save(any(DraftAccountEntity.class));

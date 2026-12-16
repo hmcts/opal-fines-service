@@ -10,13 +10,11 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,7 +25,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor.SpecificationFluentQuery;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
@@ -77,7 +74,7 @@ class BusinessUnitServiceTest {
 
         // Act
         String result = businessUnitService.getBusinessUnitUserIdForBusinessUnit(
-            businessUnitUsers, (short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+            businessUnitUsers, (short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         // Assert
         assertEquals("L078JG", result);
@@ -94,12 +91,12 @@ class BusinessUnitServiceTest {
         PermissionNotAllowedException ex = assertThrows(
             PermissionNotAllowedException.class,
             () -> businessUnitService.getBusinessUnitUserIdForBusinessUnit(
-                businessUnitUsers, (short) 78, FinesPermission.AMEND_PAYMENT_TERMS)
+                businessUnitUsers, (short) 78, PermissionV2.AMEND_PAYMENT_TERMS)
         );
 
         // Assert
         assertEquals((short) 78, ex.getBusinessUnitId());
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.AMEND_PAYMENT_TERMS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.AMEND_PAYMENT_TERMS);
     }
 
     @Test
@@ -111,23 +108,23 @@ class BusinessUnitServiceTest {
         PermissionNotAllowedException ex = assertThrows(
             PermissionNotAllowedException.class,
             () -> businessUnitService.getBusinessUnitUserIdForBusinessUnit(
-                businessUnitUsers, (short) 78, FinesPermission.AMEND_PAYMENT_TERMS)
+                businessUnitUsers, (short) 78, PermissionV2.AMEND_PAYMENT_TERMS)
         );
 
         assertEquals((short) 78, ex.getBusinessUnitId());
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.AMEND_PAYMENT_TERMS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.AMEND_PAYMENT_TERMS);
     }
 
     @Test
     void hasBusinessUnitUserWithPermission_whenUserHasPermission_returnsTrue() {
         // Arrange
         DomainBusinessUnitUsersV2 businessUnitUsers = businessUnitUsers(
-            businessUnitUser((short) 78, "L078JG", FinesPermission.AMEND_PAYMENT_TERMS)
+            businessUnitUser((short) 78, "L078JG", PermissionV2.AMEND_PAYMENT_TERMS)
         );
 
         // Act
         boolean result = businessUnitService.hasBusinessUnitUserWithPermission(
-            businessUnitUsers, (short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+            businessUnitUsers, (short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         // Assert
         assertThat(result).isTrue();
@@ -137,7 +134,7 @@ class BusinessUnitServiceTest {
     void hasBusinessUnitUserWithPermission_whenBusinessUnitUsersIsNull_returnsFalse() {
         // Act
         boolean result = businessUnitService.hasBusinessUnitUserWithPermission(
-            null, (short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+            null, (short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         // Assert
         assertThat(result).isFalse();
@@ -150,7 +147,7 @@ class BusinessUnitServiceTest {
 
         // Act
         boolean result = businessUnitService.hasBusinessUnitUserWithPermission(
-            businessUnitUsers, (short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+            businessUnitUsers, (short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         // Assert
         assertThat(result).isFalse();
@@ -165,7 +162,7 @@ class BusinessUnitServiceTest {
 
         // Act
         boolean result = businessUnitService.hasBusinessUnitUserWithPermission(
-            businessUnitUsers, (short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+            businessUnitUsers, (short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
 
         // Assert
         assertThat(result).isFalse();
@@ -245,7 +242,7 @@ class BusinessUnitServiceTest {
     }
 
     private static BusinessUnitUserV2 businessUnitUser(
-        short businessUnitId, String businessUnitUserId, FinesPermission... permissions) {
+        short businessUnitId, String businessUnitUserId, PermissionV2... permissions) {
 
         return BusinessUnitUserV2.builder()
             .businessUnitId(businessUnitId)
@@ -254,9 +251,8 @@ class BusinessUnitServiceTest {
             .build();
     }
 
-    private static Set<PermissionV2> permissionsFor(FinesPermission... permissions) {
-        return Arrays.stream(permissions)
-            .map(FinesPermission::toCommonPermission)
-            .collect(Collectors.toSet());
+    private static Set<PermissionV2> permissionsFor(PermissionV2... permissions) {
+        return Set.of(permissions);
     }
+
 }

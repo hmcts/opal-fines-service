@@ -13,8 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.FixedPenaltyOffenceEntity;
@@ -76,7 +76,7 @@ class OpalDefendantAccountServiceTest02 {
         var mockResponse = new GetDefendantAccountFixedPenaltyResponse();
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(mockUserState);
-        when(mockUserState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(mockUserState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(proxy.getDefendantAccountFixedPenalty(123L)).thenReturn(mockResponse);
 
         var service = new DefendantAccountFixedPenaltyService(proxy, userStateService);
@@ -100,7 +100,7 @@ class OpalDefendantAccountServiceTest02 {
         var mockUserState = mock(UserStateV2.class);
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(mockUserState);
-        when(mockUserState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+        when(mockUserState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
             .thenReturn(false);
 
         var service = new DefendantAccountFixedPenaltyService(proxy, userStateService);

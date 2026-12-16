@@ -14,7 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -61,7 +61,7 @@ public class LegacyMinorCreditorR1B11IntegrationTest extends AbstractIntegration
     @DisplayName("LEGACY: redacts bank details when the user lacks VIEW_CREDITOR_BACS")
     void getMinorCreditorAccount_withoutViewCreditorBacs_redactsBankDetails() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         ResultActions result = mockMvc.perform(get("/minor-creditor-accounts/{id}", LEGACY_ACCOUNT_ID)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -89,8 +89,8 @@ public class LegacyMinorCreditorR1B11IntegrationTest extends AbstractIntegration
     @DisplayName("LEGACY: redacts bank details when VIEW_CREDITOR_BACS is granted only for another business unit")
     void getMinorCreditorAccount_withBacsPermissionOnlyForAnotherBusinessUnit_redactsBankDetails() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 99, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS);
+        userStateStub.addPermissions((short) 99, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS);
 
         ResultActions result = mockMvc.perform(get("/minor-creditor-accounts/{id}", LEGACY_ACCOUNT_ID)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())

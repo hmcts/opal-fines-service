@@ -25,8 +25,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.entity.configurationitem.ConfigurationItemEntity;
@@ -78,7 +78,7 @@ class ReportServiceTest {
             UserStateV2 userState = stubUserAndRepo(entity.getReportId(), entity);
             when(reportMapper.toDto(entity)).thenReturn(reportDto);
             when(userState.anyBusinessUnitUserHasPermission(null)).thenReturn(true);
-            when(userState.anyBusinessUnitUserHasPermission(any(FinesPermission.class))).thenReturn(true);
+            when(userState.anyBusinessUnitUserHasPermission(any(PermissionV2.class))).thenReturn(true);
 
             if ("operational_report_enforcement".equals(entity.getReportId())
                 || "operational_report_payment".equals(entity.getReportId())) {

@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.controllers.advice.GlobalExceptionHandler.PaymentCardRequestAlreadyExistsException;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
@@ -107,7 +107,7 @@ public class OpalDefendantAccountPaymentTermsService implements DefendantAccount
     private String requireBusinessUnitUserId(String businessUnitUserId, Short businessUnitId) {
         if (businessUnitUserId == null || businessUnitUserId.isBlank()) {
             throw new PermissionNotAllowedException(
-                businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS);
+                businessUnitId, PermissionV2.AMEND_PAYMENT_TERMS);
         }
         return businessUnitUserId;
     }

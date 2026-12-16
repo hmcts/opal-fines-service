@@ -281,7 +281,7 @@ class ConsolidatedAccountsIntegrationTest extends AbstractOpalDefendantsIntegrat
             .andExpect(jsonPath("$.status").value(403))
             .andExpect(jsonPath("$.retriable").value(false))
             .andExpect(jsonPath("$.title").value("Forbidden"))
-            .andExpect(jsonPath("$.detail").value("User requires permission: Search and View Accounts"));
+            .andExpect(jsonPath("$.detail").value("User requires permission: Search and view accounts"));
     }
 
     @Test

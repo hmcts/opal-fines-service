@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.VIEW_SUSPENSE_ITEMS;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.VIEW_SUSPENSE_ITEMS;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,7 +29,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -56,7 +54,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     private static final String AUTH_HEADER = "Bearer some_value";
 
     @ParameterizedTest
-    @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
+    @EnumSource(value = PermissionV2.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
     @DisplayName("Either suspense permission allows retrieving a stored item and its transaction balance")
@@ -376,7 +374,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     }
 
     private ResultActions getHistoryAndTransactions(short businessUnitId, long itemId,
-        FinesPermission... permissions) throws Exception {
+        PermissionV2... permissions) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(businessUnitId, permissions);
 

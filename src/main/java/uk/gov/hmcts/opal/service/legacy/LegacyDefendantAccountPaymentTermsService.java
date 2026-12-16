@@ -6,10 +6,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService.Response;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
 import uk.gov.hmcts.opal.dto.PaymentTerms;
 import uk.gov.hmcts.opal.dto.PostedDetails;
@@ -307,7 +307,7 @@ public class LegacyDefendantAccountPaymentTermsService implements DefendantAccou
     private String requireBusinessUnitUserId(String businessUnitUserId, Short businessUnitId) {
         if (businessUnitUserId == null || businessUnitUserId.isBlank()) {
             throw new PermissionNotAllowedException(
-                businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS);
+                businessUnitId, PermissionV2.AMEND_PAYMENT_TERMS);
         }
         return businessUnitUserId;
     }

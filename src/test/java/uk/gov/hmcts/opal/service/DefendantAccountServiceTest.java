@@ -30,11 +30,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.openapitools.jackson.nullable.JsonNullable;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureDisabledException;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.controllers.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
@@ -150,13 +150,13 @@ class DefendantAccountServiceTest {
             PermissionNotAllowedException.class,
             () -> defendantAccountService.getHeaderSummary(1L)
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
     }
 
     @Test
     void testGetHeaderSummary_happyPath_proxyCalled() {
         UserStateV2 userWithPerm = UserStateUtil.permissionUser(
-            (short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            (short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         GetDefendantAccountHeaderSummary200Response response = GetDefendantAccountHeaderSummary200Response.builder()
             .accountNumber("X123")
@@ -194,14 +194,14 @@ class DefendantAccountServiceTest {
             () -> defendantAccountService.searchDefendantAccounts(dto)
         );
 
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(defendantAccountServiceProxy, defendantAccountSearchPdplLoggingService);
     }
 
     @Test
     void testSearchDefendantAccounts_happyPath_proxyCalled() {
         UserStateV2 userWithPerm = UserStateUtil.permissionUser(
-            (short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            (short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         DefendantAccountSearchResultsDto expected = DefendantAccountSearchResultsDto.builder().build();
 
@@ -254,7 +254,7 @@ class DefendantAccountServiceTest {
 
         when(defendantAccountSearchRequestMapper.toAccountSearchDto(request)).thenReturn(mappedRequest);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(defendantAccountServiceProxy.searchDefendantAccounts(mappedRequest)).thenReturn(proxyResults);
         when(defendantAccountSearchResponseMapper.toResponse(proxyResults)).thenReturn(expectedResponse);
 
@@ -331,7 +331,7 @@ class DefendantAccountServiceTest {
         Long defendantAccountId = 77L;
         GetDefendantAccountAtAGlanceResponse proxyResponse = new GetDefendantAccountAtAGlanceResponse();
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(userState.getUserId()).thenReturn(789L);
         when(defendantAccountServiceProxy.getAtAGlance(defendantAccountId)).thenReturn(proxyResponse);
 
@@ -344,7 +344,7 @@ class DefendantAccountServiceTest {
 
         // verify interactions
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verify(defendantAccountServiceProxy).getAtAGlance(defendantAccountId);
         verify(defendantAccountSummaryPdplLoggingService).logAtAGlance(proxyResponse, 789L);
         verifyNoMoreInteractions(userStateService, userState, defendantAccountServiceProxy,
@@ -356,7 +356,7 @@ class DefendantAccountServiceTest {
         // arrange
         Long defendantAccountId = 77L;
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
 
         // act + assert
         PermissionNotAllowedException ex = assertThrows(
@@ -364,14 +364,14 @@ class DefendantAccountServiceTest {
             () -> defendantAccountService.getAtAGlance(defendantAccountId)
         );
         assertTrue(
-            ex.getMessage() == null || ex.getMessage().contains(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.name()),
+            ex.getMessage() == null || ex.getMessage().contains(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS.name()),
             "Exception should mention the denied permission"
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         // proxy must not be called
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(defendantAccountServiceProxy);
         verifyNoMoreInteractions(userStateService, userState);
     }
@@ -385,7 +385,7 @@ class DefendantAccountServiceTest {
                 .version(BigInteger.ONE)
                 .build();
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(defendantAccountServiceProxy.getConsolidatedAccounts(defendantAccountId)).thenReturn(proxyResponse);
 
         GetDefendantAccountConsolidatedAccountsResult result =
@@ -393,7 +393,7 @@ class DefendantAccountServiceTest {
 
         assertSame(proxyResponse, result);
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verify(defendantAccountServiceProxy).getConsolidatedAccounts(defendantAccountId);
         verifyNoMoreInteractions(userStateService, userState, defendantAccountServiceProxy);
     }
@@ -416,7 +416,7 @@ class DefendantAccountServiceTest {
     void getConsolidatedAccounts_whenUserLacksSearchAndViewPermission_throwsPermissionNotAllowed() {
         Long defendantAccountId = 77L;
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
 
         RequiredPermissionException exception = assertThrows(
             RequiredPermissionException.class,
@@ -425,11 +425,11 @@ class DefendantAccountServiceTest {
 
         assertTrue(
             exception.getMessage() == null
-                || exception.getMessage().contains(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.getPermissionName()),
+                || exception.getMessage().contains(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS.getPermissionName()),
             "Exception should mention the denied permission"
         );
         verify(userStateService).getUserStateFromSecurityContext();
-        verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(defendantAccountServiceProxy);
     }
 
@@ -499,7 +499,7 @@ class DefendantAccountServiceTest {
             () -> defendantAccountService.getMasterDefendantAccount(defendantAccountId)
         );
 
-        assertThat(exception.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(exception.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(defendantAccountRepository);
     }
 
@@ -523,12 +523,12 @@ class DefendantAccountServiceTest {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userStateV2);
         when(userStateV2.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(domainBusinessUnitUsers);
         when(domainBusinessUnitUsers.anyBusinessUnitUserHasPermission(
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(hasPermission);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(hasPermission);
     }
 
     private void givenConsolidatedAccountsResponse(GetDefendantAccountConsolidatedAccountsResult response) {
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
+        when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(true);
         when(defendantAccountServiceProxy.getConsolidatedAccounts(77L)).thenReturn(response);
     }
 

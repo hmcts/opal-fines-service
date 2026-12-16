@@ -160,8 +160,6 @@ class TestingSupportControllerIntegrationTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.username").value(userState.getUsername()))
             .andExpect(jsonPath("$.name").value(userState.getName()))
-            .andExpect(jsonPath("$.user_id").value(userState.getUserId()))
-            .andExpect(jsonPath("$.user_name").value(userState.getUsername()))
             .andExpect(jsonPath("$.user_id").value(userState.getUserId()));
     }
 

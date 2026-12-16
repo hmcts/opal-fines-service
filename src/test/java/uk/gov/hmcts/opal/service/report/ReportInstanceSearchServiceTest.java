@@ -6,11 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.ACCOUNT_MAINTENANCE;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.SEARCH_AND_VIEW_ACCOUNTS;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.ACCOUNT_MAINTENANCE;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.SEARCH_AND_VIEW_ACCOUNTS;
 import static uk.gov.hmcts.opal.testdata.CommonTestData.businessUnitUserWithPermission;
 import static uk.gov.hmcts.opal.testdata.ReportInstanceTestData.businessUnitUser;
 import static uk.gov.hmcts.opal.testdata.ReportInstanceTestData.report;
@@ -36,11 +37,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.repository.ReportRepository;
@@ -81,16 +82,13 @@ class ReportInstanceSearchServiceTest {
         SecurityContextHolder.clearContext();
     }
 
-    private void setAuthenticatedUserWithPermissions(FinesPermission... permissions) {
-        Set<String> permittedPermissions = Arrays.stream(permissions)
-            .map(FinesPermission::name)
+    private void setAuthenticatedUserWithPermissions(PermissionV2... permissions) {
+        Set<String> permittedPermissionCodes = Arrays.stream(permissions)
+            .map(PermissionV2::getPermissionCode)
             .collect(Collectors.toSet());
 
-        when(authToken.hasPermission(anyString())).thenAnswer(invocation -> {
-            String permissionName = invocation.getArgument(0);
-            return permittedPermissions.stream()
-                .anyMatch(permission -> permission.contains(permissionName));
-        });
+        when(authToken.hasPermission(anyString())).thenAnswer(invocation ->
+            permittedPermissionCodes.contains(invocation.getArgument(0, String.class)));
     }
 
     private void setBusinessUnitUsers(BusinessUnitUserV2... businessUnitUsers) {
@@ -112,8 +110,12 @@ class ReportInstanceSearchServiceTest {
         void whenReportsHaveMixedPermissions_returnsOnlyPermittedReports_happyPath() {
             ReportEntity permittedReport = report(REPORT_ID, SEARCH_AND_VIEW_ACCOUNTS);
             ReportEntity unpermittedReport = report("R2", ACCOUNT_MAINTENANCE);
-            when(reportRepository.findAllByPermissionIsNotNull()).thenReturn(
-                List.of(permittedReport, unpermittedReport));
+            List<ReportEntity> reports = List.of(permittedReport, unpermittedReport);
+
+            doReturn(reports)
+                .when(reportRepository)
+                .findAllByPermissionIsNotNull();
+
             setAuthenticatedUserWithPermissions(SEARCH_AND_VIEW_ACCOUNTS);
 
             List<ReportEntity> result = reportInstanceSearchService.findPermittedReports();

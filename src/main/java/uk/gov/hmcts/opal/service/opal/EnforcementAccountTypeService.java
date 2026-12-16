@@ -11,8 +11,8 @@ import org.springframework.data.core.TypedPropertyPath;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.LowHighValue;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementAccountTypeEntity;
@@ -78,8 +78,8 @@ public class EnforcementAccountTypeService {
 
     private void checkPermissions() {
         if (!SecurityUtil.getOpalJwtAuthenticationTokenForCurrentUser()
-            .hasPermission(FinesPermission.AUTO_ENFORCEMENT.toCommonPermission())) {
-            throw new PermissionNotAllowedException(FinesPermission.AUTO_ENFORCEMENT);
+            .hasPermission(PermissionV2.AUTO_ENFORCEMENT)) {
+            throw new PermissionNotAllowedException(PermissionV2.AUTO_ENFORCEMENT);
         }
     }
 

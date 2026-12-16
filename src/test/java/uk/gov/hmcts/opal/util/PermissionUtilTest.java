@@ -142,7 +142,7 @@ class PermissionUtilTest {
     @Test
     void testViewCreditorBacsPermissionDescriptor() {
         assertEquals("VIEW_CREDITOR_BACS", PermissionV2.VIEW_CREDITOR_BACS.getPermissionCode());
-        assertEquals("View Creditor BACS", PermissionV2.VIEW_CREDITOR_BACS.getPermissionName());
+        assertEquals("View creditor BACS", PermissionV2.VIEW_CREDITOR_BACS.getPermissionName());
     }
 
     @Test

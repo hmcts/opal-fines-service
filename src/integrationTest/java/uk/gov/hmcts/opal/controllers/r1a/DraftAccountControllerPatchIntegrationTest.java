@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -9,6 +10,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -34,8 +36,10 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -343,7 +347,9 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
     @JiraTestKey("PO-5843")
     void testPatchDraftAccount_withCreateManagePermission_shouldFail403() throws Exception {
         Long draftAccountId = 6L;
+        final DraftAccountEntity before = draftAccountRepository.findById(draftAccountId).orElseThrow();
         userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions((short) 78, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
         ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
             .header("authorization", userStateStub.getBearerToken())
@@ -359,6 +365,9 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.title").value("Forbidden"))
             .andExpect(jsonPath("$.status").value(403));
+
+        assertDraftAccountUnchanged(before);
+        verifyNoInteractions(loggingService, securityEventLoggingService);
     }
 
     @Test
@@ -369,6 +378,8 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
     @JiraTestKey("PO-5851")
     void testUpdateDraftAccount_trap403Response_noPermission() throws Exception {
         Long draftAccountId = 10L;
+        final DraftAccountEntity before = draftAccountRepository.findById(draftAccountId).orElseThrow();
+        userStateStub.setupWithNoPermissions();
         String requestBody = "            {\n"
             + "                \"account_status\": \"Publishing Pending\",\n"
             + "                \"business_unit_id\": 5\n"
@@ -380,8 +391,20 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
                 .header("If-Match", "0")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isForbidden())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.title").value("Forbidden"))
+            .andExpect(jsonPath("$.status").value(403));
 
+        assertDraftAccountUnchanged(before);
+        verifyNoInteractions(loggingService, securityEventLoggingService);
+    }
+
+    private void assertDraftAccountUnchanged(DraftAccountEntity before) {
+        DraftAccountEntity after = draftAccountRepository.findById(before.getDraftAccountId()).orElseThrow();
+        assertThat(after).usingRecursiveComparison().ignoringFields("businessUnit").isEqualTo(before);
+        assertThat(after.getBusinessUnit().getBusinessUnitId())
+            .isEqualTo(before.getBusinessUnit().getBusinessUnitId());
     }
 
     @Test
@@ -623,7 +646,7 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
                 .header("authorization", userStateStub.getBearerToken())
                 .header("If-Match", "0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(validBankingInterfacesUpdateRequestBody(PUBLISHING_FAILURE_RESOLVED, "A")));
+                .content(validUpdateRequestBody(77L, PUBLISHING_FAILURE_RESOLVED, "A")));
 
             String response = resultActions.andReturn().getResponse().getContentAsString();
 

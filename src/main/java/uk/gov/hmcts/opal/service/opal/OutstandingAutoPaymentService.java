@@ -4,7 +4,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.businessunit.OutstandingAutoPaymentEntity;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitsOutstandingAutoPaymentItem;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitsOutstandingAutoPaymentResponse;
@@ -25,7 +25,7 @@ public class OutstandingAutoPaymentService {
     @Transactional(readOnly = true)
     public BusinessUnitsOutstandingAutoPaymentResponse getOutstandingAutoPaymentCount() {
         List<Short> permittedBusinessUnitIds =
-            userStateService.getBusinessUnitIdsFor(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            userStateService.getBusinessUnitIdsFor(PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         if (permittedBusinessUnitIds.isEmpty()) {
             return response(List.of());

@@ -3,10 +3,10 @@ package uk.gov.hmcts.opal.testdata;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
-import java.util.Arrays;
 import java.util.List;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import java.util.Set;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
 import uk.gov.hmcts.opal.entity.report.ReportInstanceGenerationStatus;
@@ -66,69 +66,10 @@ public class ReportInstanceTestData {
     }
 
     /**
-     * Creates a default fully-populated ReportInstanceEntity with READY status.
+     * Creates a default fully populated ReportInstanceEntity with READY status.
      */
     public static ReportInstanceEntity createDefaultReportInstanceEntity() {
         return defaultReportInstanceEntityBuilder().build();
-    }
-
-    /**
-     * Creates a ReportInstanceEntity with the given generation status.
-     */
-    public static ReportInstanceEntity createReportInstanceEntityWithStatus(
-        ReportInstanceGenerationStatus status) {
-        return defaultReportInstanceEntityBuilder()
-            .generationStatus(status)
-            .build();
-    }
-
-    /**
-     * Creates a ReportInstanceEntity with a null report name (forces fallback to report title).
-     */
-    public static ReportInstanceEntity createReportInstanceEntityWithNullName() {
-        return defaultReportInstanceEntityBuilder()
-            .reportName(null)
-            .build();
-    }
-
-    /**
-     * Creates a ReportInstanceEntity with a blank report name (forces fallback to report title).
-     */
-    public static ReportInstanceEntity createReportInstanceEntityWithBlankName() {
-        return defaultReportInstanceEntityBuilder()
-            .reportName("  ")
-            .build();
-    }
-
-    /**
-     * Creates a ReportInstanceEntity with no requestedBy user ID or name.
-     */
-    public static ReportInstanceEntity createReportInstanceEntityWithNoRequestedBy() {
-        return defaultReportInstanceEntityBuilder()
-            .requestedBy(null)
-            .requestedByName(null)
-            .build();
-    }
-
-    /**
-     * Creates a ReportInstanceEntity with no business units.
-     */
-    public static ReportInstanceEntity createReportInstanceEntityWithNoBusinessUnits() {
-        return defaultReportInstanceEntityBuilder()
-            .businessUnit(null)
-            .build();
-    }
-
-    public static ReportInstanceEntity reportInstance(String reportId) {
-        ReportInstanceEntity instance = new ReportInstanceEntity();
-        instance.setReport(ReportEntity.builder().reportId(reportId).build());
-        return instance;
-    }
-
-    public static List<ReportInstanceEntity> reportInstances(String... reportIds) {
-        return Arrays.stream(reportIds)
-            .map(ReportInstanceTestData::reportInstance)
-            .toList();
     }
 
     // -------------------------------------------------------------------------
@@ -146,40 +87,22 @@ public class ReportInstanceTestData {
             .build();
     }
 
-    /**
-     * Creates a ReportEntity with no supported file types.
-     */
-    public static ReportEntity createReportEntityWithNoFileTypes() {
-        return ReportEntity.builder()
-            .reportId(DEFAULT_REPORT_ID)
-            .reportTitle("Fallback Title")
-            .supportedFileTypes(null)
-            .build();
-    }
-
-    public static ReportEntity report(String reportId, FinesPermission permission) {
+    public static ReportEntity report(String reportId, PermissionV2 permission) {
         ReportEntity report = new ReportEntity();
         report.setReportId(reportId);
         report.setPermission(permission);
         return report;
     }
 
-    public static List<ReportEntity> reports(FinesPermission permission, String... reportIds) {
-        return Arrays.stream(reportIds)
-            .map(reportId -> report(reportId, permission))
-            .toList();
-    }
-
     public static BusinessUnitUserV2 businessUnitUser(
         String businessUnitUserId,
         short businessUnitId,
-        FinesPermission... permissions
+        PermissionV2... permissions
     ) {
         return BusinessUnitUserV2.builder()
             .businessUnitUserId(businessUnitUserId)
             .businessUnitId(businessUnitId)
-            .permissions(Arrays.stream(permissions).map(FinesPermission::toCommonPermission).collect(
-                java.util.stream.Collectors.toSet()))
+            .permissions(Set.of(permissions))
             .build();
     }
 

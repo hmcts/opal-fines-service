@@ -21,8 +21,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.GetDefendantAccountImpositionsResponse;
 import uk.gov.hmcts.opal.dto.ImpositionTotalsDto;
@@ -124,7 +124,7 @@ class ImpositionServiceTest {
                     .version(BigInteger.valueOf(9))
                     .build();
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(true);
             when(impositionServiceProxy.getImpositions(defendantAccountId)).thenReturn(impositionsResponse);
 
@@ -133,7 +133,7 @@ class ImpositionServiceTest {
             assertAll(
                 () -> assertSame(impositionsResponse, result),
                 () -> verify(userStateService).getUserStateFromSecurityContext(),
-                () -> verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS),
+                () -> verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS),
                 () -> verify(impositionServiceProxy).getImpositions(defendantAccountId),
                 () -> verify(pdplLoggingService).logIndividualMinorCreditors(userState, impositionsResponse),
                 () -> verifyNoMoreInteractions(userStateService, userState, impositionServiceProxy,
@@ -145,14 +145,14 @@ class ImpositionServiceTest {
         void whenUserLacksPermission_throwsPermissionNotAllowed_sadPath() {
             Long defendantAccountId = 77L;
             when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-            when(userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))
+            when(userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))
                 .thenReturn(false);
 
             assertAll(
                 () -> assertThrows(PermissionNotAllowedException.class,
                     () -> impositionService.getImpositions(defendantAccountId)),
                 () -> verify(userStateService).getUserStateFromSecurityContext(),
-                () -> verify(userState).anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS),
+                () -> verify(userState).anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS),
                 () -> verifyNoInteractions(impositionServiceProxy, pdplLoggingService),
                 () -> verifyNoMoreInteractions(userStateService, userState)
             );

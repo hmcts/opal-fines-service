@@ -18,9 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
 import uk.gov.hmcts.opal.entity.ReportInstanceFileEntity;
 import uk.gov.hmcts.opal.entity.report.SupportedFileType;
@@ -66,10 +66,10 @@ public class GetReportInstanceContentService {
     }
 
     private void validateReportAccess(ReportInstanceEntity instance) {
-        FinesPermission permission = instance.getReport().getPermission();
+        PermissionV2 permission = instance.getReport().getPermission();
         OpalJwtAuthenticationToken authToken = getOpalJwtAuthenticationTokenForCurrentUser();
 
-        if (permission == null || !authToken.hasPermission(permission.toCommonPermission())) {
+        if (permission == null || !authToken.hasPermission(permission)) {
             throw new PermissionNotAllowedException(permission);
         }
 
@@ -79,7 +79,7 @@ public class GetReportInstanceContentService {
         }
 
         for (Short businessUnitId : businessUnits) {
-            if (!authToken.hasPermissionInBusinessUnit(permission.toCommonPermission(), businessUnitId)) {
+            if (!authToken.hasPermissionInBusinessUnit(permission, businessUnitId)) {
                 throw new PermissionNotAllowedException(businessUnitId, permission);
             }
         }

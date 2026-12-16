@@ -3,7 +3,7 @@ package uk.gov.hmcts.opal.testdata;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.entity.report.SupportedFileType;
 import uk.gov.hmcts.opal.generated.model.ReportReports;
@@ -175,7 +175,7 @@ public class ReportTestData {
             .isBespokeJourney(false)
             .shownAsWorklist(false)
             .retentionPeriod(Duration.ofDays(14))
-            .permission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)
+            .permission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)
             .canManuallyCreate(true);
     }
 

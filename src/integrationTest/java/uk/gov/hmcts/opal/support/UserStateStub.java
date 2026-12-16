@@ -18,7 +18,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -39,7 +38,6 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.client.dto.BusinessUnitUserV2Dto;
 import uk.gov.hmcts.opal.common.user.authorisation.client.dto.DomainV2Dto;
@@ -289,13 +287,7 @@ public class UserStateStub {
     }
 
     private Set<PermissionV2> createAllPermissions() {
-        return Arrays.stream(FinesPermission.values())
-            .map(this::createPermission)
-            .collect(Collectors.toSet());
-    }
-
-    private PermissionV2 createPermission(FinesPermission permission) {
-        return permission.toCommonPermission();
+        return Set.of(PermissionV2.values());
     }
 
     private BusinessUnitUserV2 createBusinessUnitUser(String businessUnitUserId, short businessUnitId,
