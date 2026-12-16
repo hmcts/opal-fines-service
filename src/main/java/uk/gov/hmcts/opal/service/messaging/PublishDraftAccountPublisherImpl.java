@@ -5,7 +5,6 @@ import jakarta.jms.MessageProducer;
 import jakarta.jms.Session;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -91,11 +90,7 @@ public class PublishDraftAccountPublisherImpl implements PublishDraftAccountPubl
     }
 
     private void updateStatuses(List<DraftAccountEntity> draftAccounts) {
-        LocalDateTime statusDate = LocalDateTime.now(clock);
-
-        for (DraftAccountEntity account : draftAccounts) {
-            account.setAccountStatus(DraftAccountStatus.PUBLISHING_PENDING);
-            account.setAccountStatusDate(statusDate);
-        }
+        draftAccounts.forEach(draft ->
+            draft.changeStatus(DraftAccountStatus.PUBLISHING_PENDING, clock));
     }
 }

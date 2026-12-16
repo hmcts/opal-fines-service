@@ -23,7 +23,6 @@ import jakarta.jms.MessageProducer;
 import jakarta.jms.Queue;
 import jakarta.jms.Session;
 import jakarta.jms.TextMessage;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -129,15 +128,11 @@ public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractInt
     }
 
     private void assertPendingStatuses(List<DraftAccountEntity> originals) {
-        LocalDateTime statusDate = repository.findById(originals.getFirst().getDraftAccountId())
-            .orElseThrow().getAccountStatusDate();
-
         for (DraftAccountEntity original : originals) {
             DraftAccountEntity updated = repository.findById(original.getDraftAccountId()).orElseThrow();
 
             assertEquals(DraftAccountStatus.PUBLISHING_PENDING, updated.getAccountStatus());
             assertTrue(updated.getAccountStatusDate().isAfter(original.getAccountStatusDate()));
-            assertEquals(statusDate, updated.getAccountStatusDate());
             assertEquals(original.getVersionNumber() + 1, updated.getVersionNumber());
         }
     }
