@@ -9,11 +9,9 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.core.TypedPropertyPath;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.LowHighValue;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementAccountTypeEntity;
 import uk.gov.hmcts.opal.exception.UnprocessableException;
@@ -31,8 +29,8 @@ public class EnforcementAccountTypeService {
     private final EnforcementAccountTypeMapper mapper;
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasPermissionInAdminBusinessUnit('AUTO_ENFORCEMENT')")
     public List<EnforcementAccountTypeCommon> getAllEnforcementAccountTypes() {
-        checkPermissions();
         List<EnforcementAccountTypeEntity> enforcementAccountTypes = repository.findAll(
             Sort.by(Sort.Direction.ASC, TypedPropertyPath.of(EnforcementAccountTypeEntity::getEnforcementAccountTypeId))
         );
@@ -40,10 +38,9 @@ public class EnforcementAccountTypeService {
     }
 
     @Transactional
+    @PreAuthorize("hasPermissionInAdminBusinessUnit('AUTO_ENFORCEMENT')")
     public List<EnforcementAccountTypeCommon> updateEnforcementAccountType(
         List<PatchEnforcementAccountTypeRequestInner> request) {
-
-        checkPermissions();
 
         List<EnforcementAccountTypeEntity> entities = new ArrayList<EnforcementAccountTypeEntity>();
         for (PatchEnforcementAccountTypeRequestInner requestObject : request) {
@@ -75,12 +72,4 @@ public class EnforcementAccountTypeService {
 
         return mapper.toEnforcementAccountTypeCommonList(updatedEntities);
     }
-
-    private void checkPermissions() {
-        if (!SecurityUtil.getOpalJwtAuthenticationTokenForCurrentUser()
-            .hasPermission(FinesPermission.AUTO_ENFORCEMENT)) {
-            throw new PermissionNotAllowedException(FinesPermission.AUTO_ENFORCEMENT);
-        }
-    }
-
 }
