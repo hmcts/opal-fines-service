@@ -52,16 +52,12 @@
         "division": {
           "type": "string",
           "description": "The division of the court"
-        },
-        "required": [
-          "court_id",
-          "business_unit_id",
-          "court_code",
-          "name",
-          "lja",
-          "court_type"
-        ]
-      }
+        }
+      },
+      "required": [
+        "name",
+        "lja"
+      ]
     }
   }
 }

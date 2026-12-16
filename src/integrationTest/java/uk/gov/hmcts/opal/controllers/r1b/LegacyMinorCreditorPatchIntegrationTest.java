@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigInteger;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
@@ -30,8 +31,12 @@ import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.dto.legacy.AddressDetailsLegacy;
+import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyResponse;
+import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyUpdateMinorCreditorAccountRequest;
 import uk.gov.hmcts.opal.dto.legacy.LegacyUpdateMinorCreditorAccountResponse;
+import uk.gov.hmcts.opal.dto.legacy.common.BusinessUnitSummary;
+import uk.gov.hmcts.opal.dto.legacy.common.IndividualDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyCreditorAccountPaymentDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.OrganisationDetails;
@@ -54,9 +59,46 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     private static final long PATCH_MINOR_CREDITOR_ACCOUNT_ID = 607L;
     private static final short PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID = 10;
     private static final String UPDATE_MINOR_CREDITOR_ACCOUNT = "updateMinorCreditorAccount";
+    private static final String GET_MINOR_CREDITOR_ACCOUNT = "getMinorCreditorAccount";
+    private static final String GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY = "getMinorCreditorAccountHeaderSummary";
 
     @MockitoBean
     private GatewayService gatewayService;
+
+    @BeforeEach
+    void stubCurrentMinorCreditorAccount() {
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyGetMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        )).thenReturn(
+            new GatewayService.Response<>(
+                HttpStatus.OK,
+                currentMinorCreditorAccountResponse()
+            )
+        );
+
+        when(gatewayService.postToGateway(
+            eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class),
+            any(),
+            eq(null)
+        )).thenReturn(
+            new GatewayService.Response<>(
+                HttpStatus.OK,
+                GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+                    .businessUnit(
+                        BusinessUnitSummary.builder()
+                            .businessUnitId(
+                                String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID)
+                            )
+                            .build()
+                    )
+                    .build()
+            )
+        );
+    }
 
     @Test
     @JiraStory("PO-1915")
@@ -119,6 +161,77 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     }
 
     @Test
+    @JiraStory("PO-11669")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_holdOnlyWithPaymentHoldPermission_returns200() throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(
+            PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+        );
+
+        when(gatewayService.postToGateway(
+            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        )).thenReturn(
+            new GatewayService.Response<>(
+                HttpStatus.OK,
+                legacyHoldOnlyPatchResponse()
+            )
+        );
+
+        ResultActions resultActions = performLegacyPatch(
+            PATCH_MINOR_CREDITOR_ACCOUNT_ID,
+            "\"1\"",
+            holdOnlyPatchRequest()
+        );
+
+        resultActions
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"2\""))
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.creditor_account_id")
+                .value(PATCH_MINOR_CREDITOR_ACCOUNT_ID))
+            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+
+        ArgumentCaptor<LegacyUpdateMinorCreditorAccountRequest> requestCaptor =
+            ArgumentCaptor.forClass(LegacyUpdateMinorCreditorAccountRequest.class);
+
+        verify(gatewayService).postToGateway(
+            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            requestCaptor.capture(),
+            eq(null)
+        );
+
+        LegacyUpdateMinorCreditorAccountRequest legacyRequest =
+            requestCaptor.getValue();
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+            Boolean.TRUE,
+            legacyRequest.getPayment().getHoldPayment()
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+            "Hold Test",
+            legacyRequest.getPayment().getAccountName()
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+            "123456",
+            legacyRequest.getPayment().getSortCode()
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+            "12345678",
+            legacyRequest.getPayment().getAccountNumber()
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(
+            "HOLDREF",
+            legacyRequest.getPayment().getAccountReference()
+        );
+    }
+
+    @Test
     @JiraStory("PO-1915")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-7603")
@@ -132,7 +245,10 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         )).thenThrow(HttpClientErrorException.create(
             HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
 
-        performLegacyPatch(404L, "\"1\"")
+        performLegacyPatch(
+            PATCH_MINOR_CREDITOR_ACCOUNT_ID,
+            "\"1\""
+        )
             .andExpect(status().isNotFound())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -151,7 +267,10 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         )).thenThrow(HttpClientErrorException.create(
             HttpStatusCode.valueOf(408), "Request Timeout", HttpHeaders.EMPTY, null, null));
 
-        performLegacyPatch(408L, "\"1\"")
+        performLegacyPatch(
+            PATCH_MINOR_CREDITOR_ACCOUNT_ID,
+            "\"1\""
+        )
             .andExpect(status().isRequestTimeout())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -170,7 +289,10 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         )).thenThrow(HttpClientErrorException.create(
             HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY, null, null));
 
-        performLegacyPatch(409L, "\"2\"")
+        performLegacyPatch(
+            PATCH_MINOR_CREDITOR_ACCOUNT_ID,
+            "\"2\""
+        )
             .andExpect(status().isConflict())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -189,7 +311,10 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         )).thenThrow(HttpServerErrorException.create(
             HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", HttpHeaders.EMPTY, null, null));
 
-        performLegacyPatch(503L, "\"1\"")
+        performLegacyPatch(
+            PATCH_MINOR_CREDITOR_ACCOUNT_ID,
+            "\"1\""
+        )
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
@@ -208,27 +333,155 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         )).thenThrow(HttpServerErrorException.create(
             HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", HttpHeaders.EMPTY, null, null));
 
-        performLegacyPatch(500L, "\"1\"")
+        performLegacyPatch(
+            PATCH_MINOR_CREDITOR_ACCOUNT_ID,
+            "\"1\""
+        )
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
 
-    private void authorisePatchUser() {
+    private LegacyGetMinorCreditorAccountResponse currentMinorCreditorAccountResponse() {
 
-        userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        return LegacyGetMinorCreditorAccountResponse.builder()
+            .accountVersion(BigInteger.ONE)
+            .creditorAccountId(PATCH_MINOR_CREDITOR_ACCOUNT_ID)
+            .partyDetails(
+                LegacyPartyDetails.builder()
+                    .partyId("99008")
+                    .organisationFlag(false)
+                    .individualDetails(
+                        IndividualDetails.builder()
+                            .title("Ms")
+                            .forenames("Hold")
+                            .surname("Tester")
+                            .build()
+                    )
+                    .build()
+            )
+            .address(
+                AddressDetailsLegacy.builder()
+                    .addressLine1("44 Hold St.")
+                    .addressLine2("Holdton")
+                    .addressLine3("Held")
+                    .postcode("HE1 2LD")
+                    .build()
+            )
+            .payment(
+                LegacyCreditorAccountPaymentDetails.builder()
+                    .accountName("Hold Test")
+                    .sortCode("123456")
+                    .accountNumber("12345678")
+                    .accountReference("HOLDREF")
+                    .payByBacs(true)
+                    .holdPayment(false)
+                    .build()
+            )
+            .build();
     }
 
-    private ResultActions performLegacyPatch(long creditorAccountId, String ifMatch) throws Exception {
+    private void authorisePatchUser() {
+        userStateStub.setupWithNoPermissions();
+
+        userStateStub.addPermissions(
+            PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+        );
+    }
+
+    private PatchMinorCreditorAccountRequest holdOnlyPatchRequest() {
+        return new PatchMinorCreditorAccountRequest()
+            .partyDetails(
+                new PartyDetailsCommon()
+                    .partyId("99008")
+                    .organisationFlag(false)
+                    .individualDetails(
+                        new uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon()
+                            .title("Ms")
+                            .forenames("Hold")
+                            .surname("Tester")
+                    )
+            )
+            .address(
+                new AddressDetailsCommon()
+                    .addressLine1("44 Hold St.")
+                    .addressLine2("Holdton")
+                    .addressLine3("Held")
+                    .postcode("HE1 2LD")
+            )
+            .payment(
+                new CreditorAccountPaymentDetailsCommon()
+                    .payByBacs(true)
+                    .holdPayment(true)
+            );
+    }
+
+    private LegacyUpdateMinorCreditorAccountResponse legacyHoldOnlyPatchResponse() {
+        return LegacyUpdateMinorCreditorAccountResponse.builder()
+            .accountVersion(BigInteger.valueOf(2))
+            .creditorAccountId(PATCH_MINOR_CREDITOR_ACCOUNT_ID)
+            .partyDetails(
+                LegacyPartyDetails.builder()
+                    .partyId("99008")
+                    .organisationFlag(false)
+                    .individualDetails(
+                        IndividualDetails.builder()
+                            .title("Ms")
+                            .forenames("Hold")
+                            .surname("Tester")
+                            .build()
+                    )
+                    .build()
+            )
+            .address(
+                AddressDetailsLegacy.builder()
+                    .addressLine1("44 Hold St.")
+                    .addressLine2("Holdton")
+                    .addressLine3("Held")
+                    .postcode("HE1 2LD")
+                    .build()
+            )
+            .payment(
+                LegacyCreditorAccountPaymentDetails.builder()
+                    .accountName("Hold Test")
+                    .sortCode("123456")
+                    .accountNumber("12345678")
+                    .accountReference("HOLDREF")
+                    .payByBacs(true)
+                    .holdPayment(true)
+                    .build()
+            )
+            .build();
+    }
+
+    private ResultActions performLegacyPatch(
+        long creditorAccountId,
+        String ifMatch
+    ) throws Exception {
+        return performLegacyPatch(
+            creditorAccountId,
+            ifMatch,
+            patchMinorCreditorLegacyRequest()
+        );
+    }
+
+    private ResultActions performLegacyPatch(
+        long creditorAccountId,
+        String ifMatch,
+        PatchMinorCreditorAccountRequest request
+    ) throws Exception {
         return mockMvc.perform(
             patch(URL_BASE + "/" + creditorAccountId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
                 .header("Authorization", userStateStub.getBearerToken())
                 .header("If-Match", ifMatch)
-                .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
-                .content(objectMapper.writeValueAsString(patchMinorCreditorLegacyRequest()))
+                .header(
+                    "Business-Unit-Id",
+                    String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID)
+                )
+                .content(objectMapper.writeValueAsString(request))
         );
     }
 

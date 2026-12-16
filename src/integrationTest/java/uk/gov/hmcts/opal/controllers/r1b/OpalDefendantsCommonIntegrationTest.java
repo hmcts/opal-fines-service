@@ -2,10 +2,17 @@ package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.context.ActiveProfiles;
+import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import org.springframework.test.context.jdbc.Sql;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -16,6 +23,25 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.OpalDefendantsCommonIntegrationTest")
 class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegrationTest {
+
+    @Autowired
+    private LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;
+
+    @Test
+    @Transactional
+    @JiraStory("PO-10738")
+    @JiraEpic("PO-9031")
+    void enforcementStatus_readsLjaFromOpalTable() throws Exception {
+        var legacyArea = localJusticeAreaLegacyRepository.findById((short) 240).orElseThrow();
+        legacyArea.setName("Legacy-only LJA");
+        localJusticeAreaLegacyRepository.saveAndFlush(legacyArea);
+
+        mockMvc.perform(get(URL_BASE + "/78/enforcement-status")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.enforcement_override.lja.lja_name").value("Tyne & Wear LJA"));
+    }
 
     @Test
     @JiraStory("PO-2287")
@@ -82,6 +108,7 @@ class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegr
         super.testEntityNotFoundExceptionContainsRetriable(log);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-2119")
     @JiraEpic("PO-812")
@@ -106,6 +133,7 @@ class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegr
         super.testGetEnforcementStatus(log, false);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-9718")
     @JiraEpic("PO-2821")
@@ -113,6 +141,7 @@ class OpalDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegr
         super.testGetEnforcementStatus_child(log, false);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @JiraStory("PO-9718")
     @JiraEpic("PO-2821")

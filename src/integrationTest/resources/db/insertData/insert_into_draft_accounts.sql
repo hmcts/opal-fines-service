@@ -481,8 +481,8 @@ VALUES
     '{
         "account_type": "Fixed Penalty",
         "defendant_type": "adultOrYouthOnly",
-        "originator_name": "Cheshire Central Ticket Office",
-        "originator_id": 6,
+        "originator_name": "Draft Account Validation Prosecutor",
+        "originator_id": 9210,
         "originator_type": "NEW",
         "enforcement_court_id": 650000000045,
         "prosecutor_case_reference": "ABC123",
@@ -824,8 +824,8 @@ VALUES
     '{
             "account_type": "Fixed Penalty",
             "defendant_type": "Adult",
-            "originator_name": "Cheshire Central Ticket Office",
-            "originator_id": 6,
+            "originator_name": "Draft Account Validation Prosecutor",
+            "originator_id": 9210,
             "originator_type": "NEW",
             "enforcement_court_id": 650000000045,
             "prosecutor_case_reference": "ABC123",
@@ -1183,8 +1183,8 @@ INSERT INTO draft_accounts (
              '{
                "account_type": "Fixed Penalty",
                "defendant_type": "Company",
-               "originator_name": "Cheshire Central Ticket Office",
-               "originator_id": 6,
+               "originator_name": "Draft Account Validation Prosecutor",
+               "originator_id": 9210,
                "originator_type": "NEW",
                "enforcement_court_id": 650000000045,
                "prosecutor_case_reference": "ABC123",
@@ -2100,6 +2100,140 @@ INSERT INTO draft_accounts (
              NULL,                             -- validated_by_name
              0                                 -- version_number
          );
+
+INSERT INTO draft_accounts(
+    draft_account_id, business_unit_id, created_date, submitted_by, validated_date, validated_by, account, account_type, account_id, account_snapshot, account_status, timeline_data, account_number, submitted_by_name, account_status_date, status_message, validated_by_name, version_number)
+VALUES
+    (
+        10,
+        5,
+        '2024-12-10 16:27:01.023126',
+        'user_001',
+        NULL,
+        NULL,
+        '{
+          "collection_order_made": true,
+          "account_type": "Fine",
+          "originator_name": "Police Force",
+          "defendant": {
+            "surname": "LNAME",
+            "dob": "2000-01-01",
+            "company_flag": false,
+            "address_line_1": "123 Elm Street",
+            "forenames": "FNAME"
+        },
+        "originator_id": 1234,
+        "originator_type": "NEW",
+        "offences": [
+            {
+              "offence_id": 30002,
+              "impositions": [
+                {
+                  "amount_paid": 200,
+                  "amount_imposed": 500,
+                  "result_id": "FO"
+                }
+              ],
+              "date_of_sentence": "2023-11-15"
+            }
+          ],
+          "payment_card_request": true,
+          "defendant_type": "Adult",
+          "collection_order_made_today": false,
+          "account_sentence_date": "2023-12-01",
+          "payment_terms": {
+            "payment_terms_type_code": "P"
+          },
+          "enforcement_court_id": 101
+        }',
+        'Fixed Penalty',
+        NULL,
+        '{
+          "snapshot": "opal-test"
+        }',
+        'SUBMITTED',
+        '[
+          {
+            "username": "opal-test",
+            "status": "Created",
+            "status_date": "2025-01-09",
+            "reason_text": null
+          }
+        ]',
+        NULL,
+        'John Smith',
+        '2024-12-10 16:27:01.023126',
+        NULL,
+        NULL,
+        0
+    );
+
+INSERT INTO draft_accounts(
+    draft_account_id, business_unit_id, created_date, submitted_by, validated_date, validated_by, account, account_type, account_id, account_snapshot, account_status, timeline_data, account_number, submitted_by_name, account_status_date, status_message, validated_by_name, version_number)
+VALUES
+    (
+        11,
+        77,
+        '2024-12-10 16:27:01.023126',
+        'user_001',
+        NULL,
+        NULL,
+        '{
+          "collection_order_made": true,
+          "account_type": "Fine",
+          "originator_name": "Police Force",
+          "defendant": {
+            "surname": "LNAME",
+            "dob": "2000-01-01",
+            "company_flag": false,
+            "address_line_1": "123 Elm Street",
+            "forenames": "FNAME"
+        },
+        "originator_id": 1234,
+        "originator_type": "NEW",
+        "offences": [
+            {
+              "offence_id": 30002,
+              "impositions": [
+                {
+                  "amount_paid": 200,
+                  "amount_imposed": 500,
+                  "result_id": "FO"
+                }
+              ],
+              "date_of_sentence": "2023-11-15"
+            }
+          ],
+          "payment_card_request": true,
+          "defendant_type": "Adult",
+          "collection_order_made_today": false,
+          "account_sentence_date": "2023-12-01",
+          "payment_terms": {
+            "payment_terms_type_code": "P"
+          },
+          "enforcement_court_id": 101
+        }',
+        'Fixed Penalty',
+        NULL,
+        '{
+          "snapshot": "opal-test"
+        }',
+        'PUBLISHING_FAILED',
+        '[
+          {
+            "username": "opal-test",
+            "status": "Created",
+            "status_date": "2025-01-09",
+            "reason_text": null
+          }
+        ]',
+        NULL,
+        'John Smith',
+        '2024-12-10 16:27:01.023126',
+        NULL,
+        NULL,
+        0
+    );
 
 
 -- Ensure sequence is above current ids

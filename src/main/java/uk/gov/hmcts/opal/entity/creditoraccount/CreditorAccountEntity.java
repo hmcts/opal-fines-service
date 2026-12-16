@@ -33,7 +33,7 @@ import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
-import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorEntity;
+import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
 import uk.gov.hmcts.opal.util.LocalDateTimeAdapter;
 import uk.gov.hmcts.opal.util.VersionedLong;
 
@@ -92,7 +92,7 @@ public class CreditorAccountEntity implements VersionedLong {
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "major_creditor_id", insertable = false, updatable = false)
-    private MajorCreditorEntity majorCreditor;
+    private MajorCreditorLegacyEntity majorCreditor;
 
     @Column(name = "minor_creditor_party_id")
     private Long minorCreditorPartyId;

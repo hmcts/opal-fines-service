@@ -67,7 +67,6 @@ class JsonSchemaValidationServiceTest {
         try (MockedConstruction<ClassPathResource> ignored = mockConstruction(ClassPathResource.class,
             (mock, context) -> {
                 when(mock.exists()).thenReturn(true);
-                when(mock.getURI()).thenThrow(new IOException("Cannot read schema"));
             })) {
 
             SchemaConfigurationException sce = assertThrows(

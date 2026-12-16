@@ -9,10 +9,10 @@ import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.repository.AccountTransferRepository;
 import uk.gov.hmcts.opal.repository.AllocationRepository;
+import uk.gov.hmcts.opal.repository.AlternatePaymentReferenceRepository;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
 import uk.gov.hmcts.opal.repository.BacsPaymentRepository;
 import uk.gov.hmcts.opal.repository.ChequeRepository;
-import uk.gov.hmcts.opal.repository.CommittalWarrantProgressRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountPartiesRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.DefendantTransactionRepository;
@@ -38,6 +38,7 @@ public class DefendantAccountDeletionService {
 
     // Level 1 - Parent
     private final DefendantAccountRepository defendantAccountRepository;
+    private final AlternatePaymentReferenceRepository alternatePaymentReferenceRepository;
 
     // Level 2 - Direct children
     private final DefendantAccountPartiesRepository defendantAccountPartiesRepository;
@@ -46,7 +47,6 @@ public class DefendantAccountDeletionService {
     private final FixedPenaltyOffenceRepository fixedPenaltyOffenceRepository;
     private final AccountTransferRepository accountTransferRepository;
     private final EnforcementRepository enforcementRepository;
-    private final CommittalWarrantProgressRepository committalWarrantProgressRepository;
     private final DocumentInstanceRepository documentInstanceRepository;
     private final CreditorAccountTransactional creditorAccountTransactional;
     private final PaymentCardRequestRepository paymentCardRequestsRepository;
@@ -68,6 +68,8 @@ public class DefendantAccountDeletionService {
         validateAccountExists(defendantAccountId);
         List<Long> impositionIds = impositionRepository.findImpositionIdsByDefendantAccountId(defendantAccountId);
 
+        alternatePaymentReferenceRepository.deleteAll(
+            alternatePaymentReferenceRepository.findByDefendantAccount_defendantAccountId(defendantAccountId));
         deleteLevel3Data(defendantAccountId);
         deleteLevel2Data(defendantAccountId, impositionIds);
         deleteLevel1Data(defendantAccountId);
@@ -114,7 +116,6 @@ public class DefendantAccountDeletionService {
         defendantTransactionRepository.deleteByDefendantAccountId(defendantAccountId);
 
         // Entities with simple Long defendantAccountId fields
-        committalWarrantProgressRepository.deleteByDefendantAccountId(defendantAccountId);
         fixedPenaltyOffenceRepository.deleteByDefendantAccountId(defendantAccountId);
         paymentCardRequestsRepository.deleteByDefendantAccountId(defendantAccountId);
         noteRepository.deleteByAssociatedRecordId(String.valueOf(defendantAccountId));

@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -12,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -141,7 +143,23 @@ class DraftAccountControllerIntegrationTest extends CommonDraftAccountController
         );
     }
 
+    @Test
+    @JiraStory("PO-2358")
+    @JiraEpic("PO-2355")
+    void patchWithMalformedIdDoesNotPublishPdpoLogs() throws Exception {
+        mockMvc.perform(patch(URL_BASE + "/00000000-0000-0000-0000-000000000000")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("Authorization", userStateStub.getBearerToken())
+                .header("If-Match", "0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validUpdateRequestBody("73", "Publishing Pending", "C")))
+            .andExpect(status().isNotAcceptable());
+
+        verifyNoInteractions(loggingService);
+    }
+
     //CEP5 - Unsupported Content Type for Response (406)
+    @Tag("ExtendedTest")
     @ParameterizedTest(name = "Unsupported accept header returns 406 [{index}]")
     @MethodSource("testCasesWithValidBodiesProvider")
     @JiraStory("PO-2719")
@@ -180,7 +198,7 @@ class DraftAccountControllerIntegrationTest extends CommonDraftAccountController
                 "account_type": "Fine",
                 "defendant_type": "Adult",
                 "originator_name": "%s",
-                "originator_id": %d,
+                "originator_id": "%d",
                 "originator_type": "NEW",
                 "enforcement_court_id": 260000000048,
                 "collection_order_made": true,

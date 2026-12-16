@@ -15,7 +15,7 @@ public final class DraftAccountTestData {
           "account_type": "Fine",
           "defendant_type": "adultOrYouthOnly",
           "originator_name": "Test Court",
-          "originator_id": 101,
+          "originator_id": "101",
           "originator_type": "NEW",
           "enforcement_court_id": 1,
           "payment_card_request": null,

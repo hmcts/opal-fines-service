@@ -63,10 +63,10 @@ public class DeleteInterfaceJobsIntegrationTest extends AbstractIntegrationTest 
     private TillRepository tillRepository;
 
     @Test
-    @DisplayName("PO-2578 - Deletes interface jobs and associated data")
+    @DisplayName("PO-2578 - Deletes interface jobs and associated data, then returns not found on retry")
     @JiraStory("PO-2578")
     @JiraEpic("PO-2468")
-    void shouldDeleteInterfaceJobsAndAssociatedData() throws Exception {
+    void deletesInterfaceJobsAndRejectsRepeatDelete() throws Exception {
         long interfaceJobId1 = 987651L;
         long interfaceJobId2 = 987652L;
         List<Long> interfaceJobIds = List.of(interfaceJobId1, interfaceJobId2);
@@ -92,6 +92,13 @@ public class DeleteInterfaceJobsIntegrationTest extends AbstractIntegrationTest 
         assertThat(interfaceMessageRepository.findAllById(interfaceMessageIds)).isEmpty();
         assertThat(interfaceFileRepository.findAllById(interfaceFileIds)).isEmpty();
         assertThat(interfaceJobRepository.findAllById(interfaceJobIds)).isEmpty();
+
+        mockMvc.perform(delete(URL).queryParam("ids", Long.toString(interfaceJobId1)))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.title").value("Entity Not Found"))
+            .andExpect(jsonPath("$.detail").value("The requested entity could not be found"))
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/entity-not-found"));
     }
 
     @Test
@@ -129,25 +136,6 @@ public class DeleteInterfaceJobsIntegrationTest extends AbstractIntegrationTest 
     void deleteInterfaceJobs_whenIdDoesNotExist_returnsNotFound() throws Exception {
         mockMvc.perform(delete(URL)
                 .queryParam("ids", "-1"))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.title").value("Entity Not Found"))
-            .andExpect(jsonPath("$.detail").value("The requested entity could not be found"))
-            .andExpect(jsonPath("$.status").value(404))
-            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/entity-not-found"));
-    }
-
-    @Test
-    @DisplayName("PO-2578 - Deleting the same interface job twice returns not found on the second call")
-    @JiraStory("PO-2578")
-    @JiraEpic("PO-2468")
-    void deleteInterfaceJobs_whenCalledTwice_returnsNotFoundOnSecondCall() throws Exception {
-        mockMvc.perform(delete(URL)
-                .queryParam("ids", "987651"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$").doesNotExist());
-
-        mockMvc.perform(delete(URL)
-                .queryParam("ids", "987651"))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.title").value("Entity Not Found"))
             .andExpect(jsonPath("$.detail").value("The requested entity could not be found"))
