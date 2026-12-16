@@ -36,3 +36,5 @@ DROP INDEX IF EXISTS enf_enforcer_id_idx;
 
 ALTER TABLE enforcements
     DROP COLUMN IF EXISTS enforcer_id;
+
+COMMENT ON COLUMN enforcements.enforcer_code IS 'The enforcer/process server for this enforcement action';

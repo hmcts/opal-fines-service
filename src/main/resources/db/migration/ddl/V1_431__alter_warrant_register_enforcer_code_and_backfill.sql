@@ -37,3 +37,5 @@ DROP INDEX IF EXISTS wr_enforcer_id_idx;
 ALTER TABLE warrant_register
     ALTER COLUMN enforcer_code SET NOT NULL,
     DROP COLUMN IF EXISTS enforcer_id;
+
+COMMENT ON COLUMN warrant_register.enforcer_code IS 'Code of the enforcer this warrant is allocated to';
