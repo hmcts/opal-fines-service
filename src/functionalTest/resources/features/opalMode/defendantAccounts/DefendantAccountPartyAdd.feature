@@ -10,7 +10,7 @@ Feature: Add a defendant account party
     When I add a non-paying Parent/Guardian to the created defendant account
     Then the add-party response identifies a non-paying Parent/Guardian with a party ID
 
-  # Phone values contain internal spaces: 35 raw characters and 11 digits ignoring spaces.
+  # Phone values contain internal spaces: 30 raw characters and 11 digits ignoring spaces.
   @cleanUpData @ExtendedTest @JIRA-STORY:PO-11195 @JIRA-EPIC:PO-10729
   @JIRA-DEFECT:PO-11950
   Scenario: Add a non-paying Parent/Guardian with visible text fields at their limits
