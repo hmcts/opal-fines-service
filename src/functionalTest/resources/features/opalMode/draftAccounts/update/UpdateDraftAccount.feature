@@ -151,4 +151,4 @@ Feature: Update Draft Accounts
       | account_status   | Publishing Pending |
       | validated_by     | PATCH007           |
       | If-Match         | 0                  |
-    Then the request is rejected as not acceptable
+    Then the request is rejected as bad request
