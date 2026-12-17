@@ -516,9 +516,10 @@ components:
           $ref: './types.yaml#/components/schemas/BigInt'
           description: DB Mapping - defendant_accounts.version_number
         amount:
-          type: number
-          multipleOf: 0.01
-          description: DB Mapping - suspense_transactions.amount. Stored as a negative value.
+          $ref: './types.yaml#/components/schemas/monetaryZeroOrPositive'
+          description: >-
+            DB Mapping - suspense_transactions.amount. Supplied as a non-negative amount; stored with the
+            transaction-specific sign.
         note_text:
           type: string
           description: DB Mapping - notes.note_text
