@@ -32,6 +32,7 @@ import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -86,11 +87,9 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
         result.andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"2\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.creditor_account_id").value(MINOR_CREDITOR_ACCOUNT_ID))
-            .andExpect(jsonPath("$.party_details.party_id").value("99008"))
-            .andExpect(jsonPath("$.party_details.individual_details.surname").value("Updated"))
-            .andExpect(jsonPath("$.address.postcode").value("NW1 1AA"))
-            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+            .andExpect(content().json("""
+                {"creditor_account_id":607}
+                """, true));
 
         CreditorAccountEntity creditorAccount = getCurrentCreditorAccount();
         assertTrue(creditorAccount.isHoldPayout());
@@ -201,8 +200,12 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
                 .addressLine1("99 Updated Road")
                 .postcode("NW1 1AA"))
             .payment(new CreditorAccountPaymentDetailsCommon()
-                .holdPayment(true)
-                .payByBacs(true));
+                .accountName("Creditor Updated")
+                .sortCode("112233")
+                .accountNumber("12345678")
+                .accountReference("MC-REF-01")
+                .payByBacs(true))
+            .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 
     private CreditorAccountEntity getCurrentCreditorAccount() {

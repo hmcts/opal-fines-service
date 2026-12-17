@@ -33,12 +33,14 @@ import uk.gov.hmcts.opal.dto.legacy.search.LegacyMinorCreditorSearchResultsRespo
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
+import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchDefendant;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchResultMinorCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.mapper.MinorCreditorMapper;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.mapper.legacy.MinorCreditorAccountHeaderSummaryResponseLegacyMapper;
@@ -216,6 +218,33 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
         Short businessUnitId
     ) {
         log.info("Legacy :updateMinorCreditorAccount: id={}", minorCreditorAccountId);
+
+        MinorCreditorAccountResponse creditorAccount = getMinorCreditorAccount(minorCreditorAccountId);
+        if (creditorAccount == null) {
+            throw new IllegalStateException("Legacy account lookup returned no account details");
+        }
+
+        if (request.getPartyDetails() == null) {
+            request.setPartyDetails(creditorAccount.getPartyDetails());
+        }
+
+        if (request.getAddress() == null) {
+            request.setAddress(creditorAccount.getAddress());
+        }
+
+        if (request.getPayment() == null) {
+            request.setPayment(CreditorAccountPaymentDetailsCommon.builder().build()
+                .accountName(creditorAccount.getPayment().getAccountName())
+                .sortCode(creditorAccount.getPayment().getSortCode())
+                .accountNumber(creditorAccount.getPayment().getAccountNumber())
+                .accountReference(creditorAccount.getPayment().getAccountReference())
+                .payByBacs(creditorAccount.getPayment().getPayByBacs()));
+        }
+
+        if (request.getPaymentHold() == null) {
+            request.setPaymentHold(PaymentHoldCommon.builder().build().holdPayment(
+                creditorAccount.getPayment().getHoldPayment()));
+        }
 
         LegacyUpdateMinorCreditorAccountRequest legacyRequest =
             updateMinorCreditorAccountRequestMapper.toLegacyUpdateMinorCreditorAccountRequest(

@@ -17,6 +17,7 @@ import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
+import uk.gov.hmcts.opal.exception.UnprocessableException;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
@@ -138,12 +139,18 @@ public class MinorCreditorService {
                 "CreditorAccount", minorCreditorId, "If-Match header is required", null);
         }
 
-        if (request == null
-            || request.getPayment() == null
-            || request.getPayment().getHoldPayment() == null
-            || request.getPartyDetails() == null
-            || request.getAddress() == null) {
-            throw new IllegalArgumentException("Payment, party_details and address groups must be provided");
+        if (request == null || (request.getPartyDetails() == null && request.getAddress() == null
+            && request.getPayment() == null && request.getPaymentHold() == null)) {
+            throw new IllegalArgumentException("At least one update section must be provided");
+        }
+
+        if (request.getPayment() != null && Boolean.TRUE.equals(request.getPayment().getPayByBacs())
+            && (!hasText(request.getPayment().getAccountName()) || !hasText(request.getPayment().getSortCode())
+                || !hasText(request.getPayment().getAccountNumber())
+                || !hasText(request.getPayment().getAccountReference()))) {
+            throw new UnprocessableException(
+                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
+                    + "must be provided and non-blank");
         }
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
@@ -169,8 +176,7 @@ public class MinorCreditorService {
         validateUpdatePermissions(
             userState,
             businessUnitIdShort,
-            request,
-            currentAccount
+            request
         );
 
         String postedBy = userState.getBusinessUnitUserForBusinessUnit(businessUnitIdShort)
@@ -185,98 +191,22 @@ public class MinorCreditorService {
     private void validateUpdatePermissions(
         UserState userState,
         Short businessUnitId,
-        PatchMinorCreditorAccountRequest request,
-        MinorCreditorAccountResponse currentAccount
+        PatchMinorCreditorAccountRequest request
     ) {
-        boolean holdPaymentChanged = !Objects.equals(
-            request.getPayment().getHoldPayment(),
-            currentAccount.getPayment().getHoldPayment()
-        );
-
-        boolean creditorDetailsChanged =
-            haveCreditorDetailsChanged(request, currentAccount);
-
-        if (holdPaymentChanged
-            && !userState.hasBusinessUnitUserWithPermission(
-            businessUnitId,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD)) {
+        if (request.getPaymentHold() != null && !userState.hasBusinessUnitUserWithPermission(
+            businessUnitId, FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD)) {
             throw new PermissionNotAllowedException(
-                businessUnitId,
-                FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
+                businessUnitId, FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
         }
 
-        if (creditorDetailsChanged
-            && !userState.hasBusinessUnitUserWithPermission(
-            businessUnitId,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
+        boolean creditorDetailsIncluded = request.getPartyDetails() != null
+            || request.getAddress() != null
+            || request.getPayment() != null;
+
+        if (creditorDetailsIncluded && !userState.hasBusinessUnitUserWithPermission(
+            businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
             throw new PermissionNotAllowedException(
-                businessUnitId,
-                FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
-        }
-
-        if (!creditorDetailsChanged) {
-            preserveOmittedBankDetails(request, currentAccount);
-        }
-    }
-
-    private boolean haveCreditorDetailsChanged(
-        PatchMinorCreditorAccountRequest request,
-        MinorCreditorAccountResponse currentAccount
-    ) {
-        return !Objects.equals(
-            request.getPartyDetails(),
-            currentAccount.getPartyDetails()
-        ) || !Objects.equals(
-            request.getAddress(),
-            currentAccount.getAddress()
-        ) || !Objects.equals(
-            request.getPayment().getPayByBacs(),
-            currentAccount.getPayment().getPayByBacs()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getAccountName(),
-            currentAccount.getPayment().getAccountName()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getSortCode(),
-            currentAccount.getPayment().getSortCode()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getAccountNumber(),
-            currentAccount.getPayment().getAccountNumber()
-        ) || hasChangedWhenProvided(
-            request.getPayment().getAccountReference(),
-            currentAccount.getPayment().getAccountReference()
-        );
-    }
-
-    private boolean hasChangedWhenProvided(
-        String requestedValue,
-        String currentValue
-    ) {
-        return requestedValue != null
-            && !Objects.equals(requestedValue, currentValue);
-    }
-
-    private void preserveOmittedBankDetails(
-        PatchMinorCreditorAccountRequest request,
-        MinorCreditorAccountResponse currentAccount
-    ) {
-        if (request.getPayment().getAccountName() == null) {
-            request.getPayment().setAccountName(
-                currentAccount.getPayment().getAccountName());
-        }
-
-        if (request.getPayment().getSortCode() == null) {
-            request.getPayment().setSortCode(
-                currentAccount.getPayment().getSortCode());
-        }
-
-        if (request.getPayment().getAccountNumber() == null) {
-            request.getPayment().setAccountNumber(
-                currentAccount.getPayment().getAccountNumber());
-        }
-
-        if (request.getPayment().getAccountReference() == null) {
-            request.getPayment().setAccountReference(
-                currentAccount.getPayment().getAccountReference());
+                businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
     }
 

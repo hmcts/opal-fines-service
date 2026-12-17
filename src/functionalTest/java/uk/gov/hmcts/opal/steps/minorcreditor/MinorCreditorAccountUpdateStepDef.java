@@ -82,22 +82,25 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
         details.put(company ? "organisation_name" : "surname", UPDATED_NAME);
         ((ObjectNode) request.path("address")).put("address_line_1", "99 PDPO Road").put("postcode", "NW1 1AA");
         ((ObjectNode) request.path("payment")).put("account_name", UPDATED_NAME)
-            .put("account_reference", "PDPO-UPDATE").put("hold_payment", true);
+            .put("account_reference", "PDPO-UPDATE");
+        ((ObjectNode) request.path("payment_hold")).put("hold_payment", true);
 
         updateResponse = patchAccount(request, etag);
     }
 
     /**
-     * Verifies the PATCH response and a subsequent GET expose the updated data and existing version increments.
+     * Verifies PATCH returns the account ID and new version ETag, then GET exposes updated details.
      */
-    @Then("the minor creditor update returns the changed details and preserves version behaviour")
+    @Then("the minor creditor update returns its ID and new version ETag, and GET returns the changed details")
     public void assertUpdatedMinorCreditor() {
         assertNotNull(updateResponse, "No minor-creditor update response is available");
         assertEquals(200, updateResponse.statusCode(),
             "Expected minor-creditor update success: " + updateResponse.asString());
         assertTrue(updateResponse.contentType().startsWith("application/json"));
         assertEquals("\"" + initialVersion.add(BigInteger.ONE) + "\"", updateResponse.getHeader(HttpHeaders.ETAG));
-        assertUpdatedDetails(MAPPER.readTree(updateResponse.asString()));
+        JsonNode updatePayload = MAPPER.readTree(updateResponse.asString());
+        assertEquals(1, updatePayload.size(), "Expected only the account ID in PATCH response");
+        assertEquals(accountId.longValue(), updatePayload.path("creditor_account_id").asLong());
 
         Response persisted = getAccount();
         assertEquals("\"" + initialVersion.add(BigInteger.TWO) + "\"", persisted.getHeader(HttpHeaders.ETAG));
@@ -159,7 +162,8 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
             assertEquals(length.intValue(), persisted.at(path).asString().length(), "Changed length at " + path);
         });
         assertEquals(maximumLengthRequest.at("/payment/pay_by_bacs"), persisted.at("/payment/pay_by_bacs"));
-        assertEquals(maximumLengthRequest.at("/payment/hold_payment"), persisted.at("/payment/hold_payment"));
+        assertEquals(maximumLengthRequest.at("/payment_hold/hold_payment"),
+            persisted.at("/payment/hold_payment"));
     }
 
     /**
@@ -211,6 +215,9 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
             assertTrue(account.path(field).isObject(), "Expected minor-creditor response group: " + field);
             request.set(field, account.path(field).deepCopy());
         }
+        JsonNode payment = request.path("payment");
+        request.putObject("payment_hold").set("hold_payment", payment.path("hold_payment").deepCopy());
+        ((ObjectNode) payment).remove("hold_payment");
         return request;
     }
 

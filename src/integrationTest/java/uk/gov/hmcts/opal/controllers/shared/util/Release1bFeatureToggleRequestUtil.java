@@ -336,8 +336,10 @@ public final class Release1bFeatureToggleRequestUtil {
                         "postcode": "NW1 1AA"
                       },
                       "payment": {
-                        "hold_payment": true,
                         "pay_by_bacs": true
+                      },
+                      "payment_hold": {
+                        "hold_payment": true
                       }
                     }
                     """)

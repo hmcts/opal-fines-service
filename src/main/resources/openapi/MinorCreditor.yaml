@@ -35,7 +35,7 @@ paths:
             ETag:
               description: Version of the minor creditor account. DB Mapping - creditor_accounts.version
               schema:
-                $ref: "./types.yaml#/components/schemas/BigInt"
+                type: string
           content:
             application/json:
               schema:
@@ -99,22 +99,22 @@ paths:
             type: string
           required: true
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               additionalProperties: false
               type: object
-              required:
-                - party_details
-                - address
-                - payment
               properties:
                 party_details:
                   $ref: './common.yaml#/components/schemas/partyDetails'
                 address:
                   $ref: './common.yaml#/components/schemas/addressDetails'
                 payment:
+                  description: When pay_by_bacs is true, account_name, sort_code, account_number, and account_reference are required and must be non-blank.
                   $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
+                payment_hold:
+                  $ref: './common.yaml#/components/schemas/paymentHold'
       responses:
         '200':
           description: OK
@@ -126,9 +126,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/minorCreditorAccountResponse"
+                $ref: "#/components/schemas/minorCreditorAccountUpdateResponse"
         400:
           description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        422:
+          description: Unprocessable content
           content:
             application/json+problem:
               schema:
@@ -561,6 +567,15 @@ components:
                   description: DB Mapping - creditor_accounts.hold_payout
               required:
                 - hold_payment
+    minorCreditorAccountUpdateResponse:
+      title: Minor Creditor Account Update Response
+      additionalProperties: false
+      type: object
+      required:
+        - creditor_account_id
+      properties:
+        creditor_account_id:
+          $ref: "./types.yaml#/components/schemas/BigInt"
     MinorCreditorSearchRequest:
       title: Post Minor Creditor Accounts Search Request
       type: object
