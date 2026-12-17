@@ -144,6 +144,8 @@ class CashTillReportGenerationIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @JiraStory("PO-11364")
+    @JiraEpic("PO-11360")
     void generateReportData_mapsCourtFeePaymentWithoutFailure() {
         BusinessUnitEntity businessUnit = businessUnitRepository.findAll().stream().findFirst().orElseThrow();
         TillEntity till = tillRepository.saveAndFlush(TillEntity.builder()
