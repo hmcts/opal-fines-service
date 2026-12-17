@@ -257,9 +257,9 @@ class CashTillReportServiceTest {
     }
 
     @Test
-    void generateReportData_whenDestinationTypeIsUnsupported_throwsException() {
+    void generateReportData_whenDestinationTypeIsCourtFee_mapsToMiscellaneousDestination() {
         TillEntity till = till();
-        PaymentInEntity payment = defendantPayment();
+        PaymentInEntity payment = miscellaneousPayment();
         payment.setDestinationType(DestinationType.C);
         ReportInstanceEntity reportInstance = reportInstance("""
             {"till_id":321}
@@ -267,12 +267,30 @@ class CashTillReportServiceTest {
 
         when(tillRepository.findById(321L)).thenReturn(Optional.of(till));
         when(paymentInRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(payment));
-        when(defendantAccountRepository.findAllByDefendantAccountIdIn(List.of(11L)))
-            .thenReturn(List.of(defendantAccount()));
+        when(miscellaneousAccountRepository.findAllByMiscellaneousAccountIdIn(List.of(22L)))
+            .thenReturn(List.of(miscellaneousAccount()));
+
+        CashTillReportData reportData = service.generateReportData(reportInstance);
+
+        assertThat(reportData.getRows()).singleElement().satisfies(row ->
+            assertThat(row.getDestinationType()).isEqualTo(CashTillDestinationType.SA));
+    }
+
+    @Test
+    void generateReportData_whenDestinationTypeIsNull_throwsException() {
+        TillEntity till = till();
+        PaymentInEntity payment = miscellaneousPayment();
+        payment.setDestinationType(null);
+        ReportInstanceEntity reportInstance = reportInstance("""
+            {"till_id":321}
+            """);
+
+        when(tillRepository.findById(321L)).thenReturn(Optional.of(till));
+        when(paymentInRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(payment));
 
         assertThatThrownBy(() -> service.generateReportData(reportInstance))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Unsupported Cash Till destination type: C");
+            .hasMessage("Unsupported Cash Till destination type: null");
     }
 
     @Test
