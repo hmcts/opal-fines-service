@@ -1,6 +1,13 @@
 @Opal @JIRA-LABEL:account-enquiry
 Feature: Defendant Account Enforcements
 
+  @R1BDrop1 @DefendantEnforcementStatusErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Defendant account enforcement status returns 404 for an unknown account
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I request enforcement status for a non-existent defendant account
+    Then the request is rejected with status 404
+    And the enforcement status response is an entity not found problem
+
   @ExcludeFromDemoNightlyAsNotLegacy
   @R1BDrop1 @cleanUpData @JIRA-STORY:PO-1854 @JIRA-EPIC:PO-1675 @JIRA-TEST-KEY:PO-5620
   Scenario: An enforcement override can be applied to an enforceable defendant account
