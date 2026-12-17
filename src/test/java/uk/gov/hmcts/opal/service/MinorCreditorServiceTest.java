@@ -792,6 +792,8 @@ class MinorCreditorServiceTest {
             PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         PatchMinorCreditorAccountRequest request = validPatchRequest();
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(true));
         when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
             any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
 
