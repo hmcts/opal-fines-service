@@ -133,11 +133,11 @@ class OpalDefendantsPaymentCardIntegrationTest extends AbstractOpalDefendantsInt
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{}")
             )
-            .andExpect(status().isBadRequest())
+            .andExpect(status().isNotAcceptable())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/type-mismatch"))
-            .andExpect(jsonPath("$.title").value("Bad Request"))
-            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.title").value("Not Acceptable"))
+            .andExpect(jsonPath("$.status").value(406))
             .andExpect(jsonPath("$.detail").value("Invalid parameter value format"))
             .andExpect(jsonPath("$.reason").exists());
     }

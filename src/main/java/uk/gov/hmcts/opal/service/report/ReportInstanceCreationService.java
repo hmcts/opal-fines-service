@@ -22,8 +22,7 @@ public class ReportInstanceCreationService {
     public CreateReportInstanceResponseReports createReportInstance(CreateReportInstanceRequestReports request) {
         UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
         validateCreateReportInstanceRequest(request, userState);
-        return genericReportService.addReportInstance(request, userState.getUserId(), userState.getUsername(), true);
-        return genericReportService.addReportInstance(request, userState.getUserId(), userState.getDisplayName(), true);
+        return genericReportService.addReportInstance(request, userState.getUserId(), userState.getName(), true);
     }
 
     private void validateCreateReportInstanceRequest(CreateReportInstanceRequestReports request,

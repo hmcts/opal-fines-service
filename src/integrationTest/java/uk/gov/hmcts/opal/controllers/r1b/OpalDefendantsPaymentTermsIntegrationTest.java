@@ -53,7 +53,7 @@ class OpalDefendantsPaymentTermsIntegrationTest extends AbstractOpalDefendantsIn
         account.setLastEnforcement("FEES");
         defendantAccountRepository.saveAndFlush(account);
 
-        authorise((short) 78, FinesPermission.AMEND_PAYMENT_TERMS);
+        authorise((short) 78, PermissionV2.AMEND_PAYMENT_TERMS);
         HttpHeaders headers = authorisedHeaders(userStateStub.getBearerToken(), "78", "\"" + versionFor(78L) + "\"");
         String request = """
             {

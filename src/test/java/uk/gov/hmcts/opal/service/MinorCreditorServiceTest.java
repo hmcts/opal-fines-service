@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -95,7 +96,7 @@ class MinorCreditorServiceTest {
                 .creditorAccountId("101").organisation(false).surname("SearchCreditor").build())).build();
 
         when(minorCreditorSearchProxy.searchMinorCreditors(any())).thenReturn(minorCreditorAccountsSearchResponse);
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         // Act
         MinorCreditorAccountsSearchResponse result = minorCreditorService
@@ -113,7 +114,7 @@ class MinorCreditorServiceTest {
     @Test
     void searchLoggingFailurePropagates() {
         MinorCreditorAccountsSearchResponse response = MinorCreditorAccountsSearchResponse.builder().count(1).build();
-        UserStateV2 userState = UserStateUtil.allPermissionV2User();
+        UserStateV2 userState = UserStateUtil.allPermissionsUser();
         PdplLoggingException failure = new PdplLoggingException("Queue unavailable");
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.searchMinorCreditors(any())).thenReturn(response);
@@ -125,7 +126,7 @@ class MinorCreditorServiceTest {
 
     @Test
     void failedSearchDoesNotLog() {
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
         when(minorCreditorSearchProxy.searchMinorCreditors(any()))
             .thenThrow(new IllegalStateException("Search failed"));
 
@@ -137,7 +138,7 @@ class MinorCreditorServiceTest {
 
     @Test
     void invalidSearchDoesNotSearchOrLog() {
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
         MinorCreditorSearchRequest request = MinorCreditorSearchRequest.builder()
             .accountNumber("12345678")
             .creditor(MinorCreditorAccountSearchCreditor.builder().surname("Smith").build())
@@ -155,7 +156,7 @@ class MinorCreditorServiceTest {
         MinorCreditorAccountHeaderSummaryResponse response = new MinorCreditorAccountHeaderSummaryResponse();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         // Act
         MinorCreditorAccountHeaderSummaryResponse result =
@@ -193,7 +194,7 @@ class MinorCreditorServiceTest {
             .build();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         minorCreditorService.getMinorCreditorAccountHeaderSummary(id);
 
@@ -210,13 +211,13 @@ class MinorCreditorServiceTest {
             .build();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         minorCreditorService.getMinorCreditorAccountHeaderSummary(id);
 
         verify(minorCreditorSearchProxy).getHeaderSummary(id);
         verify(minorCreditorSummaryPdplLoggingService).logIndividualMinorCreditorSummary(123L,
-            UserStateUtil.allPermissionV2User(), response);
+            UserStateUtil.allPermissionsUser(), response);
     }
 
     @Test
@@ -229,9 +230,9 @@ class MinorCreditorServiceTest {
             .build();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
         doThrow(new PdplLoggingException("BOOM")).when(minorCreditorSummaryPdplLoggingService)
-            .logIndividualMinorCreditorSummary(123L, UserStateUtil.allPermissionV2User(), response);
+            .logIndividualMinorCreditorSummary(123L, UserStateUtil.allPermissionsUser(), response);
 
         assertThatThrownBy(() -> minorCreditorService.getMinorCreditorAccountHeaderSummary(id))
             .isInstanceOf(PdplLoggingException.class)
@@ -407,10 +408,10 @@ class MinorCreditorServiceTest {
         assertNotNull(result);
         assertNotNull(result.getPayment());
         assertEquals(true, result.getPayment().getPayByBacs());
-        assertEquals(null, result.getPayment().getSortCode());
-        assertEquals(null, result.getPayment().getAccountNumber());
-        assertEquals(null, result.getPayment().getAccountName());
-        assertEquals(null, result.getPayment().getAccountReference());
+        assertNull(result.getPayment().getSortCode());
+        assertNull(result.getPayment().getAccountNumber());
+        assertNull(result.getPayment().getAccountName());
+        assertNull(result.getPayment().getAccountReference());
         assertEquals(false, result.getPayment().getHoldPayment());
     }
 
@@ -463,10 +464,10 @@ class MinorCreditorServiceTest {
         assertNotNull(result);
         assertNotNull(result.getPayment());
         assertEquals(true, result.getPayment().getPayByBacs());
-        assertEquals(null, result.getPayment().getSortCode());
-        assertEquals(null, result.getPayment().getAccountNumber());
-        assertEquals(null, result.getPayment().getAccountName());
-        assertEquals(null, result.getPayment().getAccountReference());
+        assertNull(result.getPayment().getSortCode());
+        assertNull(result.getPayment().getAccountNumber());
+        assertNull(result.getPayment().getAccountName());
+        assertNull(result.getPayment().getAccountReference());
         assertEquals(false, result.getPayment().getHoldPayment());
     }
 
@@ -492,10 +493,10 @@ class MinorCreditorServiceTest {
         assertNotNull(result);
         assertNotNull(result.getPayment());
         assertEquals(true, result.getPayment().getPayByBacs());
-        assertEquals(null, result.getPayment().getSortCode());
-        assertEquals(null, result.getPayment().getAccountNumber());
-        assertEquals(null, result.getPayment().getAccountName());
-        assertEquals(null, result.getPayment().getAccountReference());
+        assertNull(result.getPayment().getSortCode());
+        assertNull(result.getPayment().getAccountNumber());
+        assertNull(result.getPayment().getAccountName());
+        assertNull(result.getPayment().getAccountReference());
         assertEquals(false, result.getPayment().getHoldPayment());
     }
 
@@ -506,7 +507,7 @@ class MinorCreditorServiceTest {
         MinorCreditorAccountAtAGlanceResponse response = new MinorCreditorAccountAtAGlanceResponse();
 
         when(minorCreditorSearchProxy.getMinorCreditorAtAGlance(id)).thenReturn(response);
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionV2User());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         // Act
         MinorCreditorAccountAtAGlanceResponse result =
@@ -636,8 +637,7 @@ class MinorCreditorServiceTest {
         );
 
         assertThat(ex.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
-        assertThat(ex.getBusinessUnitId()).isEqualTo(null);
-
+        assertThat(ex.getBusinessUnitId()).isNull();
     }
 
     @Test
@@ -687,11 +687,13 @@ class MinorCreditorServiceTest {
             PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD,
             PermissionV2.VIEW_CREDITOR_BACS);
 
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        MinorCreditorAccountResponse currentAccount =
+            currentMinorCreditorAccount(true);
+
         PatchMinorCreditorAccountRequest request =
             creditorDetailsPatchRequest(true);
 
-        when(userStateService.getUserStateV1FromSecurityContext())
+        when(userStateService.getUserStateFromSecurityContext())
             .thenReturn(userState);
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
@@ -709,8 +711,8 @@ class MinorCreditorServiceTest {
         );
 
         // Assert
-        assertThat(ex.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
-        assertThat(ex.getBusinessUnitId()).isEqualTo((short) 10);
+        assertThat(exception.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        assertThat(exception.getBusinessUnitId()).isEqualTo((short) 10);
         assertThat(exception.getPermission())
             .containsExactly(
                 PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
@@ -830,39 +832,6 @@ class MinorCreditorServiceTest {
             eq(1L), any(), eq(BigInteger.ONE), any(), any(), eq((short) 10)
         );
     }
-    
-    void updateMinorCreditorAccount_holdChangeWithoutPaymentHoldPermission_throwsPermissionNotAllowed() {
-        UserStateV2 userState = UserStateUtil.permissionUser(
-            (short) 10,
-            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
-        );
-        MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
-        PatchMinorCreditorAccountRequest request = holdOnlyPatchRequest(true);
-
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
-            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
-        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
-
-        PermissionNotAllowedException exception = assertThrows(
-            PermissionNotAllowedException.class,
-            () -> minorCreditorService.updateMinorCreditorAccount(
-                1L,
-                request,
-                BigInteger.ONE,
-                "10"
-            )
-        );
-
-        assertThat(exception.getPermission())
-            .containsExactly(PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD);
-        assertThat(exception.getBusinessUnitId()).isEqualTo((short) 10);
-
-        verify(minorCreditorSearchProxy, never()).updateMinorCreditorAccount(
-            any(), any(), any(), any(), any(), any()
-        );
-    }
 
     @Test
     void updateMinorCreditorAccount_permissionInDifferentBusinessUnit_throwsPermissionNotAllowed() {
@@ -965,19 +934,6 @@ class MinorCreditorServiceTest {
     }
 
     private PatchMinorCreditorAccountRequest validPatchRequest() {
-        return new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
-            .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon()
-                         .holdPayment(true)
-                         .payByBacs(true)
-                         .accountName("Account Name")
-                         .sortCode("112233")
-                         .accountNumber("12345678")
-                         .accountReference("PAY-REF"));
-    }
-
-    private PatchMinorCreditorAccountRequest unchangedHoldPatchRequest() {
         return new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())

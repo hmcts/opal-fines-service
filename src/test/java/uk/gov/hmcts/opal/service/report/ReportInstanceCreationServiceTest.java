@@ -49,7 +49,7 @@ class ReportInstanceCreationServiceTest {
 
         when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(userState.getUserId()).thenReturn(USER_ID);
-        when(userState.getUsername()).thenReturn("test-user");
+        when(userState.getName()).thenReturn("test-user");
         when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(DomainBusinessUnitUsersV2.builder()
             .businessUnitUsers(List.of(businessUnitUser)).build());
         when(businessUnitUser.getBusinessUnitId()).thenReturn((short) 1);

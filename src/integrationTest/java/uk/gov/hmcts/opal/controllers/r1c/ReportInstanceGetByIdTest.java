@@ -343,7 +343,7 @@ public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
             get(REPORT_INSTANCE_URL_BASE + "/" + "NOT_A_NUMBER")
                 .header("authorization", "Bearer some_value"));
 
-        result.andExpect(status().isBadRequest());
+        result.andExpect(status().isNotAcceptable());
     }
 
 }

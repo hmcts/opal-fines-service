@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
@@ -155,12 +154,18 @@ public class MinorCreditorService {
                 (Short) null,
                 PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
-        short businessUnitIdShort = Short.parseShort(businessUnitId);
-        if (!userState.hasBusinessUnitUserWithPermission(businessUnitIdShort,
-            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
+        Short requestedBusinessUnitId = Short.valueOf(businessUnitId);
+
+        MinorCreditorAccountResponse currentAccount =
+            minorCreditorSearchProxy.getMinorCreditorAccount(minorCreditorId);
+
+        Short businessUnitIdShort = currentAccount.getBusinessUnitId();
+
+        if (businessUnitIdShort == null
+            || !Objects.equals(requestedBusinessUnitId, businessUnitIdShort)) {
             throw new PermissionNotAllowedException(
                 requestedBusinessUnitId,
-                FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+                PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
 
         validateUpdatePermissions(
@@ -196,19 +201,19 @@ public class MinorCreditorService {
         if (holdPaymentChanged
             && !userState.hasBusinessUnitUserWithPermission(
             businessUnitId,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD)) {
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD)) {
             throw new PermissionNotAllowedException(
                 businessUnitId,
-                FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
+                PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD);
         }
 
         if (creditorDetailsChanged
             && !userState.hasBusinessUnitUserWithPermission(
             businessUnitId,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
             throw new PermissionNotAllowedException(
                 businessUnitId,
-                FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+                PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
 
         if (!creditorDetailsChanged) {
