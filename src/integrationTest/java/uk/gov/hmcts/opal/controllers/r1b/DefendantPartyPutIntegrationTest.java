@@ -29,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -1111,6 +1112,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
 
 
         @Test
+        @Tag("ExtendedTest")
         @DisplayName("OPAL: PUT Replace DAP – Company name and address changes creates multiple amendments.")
         @JiraStory("PO-2471")
         @JiraEpic("PO-1970")
@@ -1444,6 +1446,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         }
 
         @Test
+        @Tag("ExtendedTest")
         @DisplayName("OPAL: PUT Replace DAP – Name and date of birth change creates two amendments.")
         @JiraStory("PO-2471")
         @JiraEpic("PO-1970")
@@ -1510,6 +1513,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         }
 
         @Test
+        @Tag("ExtendedTest")
         @DisplayName("OPAL: PUT Replace DAP – Name plus alias changes creates multiple amendments.")
         @JiraStory("PO-2471")
         @JiraEpic("PO-1970")
@@ -1579,6 +1583,7 @@ class DefendantPartyPutIntegrationTest extends AbstractOpalDefendantsIntegration
         }
 
         @Test
+        @Tag("ExtendedTest")
         @DisplayName("OPAL: PUT Replace DAP – Name and address changes creates multiple amendments.")
         @JiraStory("PO-2471")
         @JiraEpic("PO-1970")

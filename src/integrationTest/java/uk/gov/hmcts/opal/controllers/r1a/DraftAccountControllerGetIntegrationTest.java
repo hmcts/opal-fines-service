@@ -21,7 +21,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -40,6 +43,25 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Slf4j(topic = "opal.DraftAccountControllerGetIntegrationTest")
 @DisplayName("DraftAccountControllerGetIntegrationTest")
 class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControllerIntegrationTest {
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-2361")
+    @JiraEpic("PO-2355")
+    void listAuditQueueFailureReturnsServiceUnavailable(boolean raisesError) throws Exception {
+        if (raisesError) {
+            when(loggingService.personalDataAccessLogAsync(any())).thenThrow(new IllegalStateException("Unavailable"));
+        } else {
+            when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+        }
+
+        mockMvc.perform(get(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.status").value(503));
+    }
 
     @Test
     @DisplayName("Get Draft Account by ID [@PO-973, @PO-559]")
@@ -315,6 +337,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         verify(loggingService, times(0)).personalDataAccessLogAsync(any());
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param business unit [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -345,6 +368,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Params for status dates from and to")
     @JiraStory("PO-946")
@@ -378,6 +402,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param status [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -396,7 +421,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         log.info(":testGetDraftAccountsSummaries_paramStatus: body:\n" + ToJsonString.toPrettyJson(body));
 
         resultActions.andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.count").value(1))
+            .andExpect(jsonPath("$.count").value(2))
             .andExpect(jsonPath("$.summaries[0].draft_account_id").value(3))
             .andExpect(jsonPath("$.summaries[0].business_unit_id").value(73))
             .andExpect(jsonPath("$.summaries[0].account_type")
@@ -407,6 +432,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param submitted by [@PO-973, @PO-606]")
     @JiraStory("PO-973")
@@ -436,6 +462,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get draft accounts summaries - Param not submitted by [@PO-973, @PO-832]")
     @JiraStory("PO-973")
@@ -540,17 +567,20 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
             + ToJsonString.toPrettyJson(body));
 
         resultActions.andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.count").value(3))
+            .andExpect(jsonPath("$.count").value(5))
             .andExpect(jsonPath("$.summaries[0].draft_account_id").value(1))
             .andExpect(jsonPath("$.summaries[0].business_unit_id").value(77))
             .andExpect(jsonPath("$.summaries[1].draft_account_id").value(2))
             .andExpect(jsonPath("$.summaries[1].business_unit_id").value(77))
             .andExpect(jsonPath("$.summaries[2].draft_account_id").value(3))
-            .andExpect(jsonPath("$.summaries[2].business_unit_id").value(73));
+            .andExpect(jsonPath("$.summaries[2].business_unit_id").value(73))
+            .andExpect(jsonPath("$.summaries[4].draft_account_id").value(106))
+            .andExpect(jsonPath("$.summaries[4].business_unit_id").value(77));
 
         jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
+    @Tag("ExtendedTest")
     @Test
     @DisplayName("Get Draft Account : Deterministic GET results include originator type")
     @JiraStory("PO-2749")
@@ -742,6 +772,68 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
                 "Invalid arguments were provided in the request",
                 "https://hmcts.gov.uk/problems/illegal-argument"
             ));
+    }
+
+    @Test
+    @DisplayName("Get Draft Account by ID returns Publishing Failure Resolved entity")
+    @JiraStory("PO-10673")
+    @JiraEpic("PO-7462")
+    void testGetDraftAccountById_success_fetchesPublishFailedResolvedStatus() throws Exception {
+
+        ResultActions resultActions = mockMvc.perform(get(URL_BASE + "/106")
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .header("authorization", userStateStub.getBearerToken()));
+
+        String body = resultActions.andReturn().getResponse().getContentAsString();
+        log.info(":testGetDraftAccountById_success: Response body:\n" + ToJsonString.toPrettyJson(body));
+
+        resultActions.andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(header().string("ETag", "\"0\""))
+            .andExpect(jsonPath("$.draft_account_id").value(106))
+            .andExpect(jsonPath("$.business_unit_id").value(77))
+            .andExpect(jsonPath("$.account_type").value("Fixed Penalty"))
+            .andExpect(jsonPath("$.submitted_by").value("user_005"))
+            .andExpect(jsonPath("$.account_status").value("Publishing Failure Resolved"))
+            .andExpect(jsonPath("$.account_status_date").value("2024-12-10T16:27:01.023126Z"))
+            .andExpect(jsonPath("$.submitted_by_name").value("John Smith"))
+            .andExpect(jsonPath("$.account.originator_type").value("NEW"))
+            .andExpect(jsonPath("$.version_number").doesNotExist())
+            .andExpect(jsonPath("$.status_message").doesNotExist())
+            .andExpect(jsonPath("$.validated_by_name").doesNotExist());
+
+        jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNT_RESPONSE);
+    }
+
+    @Test
+    @DisplayName("Get draft accounts summaries - returns entity with Publishing Failure Resolved status")
+    @JiraStory("PO-10673")
+    @JiraEpic("PO-7462")
+    void testGetDraftAccountsSummaries_returnsPublishingFailureResolved() throws Exception {
+        ResultActions resultActions = mockMvc.perform(get(URL_BASE)
+            .param("status", "Publishing Failure Resolved")
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .header("authorization", userStateStub.getBearerToken())
+            .contentType(MediaType.APPLICATION_JSON));
+
+        String body = resultActions.andReturn().getResponse().getContentAsString();
+        log.info(":testGetDraftAccountsSummaries_noParams: body:\n" + ToJsonString.toPrettyJson(body));
+        JsonNode response = objectMapper.readTree(body);
+        int count = response.get("count").asInt();
+        int summariesSize = response.withArray("summaries").size();
+
+        resultActions.andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.count").value(1))
+            .andExpect(jsonPath("$.summaries[0].draft_account_id").value(106))
+            .andExpect(jsonPath("$.summaries[0].business_unit_id").value(77))
+            .andExpect(jsonPath("$.summaries[0].submitted_by").value("user_005"))
+            .andExpect(jsonPath("$.summaries[0].account_status")
+                .value("Publishing Failure Resolved"))
+            .andExpect(jsonPath("$.summaries[0].version_number").value(0));
+
+        assertEquals(count, summariesSize);
+        jsonSchemaValidationService.validateOrError(body, GET_DRAFT_ACCOUNTS_RESPONSE);
     }
 
 }

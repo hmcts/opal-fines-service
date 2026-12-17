@@ -63,11 +63,11 @@ import uk.gov.hmcts.opal.dto.legacy.LegacyUpdateDefendantAccountResponse;
 import uk.gov.hmcts.opal.dto.legacy.ResultResponsesLegacy;
 import uk.gov.hmcts.opal.dto.legacy.common.CourtReference;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
-import uk.gov.hmcts.opal.dto.legacy.common.LjaReference;
+import uk.gov.hmcts.opal.dto.legacy.common.LegacyLjaReference;
 import uk.gov.hmcts.opal.dto.legacy.common.ResultReference;
 import uk.gov.hmcts.opal.dto.search.AccountSearchDto;
 import uk.gov.hmcts.opal.dto.search.DefendantAccountSearchResultsDto;
-import uk.gov.hmcts.opal.entity.result.ResultEntity;
+import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.exception.DefendantAccountNotFoundException;
 import uk.gov.hmcts.opal.generated.model.AccountStatusReferenceCommon;
 import uk.gov.hmcts.opal.generated.model.AccountStatusReferenceCommon.AccountStatusCodeEnum;
@@ -104,11 +104,10 @@ import uk.gov.hmcts.opal.mapper.legacy.DefendantAccountHistoryLegacyResponseMapp
 import uk.gov.hmcts.opal.mapper.legacy.LegacyConsolidatedAccountMapper;
 import uk.gov.hmcts.opal.mapper.legacy.LegacyUpdateDefendantAccountResponseMapper;
 import uk.gov.hmcts.opal.mapper.request.UpdateDefendantAccountRequestMapper;
-import uk.gov.hmcts.opal.repository.ResultRepository;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.jpa.SpecificationUtils;
 import uk.gov.hmcts.opal.service.iface.DefendantAccountServiceInterface;
 import uk.gov.hmcts.opal.service.opal.CourtService;
-import uk.gov.hmcts.opal.service.opal.LocalJusticeAreaService;
 import uk.gov.hmcts.opal.service.opal.history.HistoryItemOrderingService;
 import uk.gov.hmcts.opal.util.FeatureFlags;
 
@@ -140,11 +139,11 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
     private final GatewayService gatewayService;
     private final LegacyGatewayProperties legacyGatewayProperties;
     private final CourtService courtService;
-    private final LocalJusticeAreaService ljaService;
+    private final LegacyLocalJusticeAreaService legacyLocalJusticeAreaService;
     private final HistoryItemOrderingService historyItemOrderingService;
     private final LegacyBusinessUnitCodeResolver legacyBusinessUnitCodeResolver;
 
-    private final ResultRepository resultRepository;
+    private final ResultLegacyRepository resultRepository;
 
     private final FeatureToggleApi featureToggleApi;
 
@@ -158,27 +157,51 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
         log.debug(":getHeaderSummary: id: {}", defendantAccountId);
 
         try {
-
-            Response<LegacyGetDefendantAccountHeaderSummaryResponse> response = gatewayService.postToGateway(
-                GET_HEADER_SUMMARY, LegacyGetDefendantAccountHeaderSummaryResponse.class,
-                createGetDefendantAccountRequest(defendantAccountId.toString()), null
-            );
-
-            if (response.hasErrorResponse() && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
-                response.responseEntity.getErrorResponse().getErrorCode())) {
-                throw new DefendantAccountNotFoundException(defendantAccountId);
-            }
-            checkResponseForError(response, "getHeaderSummary");
-            // TODO: Add XSD validation of the XML response
-
-
-            return toHeaderSumaryDto(response.responseEntity);
+            return toHeaderSumaryDto(retrieveHeaderSummary(defendantAccountId));
 
         } catch (RuntimeException e) {
             log.error(":getHeaderSummary: problem with call to Legacy: {}", e.getClass().getName());
             log.error(":getHeaderSummary:", e);
             throw e;
         }
+    }
+
+    public BigDecimal getAccountBalanceForPaymentCardRequest(Long defendantAccountId) {
+        LegacyGetDefendantAccountHeaderSummaryResponse response = retrieveHeaderSummary(defendantAccountId);
+        String accountBalance = Optional.ofNullable(response)
+            .map(LegacyGetDefendantAccountHeaderSummaryResponse::getPaymentStateSummary)
+            .map(paymentStateSummary -> paymentStateSummary.getAccountBalance())
+            .orElse(null);
+
+        if (accountBalance == null || accountBalance.isBlank()) {
+            throw createGatewayException(HttpStatus.BAD_GATEWAY,
+                "Legacy account header summary has no account balance", null, null);
+        }
+
+        try {
+            return new BigDecimal(accountBalance.trim());
+        } catch (NumberFormatException exception) {
+            IllegalArgumentException invalidBalance = new IllegalArgumentException(
+                "Legacy account header summary has an invalid account balance", exception);
+            throw createGatewayException(HttpStatus.BAD_GATEWAY,
+                "Legacy account header summary has an invalid account balance", null, invalidBalance);
+        }
+    }
+
+    private LegacyGetDefendantAccountHeaderSummaryResponse retrieveHeaderSummary(Long defendantAccountId) {
+        Response<LegacyGetDefendantAccountHeaderSummaryResponse> response = gatewayService.postToGateway(
+            GET_HEADER_SUMMARY, LegacyGetDefendantAccountHeaderSummaryResponse.class,
+            createGetDefendantAccountRequest(defendantAccountId.toString()), null
+        );
+
+        if (response.hasErrorResponse() && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
+            response.responseEntity.getErrorResponse().getErrorCode())) {
+            throw new DefendantAccountNotFoundException(defendantAccountId);
+        }
+
+        checkResponseForError(response, "getHeaderSummary");
+        // TODO: Add XSD validation of the XML response
+        return response.responseEntity;
     }
 
     @Override
@@ -1026,8 +1049,9 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
             .map(eo -> eo.getLja()).ifPresent(this::populateLjaCode);
     }
 
-    private void populateLjaCode(LjaReference ljaRef) {
-        ljaRef.setLjaCode(ljaService.getLocalJusticeAreaById(ljaRef.getLjaId()).getLjaCode());
+    private void populateLjaCode(LegacyLjaReference ljaRef) {
+        ljaRef.setLjaCode(legacyLocalJusticeAreaService.getLocalJusticeAreaEntityById(ljaRef.getLjaId())
+            .getLjaCode());
     }
 
     private String toWelshSpeaking(String welshSpeaking) {
@@ -1047,7 +1071,7 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
     private String retrieveEnforcementNextPermittedActions(LegacyGetDefendantAccountEnforcementStatusResponse status) {
         return getEnforcementActionResultId(status)
             .flatMap(resultRepository::findById)
-            .map(ResultEntity::getEnfNextPermittedActions)
+            .map(ResultLegacyEntity::getEnfNextPermittedActions)
             .orElse(null);
     }
 

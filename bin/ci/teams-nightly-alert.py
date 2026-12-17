@@ -24,7 +24,7 @@ RESULT_MESSAGE = {
 }
 
 
-def card_for(number, result, sha):
+def card_for(number, result, sha, duration_seconds=None):
     """Show the nightly result and direct links to that Jenkins build."""
     colour = "good" if result == "SUCCESS" else "attention" if result == "FAILURE" else "warning"
     icon = "🟢" if result == "SUCCESS" else "🔴" if result == "FAILURE" else "🟠"
@@ -32,7 +32,7 @@ def card_for(number, result, sha):
     if sha:
         actions.append(commit_action("opal-fines-service", sha))
     heading = f"{icon} Fines Service nightly · #{number} · {result}"
-    return make_card(heading, RESULT_MESSAGE[result], colour, actions)
+    return make_card(heading, RESULT_MESSAGE[result], colour, actions, duration_seconds=duration_seconds)
 
 
 def main():
@@ -48,7 +48,12 @@ def main():
     sha = os.environ.get("BUILD_SHA", "")
     if sha and not re.fullmatch(r"[0-9a-f]{40}", sha):
         sys.exit("Nightly build SHA is invalid.")
-    card = card_for(match.group(1), result, sha)
+    try:
+        duration_ms = int(os.environ.get("BUILD_DURATION_MS") or "")
+    except ValueError:
+        duration_ms = -1
+    duration_seconds = duration_ms // 1000 if duration_ms >= 0 else None
+    card = card_for(match.group(1), result, sha, duration_seconds)
     send_card(card, webhook)
 
 

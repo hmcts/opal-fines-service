@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.PSQLState;
@@ -52,6 +53,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     OpalGlobalExceptionHandler.class,
     GlobalExceptionIntegrationTest.ThrowingController.class
 })
+@Tag("ExtendedTest")
 public class GlobalExceptionIntegrationTest extends AbstractWebMvcIntegrationTest {
 
     private static final String AUTHORIZATION = "Bearer integration-test-token";

@@ -163,7 +163,10 @@ public class DraftAccountRequestFactory {
 
         String originatorId = dataToPost.get("account_originator_id");
         if (dataExists(originatorId)) {
-            accountObject.put("originator_id", Long.parseLong(originatorId));
+            boolean prosecutorCode = ("Fixed Penalty".equals(accountType)
+                && ("FP".equals(originatorType) || "TFO".equals(originatorType)))
+                || ("Conditional Caution".equals(accountType) && "NEW".equals(originatorType));
+            accountObject.put("originator_id", prosecutorCode ? originatorId : Long.parseLong(originatorId));
         }
 
         String enforcementCourtId = dataToPost.get("account_enforcement_court_id");

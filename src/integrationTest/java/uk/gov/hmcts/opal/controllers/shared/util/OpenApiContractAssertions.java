@@ -3,11 +3,11 @@ package uk.gov.hmcts.opal.controllers.shared.util;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.networknt.schema.Error;
 import com.networknt.schema.InputFormat;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion.VersionFlag;
-import com.networknt.schema.ValidationMessage;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
@@ -28,7 +27,8 @@ public final class OpenApiContractAssertions {
 
     private static final Path BUNDLED_OPENAPI_PATH = Path.of("build/openapi-bundled.yaml");
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-    private static final JsonSchemaFactory JSON_SCHEMA_FACTORY = JsonSchemaFactory.getInstance(VersionFlag.V202012);
+    private static final SchemaRegistry SCHEMA_REGISTRY =
+        SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
 
     private OpenApiContractAssertions() {
     }
@@ -65,9 +65,9 @@ public final class OpenApiContractAssertions {
      */
     private static void assertJsonMatchesSchema(JsonNode body, Map<String, Object> root, Map<String, Object> schema)
         throws Exception {
-        JsonSchema validator = JSON_SCHEMA_FACTORY.getSchema(toStandaloneSchemaJson(root, schema), InputFormat.JSON);
+        Schema validator = SCHEMA_REGISTRY.getSchema(toStandaloneSchemaJson(root, schema), InputFormat.JSON);
 
-        Set<ValidationMessage> validationMessages = validator.validate(body.toString(), InputFormat.JSON);
+        List<Error> validationMessages = validator.validate(body.toString(), InputFormat.JSON);
         assertTrue(validationMessages.isEmpty(), formatErrors(validationMessages));
     }
 
@@ -211,9 +211,9 @@ public final class OpenApiContractAssertions {
     /**
      * Formats schema validation errors into a readable assertion message.
      */
-    private static String formatErrors(Set<ValidationMessage> validationMessages) {
+    private static String formatErrors(List<Error> validationMessages) {
         return validationMessages.stream()
-            .map(ValidationMessage::getMessage)
+            .map(Error::toString)
             .collect(Collectors.joining("\n", "OpenAPI schema validation failed:\n", ""));
     }
 }

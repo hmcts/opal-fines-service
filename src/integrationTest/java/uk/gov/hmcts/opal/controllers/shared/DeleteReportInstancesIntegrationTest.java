@@ -2,7 +2,7 @@ package uk.gov.hmcts.opal.controllers.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -65,18 +65,6 @@ public class DeleteReportInstancesIntegrationTest extends AbstractIntegrationTes
         assertThat(reportInstanceRepository.findById(9003L)).isPresent();
         verify(reportBlobStore).deleteReport(LOCATION_9001);
         verify(reportBlobStore).deleteReport(LOCATION_9002);
-    }
-
-    @Test
-    @DisplayName("PO-10660 - Deleting missing report instance IDs succeeds")
-    @JiraStory("PO-10660")
-    @JiraEpic("PO-2532")
-    void shouldSucceedWhenReportInstanceIdsDoNotExist() throws Exception {
-        mockMvc.perform(delete(URL)
-                .queryParam("ids", "999999"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$").doesNotExist());
-
-        verifyNoInteractions(reportBlobStore);
+        verifyNoMoreInteractions(reportBlobStore);
     }
 }

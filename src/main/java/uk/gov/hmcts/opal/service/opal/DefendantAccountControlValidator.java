@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.opal.dto.UpdateDefendantAccountRequest;
-import uk.gov.hmcts.opal.entity.court.CourtEntity;
+import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountStatus;
 import uk.gov.hmcts.opal.exception.UnprocessableException;
@@ -50,6 +50,13 @@ public class DefendantAccountControlValidator {
         validate(account, Check.ACCOUNT_STATUS, Check.PAYMENT_CARD_LAST_ENFORCEMENT, Check.ZERO_BALANCE);
     }
 
+    public void validatePaymentCardRequestBalance(BigDecimal accountBalance) {
+        if (accountBalance.compareTo(BigDecimal.ZERO) >= 0) {
+            throw new UnprocessableException("Defendant account update blocked: Zero balance check failed because "
+                + "account_balance is " + accountBalance + ".");
+        }
+    }
+
     public void validateCanUpdateProtectedFields(DefendantAccountEntity account) {
         validate(account, Check.ACCOUNT_STATUS);
     }
@@ -71,7 +78,7 @@ public class DefendantAccountControlValidator {
             return false;
         }
         Long currentCourtId = Optional.ofNullable(account.getEnforcingCourt())
-            .map(CourtEntity::getCourtId)
+            .map(CourtLegacyEntity::getCourtId)
             .orElse(null);
         return !Objects.equals(enforcementCourt.getCourtId(), currentCourtId);
     }

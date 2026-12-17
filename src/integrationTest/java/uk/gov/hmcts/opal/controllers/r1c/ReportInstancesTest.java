@@ -18,6 +18,7 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
@@ -121,6 +122,7 @@ class ReportInstancesTest extends AbstractIntegrationTest {
                 );
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Unsupported response type returns not acceptable")
         @JiraStory("PO-2251")
@@ -217,6 +219,7 @@ class ReportInstancesTest extends AbstractIntegrationTest {
                     jsonPath("$[*].instance_id", Matchers.not(Matchers.hasItem(REPORT_INSTANCE_ID_NOPERMS_REPORT))));
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Filtering by user ID without report ID returns matching instances")
         @JiraStory("PO-9147")
@@ -287,6 +290,7 @@ class ReportInstancesTest extends AbstractIntegrationTest {
                 );
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Filtering by date range returns matching instances")
         @JiraStory("PO-2251")
@@ -313,6 +317,7 @@ class ReportInstancesTest extends AbstractIntegrationTest {
                 );
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Filtering by user ID returns matching instances")
         @JiraStory("PO-2251")
@@ -338,6 +343,7 @@ class ReportInstancesTest extends AbstractIntegrationTest {
                 );
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Filtering by business unit returns matching instances")
         @JiraStory("PO-2251")
@@ -400,6 +406,7 @@ class ReportInstancesTest extends AbstractIntegrationTest {
                 );
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("In-progress instances are not downloadable")
         @JiraStory("PO-2251")
@@ -427,6 +434,7 @@ class ReportInstancesTest extends AbstractIntegrationTest {
                 );
         }
 
+        @Tag("ExtendedTest")
         @Test
         @DisplayName("Null instance name uses the report title")
         @JiraStory("PO-2251")

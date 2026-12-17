@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
@@ -13,15 +14,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
+import uk.gov.hmcts.opal.repository.ResultOpalRepository;
+import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
+import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
+import uk.gov.hmcts.opal.entity.result.ResultType;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 
 @ActiveProfiles({"integration"})
@@ -48,8 +55,13 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
     static final String URL_BASE = "/draft-accounts";
     static final int VALID_FINE_ORIGINATOR_ID = 32001;
     static final String VALID_FINE_ORIGINATOR_NAME = "Draft Account Validation LJA";
-    static final long VALID_PROSECUTOR_ORIGINATOR_ID = 32010L;
+    static final long VALID_PROSECUTOR_ORIGINATOR_ID = 9210L;
     static final String VALID_PROSECUTOR_ORIGINATOR_NAME = "Draft Account Validation Prosecutor";
+    static final String LEGACY_PROSECUTOR_ORIGINATOR_NAME = "Legacy Draft Account Validation Prosecutor";
+    static final long LEGACY_ONLY_PROSECUTOR_ORIGINATOR_ID = 9211L;
+    static final String LEGACY_ONLY_PROSECUTOR_ORIGINATOR_NAME = "Legacy Only Draft Account Prosecutor";
+    static final long OPAL_ONLY_PROSECUTOR_ORIGINATOR_ID = 9212L;
+    static final String OPAL_ONLY_PROSECUTOR_ORIGINATOR_NAME = "Opal Only Draft Account Prosecutor";
     static final String GET_DRAFT_ACCOUNT_RESPONSE = SchemaPaths.DRAFT_ACCOUNT + "/getDraftAccountResponse.json";
     static final String GET_DRAFT_ACCOUNTS_RESPONSE = SchemaPaths.DRAFT_ACCOUNT + "/getDraftAccountsResponse.json";
     static final LocalDate TIMELINE_STATUS_DATE = LocalDate.of(2026, 4, 22);
@@ -65,19 +77,54 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
     @MockitoBean
     SecurityEventLoggingService securityEventLoggingService;
 
-    @MockitoSpyBean
+    @Autowired
     JsonSchemaValidationService jsonSchemaValidationService;
 
-    @MockitoBean
+    @TestBean(name = "clock", methodName = "fixedClock", enforceOverride = true)
     Clock clock;
 
     @Autowired
     protected DraftAccountRepository draftAccountRepository;
 
+    @Autowired
+    private ResultOpalRepository resultOpalRepository;
+
+    @Autowired
+    private ResultLegacyRepository resultLegacyRepository;
+
+    protected void seedConflictingImpositionResults() {
+        for (boolean opalImposition : new boolean[] {true, false}) {
+            String id = opalImposition ? "OPIM" : "LGIM";
+            resultOpalRepository.saveAndFlush(ResultOpalEntity.builder().resultId(id).resultTitle(id)
+                .resultType(ResultType.RESULT).active(true).imposition(opalImposition).build());
+            resultLegacyRepository.saveAndFlush(ResultLegacyEntity.builder().resultId(id).resultTitle(id)
+                .resultTitleCy(id).resultType(ResultType.RESULT).active(true).imposition(!opalImposition)
+                .impositionAccruing(false).build());
+        }
+    }
+
+    protected void seedConflictingEnforcementResults() {
+        for (boolean opalEnforcement : new boolean[] {true, false}) {
+            String id = opalEnforcement ? "PRIS" : "NOENF";
+            resultOpalRepository.saveAndFlush(ResultOpalEntity.builder().resultId(id).resultTitle(id)
+                .resultType(ResultType.RESULT).active(true).enforcement(opalEnforcement).build());
+            resultLegacyRepository.saveAndFlush(ResultLegacyEntity.builder().resultId(id).resultTitle(id)
+                .resultTitleCy(id).resultType(ResultType.RESULT).active(true).enforcement(!opalEnforcement)
+                .impositionAccruing(false).build());
+        }
+    }
+
+    static Clock fixedClock() {
+        return FIXED_CLOCK;
+    }
+
     @BeforeEach
-    void setupClock() {
-        lenient().when(clock.instant()).thenReturn(FIXED_CLOCK.instant());
-        lenient().when(clock.getZone()).thenReturn(FIXED_CLOCK.getZone());
+    void setupDefaults() {
+        lenient().when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+    }
+
+    protected static String validUpdateRequestBody(Long businessUnitId, DraftAccountStatus status, String reasonText) {
+        return validUpdateRequestBody(businessUnitId.toString(), status.getLabel(), reasonText);
     }
 
     protected static String validUpdateRequestBody(String businessUnit, String status, String delta) {
@@ -88,6 +135,15 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
               "reason_text": "Reason %3$s"
             }
             """.formatted(businessUnit, status, delta);
+    }
+
+    protected static String validBankingInterfacesUpdateRequestBody(DraftAccountStatus status, String reasonText) {
+        return """
+            {
+              "account_status": "%1$s",
+              "reason_text": "Reason %2$s"
+            }
+            """.formatted(status.getLabel(), reasonText);
     }
 
     protected static String validTimelineDataJson() {

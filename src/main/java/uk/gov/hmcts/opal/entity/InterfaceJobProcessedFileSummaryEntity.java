@@ -33,9 +33,15 @@ public class InterfaceJobProcessedFileSummaryEntity {
     @Column(name = "total_amount")
     private BigDecimal totalAmount;
 
+    @Column(name = "till_number")
+    private Short tillNumber;
+
     @Column(name = "total_records")
     private Short totalRecords;
 
     @Column(name = "total_errors")
     private Long totalErrors;
+
+    @Column(name = "till_id")
+    private Long tillId;
 }

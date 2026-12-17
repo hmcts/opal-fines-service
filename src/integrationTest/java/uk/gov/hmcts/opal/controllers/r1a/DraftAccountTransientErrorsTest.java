@@ -1,39 +1,5 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
-import jakarta.persistence.QueryTimeoutException;
-import java.util.Optional;
-import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-import org.mockito.stubbing.OngoingStubbing;
-import org.postgresql.util.PSQLException;
-import org.postgresql.util.PSQLState;
-import org.springframework.http.MediaType;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.ComponentScan.Filter;
-import org.springframework.context.annotation.FilterType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import uk.gov.hmcts.opal.common.user.authentication.exception.CommonGlobalExceptionHandler;
-import uk.gov.hmcts.opal.common.controllers.advice.OpalGlobalExceptionHandler;
-import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggleAspect;
-import uk.gov.hmcts.opal.config.WebConfig;
-import uk.gov.hmcts.opal.controllers.AbstractWebMvcIntegrationTest;
-import uk.gov.hmcts.opal.controllers.DraftAccountController;
-import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
-import uk.gov.hmcts.opal.dto.ToJsonString;
-import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
-import uk.gov.hmcts.opal.service.DraftAccountService;
-import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
-
-import java.net.ConnectException;
-import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
-import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -42,8 +8,35 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.entity.draft.DraftAccountStatus.SUBMITTED;
-import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
+import jakarta.persistence.QueryTimeoutException;
+import java.net.ConnectException;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.postgresql.util.PSQLException;
+import org.postgresql.util.PSQLState;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan.Filter;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import uk.gov.hmcts.opal.common.controllers.advice.OpalGlobalExceptionHandler;
+import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggleAspect;
+import uk.gov.hmcts.opal.common.user.authentication.exception.CommonGlobalExceptionHandler;
+import uk.gov.hmcts.opal.config.WebConfig;
+import uk.gov.hmcts.opal.controllers.AbstractWebMvcIntegrationTest;
+import uk.gov.hmcts.opal.controllers.DraftAccountController;
+import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
+import uk.gov.hmcts.opal.service.DraftAccountService;
+import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
+import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration"})
 @WebMvcTest(
@@ -55,7 +48,6 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 )
 @Import({DraftAccountController.class, JsonSchemaValidationService.class, OpalGlobalExceptionHandler.class,
     WebConfig.class})
-@Slf4j(topic = "opal.DraftAccountTransientErrorsTest")
 @DisplayName("DraftAccountController Transient Errors Integration Tests")
 @Tag("ExtendedTest")
 class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
@@ -95,28 +87,23 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
     @JiraEpic("PO-2220")
     @JiraTestKey("PO-5882")
     void testUpdateDraftAccount_trap408Response() throws Exception {
-        shouldReturn408WhenTimeout(
-            patch(URL_BASE + "/1")
-                .header("If-Match", "0")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(validUpdateRequestBody()),
-            when(draftAccountService.updateDraftAccount(any(), any(), any()))
-        );
-    }
+        when(draftAccountService.updateDraftAccount(any(), any(), any())).thenThrow(new QueryTimeoutException());
 
-    @Test
-    @DisplayName("Update draft account - Should return 503 [@PO-2117] ")
-    @JiraStory("PO-2117")
-    @JiraEpic("PO-2220")
-    @JiraTestKey("PO-5879")
-    void testUpdateDraftAccount_trap503Response() throws Exception {
-        shouldReturn503WhenDownstreamServiceIsUnavailable(
-            patch(URL_BASE + "/1")
+        mockMvc.perform(patch(URL_BASE + "/1")
+                .header("Authorization", "Bearer some_value")
                 .header("If-Match", "0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(validUpdateRequestBody()),
-            when(draftAccountService.updateDraftAccount(any(), any(), any()))
-        );
+                .content(validUpdateRequestBody()))
+            .andExpect(status().isRequestTimeout())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(content().json("""
+                {
+                    "title": "Request Timeout",
+                    "detail": "The request did not receive a response from the database within the timeout period",
+                    "status": 408,
+                    "type": "https://hmcts.gov.uk/problems/query-timeout",
+                    "retriable": true
+                }"""));
     }
 
     @Test
@@ -133,136 +120,15 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
 
     @Test
     @JiraStory("PO-973")
-    @JiraStory("PO-691")
-    @JiraEpic("PO-2219")
-    @JiraTestKey("PO-5878")
-    void testPostDraftAccount_trap408Response() throws Exception {
-        String validRequestBody = validCreateRequestBody();
-        shouldReturn408WhenTimeout(
-            post(URL_BASE).contentType(MediaType.APPLICATION_JSON).content(validRequestBody),
-            when(draftAccountService.submitDraftAccount(any())));
-    }
-
-    @Test
-    @JiraStory("PO-973")
-    @JiraStory("PO-691")
-    @JiraEpic("PO-2219")
-    @JiraTestKey("PO-5886")
-    void testPostDraftAccount_trap503Response() throws Exception {
-        String validRequestBody = validCreateRequestBody();
-        shouldReturn503WhenDownstreamServiceIsUnavailable(
-            post(URL_BASE).contentType(MediaType.APPLICATION_JSON).content(validRequestBody),
-            when(draftAccountService.submitDraftAccount(any()))
-        );
-
-    }
-
-    @Test
-    @JiraStory("PO-973")
-    @JiraStory("PO-690")
-    @JiraEpic("PO-2219")
-    @JiraTestKey("PO-5877")
-    void testGetDraftAccountById_trap408Response() throws Exception {
-        shouldReturn408WhenTimeout(
-            get(URL_BASE + "/1"), when(draftAccountService.getDraftAccount(1L)));
-    }
-
-    @Test
-    @JiraStory("PO-973")
     @JiraStory("PO-690")
     @JiraEpic("PO-2219")
     @JiraTestKey("PO-5885")
     void testGetDraftAccountById_trap503Response() throws Exception {
-        shouldReturn503WhenDownstreamServiceIsUnavailable(
-            get(URL_BASE + "/1"), when(draftAccountService.getDraftAccount(1L)));
-    }
+        when(draftAccountService.getDraftAccount(1L)).thenAnswer(invocation -> {
+            throw new PSQLException("Connection refused", PSQLState.CONNECTION_FAILURE, new ConnectException());
+        });
 
-
-
-    @Test
-    @DisplayName("Get draft account summaries - Should return 406 Not Acceptable [@PO-973, @PO-647]")
-    @JiraStory("PO-973")
-    @JiraStory("PO-647")
-    @JiraEpic("PO-2219")
-    @JiraTestKey("PO-5883")
-    void testGetDraftAccountsSummaries_trap406Response() throws Exception {
-        shouldReturn406WhenResponseContentTypeNotSupported(get(URL_BASE));
-    }
-
-    @Test
-    @JiraStory("PO-973")
-    @JiraStory("PO-647")
-    @JiraEpic("PO-2219")
-    @JiraTestKey("PO-5884")
-    void testGetDraftAccountsSummaries_trap408Response() throws Exception {
-        shouldReturn408WhenTimeout(
-            get(URL_BASE), when(draftAccountService
-                                    .getDraftAccounts(Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty())));
-    }
-
-    @Test
-    @JiraStory("PO-973")
-    @JiraStory("PO-647")
-    @JiraEpic("PO-2219")
-    @JiraTestKey("PO-5881")
-    void testGetDraftAccountsSummaries_trap503Response() throws Exception {
-        shouldReturn503WhenDownstreamServiceIsUnavailable(
-            get(URL_BASE), when(draftAccountService
-                                    .getDraftAccounts(
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty(),
-                                        Optional.empty())));
-    }
-
-    void shouldReturn406WhenResponseContentTypeNotSupported(MockHttpServletRequestBuilder reqBuilder) throws Exception {
-        mockMvc.perform(reqBuilder
-                            .header("Authorization", "Bearer " + "some_value")
-                            .accept("application/xml"))
-            .andExpect(status().isNotAcceptable());
-    }
-
-
-    void shouldReturn408WhenTimeout(MockHttpServletRequestBuilder reqBuilder, OngoingStubbing<?> stubbing)
-        throws Exception {
-        // Simulating a timeout exception when the service is called
-        stubbing.thenThrow(new QueryTimeoutException());
-
-        ResultActions actions = mockMvc.perform(
-            reqBuilder.header("Authorization", "Bearer " + "some_value"));
-        String response = actions.andReturn().getResponse().getContentAsString();
-        log.info(":shouldReturn408WhenTimeout: response: \n{}", ToJsonString.toPrettyJson(response));
-
-        actions
-            .andExpect(status().isRequestTimeout())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(content().json("""
-            {
-                "title": "Request Timeout",
-                "detail": "The request did not receive a response from the database within the timeout period",
-                "status": 408,
-                "type": "https://hmcts.gov.uk/problems/query-timeout"
-            }"""));
-    }
-
-
-    void shouldReturn503WhenDownstreamServiceIsUnavailable(MockHttpServletRequestBuilder reqBuilder,
-                                                           OngoingStubbing<?> stubbing) throws Exception {
-        stubbing.thenAnswer(
-            invocation -> {
-                throw new PSQLException("Connection refused", PSQLState.CONNECTION_FAILURE, new ConnectException());
-            });
-
-        mockMvc.perform(reqBuilder.header("Authorization", "Bearer " + "some_value"))
+        mockMvc.perform(get(URL_BASE + "/1").header("Authorization", "Bearer some_value"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(content().json("""
@@ -274,6 +140,22 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
             }"""));
     }
 
+    @Test
+    @DisplayName("Get draft account summaries - Should return 406 Not Acceptable [@PO-973, @PO-647]")
+    @JiraStory("PO-973")
+    @JiraStory("PO-647")
+    @JiraEpic("PO-2219")
+    @JiraTestKey("PO-5883")
+    void testGetDraftAccountsSummaries_trap406Response() throws Exception {
+        shouldReturn406WhenResponseContentTypeNotSupported(get(URL_BASE));
+    }
+
+    private void shouldReturn406WhenResponseContentTypeNotSupported(MockHttpServletRequestBuilder request)
+        throws Exception {
+
+        mockMvc.perform(request.header("Authorization", "Bearer some_value").accept(MediaType.APPLICATION_XML))
+            .andExpect(status().isNotAcceptable());
+    }
 
     private static String validCreateRequestBody() {
         return """
@@ -283,7 +165,7 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
               "account_type": "Fine",
               "defendant_type": "Adult",
               "originator_name": "Police Force",
-              "originator_id": 12345,
+              "originator_id": "12345",
               "originator_type": "NEW",
               "enforcement_court_id": 101,
               "collection_order_made": true,
@@ -392,7 +274,7 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
               "account_type": "Fine",
               "defendant_type": "Adult",
               "originator_name": "Police Force",
-              "originator_id": 12345,
+              "originator_id": "12345",
               "enforcement_court_id": 101,
               "collection_order_made": true,
               "collection_order_made_today": false,

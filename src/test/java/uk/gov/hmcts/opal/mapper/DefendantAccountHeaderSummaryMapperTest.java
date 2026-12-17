@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountHeaderViewEntity;
@@ -21,11 +23,60 @@ import uk.gov.hmcts.opal.generated.model.AccountStatusReferenceCommon.AccountSta
 import uk.gov.hmcts.opal.generated.model.GetDefendantAccountHeaderSummary200Response.AccountTypeEnum;
 import uk.gov.hmcts.opal.generated.model.GetDefendantAccountHeaderSummary200Response.DebtorTypeEnum;
 import uk.gov.hmcts.opal.generated.model.GetDefendantAccountHeaderSummary200Response.OriginatorTypeEnum;
+import uk.gov.hmcts.opal.mapper.DefendantAccountHeaderSummaryMapper.WriteOffFeature;
 
-class DefendantAccountHeaderSummaryMapperTest {
+class DefendantAccountHeaderSummaryMapperTest extends AbstractMapperTest {
 
-    private final DefendantAccountHeaderSummaryMapper mapper =
-        Mappers.getMapper(DefendantAccountHeaderSummaryMapper.class);
+    private static final WriteOffFeature WRITE_OFF_DISABLED = new WriteOffFeature(false);
+
+    @Autowired
+    private DefendantAccountHeaderSummaryMapper mapper;
+
+    @ParameterizedTest
+    @CsvSource(value = {
+        "true, true, Y", "true, false, N", "true, null, N",
+        "false, true, N", "false, false, N", "false, null, N"
+    }, nullValues = "null")
+    void toDto_mapsWelshSpeaking(boolean enabled, Boolean welshLanguage, String expected) {
+        DefendantAccountHeaderViewEntity entity = DefendantAccountHeaderViewEntity.builder()
+            .defendantAccountId(77L)
+            .accountNumber("177A")
+            .businessUnitId((short) 78)
+            .businessUnitName("N E Region")
+            .businessUnitCode("NE")
+            .welshLanguage(welshLanguage)
+            .version(12L)
+            .build();
+
+        DefendantAccountHeaderSummary result = mapper.toDto(entity, WRITE_OFF_DISABLED, enabled);
+
+        assertEquals(expected, result.getResponse().getBusinessUnitSummary().getWelshSpeaking());
+        assertEquals((short) 78, result.getResponse().getBusinessUnitSummary().getBusinessUnitId());
+        assertEquals("N E Region", result.getResponse().getBusinessUnitSummary().getBusinessUnitName());
+        assertEquals("NE", result.getResponse().getBusinessUnitSummary().getBusinessUnitCode());
+        assertEquals("177A", result.getResponse().getAccountNumber());
+        assertEquals(12L, result.getVersion().longValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"true, true", "false, false", "NULL, false"}, nullValues = "NULL")
+    void mapToDto_returnsBooleanWhenWriteOffIsEnabled(Boolean storedEligibility, Boolean expectedEligibility) {
+        DefendantAccountHeaderViewEntity entity = DefendantAccountHeaderViewEntity.builder()
+            .allowWriteoffs(storedEligibility)
+            .build();
+
+        assertEquals(expectedEligibility,
+            mapper.toDto(entity, new WriteOffFeature(true), false).getResponse().getAllowWriteoffs());
+    }
+
+    @Test
+    void mapToDto_leavesWriteOffEligibilityUnsetWhenDisabled() {
+        DefendantAccountHeaderViewEntity entity = DefendantAccountHeaderViewEntity.builder()
+            .allowWriteoffs(true)
+            .build();
+
+        assertNull(mapper.toDto(entity, WRITE_OFF_DISABLED, false).getResponse().getAllowWriteoffs());
+    }
 
     @Test
     void mapToDto_setsParentGuardianDebtorTypeAndYouthFlag() {
@@ -37,7 +88,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
         assertEquals(DebtorTypeEnum.PARENT_GUARDIAN, dto.getResponse().getDebtorType());
         assertTrue(dto.getResponse().getIsYouth());
     }
@@ -52,7 +103,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
         assertEquals(DebtorTypeEnum.DEFENDANT, dto.getResponse().getDebtorType());
         assertFalse(dto.getResponse().getIsYouth());
     }
@@ -65,7 +116,7 @@ class DefendantAccountHeaderSummaryMapperTest {
                 .version(1L)
                 .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
         assertNotNull(dto);
         assertTrue(dto.getResponse().getHasConsolidatedAccounts());
     }
@@ -78,7 +129,7 @@ class DefendantAccountHeaderSummaryMapperTest {
                 .version(1L)
                 .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
         assertNotNull(dto);
         assertFalse(dto.getResponse().getHasConsolidatedAccounts());
     }
@@ -112,7 +163,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
         assertEquals("ACCT100", dto.getResponse().getAccountNumber());
         assertEquals("0046", dto.getResponse().getBusinessUnitSummary().getBusinessUnitCode());
         assertEquals(OriginatorTypeEnum.TFO, dto.getResponse().getOriginatorType());
@@ -136,9 +187,12 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        assertEquals(OriginatorTypeEnum.NEW, mapper.toDto(newEntity).getResponse().getOriginatorType());
-        assertEquals(OriginatorTypeEnum.TFO, mapper.toDto(tfoEntity).getResponse().getOriginatorType());
-        assertEquals(OriginatorTypeEnum.FP, mapper.toDto(fpEntity).getResponse().getOriginatorType());
+        assertEquals(OriginatorTypeEnum.NEW,
+            mapper.toDto(newEntity, WRITE_OFF_DISABLED, false).getResponse().getOriginatorType());
+        assertEquals(OriginatorTypeEnum.TFO,
+            mapper.toDto(tfoEntity, WRITE_OFF_DISABLED, false).getResponse().getOriginatorType());
+        assertEquals(OriginatorTypeEnum.FP,
+            mapper.toDto(fpEntity, WRITE_OFF_DISABLED, false).getResponse().getOriginatorType());
     }
 
     @Test
@@ -150,7 +204,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertNull(dto.getResponse().getOriginatorType());
         assertNull(dto.getResponse().getOriginatorName());
@@ -168,7 +222,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertNotNull(dto);
         assertEquals("77", dto.getResponse().getDefendantAccountPartyId());
@@ -184,7 +238,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertNull(dto.getResponse().getDefendantAccountPartyId());
     }
@@ -200,7 +254,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertEquals(AccountTypeEnum.FINE, dto.getResponse().getAccountType());
         assertEquals("Live", dto.getResponse().getAccountStatusReference().getAccountStatusDisplayName());
@@ -215,7 +269,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertEquals(AccountStatusCodeEnum.CS, dto.getResponse().getAccountStatusReference().getAccountStatusCode());
         assertEquals("Account consolidated",
@@ -232,7 +286,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertEquals("88", dto.getResponse().getParentGuardianPartyId());
     }
@@ -247,7 +301,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertNull(dto.getResponse().getAccountType());
     }
@@ -265,7 +319,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertEquals(BigDecimal.ZERO, dto.getResponse().getPaymentStateSummary().getImposedAmount());
         assertEquals(BigDecimal.ZERO, dto.getResponse().getPaymentStateSummary().getArrearsAmount());
@@ -285,7 +339,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
 
         assertTrue(dto.getResponse().getPartyDetails().getOrganisationFlag());
         assertEquals("101", dto.getResponse().getPartyDetails().getPartyId());
@@ -307,7 +361,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .version(1L)
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(entity);
+        DefendantAccountHeaderSummary dto = mapper.toDto(entity, WRITE_OFF_DISABLED, false);
         String json = new ObjectMapper().writeValueAsString(dto);
 
         assertTrue(json.contains("\"defendant_account_party_id\""));
@@ -323,7 +377,7 @@ class DefendantAccountHeaderSummaryMapperTest {
                 .paid(new BigDecimal("10.00"))
                 .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(accountHeaderView);
+        DefendantAccountHeaderSummary dto = mapper.toDto(accountHeaderView, WRITE_OFF_DISABLED, false);
         assertEquals(new BigDecimal("-40.00"), dto.getResponse().getPaymentStateSummary().getAccountBalance());
     }
 
@@ -334,7 +388,7 @@ class DefendantAccountHeaderSummaryMapperTest {
             .paid(new BigDecimal("10"))
             .build();
 
-        DefendantAccountHeaderSummary dto = mapper.toDto(accountHeaderView);
+        DefendantAccountHeaderSummary dto = mapper.toDto(accountHeaderView, WRITE_OFF_DISABLED, false);
         assertEquals(new BigDecimal("40.00"), dto.getResponse().getPaymentStateSummary().getAccountBalance());
     }
 }
