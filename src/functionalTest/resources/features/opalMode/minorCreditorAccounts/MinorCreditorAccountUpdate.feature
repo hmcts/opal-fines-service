@@ -8,7 +8,7 @@ Feature: Minor creditor account amendments and conversions
   Scenario: Updating an individual minor creditor emits an alteration log
     Given an individual minor creditor account exists for amendment
     When I update the created minor creditor account details
-    Then the minor creditor update returns its ID and new version, and GET returns the changed details
+    Then the minor creditor update returns its ID and new version ETag, and GET returns the changed details
     And the logging service emits "Update Minor Creditor" with category "Alteration" for the created minor creditor account
 
   # OpalMinorCreditorIntegrationTest verifies that updating a company queues no PDPO log.
@@ -16,7 +16,7 @@ Feature: Minor creditor account amendments and conversions
   Scenario: Updating a company minor creditor persists the changes and preserves version behaviour
     Given a company minor creditor account exists for amendment
     When I update the created minor creditor account details
-    Then the minor creditor update returns its ID and new version, and GET returns the changed details
+    Then the minor creditor update returns its ID and new version ETag, and GET returns the changed details
 
   @MinorCreditorMaximumLength @R1BDrop2 @JIRA-STORY:11192 @JIRA-EPIC:PO-50
   Scenario Outline: Maximum-length <source> to <target> amendment with BACS account number <account_number>
