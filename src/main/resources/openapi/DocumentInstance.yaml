@@ -5,6 +5,69 @@ info:
   description: API for adding document instances and retrieving their details and content.
 paths:
   /document-instances:
+    get:
+      tags:
+        - document_instances
+      summary: Get document instances
+      description: >
+        Get document instances filtered by status and business unit. The user must
+        have the Download Documents permission in the supplied business unit.
+        If no business unit is supplied, return only document instances in business
+        units where the user has the Download Documents permission.
+      operationId: get_document_instances
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter by document instance status.
+          schema:
+            $ref: '#/components/schemas/DocumentInstanceStatus'
+        - name: business_unit_id
+          in: query
+          required: false
+          description: Business unit to filter by. Requires the Download Documents permission.
+          schema:
+            $ref: './types.yaml#/components/schemas/BusinessUnitId'
+      responses:
+        "200":
+          description: Document instances matching the filters. Returns an empty array when none match.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentInstanceListItem'
+        "400":
+          description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "401":
+          description: Unauthorized
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "403":
+          description: Forbidden
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "500":
+          description: Internal server error
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "503":
+          description: Service unavailable
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+
     post:
       tags:
         - document_instances
@@ -178,6 +241,51 @@ paths:
 
 components:
   schemas:
+    DocumentInstanceListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - source
+        - business_unit_id
+        - requested_at
+        - document
+      properties:
+        source:
+          $ref: '#/components/schemas/DocumentInstanceSource'
+          description: DB Mapping - document_instances.source
+        business_unit_id:
+          $ref: './types.yaml#/components/schemas/BusinessUnitId'
+          description: DB Mapping - document_instances.business_unit_id
+        generated_at:
+          type: string
+          format: date-time
+          description: DB Mapping - document_instances.generated_at
+        requested_at:
+          type: string
+          format: date-time
+          description: DB Mapping - document_instances.requested_at
+        document:
+          $ref: '#/components/schemas/DocumentInstanceListDocument'
+          description: Document referenced by document_instances.document_id.
+
+    DocumentInstanceListDocument:
+      type: object
+      additionalProperties: false
+      required:
+        - group
+        - category
+        - name
+      properties:
+        group:
+          type: string
+          description: DB Mapping - documents.document_group (DEDUCTION_OF_BENEFITS, ATTACHMENT_OF_EARNINGS, CLAMPING_ORDER, TRANSFER_OF_FINES_ORDER, CONSOLIDATION, WARRANT_OF_CONTROL, SUMMONS, UNDATED_BAIL_WARRANT, COMMITTAL_WARRANT_NOTICE, COLLECTION_ORDER, FURTHER_NOTICE, REGISTRATION_FP, REMINDER, FINE_DATABASE, CONDITIONAL_CAUTION, TFO_OUT, GRANT_PAY, STANDARD_LETTER, MEANS_HEARING)
+        category:
+          type: string
+          description: DB Mapping - documents.document_category (ENFORCEMENT_ORDER, ENFORCEMENT_LETTER, ENFORCEMENT_NOTICE, ENFORCEMENT_WARRANT)
+        name:
+          type: string
+          description: DB Mapping - documents.document_name
+
     DocumentInstanceCreateRequest:
       type: object
       additionalProperties: false
@@ -313,4 +421,7 @@ components:
         - PAYLOAD_GENERATION_FAILED
         - RENDERING_FAILED
         - READY
+        - READY_FOR_BULK_PRINT
+        - SENT_TO_BULK_PRINT
         - DOWNLOADED
+        - PROCESSING_DOWNLOAD_REQUEST

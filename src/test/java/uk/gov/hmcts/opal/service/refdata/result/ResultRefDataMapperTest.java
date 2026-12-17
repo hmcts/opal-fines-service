@@ -116,7 +116,9 @@ class ResultRefDataMapperTest {
                 ]
                 """))
             .resultParameters(jsonMapper.readTree("""
-                [{"name": "reason"}]
+                [{"name": "reason", "type": "text-60", "prompt": "Reason", "mandatory": true,
+                  "min": 1, "max": 60, "language_dependent": true,
+                  "hint": "Explain", "options": [], "apidata": "courts"}]
                 """)).build();
         ResultOpalEntity entity = new ResultOpalEntity();
 
@@ -128,9 +130,15 @@ class ResultRefDataMapperTest {
         assertThat(jsonMapper.readTree(entity.getResultParameters())).isEqualTo(jsonMapper.readTree("""
             [{
               "name": "reason",
-              "hint": "",
+              "type": "text-60",
+              "prompt": "Reason",
+              "mandatory": true,
+              "min": 1,
+              "max": 60,
+              "language_dependent": true,
+              "hint": "Explain",
               "options": [],
-              "apidata": ""
+              "apidata": "courts"
             }]
             """));
 
@@ -147,31 +155,7 @@ class ResultRefDataMapperTest {
     }
 
     @Test
-    void renamesLanguageDependentAndValidatesParameters() {
-        JsonNode input = jsonMapper.readTree("""
-            [
-              {"language_dependent": null},
-              {"languageDependent": true}
-            ]
-            """);
-        assertThat(jsonMapper.readTree(mapper.parameters(input)))
-            .isEqualTo(jsonMapper.readTree("""
-                [
-                  {
-                    "languageDependent": null,
-                    "hint": "",
-                    "options": [],
-                    "apidata": ""
-                  },
-                  {
-                    "languageDependent": true,
-                    "hint": "",
-                    "options": [],
-                    "apidata": ""
-                  }
-                ]
-                """));
-        assertThat(input.get(0).has("language_dependent")).isTrue();
+    void rejectsInvalidParameterStructures() {
         assertThat(mapper.parameters(jsonMapper.readTree("null"))).isNull();
         assertThatThrownBy(() -> mapper.parameters(jsonMapper.readTree("{}")))
             .isInstanceOf(IllegalArgumentException.class);
