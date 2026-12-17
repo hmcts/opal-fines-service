@@ -263,7 +263,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @JiraStory("PO-11364")
-    @JiraEpic("PO-2439")
+    @JiraEpic("PO-11360")
     void postTills_rollsBackTillPaymentPartyAndMiscAccountWhenReportCreationFailsForCourtFee() throws Exception {
         assertRollbackOnReportCreationFailure(requestWithPayerDetails("Court Fee"));
     }
