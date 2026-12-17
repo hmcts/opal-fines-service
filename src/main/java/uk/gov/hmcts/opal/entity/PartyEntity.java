@@ -26,8 +26,8 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.UpdateTimestamp;
-import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountPartiesEntity;
 import uk.gov.hmcts.opal.entity.converter.PartyAccountTypeConverter;
+import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountPartiesEntity;
 import uk.gov.hmcts.opal.util.LocalDateAdapter;
 
 @Entity
@@ -119,4 +119,16 @@ public class PartyEntity implements FullNameBuilder {
     @OneToMany(mappedBy = "party")
     private List<DefendantAccountPartiesEntity> defendantAccountParties;
 
+    @ToString.Exclude
+    @OneToMany(mappedBy = "party")
+    private List<AliasEntity> aliasEntities;
+
+
+    public String getFullName() {
+        if (organisation) {
+            return organisationName;
+        } else {
+            return FullNameBuilder.super.getFullName();
+        }
+    }
 }
