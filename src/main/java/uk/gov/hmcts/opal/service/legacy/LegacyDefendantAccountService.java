@@ -119,19 +119,11 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
     public static final String GET_HEADER_SUMMARY = "getDefendantAccountHeaderSummary";
     public static final String GET_DEFENDANT_ACCOUNT_HISTORY = "getDefendantAccountHistory";
     public static final String SEARCH_DEFENDANT_ACCOUNTS = "searchDefendantAccounts";
-    public static final String GET_PAYMENT_TERMS = "LIBRA.get_payment_terms";
-    public static final String ADD_PAYMENT_TERMS = "LIBRA.add_payment_terms";
     public static final String GET_DEFENDANT_AT_A_GLANCE = "getDefendantAccountAtAGlance";
-    public static final String ADD_ENFORCEMENT = "LIBRA.addEnforcement";
     public static final String GET_CONSOLIDATED_ACCOUNTS = "getDefendantAccountConsolidated";
-
-    public static final String GET_DEFENDANT_ACCOUNT_PARTY = "LIBRA.get_defendant_account_party";
-    public static final String ADD_DEFENDANT_ACCOUNT_PARTY = "LIBRA.add_defendant_account_party";
-    public static final String REPLACE_DEFENDANT_ACCOUNT_PARTY = "LIBRA.replace_defendant_account_party";
     public static final String PATCH_DEFENDANT_ACCOUNT = "updateDefendantAccount";
     public static final String GET_ENFORCEMENT_STATUS = "getDefendantAccountEnforcementStatus";
 
-    public static final String ADD_PAYMENT_CARD_REQUEST = "LIBRA.of_add_defendant_account_pcr";
     private static final String ACCOUNT_NOT_FOUND_ERROR_CODE = "-20013";
 
     private static final String LEGACY_HISTORY_ACCOUNT_NOT_FOUND_ERROR_CODE = "-6502";
