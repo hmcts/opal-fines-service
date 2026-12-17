@@ -16,6 +16,18 @@
     <cve>CVE-2025-21199</cve>
   </suppress>
 
+  <suppress until="2027-01-25Z">
+    <notes><![CDATA[
+    Reviewed 2026-12-16 against the Jenkins Dependency-Check finding for msal4j-1.26.0.jar.
+    CVE-2026-109461 affects the npm package @azure/msal-node. Fines resolves the Java artifact
+    com.microsoft.azure:msal4j:1.26.0 through com.azure:azure-identity:1.19.0.
+    Limit this rule to the reported Maven artifact and remove it when Dependency-Check corrects the match.
+    https://github.com/AzureAD/microsoft-authentication-library-for-js/security/advisories/GHSA-xcx6-jx8p-x3h5
+    ]]></notes>
+    <packageUrl>pkg:maven/com.microsoft.azure/msal4j@1.26.0</packageUrl>
+    <cve>CVE-2026-109461</cve>
+  </suppress>
+
   <!--End of false positives section -->
 
   <!--Please add Temporary suppression here-->
@@ -112,6 +124,17 @@
     ]]></notes>
     <packageUrl regex="true">^pkg:maven/com\.microsoft\.azure/msal4j@1\.(22|26)\.0$</packageUrl>
     <cve>CVE-2024-35255</cve>
+  </suppress>
+  <suppress until="2027-01-27Z">
+    <notes><![CDATA[
+    Reviewed 2026-12-16. CVE-2026-109461 affects Microsoft Authentication Library
+    for Node.js, not the MSAL4J Java library. Dependency-Check matched MSAL4J
+    1.26.0 to a generic Microsoft Authentication Library CPE. Remove this
+    suppression when the CPE match or vulnerability metadata is corrected.
+    https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109461
+    ]]></notes>
+    <packageUrl>pkg:maven/com.microsoft.azure/msal4j@1.26.0</packageUrl>
+    <cve>CVE-2026-109461</cve>
   </suppress>
   <suppress until="2026-07-31Z">
     <notes><![CDATA[

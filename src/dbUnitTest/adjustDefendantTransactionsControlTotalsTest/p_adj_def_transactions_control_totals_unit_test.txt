@@ -1,0 +1,22 @@
+=== Cleanup data before tests ===
+Cleanup completed
+=== Setting up test data ===
+Test data setup completed
+=== Test 1: Reject a NULL Defendant transaction ID and Business_unit_id ===
+Error in p_adj_def_transactions_control_totals: P5006 - Defendant Transaction ID cannot be null
+Error in p_adj_def_transactions_control_totals: P5007 - Business Unit ID cannot be null
+TEST 1 PASSED
+=== Test 2: Ensure 2 Control Totals records are created for imposition category Fines ===
+Control Total Type: CT
+Item Number: 216
+Amount: 1250.00
+Control Total Type: CT
+Item Number: 1
+Amount: 1250.00
+TEST 2 PASSED
+=== Test 3: Reject a NULL Result Imposition Category ===
+Error in p_adj_def_transactions_control_totals: P5008 - Imposition category cannot be null
+TEST 3 PASSED
+=== Cleanup test data ===
+Test data cleanup completed
+
