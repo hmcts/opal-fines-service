@@ -41,8 +41,7 @@ public class InterfaceJobQueuePublisherJmsConfig {
     @Bean({"interfaceJobPublisherJmsTemplate",
            "transactionalPublisherJmsTemplate",
            "publishDraftAccountPublisherTemplate",
-           "paymentCardRequestPublisherJmsTemplate"
-           })
+           "paymentCardRequestPublisherJmsTemplate"})
     public JmsTemplate interfaceJobPublisherJmsTemplate(
         @Qualifier("interfaceJobPublisherConnectionFactory") ConnectionFactory connectionFactory) {
         JmsTemplate jmsTemplate = new JmsTemplate(connectionFactory);
