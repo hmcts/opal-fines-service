@@ -11,7 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.businessunit.OutstandingAutoPaymentEntity;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitsOutstandingAutoPaymentItem;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitsOutstandingAutoPaymentResponse;
@@ -37,12 +37,12 @@ class OutstandingAutoPaymentServiceTest {
     @Test
     void getOutstandingAutoPaymentCount_returnsEmptyResponseWhenNoBusinessUnitsPermitted() {
         when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         BusinessUnitsOutstandingAutoPaymentResponse response = service.getOutstandingAutoPaymentCount();
 
         assertEquals(List.of(), response.getBusinessUnits());
-        verify(userStateService).getBusinessUnitIdsFor(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        verify(userStateService).getBusinessUnitIdsFor(PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         verifyNoInteractions(repository);
         verifyNoInteractions(mapper);
     }
@@ -77,7 +77,7 @@ class OutstandingAutoPaymentServiceTest {
             .build();
 
         when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(permittedBusinessUnitIds);
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(permittedBusinessUnitIds);
         when(repository.findByBusinessUnitIdInOrderByBusinessUnitNameAsc(permittedBusinessUnitIds))
             .thenReturn(entities);
         when(mapper.toItems(entities)).thenReturn(List.of(firstItem, secondItem));
@@ -85,7 +85,7 @@ class OutstandingAutoPaymentServiceTest {
         BusinessUnitsOutstandingAutoPaymentResponse response = service.getOutstandingAutoPaymentCount();
 
         assertEquals(List.of(firstItem, secondItem), response.getBusinessUnits());
-        verify(userStateService).getBusinessUnitIdsFor(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        verify(userStateService).getBusinessUnitIdsFor(PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         verify(repository).findByBusinessUnitIdInOrderByBusinessUnitNameAsc(permittedBusinessUnitIds);
         verify(mapper).toItems(entities);
     }

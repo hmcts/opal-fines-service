@@ -39,7 +39,7 @@ import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureFlags;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.ReplaceDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.UpdateDraftAccountRequestDto;
@@ -201,14 +201,13 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
     @Transactional
     public DraftAccountEntity updateDraftAccount(Long draftAccountId, UpdateDraftAccountRequestDto dto,
                                                  BigInteger updateVersion,
-                                                 UserState userState, String validatedBy, String validatedByName) {
+                                                 UserStateV2 userState, String validatedBy, String validatedByName) {
         DraftAccountEntity existingAccount = getDraftAccount(draftAccountId);
         verifyIfMatch(existingAccount, updateVersion, draftAccountId, "updateDraftAccount");
 
         log.info(":updateDraftAccount: existing account: {}", existingAccount);
 
-        if (!featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)
-            && !(existingAccount.getBusinessUnit().getBusinessUnitId().equals(dto.getBusinessUnitId()))) {
+        if (!(existingAccount.getBusinessUnit().getBusinessUnitId().equals(dto.getBusinessUnitId()))) {
             log.warn("DTO BU does not match entity for draft account with ID: {}", draftAccountId);
             throw new ResourceConflictException(
                 "DraftAccount", Long.toString(draftAccountId),
@@ -431,7 +430,7 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
     }
 
     private void checkValidatorIsNotSubmitter(String submitterUsername, String updaterUserName, Long draftAccountId,
-        UserState userState, Short businessUnitId) {
+        UserStateV2 userState, Short businessUnitId) {
         if (submitterUsername != null && submitterUsername.equals(updaterUserName)) {
             Map<String, Object> data = getSecurityLogDataMap(userState.getUserId(), draftAccountId, submitterUsername);
             securityEventLoggingService.logEvent(EVENT_ACCOUNT_APPROVAL, "Failure", businessUnitId,
@@ -441,7 +440,7 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
     }
 
     private void checkDeleterIsNotSubmitter(String submitterUsername, String updaterUserName, Long draftAccountId,
-        UserState userState, Short businessUnitId) {
+        UserStateV2 userState, Short businessUnitId) {
         if (submitterUsername != null && submitterUsername.equals(updaterUserName)) {
             Map<String, Object> data = getSecurityLogDataMap(userState.getUserId(), draftAccountId, submitterUsername);
             securityEventLoggingService.logEvent(EVENT_NAME_DELETION,

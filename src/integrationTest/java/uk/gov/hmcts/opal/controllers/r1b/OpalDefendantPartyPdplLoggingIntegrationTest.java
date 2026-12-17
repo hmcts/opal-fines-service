@@ -20,7 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
@@ -42,7 +42,7 @@ class OpalDefendantPartyPdplLoggingIntegrationTest extends AbstractOpalDefendant
 
     @BeforeEach
     void authoriseUserAndAcceptPdpoLogs() {
-        authorise((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        authorise((short) 78, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 

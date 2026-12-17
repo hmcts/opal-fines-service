@@ -17,10 +17,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers.UserBusinessUnits;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2.UserBusinessUnits;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceData;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceData.ConfigItemRefData;
@@ -67,7 +68,7 @@ class BusinessUnitControllerTest {
 
         // Act
         Optional<String> filter = Optional.empty();
-        Optional<FinesPermission> permission = Optional.empty();
+        Optional<PermissionV2> permission = Optional.empty();
         ResponseEntity<BusinessUnitReferenceDataResults> response = businessUnitController
             .getBusinessUnitRefData(filter, permission);
 
@@ -84,7 +85,7 @@ class BusinessUnitControllerTest {
     void testGetBusinessUnitsRefData_Permission_Success() {
         // Arrange
         UserStateV2 userState = mock(UserStateV2.class);
-        DomainBusinessUnitUsers domainBusinessUnitUsers = mock(DomainBusinessUnitUsers.class);
+        DomainBusinessUnitUsersV2 domainBusinessUnitUsers = mock(DomainBusinessUnitUsersV2.class);
         BusinessUnitReferenceData entity = createBusinessUnitReferenceData();
         List<BusinessUnitReferenceData> businessUnitList = List.of(entity);
 
@@ -96,7 +97,7 @@ class BusinessUnitControllerTest {
 
         // Act
         Optional<String> filter = Optional.empty();
-        Optional<FinesPermission> permission = Optional.of(FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        Optional<PermissionV2> permission = Optional.of(PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
         ResponseEntity<BusinessUnitReferenceDataResults> response = businessUnitController
             .getBusinessUnitRefData(filter, permission);
 
@@ -112,7 +113,7 @@ class BusinessUnitControllerTest {
     void testGetBusinessUnitsRefData_Permission_Empty() {
         // Arrange
         UserStateV2 userState = mock(UserStateV2.class);
-        DomainBusinessUnitUsers domainBusinessUnitUsers = mock(DomainBusinessUnitUsers.class);
+        DomainBusinessUnitUsersV2 domainBusinessUnitUsers = mock(DomainBusinessUnitUsersV2.class);
         BusinessUnitReferenceData entity = createBusinessUnitReferenceData();
         List<BusinessUnitReferenceData> businessUnitList = List.of(entity);
 
@@ -124,7 +125,7 @@ class BusinessUnitControllerTest {
 
         // Act
         Optional<String> filter = Optional.empty();
-        Optional<FinesPermission> permission = Optional.of(FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        Optional<PermissionV2> permission = Optional.of(PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
         ResponseEntity<BusinessUnitReferenceDataResults> response = businessUnitController
             .getBusinessUnitRefData(filter, permission);
 
@@ -143,7 +144,7 @@ class BusinessUnitControllerTest {
             "Prefix", "Domain", null, List.of(configItem));
     }
 
-    private class TestUserBusinessUnits implements UserBusinessUnits {
+    private static class TestUserBusinessUnits implements UserBusinessUnits {
         private final boolean contains;
 
         public TestUserBusinessUnits(boolean contains) {

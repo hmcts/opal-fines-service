@@ -21,7 +21,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.legacy.AddressDetailsLegacy;
 import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountResponse;
@@ -29,6 +28,7 @@ import uk.gov.hmcts.opal.dto.legacy.common.BusinessUnitSummary;
 import uk.gov.hmcts.opal.dto.legacy.common.IndividualDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyCreditorAccountPaymentDetails;
 import uk.gov.hmcts.opal.dto.legacy.common.LegacyPartyDetails;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
@@ -162,10 +162,11 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
     }
 
     private ResultActions performLegacyPatch(long creditorAccountId, String ifMatch) throws Exception {
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         userStateStub.addPermissions(
             BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
         return mockMvc.perform(
             patch(URL_BASE + "/" + creditorAccountId)

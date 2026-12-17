@@ -27,7 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DestinationType;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
@@ -172,7 +172,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-11419")
     void postTills_rejectsMissingUserName(String name) throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         userStateStub.getUserState().setName(name);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
@@ -194,7 +194,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
     void postTills_createsTillForAuthorisedFinesPayment() throws Exception {
         // Arrange
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
 
@@ -247,7 +247,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2439")
     void postTills_rollsBackTillAndPaymentsWhenPreAllocatedReportCreationFails() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
         when(preAllocatedCashTillService.createPreAllocatedReportInstance(anyLong(), anyLong(), anyString()))
@@ -273,7 +273,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2439")
     void postTills_rejectsOutOfScopePaymentDestination(String destinationType) throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
 
@@ -295,7 +295,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-2439")
     void postTills_rejectsFinesPaymentWithoutDefendantAccount() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         long tillsBefore = tillRepository.count();
         long paymentsBefore = paymentInRepository.count();
 

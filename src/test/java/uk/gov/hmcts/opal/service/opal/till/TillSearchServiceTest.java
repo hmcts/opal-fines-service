@@ -24,8 +24,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor.SpecificationFluentQuery;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.InterfaceFileSourceEnum;
 import uk.gov.hmcts.opal.entity.TillStatusEnum;
 import uk.gov.hmcts.opal.entity.TillSummaryEntity;
@@ -53,14 +53,14 @@ class TillSearchServiceTest {
         TillSearchCriteria searchCriteria = TillSearchCriteria.builder().build();
 
         when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
 
         TillsResponse result = service().getTills(searchCriteria);
 
         assertEquals(List.of(), result.getTills());
         assertEquals(List.of(), searchCriteria.getPermittedBusinessUnitIds());
         verify(userStateService).getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         verifyNoInteractions(tillSummaryRepository, tillMapper);
     }
 
@@ -73,7 +73,7 @@ class TillSearchServiceTest {
 
         when(userStateService.getPermittedBusinessUnitIds(
             requestedBusinessUnitIds,
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS
         )).thenReturn(List.of((short) 78));
 
         PermissionNotAllowedException exception = assertThrows(
@@ -84,7 +84,7 @@ class TillSearchServiceTest {
         assertEquals((short) 80, exception.getBusinessUnitId());
         verify(userStateService).getPermittedBusinessUnitIds(
             requestedBusinessUnitIds,
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS
         );
         verifyNoInteractions(tillSummaryRepository, tillMapper);
     }
@@ -113,7 +113,7 @@ class TillSearchServiceTest {
 
         when(userStateService.getPermittedBusinessUnitIds(
             requestedBusinessUnitIds,
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS
         )).thenReturn(requestedBusinessUnitIds);
         when(fluentQuery.sortBy(sortCaptor.capture())).thenReturn(fluentQuery);
         when(fluentQuery.page(Pageable.unpaged())).thenReturn(mockPage);
@@ -154,7 +154,7 @@ class TillSearchServiceTest {
             (SpecificationFluentQuery<TillSummaryEntity>) mock(SpecificationFluentQuery.class);
 
         when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS
         )).thenReturn(permittedBusinessUnitIds);
         when(fluentQuery.sortBy(any(Sort.class))).thenReturn(fluentQuery);
         when(fluentQuery.page(Pageable.unpaged())).thenReturn(mockPage);
@@ -173,7 +173,7 @@ class TillSearchServiceTest {
         assertEquals(List.of(responseItem), result.getTills());
         assertEquals(permittedBusinessUnitIds, searchCriteria.getPermittedBusinessUnitIds());
         verify(userStateService).getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS
         );
         verify(tillMapper).toResponse(entity);
     }

@@ -19,9 +19,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthenticationService;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.DraftAccountMapping;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
@@ -62,7 +62,7 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @BeforeEach
     void stubSystemUserAuthentication() {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
 
         doAnswer(invocation -> {
             var auth = userStateStub.getOpalJwtAuthenticationToken();

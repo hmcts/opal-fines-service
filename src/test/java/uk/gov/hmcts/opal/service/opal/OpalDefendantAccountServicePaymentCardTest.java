@@ -22,8 +22,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.controllers.advice.GlobalExceptionHandler.PaymentCardRequestAlreadyExistsException;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
@@ -124,7 +124,7 @@ class OpalDefendantAccountServicePaymentCardTest {
             () -> service.addPaymentCardRequest(1L, (short) 10, businessUnitUserId, "John Smith", "\"1\"")
         );
 
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.AMEND_PAYMENT_TERMS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.AMEND_PAYMENT_TERMS);
         assertThat(ex.getBusinessUnitId()).isEqualTo((short) 10);
         verifyNoInteractions(
             defendantAccountRepositoryService,

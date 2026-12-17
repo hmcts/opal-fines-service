@@ -18,7 +18,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.converter.DurationToStringConverter;
 import uk.gov.hmcts.opal.entity.report.SupportedFileType;
 import uk.gov.hmcts.opal.service.report.ReportParameterData;
@@ -68,7 +68,7 @@ public class ReportEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "permission", length = 30)
-    private FinesPermission permission;
+    private PermissionV2 permission;
 
     @Column(name = "can_manually_create", nullable = false)
     private boolean canManuallyCreate;

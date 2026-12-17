@@ -3,7 +3,7 @@ package uk.gov.hmcts.opal.testdata;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.entity.report.SupportedFileType;
 import uk.gov.hmcts.opal.generated.model.ReportReports;
@@ -18,23 +18,12 @@ public class ReportTestData {
 
     // Default test report IDs
     public static final String DEFAULT_REPORT_ID = "operational_report_enforcement";
-    public static final String PAYMENT_REPORT_ID = "operational_report_payment";
-    public static final String TEST_REPORT_ID = "test_report";
 
     /**
      * Creates a default ReportEntity for testing.
      */
     public static ReportEntity createDefaultReportEntity() {
         return defaultReportEntityBuilder().build();
-    }
-
-    /**
-     * Creates a ReportEntity with the specified report ID.
-     */
-    public static ReportEntity createReportEntity(String reportId) {
-        return defaultReportEntityBuilder()
-            .reportId(reportId)
-            .build();
     }
 
     /**
@@ -79,18 +68,6 @@ public class ReportTestData {
             .reportTitle("Report Without Retention")
             .reportGroup("Test Group")
             .retentionPeriod(null)
-            .build();
-    }
-
-    /**
-     * Creates a ReportEntity with complex report parameters.
-     */
-    public static ReportEntity createReportEntityWithComplexParameters() {
-        return defaultReportEntityBuilder()
-            .reportId("complex_params_report")
-            .reportTitle("Complex Parameters Report")
-            .reportGroup("Test Group")
-            .reportParameters(createComplexReportParameters())
             .build();
     }
 
@@ -139,27 +116,6 @@ public class ReportTestData {
         return dto;
     }
 
-    /**
-     * Creates a fully populated ReportReports DTO with all fields set.
-     */
-    public static ReportReports createFullReportDto() {
-        ReportReports dto = createDefaultReportDto();
-        dto.setReportId("test_report_full");
-        dto.setReportTitle("Full Test Report");
-        dto.setReportGroup("Test Reports");
-        dto.setSupportedFileTypes(List.of(
-            ReportReports.SupportedFileTypesEnum.CSV,
-            ReportReports.SupportedFileTypesEnum.PDF,
-            ReportReports.SupportedFileTypesEnum.XML
-        ));
-        dto.setAuditedReport(true);
-        dto.setSupportsMultipleBusinessUnits(true);
-        dto.setIsBespokeJourney(true);
-        dto.setShownAsWorklist(true);
-        dto.setRetentionPeriod("P30D");
-        dto.setCanManuallyCreate(false);
-        return dto;
-    }
 
     /**
      * Creates a builder for customizing ReportEntity instances.
@@ -175,7 +131,7 @@ public class ReportTestData {
             .isBespokeJourney(false)
             .shownAsWorklist(false)
             .retentionPeriod(Duration.ofDays(14))
-            .permission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)
+            .permission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)
             .canManuallyCreate(true);
     }
 

@@ -36,8 +36,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpServerErrorException;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetMinorCreditorAccountHistoryRequest;
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse;
 import uk.gov.hmcts.opal.dto.legacy.MinorCreditorHistoryLegacyResponse.LegacyCreditorTransactionStatusReference;
@@ -80,9 +80,9 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
 
     @BeforeEach
     void setUpAuthorisedUser() {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(permissionUser(
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(permissionUser(
             BUSINESS_UNIT_ID,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS
         ));
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
@@ -198,7 +198,7 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
     @DisplayName("PO-2645 legacy history without permission returns 403")
     @JiraTestKey("PO-8693")
     void getMinorCreditorHistory_whenUserLacksPermission_returnsForbidden() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionsUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(noPermissionsUser());
 
         getHistory(MINOR_CREDITOR_ACCOUNT_ID)
             .andExpect(status().isForbidden())

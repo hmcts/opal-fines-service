@@ -11,11 +11,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService.Response;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
 import uk.gov.hmcts.opal.dto.PaymentTerms;
 import uk.gov.hmcts.opal.dto.PostedDetails;
@@ -326,7 +326,7 @@ public class LegacyDefendantAccountPaymentTermsService implements DefendantAccou
     private String requireBusinessUnitUserId(String businessUnitUserId, Short businessUnitId) {
         if (businessUnitUserId == null || businessUnitUserId.isBlank()) {
             throw new PermissionNotAllowedException(
-                businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS);
+                businessUnitId, PermissionV2.AMEND_PAYMENT_TERMS);
         }
         return businessUnitUserId;
     }

@@ -16,6 +16,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -30,10 +31,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -45,13 +49,13 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 import uk.gov.hmcts.common.exceptions.standard.BadRequestException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureFlags;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.controllers.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
@@ -146,7 +150,7 @@ class DraftAccountServiceTest {
             .thenReturn(DraftAccountResponseDto.builder().build());
         when(draftAccountTransactional.getDraftAccount(anyLong())).thenReturn(draftAccountEntity);
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         // Act
         DraftAccountResponseDto result = draftAccountService.getDraftAccount(1);
@@ -156,7 +160,6 @@ class DraftAccountServiceTest {
         verify(pdplLoggingService).pdplForDraftAccount(draftAccountEntity, Action.GET, userState);
     }
 
-    @SuppressWarnings("unchecked")
     @Test
     void testGetDraftAccounts() {
         // Arrange
@@ -174,7 +177,7 @@ class DraftAccountServiceTest {
             Optional.of(DraftAccountSource.MAC)
         )).thenReturn(List.of(draftAccountEntity));
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
 
         // Act
@@ -196,10 +199,12 @@ class DraftAccountServiceTest {
         List<DraftAccountStatus> statuses = List.of(DraftAccountStatus.REJECTED);
         var userState = UserStateUtil.permissionUser(
             permittedBusinessUnitId,
-            FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS
+            PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS
         );
+
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(true);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(draftAccountTransactional.countDraftAccounts(
             eq(List.of(permittedBusinessUnitId)),
             eq(statuses),
@@ -242,10 +247,11 @@ class DraftAccountServiceTest {
         // Arrange
         var userState = UserStateUtil.permissionUser(
             (short) 77,
-            FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS
+            PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS
         );
+
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         // Act
         DraftAccountsResponseDto result = draftAccountService.countDraftAccounts(
@@ -285,7 +291,7 @@ class DraftAccountServiceTest {
         ))
             .thenReturn(List.of(draftAccountEntity));
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
 
         // Act
@@ -325,7 +331,7 @@ class DraftAccountServiceTest {
             Optional.empty()
         )).thenReturn(List.of(draftAccountEntity));
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(true);
 
         // Act
@@ -362,7 +368,7 @@ class DraftAccountServiceTest {
             Optional.of(DraftAccountSource.MAC)
         )).thenReturn(7L);
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
 
         // Act
@@ -398,7 +404,7 @@ class DraftAccountServiceTest {
             Optional.empty()
         )).thenReturn(7L);
         var userState = UserStateUtil.allPermissionsUser();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(true);
 
         // Act
@@ -421,7 +427,6 @@ class DraftAccountServiceTest {
         );
     }
 
-    @SuppressWarnings("unchecked")
     @Test
     void testSearchDraftAccounts() {
         // Arrange
@@ -447,8 +452,8 @@ class DraftAccountServiceTest {
         when(draftAccountMapper.toResponseDto(draftAccountEntity))
             .thenReturn(DraftAccountResponseDto.builder().build());
         when(draftAccountTransactional.submitDraftAccount(any(), any(), any())).thenReturn(draftAccountEntity);
-        var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        var userState = UserStateUtil.permissionUser((short) 2, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
         when(referenceValidationServiceLocator.getService()).thenReturn(referenceValidationService);
         AddDraftAccountRequestDto addDraftAccountDto = AddDraftAccountRequestDto.builder()
@@ -462,6 +467,9 @@ class DraftAccountServiceTest {
 
         // Assert
         assertEquals(draftAccountEntity.getAccount(), result.getAccount());
+        assertThat(addDraftAccountDto.getSource()).isEqualTo(DraftAccountSource.MAC);
+        verify(jsonSchemaValidationService).validateOrError(
+            addDraftAccountDto.toJson(), DraftAccountService.ADD_DRAFT_ACCOUNT_REQUEST_JSON);
         verify(referenceValidationService).validateReferences(
             addDraftAccountDto.getBusinessUnitId(),
             addDraftAccountDto.getAccount()
@@ -475,8 +483,8 @@ class DraftAccountServiceTest {
     @Test
     void testSubmitDraftAccounts_failsWhenSourceIsvpfpoAndSourceRefIsBlank() {
         // Arrange
-        var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        var userState = UserStateUtil.permissionUser((short) 2, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         AddDraftAccountRequestDto addDraftAccountDto = AddDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
             .account(createAccountString())
@@ -492,7 +500,8 @@ class DraftAccountServiceTest {
         );
 
         assertTrue(ex.getMessage().contains("source_reference cannot be blank when source is VPFPO"));
-        verify(draftAccountTransactional, never()).submitDraftAccount(any(), any(), any());
+        verifyNoInteractions(jsonSchemaValidationService, referenceValidationServiceLocator,
+            referenceValidationService, draftAccountTransactional, pdplLoggingService);
     }
 
     @Test
@@ -504,7 +513,7 @@ class DraftAccountServiceTest {
             .accountType(DraftAccountType.FINE)
             .account(createAccountString())
             .build();
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.noPermissionsUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.noPermissionsUser());
 
         // Act & Assert
         PermissionNotAllowedException ex = assertThrows(
@@ -512,7 +521,7 @@ class DraftAccountServiceTest {
             () -> draftAccountService.submitDraftAccount(addDraftAccountDto)
         );
 
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
         assertThat(ex.getBusinessUnitId()).isEqualTo(businessUnitId);
     }
 
@@ -525,8 +534,8 @@ class DraftAccountServiceTest {
             .build();
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
 
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(
-            UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS)
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(
+            UserStateUtil.permissionUser((short) 2, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS)
         );
 
         JsonSchemaValidationException ex = assertThrows(
@@ -535,7 +544,8 @@ class DraftAccountServiceTest {
         );
 
         assertTrue(ex.getMessage().contains("hearing_language"));
-        verify(draftAccountTransactional, never()).submitDraftAccount(any(), any(), any());
+        verifyNoInteractions(referenceValidationServiceLocator, referenceValidationService,
+            draftAccountTransactional, pdplLoggingService);
     }
 
     @Test
@@ -553,8 +563,8 @@ class DraftAccountServiceTest {
         when(draftAccountTransactional
             .submitDraftAccount(addDraftAccountDto, "USER01","Normal User"))
             .thenReturn(draftAccountEntity);
-        var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        var userState = UserStateUtil.permissionUser((short) 2, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(false);
         when(referenceValidationServiceLocator.getService()).thenReturn(referenceValidationService);
         // Act
@@ -570,8 +580,8 @@ class DraftAccountServiceTest {
     @Test
     void testSubmitDraftAccounts_failsNullSourceFeatFlagOn() {
         // Arrange
-        var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        var userState = UserStateUtil.permissionUser((short) 2, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(featureToggleApi.isFeatureEnabled(eq(FeatureFlags.RELEASE_1C_BANKING_INTERFACES))).thenReturn(true);
         AddDraftAccountRequestDto addDraftAccountDto = AddDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
@@ -587,7 +597,8 @@ class DraftAccountServiceTest {
         );
 
         assertTrue(ex.getMessage().contains("required property 'source' not found"));
-        verify(draftAccountTransactional, never()).submitDraftAccount(any(), any(), any());
+        verifyNoInteractions(jsonSchemaValidationService, referenceValidationServiceLocator,
+            referenceValidationService, draftAccountTransactional, pdplLoggingService);
     }
 
     @Test
@@ -641,8 +652,8 @@ class DraftAccountServiceTest {
         );
         when(draftAccountTransactional.replaceDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(updatedAccount);
-        var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        var userState = UserStateUtil.permissionUser((short) 2, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(referenceValidationServiceLocator.getService()).thenReturn(referenceValidationService);
         ReplaceDraftAccountRequestDto replaceDto = ReplaceDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
@@ -689,8 +700,8 @@ class DraftAccountServiceTest {
             .build();
         when(draftAccountTransactional.replaceDraftAccount(any(), any(), any(), any(), any(), any())).thenThrow(
             new EntityNotFoundException("Draft Account not found with id: " + draftAccountId));
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 1, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS));
+        when(userStateService.getUserStateFromSecurityContext())
+            .thenReturn(UserStateUtil.permissionUser((short) 1, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS));
         when(referenceValidationServiceLocator.getService()).thenReturn(referenceValidationService);
 
         // Act & Assert
@@ -716,8 +727,8 @@ class DraftAccountServiceTest {
             .build();
         when(draftAccountTransactional.replaceDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(existingAccount);
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 2, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS));
+        when(userStateService.getUserStateFromSecurityContext())
+            .thenReturn(UserStateUtil.permissionUser((short) 2, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS));
         when(referenceValidationServiceLocator.getService()).thenReturn(referenceValidationService);
 
         // Act & Assert
@@ -732,12 +743,6 @@ class DraftAccountServiceTest {
     // The ResourceConflictException is thrown because of the Version number check
     @Test
     void testUpdateDraftAccount_businessUnitMismatch() {
-        // Arrange
-        BusinessUnitUser businessUnitUser = BusinessUnitUser.builder()
-            .businessUnitId((short)1)
-            .businessUnitUserId("USER01")
-            .build();
-        doReturn(businessUnitUser).when(transactionTemplate).execute(any());
         Long draftAccountId = 1L;
         UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
@@ -749,8 +754,8 @@ class DraftAccountServiceTest {
             .build();
         when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(existingAccount);
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 2, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS));
+        when(userStateService.getUserStateFromSecurityContext())
+            .thenReturn(UserStateUtil.permissionUser((short) 2, PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS));
 
         // Act & Assert
         assertThrows(ResourceConflictException.class, () -> draftAccountService
@@ -760,15 +765,41 @@ class DraftAccountServiceTest {
         verify(securityEventLoggingService, never()).logEvent(any(), any(), any(), any(), any(), any());
     }
 
+    @ParameterizedTest
+    @MethodSource("usersWithoutDraftValidationPermission")
+    void updateDraftAccount_rejectsUnauthorisedUserBeforeAnyUpdate(UserStateV2 userState) {
+        UpdateDraftAccountRequestDto request = UpdateDraftAccountRequestDto.builder()
+            .businessUnitId((short) 78)
+            .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
+            .reasonText("Validate draft account")
+            .build();
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+
+        PermissionNotAllowedException exception = assertThrows(PermissionNotAllowedException.class,
+            () -> draftAccountService.updateDraftAccount(6L, request, "0"));
+
+        assertThat(exception).hasMessageContaining("CHECK_VALIDATE_DRAFT_ACCOUNTS");
+        verifyNoInteractions(draftAccountTransactional, draftAccountRepository, transactionTemplate,
+            jsonSchemaValidationService, pdplLoggingService, draftAccountPublishProxy, securityEventLoggingService);
+    }
+
+    private static Stream<UserStateV2> usersWithoutDraftValidationPermission() {
+        return Stream.of(
+            UserStateUtil.noPermissionsUser(),
+            UserStateUtil.permissionUser((short) 78),
+            UserStateUtil.permissionUser((short) 78, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS),
+            UserStateUtil.permissionUser((short) 79, PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS));
+    }
+
     @Test
     void testUpdateDraftAccount_orchestratesCallsCorrectly() {
         // Arrange
         Long draftAccountId = 2000L;
         Short businessUnitId = 150;
         BigInteger version = BigInteger.valueOf(1L);
-        UserState userState = UserStateUtil.permissionUser(businessUnitId,
-            FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        UserStateV2 userState = UserStateUtil.permissionUser(businessUnitId,
+            PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         BusinessUnitEntity businessUnit = mock(BusinessUnitEntity.class);
         when(businessUnit.getBusinessUnitId()).thenReturn(businessUnitId);
@@ -777,6 +808,7 @@ class DraftAccountServiceTest {
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(draftAccount));
 
         UpdateDraftAccountRequestDto updateRequestDto = UpdateDraftAccountRequestDto.builder()
+            .businessUnitId(businessUnitId)
             .accountStatus(DraftAccountStatus.APPROVED)
             .reasonText("Its update time")
             .build();
@@ -784,7 +816,7 @@ class DraftAccountServiceTest {
         DraftAccountEntity updatedDraftAccount = mock(DraftAccountEntity.class);
         when(updatedDraftAccount.getAccountStatus()).thenReturn(DraftAccountStatus.APPROVED);
         when(draftAccountTransactional.updateDraftAccount(draftAccountId, updateRequestDto, version, userState,
-            "USER01", userState.getDisplayName())).thenReturn(updatedDraftAccount);
+            "USER01", userState.getName())).thenReturn(updatedDraftAccount);
 
         MockedStatic<VersionUtils> versionUtils = mockStatic(VersionUtils.class);
         versionUtils.when(() -> VersionUtils.extractBigInteger("1")).thenReturn(version);
@@ -795,7 +827,7 @@ class DraftAccountServiceTest {
         // Assert
         verify(draftAccountTransactional, times(1))
             .updateDraftAccount(draftAccountId, updateRequestDto, version, userState,
-                "USER01", userState.getDisplayName());
+                "USER01", userState.getName());
         versionUtils.verify(() ->
             VersionUtils.verifyUpdated(updatedDraftAccount, version, draftAccountId, "updateDraftAccount"));
         verify(pdplLoggingService, times(1)).pdplForDraftAccount(
@@ -807,7 +839,7 @@ class DraftAccountServiceTest {
     @Test
     void testUpdateDraftAccount_publishPending() {
         // Arrange
-        BusinessUnitUser businessUnitUser = BusinessUnitUser.builder()
+        BusinessUnitUserV2 businessUnitUser = BusinessUnitUserV2.builder()
             .businessUnitId((short)2)
             .businessUnitUserId("USER01")
             .build();
@@ -830,8 +862,8 @@ class DraftAccountServiceTest {
             .build();
         when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(updatedAccount);
-        var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        var userState = UserStateUtil.permissionUser((short) 2, PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         publishPending_success(updatedAccount, draftAccountId, updateDto, userState);
 
@@ -862,8 +894,8 @@ class DraftAccountServiceTest {
     @Test
     void testUpdateDraftAccount_rejected_preservesValidatedBy() {
         // This test isn't testing what it claims it is. The test for this should be on the
-        // draftAccountTransactional - should we delete ?
-        BusinessUnitUser businessUnitUser = BusinessUnitUser.builder()
+        // draftAccountTransactional - should we delete?
+        BusinessUnitUserV2 businessUnitUser = BusinessUnitUserV2.builder()
             .businessUnitId((short)2)
             .businessUnitUserId("USER01")
             .build();
@@ -881,11 +913,11 @@ class DraftAccountServiceTest {
             .timelineData(createTimelineDataString())
             .versionNumber(1L)
             .build();
-        var userState = UserStateUtil.permissionUser((short) 2, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        var userState = UserStateUtil.permissionUser((short) 2, PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
         when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
             .thenReturn(updatedAccount);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(draftAccountMapper.toResponseDto(updatedAccount)).thenReturn(
             DraftAccountResponseDto.builder()
                 .draftAccountId(draftAccountId)
@@ -914,7 +946,7 @@ class DraftAccountServiceTest {
     }
 
     private void publishPending_success(DraftAccountEntity updatedAccount, Long draftAccountId,
-        UpdateDraftAccountRequestDto updateDto, UserState userState) {
+        UpdateDraftAccountRequestDto updateDto, UserStateV2 userState) {
 
         DraftAccountEntity publishedAccount = DraftAccountEntity.builder()
             .draftAccountId(draftAccountId)

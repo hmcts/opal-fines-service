@@ -1,15 +1,15 @@
 package uk.gov.hmcts.opal.exception;
 
 import lombok.Getter;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 
 @Getter
 public class RequiredPermissionException extends RuntimeException {
 
-    private final FinesPermission permission;
+    private final PermissionV2 permission;
 
-    public RequiredPermissionException(FinesPermission permission) {
-        super("User requires permission: " + permission.getDescription());
+    public RequiredPermissionException(PermissionV2 permission) {
+        super("User requires permission: " + permission.getPermissionName());
         this.permission = permission;
     }
 }

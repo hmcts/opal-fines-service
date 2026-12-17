@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.steps.defendantaccount;
 
 import io.cucumber.datatable.DataTable;
+import java.util.Objects;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import io.cucumber.java.en.Given;
@@ -12,7 +13,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.http.HttpHeaders;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.steps.BaseStepDef;
 import uk.gov.hmcts.opal.steps.BearerTokenStepDef;
 import uk.gov.hmcts.opal.workflows.defendantaccount.DefendantAccountEnforcementWorkflow;
@@ -99,8 +100,8 @@ public class DefendantAccountConsolidatedAccountsStepDef extends BaseStepDef {
         return businessUnits.valueStream()
             .filter(businessUnit -> businessUnit.path("business_unit_id").asInt() == businessUnitId)
             .flatMap(businessUnit -> businessUnit.path("permissions").valueStream())
-            .anyMatch(permission -> permission.path("permission_id").asLong()
-                == FinesPermission.SEARCH_AND_VIEW_ACCOUNTS.getId());
+            .anyMatch(permission -> Objects.equals(permission.path("permission_code").asString(),
+                PermissionV2.SEARCH_AND_VIEW_ACCOUNTS.getPermissionCode()));
     }
 
     /**

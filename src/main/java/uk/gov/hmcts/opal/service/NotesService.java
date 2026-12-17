@@ -3,9 +3,9 @@ package uk.gov.hmcts.opal.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.service.proxy.NotesProxy;
@@ -21,11 +21,11 @@ public class NotesService {
     public String addNote(AddNoteRequestNotes request, String ifMatch, Short businessUnitId) {
         log.debug(":addNote:");
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        FinesPermission permission =
+        PermissionV2 permission =
             request.getActivityNote().getRecordType() == NoteCommon.RecordTypeEnum.SUSPENSE_ITEMS
-            ? FinesPermission.MANAGE_SUSPENSE_ITEMS : FinesPermission.ADD_ACCOUNT_ACTIVITY_NOTES;
+            ? PermissionV2.MANAGE_SUSPENSE_ITEMS : PermissionV2.ADD_ACCOUNT_ACTIVITY_NOTES;
         if (!userState.hasBusinessUnitUserWithPermission(businessUnitId, permission)) {
             throw new PermissionNotAllowedException(businessUnitId, permission);
         }

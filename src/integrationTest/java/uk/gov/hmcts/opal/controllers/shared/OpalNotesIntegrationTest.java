@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -62,7 +62,7 @@ public class OpalNotesIntegrationTest extends NotesIntegrationTest {
     @JiraTestKey(value = "PO-9482", name = "PROCESS_AND_ALLOCATE_PAYMENTS")
     @JiraTestKey(value = "PO-9483", name = "AUTO_ENFORCEMENT")
     @Tag("ExtendedTest")
-    void testOpalNotes_Forbidden(FinesPermission permission) throws Exception {
+    void testOpalNotes_Forbidden(PermissionV2 permission) throws Exception {
         super.postNotes_UserWithoutPermission(permission);
     }
 

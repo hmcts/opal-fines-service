@@ -4,10 +4,10 @@ import tools.jackson.core.JacksonException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.EnforcementStatus;
 import uk.gov.hmcts.opal.generated.model.AddEnforcementRequestDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.AddEnforcementResponseDefendantAccount;
@@ -28,12 +28,12 @@ public class DefendantAccountEnforcementService {
 
         log.debug(":getEnforcementStatus:");
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
             return defendantAccountEnforcementServiceProxy.getEnforcementStatus(defendantAccountId);
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
     }
 
@@ -44,20 +44,20 @@ public class DefendantAccountEnforcementService {
 
         log.debug(":addEnforcement:");
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
         String businessUnitUserId = userState.getBusinessUnitUserForBusinessUnit(businessUnitId)
-            .map(BusinessUnitUser::getBusinessUnitUserId)
+            .map(BusinessUnitUserV2::getBusinessUnitUserId)
             .filter(id -> !id.isBlank())
             .orElse(null);
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.ENTER_ENFORCEMENT)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.ENTER_ENFORCEMENT)) {
 
             return defendantAccountEnforcementServiceProxy.addEnforcement(
                 defendantAccountId, businessUnitId, businessUnitUserId, ifMatch, request
             );
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.ENTER_ENFORCEMENT);
+            throw new PermissionNotAllowedException(PermissionV2.ENTER_ENFORCEMENT);
         }
     }
 
@@ -69,14 +69,14 @@ public class DefendantAccountEnforcementService {
 
         log.debug(":removeEnforcementHold:");
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
         String businessUnitUserId = userState.getBusinessUnitUserForBusinessUnit(businessUnitId)
-            .map(BusinessUnitUser::getBusinessUnitUserId)
+            .map(BusinessUnitUserV2::getBusinessUnitUserId)
             .filter(id -> !id.isBlank())
-            .orElse(userState.getUserName());
+            .orElse(userState.getUsername());
 
-        if (userState.hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.ENTER_ENFORCEMENT)) {
+        if (userState.hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.ENTER_ENFORCEMENT)) {
             return defendantAccountEnforcementServiceProxy.removeEnforcementHold(
                 defendantAccountId,
                 businessUnitId,
@@ -86,6 +86,6 @@ public class DefendantAccountEnforcementService {
             );
         }
 
-        throw new PermissionNotAllowedException(businessUnitId, FinesPermission.ENTER_ENFORCEMENT);
+        throw new PermissionNotAllowedException(businessUnitId, PermissionV2.ENTER_ENFORCEMENT);
     }
 }

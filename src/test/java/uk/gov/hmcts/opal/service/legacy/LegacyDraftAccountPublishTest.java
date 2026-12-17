@@ -35,7 +35,7 @@ import uk.gov.hmcts.opal.common.logging.LogUtil;
 import uk.gov.hmcts.opal.common.legacy.model.ErrorResponse;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.gov.hmcts.opal.dto.legacy.LegacyCreateDefendantAccountRequest;
 import uk.gov.hmcts.opal.dto.legacy.LegacyCreateDefendantAccountResponse;
@@ -45,6 +45,8 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.entity.draft.TimelineData;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.service.opal.jpa.DraftAccountTransactional;
+
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @ExtendWith(MockitoExtension.class)
 @ExtendWith(OutputCaptureExtension.class)
@@ -66,7 +68,6 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
 
     @Test
     void testPublishDefendantAccount_success() {
-
         DraftAccountEntity publish = DraftAccountEntity.builder()
             .businessUnit(
                 BusinessUnitEntity.builder()
@@ -89,7 +90,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
                  .updateStatus(publish, DraftAccountStatus.PUBLISHED, draftAccountTransactional))
             .thenReturn(publish);
 
-        BusinessUnitUser buu = BusinessUnitUser.builder()
+        BusinessUnitUserV2 buu = BusinessUnitUserV2.builder()
             .businessUnitId((short)7)
             .businessUnitUserId("Dave")
             .build();
@@ -132,7 +133,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
                 .updateStatus(publish, DraftAccountStatus.PUBLISHING_FAILED, draftAccountTransactional))
                 .then(returnsFirstArg());
 
-            BusinessUnitUser buu = BusinessUnitUser.builder()
+            BusinessUnitUserV2 buu = BusinessUnitUserV2.builder()
                 .businessUnitId((short)7)
                 .businessUnitUserId("Dave")
                 .build();
@@ -148,7 +149,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             String expectedMessage = String.format(ERROR_MESSAGE_TEMPLATE, opId);
             assertEquals(published.getStatusMessage(), expectedMessage);
             JsonNode root = mapper.readTree(published.getTimelineData());
-            String reasonText = root.get(0).path("reason_text").asText();
+            String reasonText = root.get(0).path("reason_text").asString();
             assertEquals(reasonText, expectedMessage);
         }
     }
@@ -156,7 +157,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
     @Test
     void testPublishDefendantAccount_400Error() {
 
-        BusinessUnitUser buu = BusinessUnitUser.builder()
+        BusinessUnitUserV2 buu = BusinessUnitUserV2.builder()
             .businessUnitId((short)7)
             .businessUnitUserId("Dave")
             .build();
@@ -210,7 +211,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             .updateStatus(publish, DraftAccountStatus.PUBLISHING_FAILED, draftAccountTransactional))
             .thenReturn(publish);
 
-        BusinessUnitUser buu = BusinessUnitUser.builder()
+        BusinessUnitUserV2 buu = BusinessUnitUserV2.builder()
             .businessUnitId((short)7)
             .businessUnitUserId("Dave")
             .build();
@@ -229,7 +230,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
         legacyDraftAccountPublish = new LegacyDraftAccountPublish(
             mockGatewayService, draftAccountTransactional, featureToggleApi);
 
-        BusinessUnitUser buu = BusinessUnitUser.builder()
+        BusinessUnitUserV2 buu = BusinessUnitUserV2.builder()
             .businessUnitId((short)7)
             .businessUnitUserId("Dave")
             .build();
@@ -265,7 +266,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
         legacyDraftAccountPublish = new LegacyDraftAccountPublish(
             mockGatewayService, draftAccountTransactional, featureToggleApi);
 
-        BusinessUnitUser buu = BusinessUnitUser.builder()
+        BusinessUnitUserV2 buu = BusinessUnitUserV2.builder()
             .businessUnitId((short)7)
             .businessUnitUserId("Dave")
             .build();
@@ -306,7 +307,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
         legacyDraftAccountPublish = new LegacyDraftAccountPublish(
             mockGatewayService, draftAccountTransactional, featureToggleApi);
 
-        BusinessUnitUser buu = BusinessUnitUser.builder()
+        BusinessUnitUserV2 buu = BusinessUnitUserV2.builder()
             .businessUnitId((short)7)
             .businessUnitUserId("Dave")
             .build();
@@ -347,7 +348,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
                         .build())
                 .account("{}")
                 .build(),
-            BusinessUnitUser.builder().businessUnitUserId("testUser").build()
+            BusinessUnitUserV2.builder().businessUnitUserId("testUser").build()
         );
 
         assertEquals("testUser", lcdar.getBusinessUnitUserId());
@@ -365,11 +366,11 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
                         .build())
                 .account(null)
                 .build(),
-            BusinessUnitUser.builder().businessUnitUserId("testUser").build()
+            BusinessUnitUserV2.builder().businessUnitUserId("testUser").build()
         );
 
         assertEquals("testUser", lcdar.getBusinessUnitUserId());
-        assertEquals(null, lcdar.getDefendantAccount());
+        assertNull(lcdar.getDefendantAccount());
     }
 
     @Test
@@ -383,11 +384,11 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
                         .build())
                 .account("   ")
                 .build(),
-            BusinessUnitUser.builder().businessUnitUserId("testUser").build()
+            BusinessUnitUserV2.builder().businessUnitUserId("testUser").build()
         );
 
         assertEquals("testUser", lcdar.getBusinessUnitUserId());
-        assertEquals(null, lcdar.getDefendantAccount());
+        assertNull(lcdar.getDefendantAccount());
     }
 
     @Test
@@ -396,7 +397,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 6).build())
             .account("{invalidJson:}") // malformed JSON
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder().businessUnitUserId("testUser").build();
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder().businessUnitUserId("testUser").build();
 
         assertThrows(JsonSchemaValidationException.class, () -> {
             legacyDraftAccountPublish.createDefendantAccountRequest(entity, user);
@@ -414,7 +415,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
                         .build())
                 .account("{\"defendantAccountId\":12345,\"accountNumber\":\"77-007\"}")
                 .build(),
-            BusinessUnitUser.builder().businessUnitUserId("testUser").build()
+            BusinessUnitUserV2.builder().businessUnitUserId("testUser").build()
         );
 
         assertEquals("testUser", lcdar.getBusinessUnitUserId());
@@ -446,7 +447,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 6).build())
             .account(originalAccount)
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder()
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder()
             .businessUnitUserId("testUser")
             .build();
 
@@ -477,7 +478,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             }
             """)
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder()
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder()
             .businessUnitUserId("testUser")
             .build();
 
@@ -508,7 +509,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 6).build())
             .account(accountJson)
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder()
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder()
             .businessUnitUserId("testUser")
             .build();
 
@@ -537,7 +538,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 6).build())
             .account(accountJson)
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder()
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder()
             .businessUnitUserId("testUser")
             .build();
 
@@ -570,7 +571,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             }
             """)
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder()
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder()
             .businessUnitUserId("testUser")
             .build();
 
@@ -601,7 +602,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             }
             """)
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder()
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder()
             .businessUnitUserId("testUser")
             .build();
 
@@ -629,7 +630,7 @@ class LegacyDraftAccountPublishTest extends LegacyTestsBase {
             }
             """)
             .build();
-        BusinessUnitUser user = BusinessUnitUser.builder()
+        BusinessUnitUserV2 user = BusinessUnitUserV2.builder()
             .businessUnitUserId("testUser")
             .build();
 

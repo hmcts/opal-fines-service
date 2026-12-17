@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.VIEW_SUSPENSE_ITEMS;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.VIEW_SUSPENSE_ITEMS;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,7 +30,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -105,11 +105,11 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
+    @EnumSource(value = PermissionV2.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
     @JiraStory("PO-10404")
     @JiraEpic("PO-9048")
     @DisplayName("Suspense permission only in another business unit returns 403 without an ETag")
-    void getSummary_rejectsPermissionInAnotherBusinessUnit(FinesPermission permission) throws Exception {
+    void getSummary_rejectsPermissionInAnotherBusinessUnit(PermissionV2 permission) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions((short) 29102, permission);
 
@@ -120,11 +120,11 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = FinesPermission.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
+    @EnumSource(value = PermissionV2.class, names = { "VIEW_SUSPENSE_ITEMS", "MANAGE_SUSPENSE_ITEMS" })
     @JiraStory("PO-9026")
     @JiraEpic("PO-9026")
     @DisplayName("Either suspense permission allows retrieving a stored item and its transaction balance")
-    void getSummary_returnsStoredItem(FinesPermission permission) throws Exception {
+    void getSummary_returnsStoredItem(PermissionV2 permission) throws Exception {
         getSummary((short) 29101, 100000L, permission)
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -243,7 +243,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .header("Business-Unit-Id", businessUnitId)
                 .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken()))
-            .andExpect(status().isBadRequest())
+            .andExpect(status().isNotAcceptable())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/type-mismatch"));
     }
@@ -431,7 +431,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
-    private ResultActions getSummary(short businessUnitId, long itemNumber, FinesPermission... permissions)
+    private ResultActions getSummary(short businessUnitId, long itemNumber, PermissionV2... permissions)
         throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(businessUnitId, permissions);
@@ -447,7 +447,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
     }
 
     private ResultActions getHistoryAndTransactions(short businessUnitId, long itemId,
-        FinesPermission... permissions) throws Exception {
+        PermissionV2... permissions) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(businessUnitId, permissions);
 

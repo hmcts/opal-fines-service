@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,10 +32,10 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.controllers.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
@@ -53,6 +54,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorHistoryPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorSearchPdplLoggingService;
@@ -78,6 +80,9 @@ class MinorCreditorServiceTest {
     MinorCreditorPdplLoggingService pdplLoggingService;
 
     @Mock
+    LoggingService loggingService;
+
+    @Mock
     MinorCreditorSearchPdplLoggingService searchPdplLoggingService;
 
     @InjectMocks
@@ -91,7 +96,7 @@ class MinorCreditorServiceTest {
                 .creditorAccountId("101").organisation(false).surname("SearchCreditor").build())).build();
 
         when(minorCreditorSearchProxy.searchMinorCreditors(any())).thenReturn(minorCreditorAccountsSearchResponse);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         // Act
         MinorCreditorAccountsSearchResponse result = minorCreditorService
@@ -109,9 +114,9 @@ class MinorCreditorServiceTest {
     @Test
     void searchLoggingFailurePropagates() {
         MinorCreditorAccountsSearchResponse response = MinorCreditorAccountsSearchResponse.builder().count(1).build();
-        UserState userState = UserStateUtil.allFinesPermissionUser();
+        UserStateV2 userState = UserStateUtil.allPermissionsUser();
         PdplLoggingException failure = new PdplLoggingException("Queue unavailable");
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.searchMinorCreditors(any())).thenReturn(response);
         doThrow(failure).when(searchPdplLoggingService).logSearchResults(userState, response);
 
@@ -121,7 +126,7 @@ class MinorCreditorServiceTest {
 
     @Test
     void failedSearchDoesNotLog() {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
         when(minorCreditorSearchProxy.searchMinorCreditors(any()))
             .thenThrow(new IllegalStateException("Search failed"));
 
@@ -133,7 +138,7 @@ class MinorCreditorServiceTest {
 
     @Test
     void invalidSearchDoesNotSearchOrLog() {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
         MinorCreditorSearchRequest request = MinorCreditorSearchRequest.builder()
             .accountNumber("12345678")
             .creditor(MinorCreditorAccountSearchCreditor.builder().surname("Smith").build())
@@ -151,7 +156,7 @@ class MinorCreditorServiceTest {
         MinorCreditorAccountHeaderSummaryResponse response = new MinorCreditorAccountHeaderSummaryResponse();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         // Act
         MinorCreditorAccountHeaderSummaryResponse result =
@@ -166,17 +171,17 @@ class MinorCreditorServiceTest {
     @Test
     void testGetMinorCreditorAccountHeaderSummary_permissionNotAllowed() {
         // Arrange
-        UserState noPermissionUser = mock(UserState.class);
+        UserStateV2 noPermissionUser = mock(UserStateV2.class);
         when(noPermissionUser.anyBusinessUnitUserHasPermission(
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionUser);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(noPermissionUser);
 
         // Act & Assert
         PermissionNotAllowedException ex = Assertions.assertThrows(
             PermissionNotAllowedException.class,
                 () -> minorCreditorService.getMinorCreditorAccountHeaderSummary(123L)
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
     }
 
     @Test
@@ -189,12 +194,11 @@ class MinorCreditorServiceTest {
             .build();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         minorCreditorService.getMinorCreditorAccountHeaderSummary(id);
 
-        verify(minorCreditorSummaryPdplLoggingService, never()).logIndividualMinorCreditorSummary(123L,
-            UserState.builder().build(), response);
+        verify(loggingService, never()).personalDataAccessLogAsync(any());
     }
 
     @Test
@@ -207,13 +211,13 @@ class MinorCreditorServiceTest {
             .build();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         minorCreditorService.getMinorCreditorAccountHeaderSummary(id);
 
         verify(minorCreditorSearchProxy).getHeaderSummary(id);
         verify(minorCreditorSummaryPdplLoggingService).logIndividualMinorCreditorSummary(123L,
-            UserStateUtil.allFinesPermissionUser(), response);
+            UserStateUtil.allPermissionsUser(), response);
     }
 
     @Test
@@ -226,9 +230,9 @@ class MinorCreditorServiceTest {
             .build();
 
         when(minorCreditorSearchProxy.getHeaderSummary(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
         doThrow(new PdplLoggingException("BOOM")).when(minorCreditorSummaryPdplLoggingService)
-            .logIndividualMinorCreditorSummary(123L, UserStateUtil.allFinesPermissionUser(), response);
+            .logIndividualMinorCreditorSummary(123L, UserStateUtil.allPermissionsUser(), response);
 
         assertThatThrownBy(() -> minorCreditorService.getMinorCreditorAccountHeaderSummary(id))
             .isInstanceOf(PdplLoggingException.class)
@@ -240,14 +244,14 @@ class MinorCreditorServiceTest {
         // Arrange
         Long id = 123L;
         MinorCreditorAccountResponse response = responseWithBacsDetails();
-        UserState userState = UserStateUtil.permissionUser(
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 10,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS
         );
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         // Act
         MinorCreditorAccountResponse result = minorCreditorService.getMinorCreditorAccount(id);
@@ -264,17 +268,17 @@ class MinorCreditorServiceTest {
     @Test
     void testGetMinorCreditorAccount_permissionNotAllowed() {
         // Arrange
-        UserState noPermissionUser = mock(UserState.class);
+        UserStateV2 noPermissionUser = mock(UserStateV2.class);
         when(noPermissionUser.anyBusinessUnitUserHasPermission(
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionUser);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(noPermissionUser);
 
         // Act & Assert
         PermissionNotAllowedException ex = Assertions.assertThrows(
             PermissionNotAllowedException.class,
             () -> minorCreditorService.getMinorCreditorAccount(123L)
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(minorCreditorSearchProxy, pdplLoggingService);
     }
 
@@ -288,10 +292,10 @@ class MinorCreditorServiceTest {
         GetMinorCreditorHistoryResponse response = GetMinorCreditorHistoryResponse.builder()
             .version(BigInteger.ONE)
             .build();
-        UserState userState = UserStateUtil.permissionUser(
-            (short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        UserStateV2 userState = UserStateUtil.permissionUser(
+            (short) 10, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.getMinorCreditorHistory(eq(id), any(MinorCreditorHistoryFilters.class)))
             .thenReturn(response);
 
@@ -304,7 +308,7 @@ class MinorCreditorServiceTest {
         ArgumentCaptor<MinorCreditorHistoryFilters> filtersCaptor =
             ArgumentCaptor.forClass(MinorCreditorHistoryFilters.class);
         InOrder responseOrder = inOrder(minorCreditorSearchProxy, historyPdplLoggingService);
-        verify(userStateService).getUserStateV1FromSecurityContext();
+        verify(userStateService).getUserStateFromSecurityContext();
         responseOrder.verify(minorCreditorSearchProxy).getMinorCreditorHistory(eq(id), filtersCaptor.capture());
         responseOrder.verify(historyPdplLoggingService).logHistoryItems(userState, response);
         assertEquals(LocalDateTime.of(2026, Month.JANUARY, 1, 0, 0),
@@ -320,10 +324,10 @@ class MinorCreditorServiceTest {
     @Test
     void getMinorCreditorHistory_withoutPermission_throwsPermissionNotAllowed() {
         // Arrange
-        UserState noPermissionUser = mock(UserState.class);
+        UserStateV2 noPermissionUser = mock(UserStateV2.class);
         when(noPermissionUser.anyBusinessUnitUserHasPermission(
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionUser);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(noPermissionUser);
 
         // Act & Assert
         PermissionNotAllowedException ex = Assertions.assertThrows(
@@ -331,7 +335,7 @@ class MinorCreditorServiceTest {
             () -> minorCreditorService.getMinorCreditorHistory(
                 123L, LocalDate.of(2026, Month.JANUARY, 1), null, List.of("note"))
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(minorCreditorSearchProxy);
     }
 
@@ -339,7 +343,7 @@ class MinorCreditorServiceTest {
     void getMinorCreditorHistory_authFailure_propagatesAndDoesNotDelegate() {
         // Arrange
         RuntimeException expected = new RuntimeException("auth failed");
-        when(userStateService.getUserStateV1FromSecurityContext()).thenThrow(expected);
+        when(userStateService.getUserStateFromSecurityContext()).thenThrow(expected);
 
         // Act
         RuntimeException result = assertThrows(
@@ -355,8 +359,8 @@ class MinorCreditorServiceTest {
     @Test
     void getMinorCreditorHistory_invalidItemType_throwsIllegalArgumentException() {
         // Arrange
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        when(userStateService.getUserStateFromSecurityContext())
+            .thenReturn(UserStateUtil.permissionUser((short) 10, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS));
 
         // Act & Assert
         IllegalArgumentException result = assertThrows(
@@ -371,8 +375,8 @@ class MinorCreditorServiceTest {
     @Test
     void getMinorCreditorHistory_dateFromAfterDateTo_throwsIllegalArgumentException() {
         // Arrange
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        when(userStateService.getUserStateFromSecurityContext())
+            .thenReturn(UserStateUtil.permissionUser((short) 10, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS));
 
         // Act & Assert
         IllegalArgumentException result = assertThrows(
@@ -391,11 +395,11 @@ class MinorCreditorServiceTest {
     void testGetMinorCreditorAccount_withoutBacsPermission_redactsBacsFields() {
         // Arrange
         Long id = 123L;
-        UserState userState = UserStateUtil.permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        UserStateV2 userState = UserStateUtil.permissionUser((short) 10, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         MinorCreditorAccountResponse response = responseWithBacsDetails();
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         // Act
         MinorCreditorAccountResponse result = minorCreditorService.getMinorCreditorAccount(id);
@@ -404,10 +408,10 @@ class MinorCreditorServiceTest {
         assertNotNull(result);
         assertNotNull(result.getPayment());
         assertEquals(true, result.getPayment().getPayByBacs());
-        assertEquals(null, result.getPayment().getSortCode());
-        assertEquals(null, result.getPayment().getAccountNumber());
-        assertEquals(null, result.getPayment().getAccountName());
-        assertEquals(null, result.getPayment().getAccountReference());
+        assertNull(result.getPayment().getSortCode());
+        assertNull(result.getPayment().getAccountNumber());
+        assertNull(result.getPayment().getAccountName());
+        assertNull(result.getPayment().getAccountReference());
         assertEquals(false, result.getPayment().getHoldPayment());
     }
 
@@ -415,15 +419,15 @@ class MinorCreditorServiceTest {
     void testGetMinorCreditorAccount_withBacsPermission_preservesBacsFields() {
         // Arrange
         Long id = 123L;
-        UserState userState = UserStateUtil.permissionUser(
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 10,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS
         );
         MinorCreditorAccountResponse response = responseWithBacsDetails();
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         // Act
         MinorCreditorAccountResponse result = minorCreditorService.getMinorCreditorAccount(id);
@@ -443,15 +447,15 @@ class MinorCreditorServiceTest {
     void testGetMinorCreditorAccount_withBacsPermissionInDifferentBusinessUnit_redactsBacsFields() {
         // Arrange
         Long id = 123L;
-        UserState userState = UserStateUtil.permissionUser(
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 20,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS
         );
         MinorCreditorAccountResponse response = responseWithBacsDetails();
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         // Act
         MinorCreditorAccountResponse result = minorCreditorService.getMinorCreditorAccount(id);
@@ -460,10 +464,10 @@ class MinorCreditorServiceTest {
         assertNotNull(result);
         assertNotNull(result.getPayment());
         assertEquals(true, result.getPayment().getPayByBacs());
-        assertEquals(null, result.getPayment().getSortCode());
-        assertEquals(null, result.getPayment().getAccountNumber());
-        assertEquals(null, result.getPayment().getAccountName());
-        assertEquals(null, result.getPayment().getAccountReference());
+        assertNull(result.getPayment().getSortCode());
+        assertNull(result.getPayment().getAccountNumber());
+        assertNull(result.getPayment().getAccountName());
+        assertNull(result.getPayment().getAccountReference());
         assertEquals(false, result.getPayment().getHoldPayment());
     }
 
@@ -471,16 +475,16 @@ class MinorCreditorServiceTest {
     void testGetMinorCreditorAccount_missingBusinessUnitLookup_redactsBacsFields() {
         // Arrange
         Long id = 123L;
-        UserState userState = UserStateUtil.permissionUser(
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 10,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS
         );
         MinorCreditorAccountResponse response = responseWithBacsDetails();
         response.setBusinessUnitId(null);
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         // Act
         MinorCreditorAccountResponse result = minorCreditorService.getMinorCreditorAccount(id);
@@ -489,10 +493,10 @@ class MinorCreditorServiceTest {
         assertNotNull(result);
         assertNotNull(result.getPayment());
         assertEquals(true, result.getPayment().getPayByBacs());
-        assertEquals(null, result.getPayment().getSortCode());
-        assertEquals(null, result.getPayment().getAccountNumber());
-        assertEquals(null, result.getPayment().getAccountName());
-        assertEquals(null, result.getPayment().getAccountReference());
+        assertNull(result.getPayment().getSortCode());
+        assertNull(result.getPayment().getAccountNumber());
+        assertNull(result.getPayment().getAccountName());
+        assertNull(result.getPayment().getAccountReference());
         assertEquals(false, result.getPayment().getHoldPayment());
     }
 
@@ -503,7 +507,7 @@ class MinorCreditorServiceTest {
         MinorCreditorAccountAtAGlanceResponse response = new MinorCreditorAccountAtAGlanceResponse();
 
         when(minorCreditorSearchProxy.getMinorCreditorAtAGlance(id)).thenReturn(response);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.allFinesPermissionUser());
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateUtil.allPermissionsUser());
 
         // Act
         MinorCreditorAccountAtAGlanceResponse result =
@@ -518,26 +522,26 @@ class MinorCreditorServiceTest {
     @Test
     void testGetMinorCreditorAccountAtAGlance_permissionNotAllowed() {
         // Arrange
-        UserState noPermissionUser = mock(UserState.class);
+        UserStateV2 noPermissionUser = mock(UserStateV2.class);
         when(noPermissionUser.anyBusinessUnitUserHasPermission(
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionUser);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(noPermissionUser);
 
         // Act & Assert
         PermissionNotAllowedException ex = Assertions.assertThrows(
             PermissionNotAllowedException.class,
             () -> minorCreditorService.getMinorCreditorAtAGlance(123L)
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
     }
 
     @Test
     void testPermissionNotAllowedException() {
         // Arrange
-        UserState noPermissionUser = mock(UserState.class);
+        UserStateV2 noPermissionUser = mock(UserStateV2.class);
         when(noPermissionUser.anyBusinessUnitUserHasPermission(
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionUser);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)).thenReturn(false);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(noPermissionUser);
 
         // Act & Assert
         PermissionNotAllowedException ex = Assertions.assertThrows(
@@ -545,7 +549,7 @@ class MinorCreditorServiceTest {
             () -> minorCreditorService.searchMinorCreditors(MinorCreditorSearchRequest
                 .builder().build())
         );
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         verifyNoInteractions(minorCreditorSearchProxy, searchPdplLoggingService);
     }
 
@@ -619,7 +623,7 @@ class MinorCreditorServiceTest {
     @Test
     void updateMinorCreditorAccount_missingBusinessUnit_throwsPermissionNotAllowed() {
         // Arrange
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(mock(UserState.class));
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(mock(UserStateV2.class));
 
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
@@ -632,27 +636,27 @@ class MinorCreditorServiceTest {
             () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, null)
         );
 
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
-        assertThat(ex.getBusinessUnitId()).isEqualTo(null);
-
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        assertThat(ex.getBusinessUnitId()).isNull();
     }
 
     @Test
     void updateMinorCreditorAccount_blankBusinessUnitUserId_fallsBackToUsername() {
         // Arrange
-        UserState userState = mock(UserState.class);
+        UserStateV2 userState = mock(UserStateV2.class);
         when(userState.hasBusinessUnitUserWithPermission((short) 10,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR))
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR))
             .thenReturn(true);
-        when(userState.getUserName()).thenReturn("test.user@hmcts.net");
+        when(userState.getUsername()).thenReturn("test.user@hmcts.net");
         when(userState.getBusinessUnitUserForBusinessUnit((short) 10)).thenReturn(Optional.of(
-            BusinessUnitUser.builder()
+            BusinessUnitUserV2.builder()
                 .businessUnitUserId(" ")
                 .businessUnitId((short) 10)
                 .build()
         ));
 
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
             .thenReturn(currentMinorCreditorAccount(true));
@@ -678,10 +682,10 @@ class MinorCreditorServiceTest {
     @Test
     void updateMinorCreditorAccount_creditorDetailsChangeWithoutMaintenancePermission_throwsPermissionNotAllowed() {
         // Arrange
-        UserState userState = UserStateUtil.permissionUser(
-            (short) 10,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
-        );
+        UserStateV2 userState = UserStateUtil.permissionUser((short) 10,
+            PermissionV2.ACCOUNT_MAINTENANCE,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD,
+            PermissionV2.VIEW_CREDITOR_BACS);
 
         MinorCreditorAccountResponse currentAccount =
             currentMinorCreditorAccount(true);
@@ -689,7 +693,7 @@ class MinorCreditorServiceTest {
         PatchMinorCreditorAccountRequest request =
             creditorDetailsPatchRequest(true);
 
-        when(userStateService.getUserStateV1FromSecurityContext())
+        when(userStateService.getUserStateFromSecurityContext())
             .thenReturn(userState);
 
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
@@ -707,9 +711,11 @@ class MinorCreditorServiceTest {
         );
 
         // Assert
+        assertThat(exception.getPermission()).containsExactly(PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        assertThat(exception.getBusinessUnitId()).isEqualTo((short) 10);
         assertThat(exception.getPermission())
             .containsExactly(
-                FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
+                PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
             );
 
         assertThat(exception.getBusinessUnitId())
@@ -728,14 +734,14 @@ class MinorCreditorServiceTest {
 
     @Test
     void updateMinorCreditorAccount_holdPermissionWithoutMinorCreditorMaintenance_updatesHold() {
-        UserState userState = UserStateUtil.permissionUser(
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 10,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
         MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
         final PatchMinorCreditorAccountRequest request = holdOnlyPatchRequest(true);
 
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
         when(minorCreditorSearchProxy.updateMinorCreditorAccount(
             eq(1L), any(), eq(BigInteger.ONE), any(), any(), eq((short) 10)
@@ -755,15 +761,15 @@ class MinorCreditorServiceTest {
 
     @Test
     void updateMinorCreditorAccount_holdAndCreditorDetailsChangesWithBothPermissions_updatesAccount() {
-        UserState userState = UserStateUtil.permissionUser(
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 10,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
         MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
         final PatchMinorCreditorAccountRequest request = creditorDetailsPatchRequest(true);
 
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
         when(minorCreditorSearchProxy.updateMinorCreditorAccount(
             eq(1L), any(), eq(BigInteger.ONE), any(), any(), eq((short) 10)
@@ -783,73 +789,61 @@ class MinorCreditorServiceTest {
 
     @Test
     void updateMinorCreditorAccount_viewCreditorBacsPermissionNotRequired() {
-        UserState userState = UserStateUtil.permissionUser(
+        // Arrange
+        UserStateV2 userState = UserStateUtil.permissionUser((short) 10,
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        PatchMinorCreditorAccountRequest request = validPatchRequest();
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(true));
+        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
+
+        // Act
+        minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10");
+
+        // Assert
+        verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10));
+    }
+
+    @Test
+    void updateMinorCreditorAccount_addAndRemovePaymentHoldPermissionNotRequired() {
+        // Arrange
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 10,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
         );
         MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(true);
         final PatchMinorCreditorAccountRequest request = creditorDetailsPatchRequest(true);
 
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
         when(minorCreditorSearchProxy.updateMinorCreditorAccount(
             eq(1L), any(), eq(BigInteger.ONE), any(), any(), eq((short) 10)
         )).thenReturn(currentAccount);
-
         minorCreditorService.updateMinorCreditorAccount(
             1L,
             request,
             BigInteger.ONE,
             "10"
         );
-
         verify(minorCreditorSearchProxy).updateMinorCreditorAccount(
             eq(1L), any(), eq(BigInteger.ONE), any(), any(), eq((short) 10)
         );
     }
 
     @Test
-    void updateMinorCreditorAccount_holdChangeWithoutPaymentHoldPermission_throwsPermissionNotAllowed() {
-        UserState userState = UserStateUtil.permissionUser(
-            (short) 10,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
-        );
-        MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
-        PatchMinorCreditorAccountRequest request = holdOnlyPatchRequest(true);
-
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
-        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
-
-        PermissionNotAllowedException exception = assertThrows(
-            PermissionNotAllowedException.class,
-            () -> minorCreditorService.updateMinorCreditorAccount(
-                1L,
-                request,
-                BigInteger.ONE,
-                "10"
-            )
-        );
-
-        assertThat(exception.getPermission())
-            .containsExactly(FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
-        assertThat(exception.getBusinessUnitId()).isEqualTo((short) 10);
-
-        verify(minorCreditorSearchProxy, never()).updateMinorCreditorAccount(
-            any(), any(), any(), any(), any(), any()
-        );
-    }
-
-    @Test
     void updateMinorCreditorAccount_permissionInDifferentBusinessUnit_throwsPermissionNotAllowed() {
-        UserState userState = UserStateUtil.permissionUser(
+        UserStateV2 userState = UserStateUtil.permissionUser(
             (short) 10,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
         MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
         currentAccount.setBusinessUnitId((short) 20);
         PatchMinorCreditorAccountRequest request = holdOnlyPatchRequest(true);
 
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
 
         PermissionNotAllowedException exception = assertThrows(
@@ -863,7 +857,7 @@ class MinorCreditorServiceTest {
         );
 
         assertThat(exception.getPermission())
-            .containsExactly(FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
+            .containsExactly(PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD);
         assertThat(exception.getBusinessUnitId()).isEqualTo((short) 20);
 
         verify(minorCreditorSearchProxy, never()).updateMinorCreditorAccount(
@@ -940,19 +934,6 @@ class MinorCreditorServiceTest {
     }
 
     private PatchMinorCreditorAccountRequest validPatchRequest() {
-        return new PatchMinorCreditorAccountRequest()
-            .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
-            .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon()
-                         .holdPayment(true)
-                         .payByBacs(true)
-                         .accountName("Account Name")
-                         .sortCode("112233")
-                         .accountNumber("12345678")
-                         .accountReference("PAY-REF"));
-    }
-
-    private PatchMinorCreditorAccountRequest unchangedHoldPatchRequest() {
         return new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())

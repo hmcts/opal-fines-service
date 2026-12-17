@@ -15,7 +15,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.entity.LowHighValue;
 import uk.gov.hmcts.opal.entity.enforcement.AccountType;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementAccountType;
@@ -45,7 +45,7 @@ class OpalEnforcementAccountTypesPatchIntegrationTest extends AbstractIntegratio
 
     protected void authorizeWithPermission() {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short)1, FinesPermission.AUTO_ENFORCEMENT);
+        userStateStub.addPermissions((short)1, PermissionV2.AUTO_ENFORCEMENT);
     }
 
     protected void authoriseNoPermissions() {

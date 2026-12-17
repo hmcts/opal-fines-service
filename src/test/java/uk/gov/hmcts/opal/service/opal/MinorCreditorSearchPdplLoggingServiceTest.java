@@ -25,7 +25,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchDefendant;
@@ -39,7 +39,7 @@ import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 @ExtendWith(MockitoExtension.class)
 class MinorCreditorSearchPdplLoggingServiceTest {
 
-    private static final UserState USER = UserState.builder().userId(42L).build();
+    private static final UserStateV2 USER = UserStateV2.builder().userId(42L).build();
     private static final Instant NOW = Instant.parse("2026-10-21T10:00:00Z");
 
     @Mock

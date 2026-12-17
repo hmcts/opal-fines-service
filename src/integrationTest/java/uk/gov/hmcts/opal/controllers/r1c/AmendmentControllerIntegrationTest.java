@@ -24,7 +24,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.service.opal.AmendmentService;
@@ -155,7 +155,7 @@ class AmendmentControllerIntegrationTest extends AbstractIntegrationTest {
         Long defAccId = 77L;
         Short busUnitId = (short) 78;
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(busUnitId, FinesPermission.values());
+        userStateStub.addPermissions(busUnitId, PermissionV2.values());
         transactionalContext.callTheStoredProcedures(defAccId, busUnitId);
         log.info(":testAuditStoredProcedures: found defendant:{} in business unit: {}", defAccId, busUnitId);
 

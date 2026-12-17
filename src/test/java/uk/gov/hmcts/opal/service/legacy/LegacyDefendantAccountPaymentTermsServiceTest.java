@@ -39,10 +39,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import tools.jackson.databind.JsonNode;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
 import uk.gov.hmcts.opal.dto.PostedDetails;
 import uk.gov.hmcts.opal.dto.ToJsonString;
@@ -250,7 +250,7 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
         );
 
         // Assert
-        assertThat(ex.getPermission()).containsExactly(FinesPermission.AMEND_PAYMENT_TERMS);
+        assertThat(ex.getPermission()).containsExactly(PermissionV2.AMEND_PAYMENT_TERMS);
         assertThat(ex.getBusinessUnitId()).isEqualTo((short) 78);
         verify(gatewayService, never()).postToGateway(any(), any(), any(), any());
     }
@@ -390,13 +390,13 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
         DefendantAccountPaymentTermsResponse resp =
             legacyDefendantAccountPaymentTermsService.getPaymentTerms(100L);
 
-        // When legacy responseEntity is null, service should return null
+        // When legacy responseEntity is null, the service should return null
         assertNull(resp);
     }
 
     @Test
     void getPaymentTerms_versionNull_defaultsToOne_and_mapsPostedDetails() {
-        // Build a legacy response where version is null and postedDetails present
+        // Build a legacy response where the version is null and postedDetails present
         LegacyPostedDetails legacyPosted = new LegacyPostedDetails();
         legacyPosted.setPostedDate(LocalDateTime.of(2025, 2, 14, 9, 10, 11));
         legacyPosted.setPostedBy("u-x");
@@ -440,7 +440,7 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
 
     @Test
     void getPaymentTerms_paymentTermsNull_returnsResponseWithNullPaymentTerms() {
-        // legacy with version present but no paymentTerms
+        // legacy with the version present but no paymentTerms
         LegacyGetDefendantAccountPaymentTermsResponse legacy =
             LegacyGetDefendantAccountPaymentTermsResponse.builder()
                 .version(BigInteger.valueOf(2L))
@@ -639,7 +639,7 @@ class LegacyDefendantAccountPaymentTermsServiceTest {
     }
 
     @Test
-    void addPaymentTerms_serializesNestedLegacyPayloadInSnakeCase() throws Exception {
+    void addPaymentTerms_serializesNestedLegacyPayloadInSnakeCase() {
         // Given
         long defendantAccountId = 770000004141L;
         String businessUnitId = "77";

@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementEntity;
 import uk.gov.hmcts.opal.generated.model.AddEnforcementRequestDefendantAccount;
@@ -419,8 +419,8 @@ abstract class DefendantEnforcementIntegrationTest extends AbstractIntegrationTe
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(
             (short) 77,
-            FinesPermission.ENTER_ENFORCEMENT,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS
+            PermissionV2.ENTER_ENFORCEMENT,
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS
         );
 
         AddEnforcementRequestDefendantAccount request = AddEnforcementRequestDefendantAccount.builder()

@@ -18,7 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.core.type.TypeReference;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.generated.model.EnforcementAccountTypeCommon;
 import uk.gov.hmcts.opal.generated.model.GetEnforcementAccountTypes200Response;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -142,6 +142,6 @@ public class EnforcementAccountTypesTest extends AbstractIntegrationTest {
 
     private void setupAuthorisedUser() {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 1, FinesPermission.AUTO_ENFORCEMENT);
+        userStateStub.addPermissions((short) 1, PermissionV2.AUTO_ENFORCEMENT);
     }
 }

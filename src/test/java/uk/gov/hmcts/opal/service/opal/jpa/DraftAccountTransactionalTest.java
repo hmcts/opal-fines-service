@@ -47,7 +47,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor.Specific
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureFlags;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.ReplaceDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.UpdateDraftAccountRequestDto;
@@ -506,7 +506,7 @@ class DraftAccountTransactionalTest {
             .build();
 
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(existingAccount));
-        UserState userState = UserState.builder().userName("USER_NAME_1").build();
+        UserStateV2 userState = UserStateV2.builder().username("USER_NAME_1").userId(1001L).build();
 
         // Act & Assert
         assertThrows(ResourceConflictException.class, () ->
@@ -536,7 +536,7 @@ class DraftAccountTransactionalTest {
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(existingAccount));
         when(draftAccountRepository.save(any(DraftAccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        UserState userState = UserState.builder().userName("USER_NAME_1").build();
+        UserStateV2 userState = UserStateV2.builder().username("USER_NAME_1").userId(1001L).build();
 
         // Act
         DraftAccountEntity result = draftAccountTransactional
@@ -570,6 +570,7 @@ class DraftAccountTransactionalTest {
         when(featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)).thenReturn(true);
         Long draftAccountId = 1L;
         UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
+            .businessUnitId((short) 2)
             .accountStatus(DraftAccountStatus.PUBLISHING_FAILURE_RESOLVED)
             .build();
 
@@ -587,7 +588,7 @@ class DraftAccountTransactionalTest {
 
         // Act
         DraftAccountEntity result = draftAccountTransactional
-            .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, mock(UserState.class),
+            .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, mock(UserStateV2.class),
                 "", "");
 
         // Assert
@@ -616,7 +617,7 @@ class DraftAccountTransactionalTest {
 
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(existingAccount));
 
-        UserState userState = UserState.builder().userName("USER_NAME_1").build();
+        UserStateV2 userState = UserStateV2.builder().username("USER_NAME_1").userId(1001L).build();
 
         RuntimeException exception = assertThrows(RuntimeException.class, () ->
             draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
@@ -648,7 +649,7 @@ class DraftAccountTransactionalTest {
         when(draftAccountRepository.save(any(DraftAccountEntity.class))).thenAnswer(invocation -> invocation
             .getArgument(0));
 
-        UserState userState = UserState.builder().userName("USER_NAME_1").build();
+        UserStateV2 userState = UserStateV2.builder().username("USER_NAME_1").userId(1001L).build();
 
         DraftAccountEntity result = draftAccountTransactional
             .updateDraftAccount(draftAccountId, updateDto, BigInteger.ZERO, userState,
@@ -681,7 +682,7 @@ class DraftAccountTransactionalTest {
 
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(existingAccount));
 
-        UserState userState = UserState.builder().userName("USER_NAME_1").userId(23L).build();
+        UserStateV2 userState = UserStateV2.builder().username("USER_NAME_1").userId(23L).build();
 
         // Act & Assert
         SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () -> {
@@ -726,7 +727,8 @@ class DraftAccountTransactionalTest {
 
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(existingAccount));
 
-        UserState userState = UserState.builder().userName("opal-test@dev.platform.hmcts.net").userId(23L).build();
+        UserStateV2 userState = UserStateV2.builder()
+            .username("opal-test@dev.platform.hmcts.net").userId(23L).build();
 
         // Act & Assert
         SubmitterDeniedException ex = assertThrows(SubmitterDeniedException.class, () -> {
@@ -771,7 +773,7 @@ class DraftAccountTransactionalTest {
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(existingAccount));
         when(draftAccountRepository.save(any(DraftAccountEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        UserState userState = UserState.builder().userName("DifferentUser").build();
+        UserStateV2 userState = UserStateV2.builder().username("DifferentUser").userId(1001L).build();
 
         DraftAccountEntity result = draftAccountTransactional.updateDraftAccount(
             draftAccountId, updateDto, BigInteger.ZERO, userState, "Validator",
@@ -801,7 +803,7 @@ class DraftAccountTransactionalTest {
 
         when(draftAccountRepository.findById(draftAccountId)).thenReturn(Optional.of(existingAccount));
 
-        UserState userState = UserState.builder().userName("BUUID1").build();
+        UserStateV2 userState = UserStateV2.builder().username("BUUID1").userId(1001L).build();
 
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
@@ -837,7 +839,7 @@ class DraftAccountTransactionalTest {
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
             draftAccountTransactional.updateDraftAccount(draftAccountId, updateDto,
-                BigInteger.ZERO, mock(UserState.class), "", "")
+                BigInteger.ZERO, mock(UserStateV2.class), "", "")
         );
         assertEquals("Invalid account status for update: PUBLISHING_FAILURE_RESOLVED", exception.getMessage());
         verify(draftAccountRepository, never()).save(any(DraftAccountEntity.class));

@@ -35,11 +35,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
@@ -274,8 +274,8 @@ class CreateTillServiceTest {
         when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(
             BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build()));
         when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(
-            DomainBusinessUnitUsers.builder().businessUnitUsers(List.of(
-                new BusinessUnitUser(identifier, BUSINESS_UNIT_ID, Collections.emptySet()))).build());
+            DomainBusinessUnitUsersV2.builder().businessUnitUsers(List.of(
+                new BusinessUnitUserV2(identifier, BUSINESS_UNIT_ID, Collections.emptySet()))).build());
 
         assertThatThrownBy(() -> service.createTill(request(finesPayment(99L))))
             .isInstanceOf(AccessDeniedException.class);
@@ -292,7 +292,8 @@ class CreateTillServiceTest {
 
     private void givenPermission() {
         securityUtil.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(authToken);
-        when(authToken.hasPermissionInBusinessUnit(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS, BUSINESS_UNIT_ID))
+        when(authToken.hasPermissionInBusinessUnit(PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS,
+            BUSINESS_UNIT_ID))
             .thenReturn(true);
     }
 
@@ -301,9 +302,9 @@ class CreateTillServiceTest {
         when(userState.getUserId()).thenReturn(7L);
         when(userState.getName()).thenReturn("Test User");
         when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(
-            DomainBusinessUnitUsers.builder().businessUnitUsers(List.of(
-                new BusinessUnitUser("OTHERBU", (short) 20, Collections.emptySet()),
-                new BusinessUnitUser("BU10USER", BUSINESS_UNIT_ID, Collections.emptySet()))).build());
+            DomainBusinessUnitUsersV2.builder().businessUnitUsers(List.of(
+                new BusinessUnitUserV2("OTHERBU", (short) 20, Collections.emptySet()),
+                new BusinessUnitUserV2("BU10USER", BUSINESS_UNIT_ID, Collections.emptySet()))).build());
     }
 
     private static TillsCreateRequest request(TillsCreatePaymentIn... payments) {

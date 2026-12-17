@@ -13,9 +13,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.CourtFeeEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
@@ -43,17 +43,17 @@ class CourtFeesServiceTest {
     private UserStateV2 userState;
 
     @Mock
-    private DomainBusinessUnitUsers domainBusinessUnitUsers;
+    private DomainBusinessUnitUsersV2 domainBusinessUnitUsers;
 
     @Mock
-    private BusinessUnitUser businessUnitUser;
+    private BusinessUnitUserV2 businessUnitUser;
 
     @InjectMocks
     private CourtFeesService courtFeesService;
 
     @Test
     void getCourtFeesForBusinessUnit_whenUserIsAuthorised_returnsMappedResponse() {
-        Short businessUnitId = 77;
+        short businessUnitId = 77;
         BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().build();
         List<CourtFeeEntity> courtFees = List.of(CourtFeeEntity.builder().build());
         CourtFeesResponse expectedResponse = CourtFeesResponse.builder().build();
@@ -75,7 +75,7 @@ class CourtFeesServiceTest {
 
     @Test
     void getCourtFeesForBusinessUnit_whenUserIsNotAuthorised_throwsPermissionNotAllowedException() {
-        Short businessUnitId = 77;
+        short businessUnitId = 77;
         BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().build();
 
         when(businessUnitService.getBusinessUnit(businessUnitId)).thenReturn(businessUnit);

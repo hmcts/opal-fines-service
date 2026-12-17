@@ -27,8 +27,8 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.dto.legacy.AddressDetailsLegacy;
 import uk.gov.hmcts.opal.dto.legacy.GetMinorCreditorAccountHeaderSummaryLegacyResponse;
@@ -167,7 +167,7 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(
             PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
 
         when(gatewayService.postToGateway(
@@ -382,11 +382,13 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
 
     private void authorisePatchUser() {
         userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
 
         userStateStub.addPermissions(
             PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
     }
 

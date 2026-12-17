@@ -17,7 +17,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -84,7 +84,7 @@ class InterfaceJobProcessedFileSummarySecurityIT extends AbstractIntegrationWith
     @JiraEpic("PO-2468")
     void permitsValidCallerWithBusinessUnitPermission() throws Exception {
         userStateStub.addPermissions(BUSINESS_UNIT_ID,
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         mockMvc.perform(get(URL)

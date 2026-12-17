@@ -20,7 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
@@ -35,7 +35,7 @@ abstract class MinorCreditorSearchPdplTestSupport extends AbstractIntegrationTes
 
     @BeforeEach
     void authoriseSearch() {
-        userStateStub.addPermissions((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 10, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 

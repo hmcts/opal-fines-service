@@ -29,7 +29,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
@@ -321,8 +321,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_payoutHold_success(Logger log) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
 
         final boolean initialHoldPayout = getCurrentCreditorAccountHoldPayout();
@@ -371,8 +371,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_success_createsAmendments(Logger log) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD
         );
 
         Integer currentVersion = getCurrentCreditorAccountVersion();
@@ -405,8 +405,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
         final boolean currentHoldPayment = getCurrentCreditorAccountHoldPayout(GET_MINOR_CREDITOR_ACCOUNT_ID);
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(GET_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS
         );
 
         // Act
@@ -454,7 +454,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(
             GET_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS
         );
 
         // Act
@@ -502,8 +502,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(
             (short) 20,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS
         );
 
         // Act
@@ -571,8 +571,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(
             GET_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS
         );
 
         // Act
@@ -610,7 +610,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_withMinorCreditorMaintenancePermission_returns200() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
 
         Integer currentVersion = getCurrentCreditorAccountVersion();
 
@@ -628,8 +628,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_withoutMinorCreditorMaintenancePermission_returns403() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
+            PermissionV2.ACCOUNT_MAINTENANCE,
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD);
 
         Integer currentVersion = getCurrentCreditorAccountVersion();
 
@@ -647,7 +647,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_notFound_returns404() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
 
         mockMvc.perform(patch(URL_BASE + "/999999")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -663,7 +663,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_staleVersion_returns409() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
 
         Integer currentVersion = getCurrentCreditorAccountVersion();
 
@@ -693,7 +693,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void patchMinorCreditor_missingPayload_returns400() throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
 
         Integer currentVersion = getCurrentCreditorAccountVersion();
 
@@ -1501,8 +1501,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void getMinorCreditorAccountImpl_Success(Logger log) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions((short) 77,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS);
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE + "/{id}", minorCreditorAccountId())
             .contentType(MediaType.APPLICATION_JSON)
@@ -1541,7 +1541,7 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
 
     void getMinorCreditorAccountImpl_filtersBacsDetailsWithoutPermission(Logger log) throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE + "/{id}", minorCreditorAccountId())
             .contentType(MediaType.APPLICATION_JSON)
@@ -1568,11 +1568,11 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
     void getMinorCreditorAccountImpl_repaymentTrue(Logger log) throws Exception {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions((short) 10,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS);
         userStateStub.addPermissions((short) 77,
-            FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-            FinesPermission.VIEW_CREDITOR_BACS);
+            PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+            PermissionV2.VIEW_CREDITOR_BACS);
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE + "/{id}", repaymentMinorCreditorAccountId())
             .contentType(MediaType.APPLICATION_JSON)
@@ -1642,6 +1642,18 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
             ToJsonString.toPrettyJson(body));
 
         resultActions.andExpect(status().isNotFound());
+    }
+
+    void getMinorCreditorAtAGlanceImpl_withoutViewCreditorBacsPermission_returns403() throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions((short) 10, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
+
+        mockMvc.perform(get(URL_BASE + "/{id}/at-a-glance", "99000000000801")
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()))
+            .andExpect(status().isForbidden())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE));
     }
 
     void legacyGetMinorCreditorAtAGlanceImpl_500Error(Logger log) throws Exception {

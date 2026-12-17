@@ -8,8 +8,8 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
@@ -149,8 +149,8 @@ public class InterfaceJobProcessedFileSummaryService {
 
     private void checkPermission(Short businessUnitId) {
         if (!userStateService.getPermittedBusinessUnitIds(
-            List.of(businessUnitId), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS).contains(businessUnitId)) {
-            throw new PermissionNotAllowedException(businessUnitId, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            List.of(businessUnitId), PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS).contains(businessUnitId)) {
+            throw new PermissionNotAllowedException(businessUnitId, PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         }
     }
 
@@ -164,7 +164,7 @@ public class InterfaceJobProcessedFileSummaryService {
 
     private Short getBusinessUnitId(InterfaceJobEntity interfaceJob) {
         if (interfaceJob.getBusinessUnit() == null) {
-            throw new PermissionNotAllowedException(FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+            throw new PermissionNotAllowedException(PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS);
         }
 
         return interfaceJob.getBusinessUnit().getBusinessUnitId();

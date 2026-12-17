@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.ADD_ACCOUNT_ACTIVITY_NOTES;
+import static uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2.ADD_ACCOUNT_ACTIVITY_NOTES;
 import static uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil.allFinesPermissionsToken;
 import static uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil.permissionsToken;
 
@@ -27,7 +27,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.NoteTypeEnum;
@@ -146,7 +146,7 @@ abstract class NotesIntegrationTest extends AbstractIntegrationTest {
 
     @DisplayName("post notes - user without permission [PO-1566]")
     @JiraStory("PO-1566")
-    void postNotes_UserWithoutPermission(FinesPermission permission) throws Exception {
+    void postNotes_UserWithoutPermission(PermissionV2 permission) throws Exception {
 
         AddNoteRequestNotes request = AddNoteRequestNotes.builder()
             .activityNote(NoteCommon.builder()
@@ -172,8 +172,8 @@ abstract class NotesIntegrationTest extends AbstractIntegrationTest {
                 .value("You do not have permission to access this resource"));
     }
 
-    protected static Stream<FinesPermission> nonNotesPermissions() {
-        return Stream.of(FinesPermission.values())
+    protected static Stream<PermissionV2> nonNotesPermissions() {
+        return Stream.of(PermissionV2.values())
             .filter(permission -> permission != ADD_ACCOUNT_ACTIVITY_NOTES);
     }
 
@@ -262,7 +262,7 @@ abstract class NotesIntegrationTest extends AbstractIntegrationTest {
         String displayName,
         Short requestBusinessUnitId,
         Short authenticationBusinessUnitId,
-        FinesPermission permission,
+        PermissionV2 permission,
         HttpStatus expectedStatus,
         String expectedType,
         String expectedTitle,
@@ -387,7 +387,7 @@ abstract class NotesIntegrationTest extends AbstractIntegrationTest {
     void legacyOnlyAccountAddNoteThenFetchHeaderSummary(Logger log) throws Exception {
 
         userStateStub.addPermissions((short) 77, ADD_ACCOUNT_ACTIVITY_NOTES);
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         stubFor(WireMock.post(urlPathEqualTo("/opal"))
             .withQueryParam("actionType", equalTo("getDefendantAccountHeaderSummary"))
@@ -426,7 +426,7 @@ abstract class NotesIntegrationTest extends AbstractIntegrationTest {
     void legacyOnlyAccountAddNoteThenFetchHistory(Logger log) throws Exception {
 
         userStateStub.addPermissions((short) 77, ADD_ACCOUNT_ACTIVITY_NOTES);
-        userStateStub.addPermissions((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
 
         stubFor(WireMock.post(urlPathEqualTo("/opal"))
             .withQueryParam("actionType", equalTo("getDefendantAccountHistory"))

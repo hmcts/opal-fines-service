@@ -17,10 +17,10 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.controllers.advice.OpalGlobalExceptionHandler;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggleAspect;
 import uk.gov.hmcts.opal.common.user.authentication.exception.CommonGlobalExceptionHandler;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.mapper.OutstandingAutoPaymentMapperImpl;
 import uk.gov.hmcts.opal.repository.OutstandingAutoPaymentRepository;
 import uk.gov.hmcts.opal.service.UserStateService;
@@ -64,7 +64,7 @@ class OutstandingAutoPaymentErrorIntegrationTest extends AbstractWebMvcIntegrati
     void usesCommonErrorHandlingForDataAccessFailures() throws Exception {
         List<Short> businessUnitIds = List.of((short) 2470);
         when(userStateService.getBusinessUnitIdsFor(
-            FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(businessUnitIds);
+            PermissionV2.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(businessUnitIds);
         when(repository.findByBusinessUnitIdInOrderByBusinessUnitNameAsc(businessUnitIds))
             .thenThrow(new DataAccessResourceFailureException("database unavailable"));
 

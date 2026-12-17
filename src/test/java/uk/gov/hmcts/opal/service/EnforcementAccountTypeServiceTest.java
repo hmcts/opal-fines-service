@@ -25,9 +25,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.core.TypedPropertyPath;
 import org.springframework.data.domain.Sort;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.spring.security.OpalJwtAuthenticationToken;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.LowHighValue;
 import uk.gov.hmcts.opal.entity.enforcement.AccountType;
@@ -54,26 +54,26 @@ class EnforcementAccountTypeServiceTest {
     @InjectMocks
     private EnforcementAccountTypeService service;
 
-    private MockedStatic<SecurityUtil> secutityUtilMock;
+    private MockedStatic<SecurityUtil> securityUtilMock;
 
     @BeforeEach
     void setup() {
-        secutityUtilMock = mockStatic(SecurityUtil.class);
+        securityUtilMock = mockStatic(SecurityUtil.class);
     }
 
     @AfterEach
     void teardown() {
-        secutityUtilMock.close();
+        securityUtilMock.close();
     }
 
     private void withPermission() {
-        when(authToken.hasPermission(FinesPermission.AUTO_ENFORCEMENT)).thenReturn(true);
-        secutityUtilMock.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(authToken);
+        when(authToken.hasPermission(PermissionV2.AUTO_ENFORCEMENT)).thenReturn(true);
+        securityUtilMock.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(authToken);
     }
 
     private void withoutPermission() {
-        when(authToken.hasPermission(FinesPermission.AUTO_ENFORCEMENT)).thenReturn(false);
-        secutityUtilMock.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(authToken);
+        when(authToken.hasPermission(PermissionV2.AUTO_ENFORCEMENT)).thenReturn(false);
+        securityUtilMock.when(SecurityUtil::getOpalJwtAuthenticationTokenForCurrentUser).thenReturn(authToken);
     }
 
     private void withData(long id, LowHighValue accountTypePath, long version) {

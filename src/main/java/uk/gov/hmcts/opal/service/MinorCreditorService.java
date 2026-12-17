@@ -10,9 +10,11 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.MinorCreditorAccountResponse;
 import uk.gov.hmcts.opal.dto.response.GetMinorCreditorHistoryResponse;
 import uk.gov.hmcts.opal.entity.minorcreditor.MinorCreditorHistoryFilters;
@@ -47,25 +49,25 @@ public class MinorCreditorService {
     public MinorCreditorAccountsSearchResponse searchMinorCreditors(MinorCreditorSearchRequest entity) {
         log.debug(":searchMinorCreditor:");
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
             validateMinorCreditorSearch(entity);
             MinorCreditorAccountsSearchResponse response = minorCreditorSearchProxy.searchMinorCreditors(entity);
             searchPdplLoggingService.logSearchResults(userState, response);
             return response;
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
     }
 
     public MinorCreditorAccountResponse getMinorCreditorAccount(Long minorCreditorAccountId) {
         log.debug(":getMinorCreditorAccount: id={}", minorCreditorAccountId);
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (!userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        if (!userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
 
         MinorCreditorAccountResponse response =
@@ -82,16 +84,16 @@ public class MinorCreditorService {
         List<String> itemTypes) {
         log.debug(":getMinorCreditorHistory: id={}", minorCreditorAccountId);
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
             MinorCreditorHistoryFilters filters = MinorCreditorHistoryFilters.from(dateFrom, dateTo, itemTypes);
             GetMinorCreditorHistoryResponse response = minorCreditorSearchProxy.getMinorCreditorHistory(
                 minorCreditorAccountId, filters);
             historyPdplLoggingService.logHistoryItems(userState, response);
             return response;
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
     }
 
@@ -99,10 +101,10 @@ public class MinorCreditorService {
 
         log.debug(":getMinorCreditorAccountAtAGlance: id= {}", minorCreditorId);
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (!userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+        if (!userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
 
         return minorCreditorSearchProxy.getMinorCreditorAtAGlance(minorCreditorId);
@@ -113,16 +115,16 @@ public class MinorCreditorService {
 
         log.debug(":getMinorCreditorAccountHeaderSummary: id={}", minorCreditorId);
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
             MinorCreditorAccountHeaderSummaryResponse response =
                 minorCreditorSearchProxy.getHeaderSummary(minorCreditorId);
             minorCreditorSummaryPdplLoggingService.logIndividualMinorCreditorSummary(minorCreditorId, userState,
                 response);
             return response;
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
     }
 
@@ -146,11 +148,11 @@ public class MinorCreditorService {
             throw new IllegalArgumentException("Payment, party_details and address groups must be provided");
         }
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
         if (businessUnitId == null) {
             throw new PermissionNotAllowedException(
                 (Short) null,
-                FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+                PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
         Short requestedBusinessUnitId = Short.valueOf(businessUnitId);
 
@@ -163,7 +165,7 @@ public class MinorCreditorService {
             || !Objects.equals(requestedBusinessUnitId, businessUnitIdShort)) {
             throw new PermissionNotAllowedException(
                 requestedBusinessUnitId,
-                FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+                PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
 
         validateUpdatePermissions(
@@ -174,16 +176,16 @@ public class MinorCreditorService {
         );
 
         String postedBy = userState.getBusinessUnitUserForBusinessUnit(businessUnitIdShort)
-            .map(uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser::getBusinessUnitUserId)
+            .map(BusinessUnitUserV2::getBusinessUnitUserId)
             .filter(id -> !id.isBlank())
-            .orElse(userState.getUserName());
+            .orElse(userState.getUsername());
 
         return minorCreditorSearchProxy.updateMinorCreditorAccount(minorCreditorId, request, ifMatch, postedBy,
-            userState.getUserName(), businessUnitIdShort);
+            userState.getUsername(), businessUnitIdShort);
     }
 
     private void validateUpdatePermissions(
-        UserState userState,
+        UserStateV2 userState,
         Short businessUnitId,
         PatchMinorCreditorAccountRequest request,
         MinorCreditorAccountResponse currentAccount
@@ -199,19 +201,19 @@ public class MinorCreditorService {
         if (holdPaymentChanged
             && !userState.hasBusinessUnitUserWithPermission(
             businessUnitId,
-            FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD)) {
+            PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD)) {
             throw new PermissionNotAllowedException(
                 businessUnitId,
-                FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD);
+                PermissionV2.ADD_AND_REMOVE_PAYMENT_HOLD);
         }
 
         if (creditorDetailsChanged
             && !userState.hasBusinessUnitUserWithPermission(
             businessUnitId,
-            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
+            PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {
             throw new PermissionNotAllowedException(
                 businessUnitId,
-                FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+                PermissionV2.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         }
 
         if (!creditorDetailsChanged) {
@@ -283,7 +285,7 @@ public class MinorCreditorService {
     private MinorCreditorAccountResponse redactBacsDetailsWhenNotPermitted(
         Long minorCreditorAccountId,
         MinorCreditorAccountResponse response,
-        UserState userState
+        UserStateV2 userState
     ) {
         if (response == null || response.getPayment() == null) {
             return response;
@@ -294,7 +296,7 @@ public class MinorCreditorService {
         boolean hasBusinessUnitUser = businessUnitId != null
             && userState.getBusinessUnitUserForBusinessUnit(businessUnitId).isPresent();
         boolean canViewBacs = businessUnitId != null
-            && userState.hasBusinessUnitUserWithPermission(businessUnitId, FinesPermission.VIEW_CREDITOR_BACS);
+            && userState.hasBusinessUnitUserWithPermission(businessUnitId, PermissionV2.VIEW_CREDITOR_BACS);
 
         log.debug(":redactBacsDetailsWhenNotPermitted: id={}, businessUnitId={}, hasBusinessUnitUser={}, "
                 + "canViewBacs={}, availableBusinessUnits={}",
@@ -315,13 +317,17 @@ public class MinorCreditorService {
         return response;
     }
 
-    private String summariseBusinessUnits(UserState userState) {
-        if (userState.getBusinessUnitUser() == null || userState.getBusinessUnitUser().isEmpty()) {
+    private String summariseBusinessUnits(UserStateV2 userState) {
+        if (userState.getDomains() == null || userState.getDomains().isEmpty()) {
             return "[]";
         }
 
-        return userState.getBusinessUnitUser().stream()
-            .map(businessUnitUser -> String.valueOf(businessUnitUser.getBusinessUnitId()))
+        return userState.getDomains().values().stream()
+            .map(DomainBusinessUnitUsersV2::getBusinessUnitUsers)
+            .filter(Objects::nonNull)
+            .flatMap(List::stream)
+            .map(BusinessUnitUserV2::getBusinessUnitId)
+            .map(String::valueOf)
             .sorted()
             .collect(Collectors.joining(",", "[", "]"));
     }

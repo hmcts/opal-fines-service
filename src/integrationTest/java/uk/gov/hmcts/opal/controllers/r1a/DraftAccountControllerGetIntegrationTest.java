@@ -29,7 +29,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
@@ -133,7 +133,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     @JiraTestKey("PO-5827")
     void testGetDraftAccountById_PdplLogging() throws Exception {
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-        userStateStub.addPermissions((short) 65, FinesPermission.values());
+        userStateStub.addPermissions((short) 65, PermissionV2.values());
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE + "/104")
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -215,8 +215,8 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions((short) 65,
-            FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,
-            FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+            PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS,
+            PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -503,7 +503,7 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     @JiraTestKey("PO-5817")
     void testGetDraftAccountsSummaries_permissionRestrictedBusinessUnits1() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BU_ID, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        userStateStub.addPermissions(BU_ID, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
         ResultActions resultActions = mockMvc.perform(get(URL_BASE)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
             .header("authorization", userStateStub.getBearerToken())
@@ -554,8 +554,8 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     @JiraTestKey("PO-5819")
     void testGetDraftAccountsSummaries_permissionRestrictedBusinessUnits3() throws Exception {
         userStateStub.setupWithNoPermissions();
-        userStateStub.addPermissions(BU_ID, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
-        userStateStub.addPermissions((short) 77, FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        userStateStub.addPermissions(BU_ID, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
+        userStateStub.addPermissions((short) 77, PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())

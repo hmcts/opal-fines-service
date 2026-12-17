@@ -4,12 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
-import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsersV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.AddPaymentCardRequestResponse;
 import uk.gov.hmcts.opal.generated.model.AddPaymentTermsRequestDefendantAccount;
@@ -34,12 +33,12 @@ public class DefendantAccountPaymentTermsService {
 
         log.debug(":getPaymentTerms:");
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasPermission(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)) {
+        if (userState.anyBusinessUnitUserHasPermission(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS)) {
             return defendantAccountPaymentTermsServiceProxy.getPaymentTerms(defendantAccountId);
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
+            throw new PermissionNotAllowedException(PermissionV2.SEARCH_AND_VIEW_ACCOUNTS);
         }
     }
 
@@ -50,18 +49,18 @@ public class DefendantAccountPaymentTermsService {
         log.debug(":addPaymentCardRequest:");
 
         UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
-        DomainBusinessUnitUsers businessUnitUsers = userState.getDomainBusinessUnitUsers(Domain.FINES);
+        DomainBusinessUnitUsersV2 businessUnitUsers = userState.getDomainBusinessUnitUsers(Domain.FINES);
 
         if (businessUnitService.hasBusinessUnitUserWithPermission(
-            businessUnitUsers, businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS)) {
+            businessUnitUsers, businessUnitId, PermissionV2.AMEND_PAYMENT_TERMS)) {
             String businessUnitUserId = businessUnitService.getBusinessUnitUserIdForBusinessUnit(
-                businessUnitUsers, businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS);
+                businessUnitUsers, businessUnitId, PermissionV2.AMEND_PAYMENT_TERMS);
             String postedByName = userState.getUsername();
 
             return defendantAccountPaymentTermsServiceProxy.addPaymentCardRequest(defendantAccountId, businessUnitId,
                 businessUnitUserId, postedByName, ifMatch);
         } else {
-            throw new PermissionNotAllowedException(businessUnitId, FinesPermission.AMEND_PAYMENT_TERMS);
+            throw new PermissionNotAllowedException(businessUnitId, PermissionV2.AMEND_PAYMENT_TERMS);
         }
     }
 
@@ -72,14 +71,14 @@ public class DefendantAccountPaymentTermsService {
 
         log.debug(":addPaymentTerms:");
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
         short buId = Short.parseShort(businessUnitId);
         String businessUnitUserId = userState.getBusinessUnitUserForBusinessUnit(buId)
-            .map(BusinessUnitUser::getBusinessUnitUserId)
+            .map(BusinessUnitUserV2::getBusinessUnitUserId)
             .filter(id -> !id.isBlank())
-            .orElse(userState.getUserName());
-        String postedByName = userState.getUserName();
+            .orElse(userState.getUsername());
+        String postedByName = userState.getUsername();
 
         if (defendantAccountPaymentTermsRequest != null
             && defendantAccountPaymentTermsRequest.getPaymentTerms() != null) {
@@ -90,7 +89,7 @@ public class DefendantAccountPaymentTermsService {
                     .build()));
         }
 
-        if (userState.hasBusinessUnitUserWithPermission(buId, FinesPermission.AMEND_PAYMENT_TERMS)) {
+        if (userState.hasBusinessUnitUserWithPermission(buId, PermissionV2.AMEND_PAYMENT_TERMS)) {
             return defendantAccountPaymentTermsServiceProxy.addPaymentTerms(defendantAccountId,
                 businessUnitId,
                 businessUnitUserId,
@@ -98,7 +97,7 @@ public class DefendantAccountPaymentTermsService {
                 ifMatch,
                 defendantAccountPaymentTermsRequest);
         } else {
-            throw new PermissionNotAllowedException(buId, FinesPermission.AMEND_PAYMENT_TERMS);
+            throw new PermissionNotAllowedException(buId, PermissionV2.AMEND_PAYMENT_TERMS);
         }
     }
 }

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -36,8 +36,8 @@ class MinorCreditorAuthIntegrationTest extends AbstractIntegrationTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .header("authorization", AUTH_HEADER)
                 .with(authentication(permissionsToken(BUSINESS_UNIT_ID,
-                    FinesPermission.SEARCH_AND_VIEW_ACCOUNTS,
-                    FinesPermission.VIEW_CREDITOR_BACS))))
+                    PermissionV2.SEARCH_AND_VIEW_ACCOUNTS,
+                    PermissionV2.VIEW_CREDITOR_BACS))))
             .andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"1\""))
             .andExpect(jsonPath("$.creditor_account_id").value(ACCOUNT_ID))
@@ -60,7 +60,7 @@ class MinorCreditorAuthIntegrationTest extends AbstractIntegrationTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .header("authorization", AUTH_HEADER)
                 .with(authentication(permissionsToken(BUSINESS_UNIT_ID,
-                    FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))))
+                    PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))))
             .andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"1\""))
             .andExpect(jsonPath("$.creditor_account_id").value(ACCOUNT_ID))
@@ -82,7 +82,7 @@ class MinorCreditorAuthIntegrationTest extends AbstractIntegrationTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .header("authorization", AUTH_HEADER)
                 .with(authentication(permissionsToken(BUSINESS_UNIT_ID,
-                    FinesPermission.SEARCH_AND_VIEW_ACCOUNTS, FinesPermission.VIEW_CREDITOR_BACS))))
+                    PermissionV2.SEARCH_AND_VIEW_ACCOUNTS, PermissionV2.VIEW_CREDITOR_BACS))))
             .andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"1\""))
             .andExpect(jsonPath("$.creditor_account_id").value(ACCOUNT_ID))
@@ -105,7 +105,7 @@ class MinorCreditorAuthIntegrationTest extends AbstractIntegrationTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .header("authorization", AUTH_HEADER)
                 .with(authentication(permissionsToken(BUSINESS_UNIT_ID,
-                    FinesPermission.SEARCH_AND_VIEW_ACCOUNTS))))
+                    PermissionV2.SEARCH_AND_VIEW_ACCOUNTS))))
             .andExpect(status().isOk())
             .andExpect(header().string("ETag", "\"1\""))
             .andExpect(jsonPath("$.creditor_account_id").value(ACCOUNT_ID))

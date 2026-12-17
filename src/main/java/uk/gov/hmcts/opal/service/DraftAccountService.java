@@ -22,13 +22,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import uk.gov.hmcts.common.exceptions.standard.BadRequestException;
 import uk.gov.hmcts.opal.SchemaPaths;
-import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureFlags;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
-import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
+import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUserV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
+import uk.gov.hmcts.opal.common.user.authorisation.model.PermissionV2;
+import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.dto.DraftAccountSummaryDto;
@@ -86,23 +87,23 @@ public class DraftAccountService {
 
     public DraftAccountResponseDto getDraftAccount(long draftAccountId) {
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (userState.anyBusinessUnitUserHasAnyPermission(FinesPermission.DRAFT_ACCOUNT_PERMISSIONS)) {
+        if (userState.anyBusinessUnitUserHasAnyPermission(PermissionV2.DRAFT_ACCOUNT_PERMISSIONS)) {
             DraftAccountEntity response = draftAccountTransactional.getDraftAccount(draftAccountId);
             Short buId = response.getBusinessUnit().getBusinessUnitId();
 
             loggingService.pdplForDraftAccount(response, Action.GET, userState);
 
-            if (userState.hasBusinessUnitUserWithAnyPermission(buId, FinesPermission.DRAFT_ACCOUNT_PERMISSIONS)) {
+            if (userState.hasBusinessUnitUserWithAnyPermission(buId, PermissionV2.DRAFT_ACCOUNT_PERMISSIONS)) {
                 return toGetResponseDto(response);
 
             } else {
-                throw new PermissionNotAllowedException(buId, FinesPermission.DRAFT_ACCOUNT_PERMISSIONS);
+                throw new PermissionNotAllowedException(buId, PermissionV2.DRAFT_ACCOUNT_PERMISSIONS);
 
             }
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.DRAFT_ACCOUNT_PERMISSIONS);
+            throw new PermissionNotAllowedException(PermissionV2.DRAFT_ACCOUNT_PERMISSIONS);
 
         }
     }
@@ -113,8 +114,8 @@ public class DraftAccountService {
         Optional<LocalDate> accountStatusDateFrom, Optional<LocalDate> accountStatusDateTo,
         Optional<DraftAccountSource> source) {
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
-        if (userState.anyBusinessUnitUserHasAnyPermission(FinesPermission.DRAFT_ACCOUNT_PERMISSIONS)) {
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
+        if (userState.anyBusinessUnitUserHasAnyPermission(PermissionV2.DRAFT_ACCOUNT_PERMISSIONS)) {
 
             if (!featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)) {
                 source = source.or(() -> Optional.of(DraftAccountSource.MAC));
@@ -140,7 +141,7 @@ public class DraftAccountService {
 
             List<DraftAccountEntity> filtered = entities.stream()
                 .filter(e -> userState.hasBusinessUnitUserWithAnyPermission(
-                    e.getBusinessUnit().getBusinessUnitId(), FinesPermission.DRAFT_ACCOUNT_PERMISSIONS))
+                    e.getBusinessUnit().getBusinessUnitId(), PermissionV2.DRAFT_ACCOUNT_PERMISSIONS))
                 .toList();
 
             log.debug(":getDraftAccounts: filtered summaries count: {}", filtered.size());
@@ -157,7 +158,7 @@ public class DraftAccountService {
                             .toList()
                     ).build();
         } else {
-            throw new PermissionNotAllowedException(FinesPermission.DRAFT_ACCOUNT_PERMISSIONS);
+            throw new PermissionNotAllowedException(PermissionV2.DRAFT_ACCOUNT_PERMISSIONS);
         }
     }
 
@@ -170,10 +171,10 @@ public class DraftAccountService {
         Optional<LocalDate> accountStatusDateTo,
         Optional<DraftAccountSource> source) {
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
-        if (!userState.anyBusinessUnitUserHasAnyPermission(FinesPermission.DRAFT_ACCOUNT_PERMISSIONS)) {
-            throw new PermissionNotAllowedException(FinesPermission.DRAFT_ACCOUNT_PERMISSIONS);
+        if (!userState.anyBusinessUnitUserHasAnyPermission(PermissionV2.DRAFT_ACCOUNT_PERMISSIONS)) {
+            throw new PermissionNotAllowedException(PermissionV2.DRAFT_ACCOUNT_PERMISSIONS);
         }
 
         if (!featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)) {
@@ -191,14 +192,14 @@ public class DraftAccountService {
         List<DraftAccountStatus> statuses = optionalStatus.orElse(Collections.emptyList());
 
         List<Short> requestedBusinessUnitIds = optionalBusinessUnitIds.orElseGet(() ->
-            userState.getBusinessUnitUser().stream()
-                .map(BusinessUnitUser::getBusinessUnitId)
+            userState.getDomainBusinessUnitUsers(Domain.FINES).getBusinessUnitUsers().stream()
+                .map(BusinessUnitUserV2::getBusinessUnitId)
                 .toList()
         );
 
         List<Short> permittedBusinessUnitIds = requestedBusinessUnitIds.stream()
             .filter(businessUnitId -> userState.hasBusinessUnitUserWithAnyPermission(
-                businessUnitId, FinesPermission.DRAFT_ACCOUNT_PERMISSIONS))
+                businessUnitId, PermissionV2.DRAFT_ACCOUNT_PERMISSIONS))
             .distinct()
             .toList();
 
@@ -243,10 +244,10 @@ public class DraftAccountService {
     @Transactional
     public DraftAccountResponseDto submitDraftAccount(AddDraftAccountRequestDto dto) {
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
         if (userState.hasBusinessUnitUserWithPermission(dto.getBusinessUnitId(),
-                                                        FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS)) {
+                                                        PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS)) {
 
             if (dto.getSource() == null) {
                 if (featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)) {
@@ -263,9 +264,11 @@ public class DraftAccountService {
 
             jsonSchemaValidationService.validateOrError(dto.toJson(), ADD_DRAFT_ACCOUNT_REQUEST_JSON);
             refValidationServiceLocator.getService().validateReferences(dto.getBusinessUnitId(), dto.getAccount());
-            BusinessUnitUser unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
+
+            BusinessUnitUserV2 unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
+
             DraftAccountEntity entity = draftAccountTransactional.submitDraftAccount(
-                dto, unitUser.getBusinessUnitUserId(), userState.getDisplayName());
+                dto, unitUser.getBusinessUnitUserId(), userState.getName());
             log.debug(":submitDraftAccount: created in DB: {}", entity);
 
             loggingService.pdplForDraftAccount(entity, Action.SUBMIT, userState);
@@ -275,7 +278,7 @@ public class DraftAccountService {
         } else {
             throw new PermissionNotAllowedException(
                 dto.getBusinessUnitId(),
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
         }
 
     }
@@ -284,16 +287,16 @@ public class DraftAccountService {
     public DraftAccountResponseDto replaceDraftAccount(Long draftAccountId, ReplaceDraftAccountRequestDto dto,
                                                        String ifMatch) {
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
 
         if (userState.hasBusinessUnitUserWithPermission(dto.getBusinessUnitId(),
-                                                        FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS)) {
-            BusinessUnitUser unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
+                                                        PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS)) {
+            BusinessUnitUserV2 unitUser = getBusinessUnitUserOrThrow(userState, dto.getBusinessUnitId());
             jsonSchemaValidationService.validateOrError(dto.toJson(), REPLACE_DRAFT_ACCOUNT_REQUEST_JSON);
             refValidationServiceLocator.getService().validateReferences(dto.getBusinessUnitId(), dto.getAccount());
             DraftAccountEntity replacedEntity = draftAccountTransactional
                 .replaceDraftAccount(draftAccountId, dto, draftAccountTransactional, ifMatch,
-                                     unitUser.getBusinessUnitUserId(), userState.getDisplayName());
+                                     unitUser.getBusinessUnitUserId(), userState.getName());
             verifyUpdated(replacedEntity, dto, draftAccountId, "replaceDraftAccount");
             log.debug(":replaceDraftAccount: replaced with version: {}", replacedEntity.getVersion());
 
@@ -304,21 +307,26 @@ public class DraftAccountService {
         } else {
             throw new PermissionNotAllowedException(
                 dto.getBusinessUnitId(),
-                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS);
+                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS);
         }
     }
 
     public DraftAccountResponseDto updateDraftAccount(Long draftAccountId, UpdateDraftAccountRequestDto dto,
         String ifMatch) {
 
-        UserState userState = userStateService.getUserStateV1FromSecurityContext();
-        BusinessUnitUser businessUnitUser = getBusinessUnitUserAndCheckPermission(draftAccountId, userState);
+        UserStateV2 userState = userStateService.getUserStateFromSecurityContext();
+        Optional<BusinessUnitUserV2> unitUser = userState.getBusinessUnitUserForBusinessUnit(dto.getBusinessUnitId());
+        if (!UserStateV2.userHasPermission(unitUser, PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS)) {
+            throw new PermissionNotAllowedException(PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        }
         jsonSchemaValidationService.validateOrError(dto.toJson(), UPDATE_DRAFT_ACCOUNT_REQUEST_JSON);
         BigInteger updateVersion = extractBigInteger(ifMatch);
+        BusinessUnitUserV2 validator = unitUser.orElseThrow();
         DraftAccountEntity updatedEntity = draftAccountTransactional.updateDraftAccount(draftAccountId, dto,
-            updateVersion, userState, businessUnitUser.getBusinessUnitUserId(),
-            userState.getDisplayName());
+            updateVersion, userState, validator.getBusinessUnitUserId(),
+            userState.getName());
         verifyUpdated(updatedEntity, updateVersion, draftAccountId, "updateDraftAccount");
+        BusinessUnitUserV2 businessUnitUser = getBusinessUnitUserAndCheckPermission(draftAccountId, userState);
 
         loggingService.pdplForDraftAccount(updatedEntity, Action.RESUBMIT, userState);
 
@@ -337,18 +345,18 @@ public class DraftAccountService {
     // as a parameter from the front end rather than deriving it from the data. However, the existing code throws an
     // exception if the business unit id passed in does not match, so we are 100% safe to use the correct
     // business unit id from the start.
-    private BusinessUnitUser getBusinessUnitUserAndCheckPermission(Long draftAccountId, UserState userState) {
+    private BusinessUnitUserV2 getBusinessUnitUserAndCheckPermission(Long draftAccountId, UserStateV2 userState) {
 
         return transactionTemplate.execute(status -> {
             DraftAccountEntity draftAccount = draftAccountRepository.findById(draftAccountId)
                 .orElseThrow(() -> new EntityNotFoundException("Draft Account not found with id: " + draftAccountId));
             Short businessUnitId = draftAccount.getBusinessUnit().getBusinessUnitId();
 
-            Optional<BusinessUnitUser> unitUser = userState.getBusinessUnitUserForBusinessUnit(businessUnitId);
+            Optional<BusinessUnitUserV2> unitUser = userState.getBusinessUnitUserForBusinessUnit(businessUnitId);
             log.info(":updateDraftAccount: unit user: {}", unitUser);
 
-            if (!UserState.userHasPermission(unitUser, FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS)) {
-                throw new PermissionNotAllowedException(FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+            if (!UserStateV2.userHasPermission(unitUser, PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS)) {
+                throw new PermissionNotAllowedException(PermissionV2.CHECK_VALIDATE_DRAFT_ACCOUNTS);
             }
             return unitUser.orElseThrow();
         });
@@ -357,7 +365,7 @@ public class DraftAccountService {
     private void logApprovalSuccess(Short buId, Long approverId, Long accountId, String submittedBy) {
         Map<String, Object> data = MapUtils.ofNullable("UserIdentifier", approverId,
             "DraftAccountIdentifier", accountId,
-            "DraftAccountSubmittedByUserIdentifier", submittedBy);;
+            "DraftAccountSubmittedByUserIdentifier", submittedBy);
         securityEventLoggingService.logEvent(EVENT_ACCOUNT_APPROVAL, "Success", buId, "Approval",
             LocalDateTime.now(clock), data);
     }
@@ -370,9 +378,9 @@ public class DraftAccountService {
         return draftAccountMapper.toDto(entity);
     }
 
-    private BusinessUnitUser getBusinessUnitUserOrThrow(UserState userState, Short businessUnitId) {
+    private BusinessUnitUserV2 getBusinessUnitUserOrThrow(UserStateV2 userState, Short businessUnitId) {
         return userState.getBusinessUnitUserForBusinessUnit(businessUnitId)
             .orElseThrow(() -> new PermissionNotAllowedException(businessUnitId,
-                                                                FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS));
+                                                                PermissionV2.CREATE_MANAGE_DRAFT_ACCOUNTS));
     }
 }
