@@ -13,6 +13,11 @@ functional-output-r1a-only-demo
 functional-output-r1a-off-demo
 integration-output
 bin/**
+!bin/ci/
+!bin/ci/opal_report_data.py
+!bin/ci/teams-renovate-backlog.py
+!bin/ci/teams_review_digest.py
+!bin/ci/test_teams_review_digest.py
 target
 .env.shared
 ### Generated Source ###

@@ -7,7 +7,7 @@ properties([
     booleanParam(name: 'Integration', defaultValue: true, description: 'Run integration tests'),
     booleanParam(name: 'Functional', defaultValue: true, description: 'Run functional tests'),
     booleanParam(name: 'Smoke', defaultValue: true, description: 'Run smoke tests'),
-    choice(name: 'DemoTaggedFunctionalMode', choices: ['RunR1AAndR1BDropsOnly', 'RunR1AAndR1BDrop1Only', 'RunR1AOnly', 'RunR1BOffOnly', 'RunAllFlagsOff'], description: 'Select which demo tagged functional stage to run'),
+    choice(name: 'DemoTaggedFunctionalMode', choices: ['RunR1AAndR1BOnly', 'RunR1AAndR1BDrop1Only', 'RunR1AOnly', 'RunR1BOffOnly', 'RunAllFlagsOff'], description: 'Select which demo tagged functional stage to run'),
     booleanParam(name: 'ZephyrExecution', defaultValue: false, description: 'Create Zephyr Execution'),
   ])
 ])
@@ -17,7 +17,7 @@ import uk.gov.hmcts.contino.GradleBuilder
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
 
-@Library("Infrastructure@2.16.0")
+@Library("Infrastructure@2.18.0")
 
 def type = "java"
 def product = "opal"
@@ -255,9 +255,7 @@ def runIntegrationStage = { stageName, shouldRunWithZephyr ->
 
       try {
         authenticateHmctsProdAcr()
-        steps.withEnv(['REF_DATA_SERVICE_BUS_EMULATOR_TEST_ENABLED=true']) {
-          builder.gradle('integration')
-        }
+        builder.gradle('integration')
       } catch (error) {
         recordStageFailure(stageName, "failed. Error: ${error.message}")
       } finally {
@@ -446,10 +444,10 @@ withNightlyPipeline(type, product, component) {
           'runR1AAndR1BDrop1Only'
         )
         break
-      case 'RunR1AAndR1BDropsOnly':
+      case 'RunR1AAndR1BOnly':
         runNamedTaggedFunctionalStage(
           true,
-          'Demo R1A and R1B Drop Functional Tests',
+          'Demo R1A and R1B Drops 1-3 Functional Tests',
           shouldRunWithZephyr,
           'functionalOpalTagsR1AAndR1BOnly',
           'functional-output-r1a-r1b-only-demo',

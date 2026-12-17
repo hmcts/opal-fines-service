@@ -25,11 +25,14 @@ final class OpalProsecutorMessageBuilder {
         return buildMessage(List.of(buildRecord(prosecutorCode, "Updated Prosecutor", endDate, null)));
     }
 
-    static String messageWithProcessingFailure(String validCode, String failingCode) {
+    static String messageWithProcessingFailure(String firstValidCode, String failingCode, String secondValidCode) {
         return buildMessage(List.of(
-            buildRecord(validCode, "Valid Prosecutor", null,
+            buildRecord(firstValidCode, "First valid prosecutor", null,
                 List.of(address("Prosecutor", "Valid address", null, null, null, null, "PR1 1AA"))),
-            buildRecord(failingCode, "Failing Prosecutor", null, List.of())));
+            buildRecord(failingCode, "A".repeat(201), null,
+                List.of(address("Prosecutor", "Invalid address", null, null, null, null, "PR1 1AA"))),
+            buildRecord(secondValidCode, "Second valid prosecutor", null,
+                List.of(address("Prosecutor", "Valid address", null, null, null, null, "PR1 1AA")))));
     }
 
     static String validMessage(String prosecutorCode) {

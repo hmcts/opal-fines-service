@@ -1,6 +1,8 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY;
 
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
@@ -17,8 +21,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -34,6 +41,23 @@ public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest {
 
     @MockitoBean
     private LoggingService loggingService;
+
+    @MockitoSpyBean
+    private FeatureToggleApi featureToggleApi;
+
+    @Test
+    @JiraStory("PO-12510")
+    @JiraEpic("PO-12491")
+    void omitsWriteOffEligibilityInBothFlagStates() throws Exception {
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+
+        ObjectNode enabled = headerSummary(true);
+        ObjectNode disabled = headerSummary(false);
+
+        assertThat(enabled.has("allow_writeoffs")).isFalse();
+        assertThat(disabled.has("allow_writeoffs")).isFalse();
+        assertThat(enabled).isEqualTo(disabled);
+    }
 
     @Test
     @JiraEpic("PO-2332")
@@ -141,5 +165,28 @@ public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest {
         resultActions
             .andExpect(status().isNotFound())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    private ObjectNode headerSummary(boolean flagEnabled) throws Exception {
+        doReturn(flagEnabled).when(featureToggleApi).isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1C_WRITE_OFF, RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY, false);
+
+        String body = mockMvc.perform(get(DEFENDANT_ACCOUNTS_SUMMARY_URL, 77L)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+                .accept(APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(APPLICATION_JSON))
+            .andExpect(header().string(HttpHeaders.ETAG, OVER_LONG_VERSION_ETAG))
+            .andExpect(jsonPath("$.defendant_account_id").value("77"))
+            .andExpect(jsonPath("$.account_number").value("177A"))
+            .andExpect(jsonPath("$.defendant_account_party_id").value("7"))
+            .andExpect(jsonPath("$.account_type").value("Fine"))
+            .andExpect(jsonPath("$.account_status_reference").isMap())
+            .andExpect(jsonPath("$.business_unit_summary").isMap())
+            .andExpect(jsonPath("$.payment_state_summary").isMap())
+            .andExpect(jsonPath("$.party_details").isMap())
+            .andReturn().getResponse().getContentAsString();
+        return (ObjectNode) objectMapper.readTree(body);
     }
 }

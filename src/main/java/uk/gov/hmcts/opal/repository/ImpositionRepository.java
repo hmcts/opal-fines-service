@@ -74,7 +74,7 @@ public interface ImpositionRepository extends JpaRepository<ImpositionEntity, Lo
         FROM ImpositionEntity imposition
         JOIN imposition.defendantAccount defendantAccount
         JOIN imposition.creditorAccount creditorAccount
-        JOIN ResultLegacyEntity result ON result.resultId = imposition.resultId
+        JOIN ResultOpalEntity result ON result.resultId = imposition.resultId
         LEFT JOIN creditorAccount.majorCreditor majorCreditor
         LEFT JOIN PartyEntity minorCreditor ON minorCreditor.partyId = creditorAccount.minorCreditorPartyId
         LEFT JOIN OffenceLegacyEntity offence ON offence.offenceId = imposition.offenceId

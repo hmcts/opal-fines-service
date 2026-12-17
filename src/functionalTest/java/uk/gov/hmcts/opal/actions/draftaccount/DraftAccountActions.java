@@ -50,7 +50,7 @@ public class DraftAccountActions extends BaseStepDef {
      * @return API response returned by the create request.
      */
     public Response createDraftAccount(JSONObject postBody) {
-        return loggedAuthorisedJsonRequest()
+        return authorisedJsonRequest()
             .body(postBody.toString())
             .when()
             .post(getTestUrl() + DRAFT_ACCOUNTS_URI);

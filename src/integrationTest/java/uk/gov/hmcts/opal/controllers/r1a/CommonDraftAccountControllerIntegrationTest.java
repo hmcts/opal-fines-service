@@ -21,8 +21,14 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
+import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
+import uk.gov.hmcts.opal.repository.ResultOpalRepository;
+import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
+import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
+import uk.gov.hmcts.opal.entity.result.ResultType;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 
 @ActiveProfiles({"integration"})
@@ -80,6 +86,34 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
     @Autowired
     protected DraftAccountRepository draftAccountRepository;
 
+    @Autowired
+    private ResultOpalRepository resultOpalRepository;
+
+    @Autowired
+    private ResultLegacyRepository resultLegacyRepository;
+
+    protected void seedConflictingImpositionResults() {
+        for (boolean opalImposition : new boolean[] {true, false}) {
+            String id = opalImposition ? "OPIM" : "LGIM";
+            resultOpalRepository.saveAndFlush(ResultOpalEntity.builder().resultId(id).resultTitle(id)
+                .resultType(ResultType.RESULT).active(true).imposition(opalImposition).build());
+            resultLegacyRepository.saveAndFlush(ResultLegacyEntity.builder().resultId(id).resultTitle(id)
+                .resultTitleCy(id).resultType(ResultType.RESULT).active(true).imposition(!opalImposition)
+                .impositionAccruing(false).build());
+        }
+    }
+
+    protected void seedConflictingEnforcementResults() {
+        for (boolean opalEnforcement : new boolean[] {true, false}) {
+            String id = opalEnforcement ? "PRIS" : "NOENF";
+            resultOpalRepository.saveAndFlush(ResultOpalEntity.builder().resultId(id).resultTitle(id)
+                .resultType(ResultType.RESULT).active(true).enforcement(opalEnforcement).build());
+            resultLegacyRepository.saveAndFlush(ResultLegacyEntity.builder().resultId(id).resultTitle(id)
+                .resultTitleCy(id).resultType(ResultType.RESULT).active(true).enforcement(!opalEnforcement)
+                .impositionAccruing(false).build());
+        }
+    }
+
     static Clock fixedClock() {
         return FIXED_CLOCK;
     }
@@ -87,6 +121,10 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
     @BeforeEach
     void setupDefaults() {
         lenient().when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+    }
+
+    protected static String validUpdateRequestBody(Long businessUnitId, DraftAccountStatus status, String reasonText) {
+        return validUpdateRequestBody(businessUnitId.toString(), status.getLabel(), reasonText);
     }
 
     protected static String validUpdateRequestBody(String businessUnit, String status, String delta) {
@@ -97,6 +135,15 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
               "reason_text": "Reason %3$s"
             }
             """.formatted(businessUnit, status, delta);
+    }
+
+    protected static String validBankingInterfacesUpdateRequestBody(DraftAccountStatus status, String reasonText) {
+        return """
+            {
+              "account_status": "%1$s",
+              "reason_text": "Reason %2$s"
+            }
+            """.formatted(status.getLabel(), reasonText);
     }
 
     protected static String validTimelineDataJson() {

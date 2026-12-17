@@ -97,6 +97,11 @@ smoke tests require a suitable running service. Follow [Testing](TESTING.md) and
   Inspect generated code when ownership, nested mapping, or null handling
   changes. Test observable mapping behaviour, including the relevant
   boundaries and null or empty inputs.
+- Keep related mappings from the same source type together when they share a
+  responsibility. Delegate nested mapping through `@Mapper(uses = …)` and
+  inject Spring-managed mapper interfaces. Use the generated code to verify
+  default conversions and test Fines-owned mapping rules, qualifiers, wrappers,
+  or null handling through the mapper interface.
 - Follow Opal TD.44 for coded display values. Persist the code and map it to a
   display value at the Java response boundary. Check the applicable Tech
   Decision Register entry before introducing a separate database lookup or a

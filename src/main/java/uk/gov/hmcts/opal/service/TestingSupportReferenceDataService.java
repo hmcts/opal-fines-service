@@ -7,6 +7,7 @@ import com.azure.messaging.servicebus.ServiceBusSenderClient;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -18,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.refdata.RefDataHandlerRegistry;
+import uk.gov.hmcts.opal.refdata.RefDataServiceBusSessionPuller;
 import uk.gov.hmcts.opal.refdata.RefDataUpdateHandler;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 
@@ -34,6 +36,7 @@ public class TestingSupportReferenceDataService {
     private final JsonSchemaValidationService jsonSchemaValidationService;
     private final ServiceBusSenderClient testingSupportReferenceDataSender;
     private final CacheManager cacheManager;
+    private final ObjectProvider<RefDataServiceBusSessionPuller> puller;
 
     @Transactional
     public void deleteReferenceData(String refDataType, String businessKey) {
@@ -72,7 +75,7 @@ public class TestingSupportReferenceDataService {
         log.info("Cleared ref-data cache: {}", cacheName);
     }
 
-    public void publishReferenceData(Map<String, Object> requestBody) {
+    public void publishReferenceData(Map<String, Object> requestBody, boolean triggerPull) {
         JsonNode payload = objectMapper.valueToTree(requestBody);
         String messageBody = payload.toString();
         jsonSchemaValidationService.validateOrError(messageBody, REF_DATA_SCHEMA);
@@ -80,5 +83,11 @@ public class TestingSupportReferenceDataService {
         ServiceBusMessage message = new ServiceBusMessage(messageBody);
         message.setSessionId(REF_DATA_SESSION_ID);
         testingSupportReferenceDataSender.sendMessage(message);
+        if (triggerPull) {
+            puller.ifAvailable(sessionPuller -> {
+                log.info("Triggering reference data pull after publishing test message");
+                sessionPuller.pullSessionMessages();
+            });
+        }
     }
 }
