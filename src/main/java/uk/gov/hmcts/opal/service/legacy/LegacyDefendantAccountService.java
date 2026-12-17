@@ -123,7 +123,7 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
     public static final String ADD_PAYMENT_TERMS = "LIBRA.add_payment_terms";
     public static final String GET_DEFENDANT_AT_A_GLANCE = "getDefendantAccountAtAGlance";
     public static final String ADD_ENFORCEMENT = "LIBRA.addEnforcement";
-    public static final String GET_CONSOLIDATED_ACCOUNTS = "LIBRA.get_consolidated_accounts";
+    public static final String GET_CONSOLIDATED_ACCOUNTS = "getDefendantAccountConsolidated";
 
     public static final String GET_DEFENDANT_ACCOUNT_PARTY = "LIBRA.get_defendant_account_party";
     public static final String ADD_DEFENDANT_ACCOUNT_PARTY = "LIBRA.add_defendant_account_party";
@@ -215,6 +215,19 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
                 createGetDefendantAccountRequest(defendantAccountId.toString()),
                 null
             );
+
+            if (HttpStatus.OK.equals(response.code) && response.hasErrorResponse()
+                && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
+                response.responseEntity.getErrorResponse().getErrorCode())) {
+                // Legacy also reports "account not found" for an existing account with no children.
+                LegacyGetDefendantAccountHeaderSummaryResponse header = retrieveHeaderSummary(defendantAccountId);
+                if (Boolean.FALSE.equals(header.getHasConsolidatedAccounts()) && header.getVersion() != null) {
+                    return GetDefendantAccountConsolidatedAccountsResult.builder()
+                        .payload(List.of())
+                        .version(header.getVersion())
+                        .build();
+                }
+            }
 
             checkResponseForError(response, "getConsolidatedAccounts");
 
