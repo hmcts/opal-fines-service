@@ -142,4 +142,54 @@ class CashTillReportGenerationIntegrationTest extends AbstractIntegrationTest {
             assertThat(identifier.getType()).isEqualTo(PdplIdentifierType.DEFENDANT_ACCOUNT);
         });
     }
+
+    @Test
+    void generateReportData_mapsCourtFeePaymentWithoutFailure() {
+        BusinessUnitEntity businessUnit = businessUnitRepository.findAll().stream().findFirst().orElseThrow();
+        TillEntity till = tillRepository.saveAndFlush(TillEntity.builder()
+            .businessUnit(businessUnit)
+            .tillNumber((short) 18)
+            .ownedBy("Jamie")
+            .source(InterfaceFileSourceEnum.NATWEST)
+            .createdDate(LocalDateTime.of(2026, 5, 1, 8, 0))
+            .build());
+
+        PartyEntity party = partyRepository.saveAndFlush(PartyEntity.builder()
+            .accountType(PartyAccountType.DEFENDANT)
+            .surname("Court")
+            .forenames("Fee")
+            .build());
+        MiscellaneousAccountEntity miscellaneousAccount = miscellaneousAccountRepository.saveAndFlush(
+            MiscellaneousAccountEntity.builder()
+                .businessUnit(businessUnit)
+                .accountNumber("MISC-7002")
+                .party(party)
+                .build());
+
+        paymentInRepository.saveAndFlush(PaymentInEntity.builder()
+            .tillEntity(till)
+            .paymentAmount(new BigDecimal("20.00"))
+            .paymentDate(LocalDateTime.of(2026, 5, 3, 10, 15))
+            .paymentMethod(PaymentMethod.NC)
+            .destinationType(DestinationType.C)
+            .associatedRecordType(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS)
+            .associatedRecordId(String.valueOf(miscellaneousAccount.getMiscellaneousAccountId()))
+            .receipt(true)
+            .autoPayment(false)
+            .allocated(false)
+            .build());
+
+        ReportInstanceEntity reportInstance = new ReportInstanceEntity();
+        reportInstance.setReportParameters("""
+            {"till_id":%d,"allocated_report":false}
+            """.formatted(till.getTillId()));
+
+        CashTillReportData reportData = service.generateReportData(reportInstance);
+
+        assertThat(reportData.getRows()).singleElement().satisfies(row -> {
+            assertThat(row.getDestinationType()).isEqualTo(CashTillDestinationType.SA);
+            assertThat(row.getDetails()).isEqualTo("MISC-7002");
+            assertThat(row.getAmount()).isEqualByComparingTo("20.00");
+        });
+    }
 }
