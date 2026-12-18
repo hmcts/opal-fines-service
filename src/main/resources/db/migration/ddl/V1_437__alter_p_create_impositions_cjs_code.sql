@@ -56,6 +56,7 @@ DECLARE
     v_imposition_id                 impositions.imposition_id%TYPE;
     v_impositions_result_id         impositions.result_id%TYPE;
     v_offence_cjs_code              offences.cjs_code%TYPE;
+    v_found_offence_cjs_code        offences.cjs_code%TYPE;
     v_offence_imposing_court_id     impositions.imposing_court_id%TYPE;
 
     v_imposed_amount                impositions.imposed_amount%TYPE;
@@ -89,7 +90,7 @@ BEGIN
             --Check that the offence CJS code exists. Raise the existing P2009 exception if it does not.
             BEGIN
                 SELECT cjs_code
-                  INTO STRICT v_offence_cjs_code
+                  INTO STRICT v_found_offence_cjs_code
                   FROM offences
                   WHERE cjs_code = v_offence_cjs_code;
             EXCEPTION
@@ -159,7 +160,7 @@ BEGIN
                     , TO_TIMESTAMP(v_offence_json ->> 'date_of_sentence', 'YYYY-MM-DD')  --imposed_date
                     , 0 - v_imposed_amount                  --Store as a negative value
                     , v_paid_amount
-                    , v_offence_cjs_code                    --If this does not exist in OFFENCES then a FK violation exception will be raised
+                    , v_found_offence_cjs_code              --If this does not exist in OFFENCES then a FK violation exception will be raised
                     , NULL                                  --Only ETL local offences populate offence_title
                     , NULL                                  --Only ETL local offences populate offence_code
                     , v_creditor_account_id
