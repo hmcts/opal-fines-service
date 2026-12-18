@@ -136,6 +136,44 @@ class OpalDefendantAccountBuildersTest {
     }
 
     @Test
+    void buildEnforcementAction_includesSubmittedLanguageSpecificResponseKeys() {
+        ResultOpalEntity result = ResultOpalEntity.builder()
+            .resultId("COLLO")
+            .resultTitle("Collection Order")
+            .resultParameters("""
+                [
+                  {"name":"reason"},
+                  {"name":"collectiontype"},
+                  {"name":"reserveterms"}
+                ]
+                """)
+            .build();
+
+        EnforcementEntity enforcement = EnforcementEntity.builder()
+            .resultId("COLLO")
+            .result(result)
+            .resultResponses("""
+                {
+                  "reason":"Granted",
+                  "collectiontype":"Wages",
+                  "reserveterms":"Pay within 14 days",
+                  "cy_reserveterms":"Talu o fewn 14 diwrnod"
+                }
+                """)
+            .postedDate(LocalDateTime.of(2026, Month.JUNE, 11, 10, 0))
+            .build();
+
+        EnforcementActionDefendantAccount action =
+            OpalDefendantAccountBuilders.buildEnforcementAction(enforcement, null);
+
+        assertEquals(4, action.getResultResponses().size());
+        assertEquals("reserveterms", action.getResultResponses().get(2).getParameterName());
+        assertEquals("Pay within 14 days", action.getResultResponses().get(2).getResponse());
+        assertEquals("cy_reserveterms", action.getResultResponses().get(3).getParameterName());
+        assertEquals("Talu o fewn 14 diwrnod", action.getResultResponses().get(3).getResponse());
+    }
+
+    @Test
     void applyEnforcementOverride_clearsIds_whenEnforcerAndLjaObjectsAreNull() {
         DefendantAccountEntity entity = DefendantAccountEntity.builder().build();
         entity.setEnforcementOverrideResultId("OLD");
