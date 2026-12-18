@@ -2,8 +2,10 @@ package uk.gov.hmcts.opal.service.opal;
 
 import static uk.gov.hmcts.opal.util.VersionUtils.verifyIfMatch;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
+import java.math.BigInteger;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ import uk.gov.hmcts.opal.entity.NoteEntity;
 import uk.gov.hmcts.opal.entity.NoteType;
 import uk.gov.hmcts.opal.entity.SuspenseItemEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
+import uk.gov.hmcts.opal.exception.ResourceConflictException;
 import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
@@ -48,6 +51,8 @@ public class OpalNotesService implements NotesServiceInterface {
     private final AccountNoteContextFactory accountNoteContextFactory;
     private final Clock clock;
     private final FeatureToggleApi featureToggleApi;
+
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -121,8 +126,26 @@ public class OpalNotesService implements NotesServiceInterface {
     private void incrementAccountVersion(AccountNoteContext target, Versioned account) {
         if (target.associatedRecordType() == AssociatedRecordType.DEFENDANT_ACCOUNTS) {
             defendantAccountRepositoryService.incrementVersionNumber(target.accountId(), account.getVersion());
+        } else if (target.associatedRecordType() == AssociatedRecordType.CREDITOR_ACCOUNTS) {
+            incrementVersionNumber(target.accountId(), account.getVersion());
         } else if (account instanceof SuspenseItemEntity item) {
             item.setVersionNumber(item.getVersion().longValueExact() + 1);
+        }
+    }
+
+    private void incrementVersionNumber(Long creditorAccountId, BigInteger expectedVersion) {
+        entityManager.flush();
+
+        int rowsUpdated = expectedVersion == null ? 0 :
+            creditorAccountRepository.incrementVersionNumber(creditorAccountId, expectedVersion.longValueExact());
+
+        if (rowsUpdated == 0) {
+            throw new ResourceConflictException(
+                "CreditorAccountEntity",
+                creditorAccountId,
+                "Version has changed since it was last read",
+                null
+            );
         }
     }
 
@@ -144,8 +167,8 @@ public class OpalNotesService implements NotesServiceInterface {
         return account;
     }
 
-    private EntityNotFoundException accountNotFound(Long accountId) {
-        return new EntityNotFoundException("Account %s not found".formatted(accountId));
+    private EntityNotFoundException accountNotFound(Long creditorAccountId) {
+        return new EntityNotFoundException("Account %s not found".formatted(creditorAccountId));
     }
 
     private String getBusinessUnitUserId(UserState user, Short businessUnitId) {
