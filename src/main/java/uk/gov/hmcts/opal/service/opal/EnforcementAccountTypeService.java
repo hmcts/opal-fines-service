@@ -2,7 +2,6 @@ package uk.gov.hmcts.opal.service.opal;
 
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -62,7 +61,7 @@ public class EnforcementAccountTypeService {
                 throw new UnprocessableException("Can not set minimum balance to a negative value");
             }
 
-            VersionUtils.verifyVersions(entity, BigInteger.valueOf(requestObject.getVersion()),
+            VersionUtils.verifyVersions(entity, requestObject.getVersion(),
                 entity.getEnforcementAccountTypeId(), "updateEnforcementAccountType");
 
             entity.setMinimumBalance(requestObject.getMinimumBalance());

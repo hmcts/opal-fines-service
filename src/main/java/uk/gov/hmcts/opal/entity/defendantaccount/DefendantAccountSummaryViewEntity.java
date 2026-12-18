@@ -6,8 +6,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
-import java.math.BigInteger;
-import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,7 +13,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import org.hibernate.annotations.Immutable;
-import uk.gov.hmcts.opal.util.Versioned;
+import uk.gov.hmcts.opal.util.VersionedLong;
 
 @Entity
 @Immutable
@@ -24,7 +22,7 @@ import uk.gov.hmcts.opal.util.Versioned;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class DefendantAccountSummaryViewEntity implements Versioned {
+public class DefendantAccountSummaryViewEntity implements VersionedLong {
 
     @Id
     @Column(name = "defendant_account_id", nullable = false)
@@ -33,11 +31,6 @@ public class DefendantAccountSummaryViewEntity implements Versioned {
     @Version
     @Column(name = "version_number")
     private Long versionNumber;
-
-    @Override
-    public BigInteger getVersion() {
-        return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
-    }
 
     @Column(name = "account_number", nullable = false)
     private String accountNumber;

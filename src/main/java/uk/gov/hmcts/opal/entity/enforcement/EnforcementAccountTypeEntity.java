@@ -7,8 +7,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
-import java.math.BigInteger;
-import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,7 +19,7 @@ import uk.gov.hmcts.opal.entity.LowHighValue;
 import uk.gov.hmcts.opal.entity.converter.AccountTypeConverter;
 import uk.gov.hmcts.opal.entity.converter.EnforcementAccountTypeConverter;
 import uk.gov.hmcts.opal.entity.converter.LowHighValueConverter;
-import uk.gov.hmcts.opal.util.Versioned;
+import uk.gov.hmcts.opal.util.VersionedLong;
 
 @Entity
 @Table(name = "enforcement_account_types")
@@ -30,7 +28,7 @@ import uk.gov.hmcts.opal.util.Versioned;
 @Builder
 @Getter
 @Setter
-public class EnforcementAccountTypeEntity implements Versioned {
+public class EnforcementAccountTypeEntity implements VersionedLong {
 
     @Id
     @Column(nullable = false)
@@ -60,9 +58,4 @@ public class EnforcementAccountTypeEntity implements Versioned {
     @Column
     @Version
     private Long versionNumber;
-
-    @Override
-    public BigInteger getVersion() {
-        return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
-    }
 }

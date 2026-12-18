@@ -95,6 +95,7 @@ class OpalMinorCreditorServiceGetTest {
             .build();
         PartyEntity party = PartyEntity.builder().partyId(partyId).organisation(false).build();
         MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
+        mappedResponse.setVersion(BigInteger.valueOf(5L));
 
         when(creditorAccountRepository.findById(accountId)).thenReturn(Optional.of(account));
         when(partyRepository.findById(partyId)).thenReturn(Optional.of(party));

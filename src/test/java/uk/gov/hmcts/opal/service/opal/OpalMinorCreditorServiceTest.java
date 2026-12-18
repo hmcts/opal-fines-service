@@ -349,11 +349,12 @@ class OpalMinorCreditorServiceTest {
             .versionNumber(7L)
             .build();
         PartyEntity party = PartyEntity.builder().partyId(partyId).build();
-        MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
-        mappedResponse.setCreditorAccountId(accountId);
-
         when(creditorAccountRepository.findById(accountId)).thenReturn(Optional.of(creditorAccount));
         when(partyRepository.findById(partyId)).thenReturn(Optional.of(party));
+
+        MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
+        mappedResponse.setCreditorAccountId(accountId);
+        mappedResponse.setVersion(BigInteger.valueOf(7L));
         when(responseMapper.toMinorCreditorAccountResponse(creditorAccount, party)).thenReturn(mappedResponse);
 
         MinorCreditorAccountResponse response = service.getMinorCreditorAccount(accountId);
@@ -540,6 +541,7 @@ class OpalMinorCreditorServiceTest {
         when(partyRepository.findById(id)).thenReturn(Optional.of(party));
 
         MinorCreditorAccountAtAGlanceResponse mapped = new MinorCreditorAccountAtAGlanceResponse();
+        mapped.setVersion(BigInteger.valueOf(9L));
 
         when(atAGlanceResponseMapper.toDto(creditor, party)).thenReturn(mapped);
 
