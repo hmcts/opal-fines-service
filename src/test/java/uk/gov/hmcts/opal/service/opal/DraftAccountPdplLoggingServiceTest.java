@@ -17,11 +17,13 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.logging.LogUtil;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.config.ObjectMapperConfiguration;
@@ -31,8 +33,10 @@ import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
+import uk.gov.hmcts.opal.logging.integration.mapper.PdpoQueueLogDetailsMapper;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.service.opal.DraftAccountPdplLoggingService.Action;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @ExtendWith(MockitoExtension.class)
 class DraftAccountPdplLoggingServiceTest {
@@ -43,10 +47,27 @@ class DraftAccountPdplLoggingServiceTest {
     @Mock
     private LoggingService loggingService;
 
+    @Mock
+    private FeatureToggleApi featureToggleApi;
+
+    private final PdpoQueueLogDetailsMapper queueLogDetailsMapper = Mappers.getMapper(PdpoQueueLogDetailsMapper.class);
+
     private DraftAccountPdplLoggingService serviceWithNow(OffsetDateTime now) {
+        Mockito.lenient().when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3,
+            FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY,
+            false
+        )).thenReturn(true);
+
         Clock fixedClock = Clock.fixed(now.toInstant(), ZoneOffset.UTC);
         return new DraftAccountPdplLoggingService(loggingService, fixedClock,
-            new PdplMessageBatcher(new ObjectMapperConfiguration().snakeCaseObjectMapper(), 262144, 65536, "PDPO"));
+            new PdplMessageBatcher(
+                new ObjectMapperConfiguration().snakeCaseObjectMapper(),
+                queueLogDetailsMapper,
+                featureToggleApi,
+                262144,
+                65536,
+                "PDPO"));
     }
 
     @Test
