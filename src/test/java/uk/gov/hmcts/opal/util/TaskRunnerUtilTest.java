@@ -8,6 +8,8 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthenticationService;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.config.task.TaskConfiguration;
@@ -19,10 +21,11 @@ public class TaskRunnerUtilTest {
         assertThat(TaskRunnerUtil.isAutomatedTask(new String[] { "someRandomArgument" })).isFalse();
     }
 
-    @Test
-    void getAutomatedTaskNameReturnsTaskName() {
-        assertThat(TaskRunnerUtil.getAutomatedTaskName(new String[] { "AutomatedTask:AllPayOutFileGenerationJob"  }))
-            .isEqualTo("AllPayOutFileGenerationJob");
+    @ParameterizedTest
+    @ValueSource(strings = { "AllPayOutFileGenerationJob", "AntCsvFileGenerationJob" })
+    void getAutomatedTaskNameReturnsTaskName(String taskName) {
+        assertThat(TaskRunnerUtil.getAutomatedTaskName(new String[] { "AutomatedTask:" + taskName }))
+            .isEqualTo(taskName);
     }
 
     @Test
@@ -53,9 +56,9 @@ public class TaskRunnerUtilTest {
         assertThat(TaskRunnerUtil.isAutomatedTask(args)).isFalse();
     }
 
-    @Test
-    void runAutomatedTaskRunsNamedTaskAsSystemUserAndClearsSecurityContext() {
-        String taskName = "automatedAllPayOutFileGenerationJob";
+    @ParameterizedTest
+    @ValueSource(strings = { "automatedAllPayOutFileGenerationJob", "automatedAntCsvFileGenerationJob" })
+    void runAutomatedTaskRunsNamedTaskAsSystemUserAndClearsSecurityContext(String taskName) {
         var task = mock(TaskConfiguration.class);
         var otherTask = mock(TaskConfiguration.class);
         var authenticationService = mock(SystemUserAuthenticationService.class);
