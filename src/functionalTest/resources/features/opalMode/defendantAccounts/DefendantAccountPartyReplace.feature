@@ -21,6 +21,48 @@ Feature: Defendant account party replacement
     And the logging service emits "Convert Individual to Company" with category "Erasure" for the "Defendant" party
     And the logging service emits "Remove Parent/Guardian" with category "Erasure" for the "Parent/Guardian" party
 
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Replacing a defendant account party with malformed JSON returns 400
+    Given an auditable defendant account exists for submitted by "PUT400"
+    When I submit malformed JSON to replace the created account's defendant party
+    Then the request is rejected with status 400
+    And the replace-party response is a problem of type "message-not-readable"
+
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Replacing a defendant account party without an access token returns 401
+    Given an auditable defendant account exists for submitted by "PUT401"
+    When I submit the replace-party request without an access token
+    Then the request is rejected with status 401
+    And the replace-party response is a problem of type "unauthorized"
+
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Replacing a defendant account party without account maintenance permission returns 403
+    Given an auditable defendant account exists for submitted by "PUT403"
+    When the "opal-test-2@dev.platform.hmcts.net" user submits the replace-party request
+    Then the request is rejected with status 403
+    And the replace-party response is a problem of type "forbidden"
+
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Replacing a party for an unknown defendant account returns 404
+    Given an auditable defendant account exists for submitted by "PUT404A"
+    When I submit a valid replace-party request for a non-existent defendant account
+    Then the request is rejected with status 404
+    And the replace-party response is a problem of type "entity-not-found"
+
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Replacing an unknown party on an existing defendant account returns 404
+    Given an auditable defendant account exists for submitted by "PUT404P"
+    When I submit a valid replace-party request for a non-existent party on the created account
+    Then the request is rejected with status 404
+    And the replace-party response is a problem of type "entity-not-found"
+
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Replacing a defendant account party with a non-matching If-Match returns 409
+    Given an auditable defendant account exists for submitted by "PUT409"
+    When I submit the replace-party request with a non-matching If-Match
+    Then the request is rejected with status 409
+    And the replace-party response is a problem of type "optimistic-locking"
+
   # Only visible editable fields are populated. Non-paying guardians have names and address only.
   # Employer details apply to paying individuals; vehicle and contact details also apply to companies.
   # Phone fixtures use the agreed maximum of 30 characters, including internal spaces, and exactly 11 digits.

@@ -15,8 +15,6 @@ import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 @Mapper(componentModel = "spring")
 public interface ResultRefDataMapper {
 
-    String LANGUAGE_DEPENDENT_ATTR = "language_dependent";
-    String LANGUAGE_DEPENDENT_FRONTEND_ATTR = "languageDependent";
     String HINT_ATTR = "hint";
     String OPTIONS_ATTR = "options";
     String APIDATA_ATTR = "apidata";
@@ -55,7 +53,6 @@ public interface ResultRefDataMapper {
         };
     }
 
-    // The front end expects languageDependent not language_dependent
     // VALCON may pass null values for hint/options/apidata
     default String parameters(JsonNode parameters) {
         if (parameters == null || parameters.isNull()) {
@@ -78,9 +75,6 @@ public interface ResultRefDataMapper {
             }
             if (object.path(APIDATA_ATTR).isMissingNode() || object.path(APIDATA_ATTR).isNull()) {
                 object.put(APIDATA_ATTR, "");
-            }
-            if (object.has(LANGUAGE_DEPENDENT_ATTR)) {
-                object.set(LANGUAGE_DEPENDENT_FRONTEND_ATTR, object.remove(LANGUAGE_DEPENDENT_ATTR));
             }
         }
         return copy.toString();

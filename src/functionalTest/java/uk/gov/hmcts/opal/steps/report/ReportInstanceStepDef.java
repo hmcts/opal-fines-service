@@ -6,6 +6,7 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import io.restassured.response.Response;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -13,14 +14,18 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.serenitybdd.rest.SerenityRest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import uk.gov.hmcts.opal.context.ScenarioContextHolder;
 import uk.gov.hmcts.opal.steps.BaseStepDef;
 import uk.gov.hmcts.opal.steps.BearerTokenStepDef;
 import uk.gov.hmcts.opal.utils.TestHttpClient;
 import uk.gov.hmcts.opal.utils.TestHttpClient.TestHttpResponse;
 
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -360,6 +365,89 @@ public class ReportInstanceStepDef extends BaseStepDef {
             )
         );
         ScenarioContextHolder.current().setLatestHttpResponse(latestRawReportInstanceResponse);
+    }
+
+    /**
+     * Requests the list endpoint with an explicit report ID filter and Accept header.
+     *
+     * @param reportId report definition to filter by.
+     * @param mediaType value of the Accept header.
+     */
+    @When("I list report instances with report_id {string} and Accept {string}")
+    public void listReportInstancesWithAccept(String reportId, String mediaType) {
+        SerenityRest.given()
+            .accept(mediaType)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + BearerTokenStepDef.getToken())
+            .queryParam("report_id", reportId)
+            .when().get(getTestUrl() + REPORT_INSTANCES_URI);
+    }
+
+    /**
+     * Verifies the media type and problem body after the HTTP status assertion.
+     *
+     * @param type final segment of the expected problem type URI.
+     * @throws Exception if the response body cannot be parsed.
+     */
+    @Then("the report instance list response is a problem of type {string}")
+    public void assertReportInstanceListProblem(String type) throws Exception {
+        assertReportInstanceProblem(type);
+    }
+
+    /**
+     * Sends the ID as supplied so Spring can validate the path parameter.
+     *
+     * @param instanceId raw report-instance path identifier.
+     */
+    @When("I request report instance details for path id {string}")
+    public void requestReportInstanceDetailsWithPathId(String instanceId) {
+        getReportInstanceWithAccept("/{id}", instanceId, MediaType.APPLICATION_JSON_VALUE);
+    }
+
+    /**
+     * Requests content with a raw path ID and a single explicit Accept media type.
+     *
+     * @param instanceId raw report-instance path identifier.
+     * @param mediaType value of the Accept header.
+     */
+    @When("I request report instance content for path id {string} with Accept {string}")
+    public void requestReportInstanceContentWithPathIdAndAccept(String instanceId, String mediaType) {
+        getReportInstanceWithAccept("/{id}/content", instanceId, mediaType);
+    }
+
+    /**
+     * Verifies that path parameter binding rejected the report-instance ID.
+     *
+     * @throws Exception if the response body cannot be parsed.
+     */
+    @Then("the report instance response identifies an invalid path id")
+    public void assertReportInstanceInvalidPathId() throws Exception {
+        assertReportInstanceProblem("type-mismatch");
+        SerenityRest.then().body("reason", equalTo("Invalid value for parameter \"id\""));
+    }
+
+    /**
+     * Verifies that content negotiation rejected the requested media type.
+     *
+     * @throws Exception if the response body cannot be parsed.
+     */
+    @Then("the report instance content response is a not acceptable problem")
+    public void assertReportInstanceContentNotAcceptable() throws Exception {
+        assertReportInstanceProblem("not-acceptable");
+    }
+
+    private void getReportInstanceWithAccept(String path, String instanceId, String mediaType) {
+        SerenityRest.given()
+            .accept(mediaType)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + BearerTokenStepDef.getToken())
+            .when().get(getTestUrl() + REPORT_INSTANCES_URI + path, instanceId);
+    }
+
+    private void assertReportInstanceProblem(String type) throws Exception {
+        Response response = SerenityRest.lastResponse();
+        response.then()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+            .body("type", equalTo("https://hmcts.gov.uk/problems/" + type));
+        validateProblemDetailResponse(response.asString(), response.statusCode());
     }
 
     /**
