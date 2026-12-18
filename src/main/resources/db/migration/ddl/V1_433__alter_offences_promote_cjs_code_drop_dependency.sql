@@ -17,6 +17,8 @@
 ALTER TABLE impositions
     DROP CONSTRAINT IF EXISTS imp_offence_id_fk;
 
+DROP INDEX IF EXISTS off_cjs_code_idx;
+
 ALTER TABLE offences
     DROP CONSTRAINT IF EXISTS offences_pk,
     ADD CONSTRAINT offences_pk PRIMARY KEY (cjs_code);

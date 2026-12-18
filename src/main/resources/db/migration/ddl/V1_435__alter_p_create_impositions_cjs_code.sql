@@ -56,8 +56,6 @@ DECLARE
     v_imposition_id                 impositions.imposition_id%TYPE;
     v_impositions_result_id         impositions.result_id%TYPE;
     v_offence_cjs_code              offences.cjs_code%TYPE;
-    v_offence_title                 impositions.offence_title%TYPE;
-    v_offence_code                  impositions.offence_code%TYPE;
     v_offence_imposing_court_id     impositions.imposing_court_id%TYPE;
 
     v_imposed_amount                impositions.imposed_amount%TYPE;
@@ -86,8 +84,6 @@ BEGIN
         LOOP
             v_offence_count             := v_offence_count + 1;
             v_offence_cjs_code          := (v_offence_json ->> 'cjs_code')::VARCHAR(10);
-            v_offence_title             := v_offence_json ->> 'offence_title';
-            v_offence_code              := v_offence_json ->> 'offence_code';
             v_offence_imposing_court_id := (v_offence_json ->> 'imposing_court_id')::BIGINT;
 
             --Check that the offence CJS code exists. Raise the existing P2009 exception if it does not.
