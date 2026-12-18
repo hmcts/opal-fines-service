@@ -124,6 +124,7 @@ launchdarkly:
     release-1a: ${RELEASE_1A_ENABLED:false}
     release-1b: ${RELEASE_1B_ENABLED:false}
     release-1b-1-1: ${RELEASE_1B_1_1_ENABLED:false}
+    release-1c: ${RELEASE_1C_ENABLED:false}
     release-1c-suspense: ${RELEASE_1C_SUSPENSE_ENABLED:false}
     release-1-b-1-2: ${RELEASE_1B_1_2_ENABLED:false}
     release-1c-write-off: ${RELEASE_1C_WRITE_OFF_ENABLED:false}
@@ -216,6 +217,15 @@ opal:
       client-secret: ${OPAL_HMRC_AUTH_CLIENT_SECRET:}
       scope: ${OPAL_HMRC_AUTH_SCOPE:}
       grant-type: ${OPAL_HMRC_AUTH_GRANT_TYPE:client_credentials}
+
+  create-draft-account:
+    service-bus:
+      queue-name: ${SERVICEBUS_CREATE_DRAFT_ACCOUNT_QUEUE_NAME:create-draft-account-queue}
+      consumer-enabled: ${CREATE_DRAFT_ACCOUNT_CONSUMER_ENABLED:false}
+
+  publish-draft-accounts:
+    service-bus:
+      queue-name: ${SERVICEBUS_PUBLISH_DRAFT_ACCOUNT_QUEUE_NAME:publish-draft-account-queue}
 
 be-developer-config:
   user-role-permissions: ${BE_DEV_ROLE_PERMISSIONS:}

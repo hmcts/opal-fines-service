@@ -50,6 +50,13 @@ public class DefendantAccountControlValidator {
         validate(account, Check.ACCOUNT_STATUS, Check.PAYMENT_CARD_LAST_ENFORCEMENT, Check.ZERO_BALANCE);
     }
 
+    public void validatePaymentCardRequestBalance(BigDecimal accountBalance) {
+        if (accountBalance.compareTo(BigDecimal.ZERO) >= 0) {
+            throw new UnprocessableException("Defendant account update blocked: Zero balance check failed because "
+                + "account_balance is " + accountBalance + ".");
+        }
+    }
+
     public void validateCanUpdateProtectedFields(DefendantAccountEntity account) {
         validate(account, Check.ACCOUNT_STATUS);
     }

@@ -6,9 +6,11 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.Period;
+import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
+import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
 import uk.gov.hmcts.opal.dto.DefendantAccountHeaderSummary;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountHeaderViewEntity;
@@ -25,8 +27,10 @@ import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentStateSummaryCommon;
+import uk.gov.hmcts.opal.mapper.common.BusinessUnitSummaryMapper;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE,
+    uses = BusinessUnitSummaryMapper.class)
 public interface DefendantAccountHeaderSummaryMapper {
 
     @Mappings({
@@ -47,11 +51,21 @@ public interface DefendantAccountHeaderSummaryMapper {
         @Mapping(target = "response.collectionOrder", source = "entity.collectionOrder"),
         @Mapping(target = "response.prosecutorCaseReference", source = "entity.prosecutorCaseReference"),
         @Mapping(target = "response.hasConsolidatedAccounts"),
+        @Mapping(target = "response.allowWriteoffs", source = ".", qualifiedByName = "toAllowWriteoffs"),
     })
-    DefendantAccountHeaderSummary toDto(DefendantAccountHeaderViewEntity entity);
+    DefendantAccountHeaderSummary toDto(DefendantAccountHeaderViewEntity entity,
+                                        @Context WriteOffFeature writeOffFeature,
+                                        @Context boolean welshLanguageEnabled);
 
-    @Mapping(target = "welshSpeaking", constant = "N")
-    BusinessUnitSummaryCommon toBusinessUnitSummary(DefendantAccountHeaderViewEntity entity);
+    @Named("toAllowWriteoffs")
+    default Boolean toAllowWriteoffs(DefendantAccountHeaderViewEntity entity,
+                                    @Context WriteOffFeature writeOffFeature) {
+        return writeOffFeature.enabled() ? Boolean.TRUE.equals(entity.getAllowWriteoffs()) : null;
+    }
+
+    @Mapping(target = "welshSpeaking", source = "welshLanguage", qualifiedByName = "toHeaderWelshSpeaking")
+    BusinessUnitSummaryCommon toBusinessUnitSummary(DefendantAccountHeaderViewEntity entity,
+                                                     @Context boolean welshLanguageEnabled);
 
     @Mapping(target = "imposedAmount", source = "imposed")
     @Mapping(target = "arrearsAmount", source = "arrears")
@@ -138,4 +152,6 @@ public interface DefendantAccountHeaderSummaryMapper {
         return version == null ? null : BigInteger.valueOf(version);
     }
 
+    record WriteOffFeature(boolean enabled) {
+    }
 }

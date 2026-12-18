@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.service.opal.till;
 
 import static uk.gov.hmcts.opal.common.util.SecurityUtil.getOpalJwtAuthenticationTokenForCurrentUser;
+import static uk.gov.hmcts.opal.util.PermissionUtil.getRequiredBusinessUnitUser;
 
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
@@ -10,7 +11,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -87,11 +90,19 @@ public class CreateTillService {
         return new TillCreationContext(businessUnit, userState, LocalDateTime.now(clock));
     }
 
+    private String resolveOwnedBy(UserStateV2 userState, Short businessUnitId) {
+        String businessUnitUserId = getRequiredBusinessUnitUser(userState, businessUnitId).getBusinessUnitUserId();
+        if (StringUtils.isBlank(businessUnitUserId)) {
+            throw new AccessDeniedException("Business unit user ID is required to create a till");
+        }
+        return businessUnitUserId;
+    }
+
     private TillEntity saveTill(List<TillsCreatePaymentIn> requestPayments, Short paymentsCount,
                                 TillCreationContext context) {
         return tillRepository.save(createTillMapper.toTillEntity(
             context.businessUnit(),
-            context.userState().getUserId().toString(),
+            resolveOwnedBy(context.userState(), context.businessUnit().getBusinessUnitId()),
             context.userState().getName(),
             nextTillNumber(context.businessUnit().getBusinessUnitId()),
             calculateTotalPaymentAmount(requestPayments),

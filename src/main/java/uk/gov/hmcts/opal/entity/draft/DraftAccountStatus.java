@@ -18,6 +18,7 @@ public enum DraftAccountStatus {
     PUBLISHING_FAILED("Publishing Failed"),
     PUBLISHING_FAILURE_RESOLVED("Publishing Failure Resolved");
 
+
     private final String label;
 
     DraftAccountStatus(String label) {

@@ -272,6 +272,7 @@ sourceSets {
 tasks.named('processTestResources') {
   from('src/functionalTest/resources') {
     include 'refdata/lja/publication.json'
+    include 'refdata/prison/publication.json'
   }
 }
 
@@ -841,7 +842,7 @@ tasks.register('functionalOpalTagsR1AAndR1BOnly', Test) {
 
   doFirst {
     systemProperty 'cucumber.filter.tags',
-      demoCucumberTagsForTestSelection('(@R1A or @R1BDrop1 or @R1BDrop2) and not @Ignore')
+      demoCucumberTagsForTestSelection('(@R1A or @R1BDrop1 or @R1BDrop2 or @R1BDrop3) and not @Ignore')
   }
 
   finalizedBy 'copyR1AAndR1BDemoCucumberJson', 'mergeFunctionalOpalTagsR1AAndR1BOnlyResults', 'aggregate', 'copyR1AAndR1BDemoFunctionalReport'
@@ -1428,7 +1429,7 @@ ext['postgresql.version'] = '42.7.13'
 
 dependencies {
 
-  implementation 'uk.gov.hmcts:opal-common-lib:0.3.42'
+  implementation 'uk.gov.hmcts:opal-common-lib:0.3.46'
   implementation 'uk.gov.hmcts:opal-refdata-common-lib:0.0.11'
   implementation 'com.azure:azure-identity:1.19.0'
   implementation 'com.azure:azure-messaging-servicebus:7.19.1'

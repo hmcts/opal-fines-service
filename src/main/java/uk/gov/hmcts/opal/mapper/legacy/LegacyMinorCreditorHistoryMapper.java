@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.mapper.legacy;
 
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -45,7 +46,7 @@ public class LegacyMinorCreditorHistoryMapper {
             .build();
     }
 
-    public GetMinorCreditorHistoryResponse toOpal(MinorCreditorHistoryLegacyResponse legacy) {
+    public GetMinorCreditorHistoryResponse toOpal(MinorCreditorHistoryLegacyResponse legacy, BigInteger version) {
         List<MinorCreditorHistoryItem> historyItems = toHistoryItems(legacy);
 
         return GetMinorCreditorHistoryResponse.builder()
@@ -53,6 +54,7 @@ public class LegacyMinorCreditorHistoryMapper {
                 .sorted(MinorCreditorHistoryItem.ORDERING)
                 .map(MinorCreditorHistoryItem::responseItem)
                 .toList()))
+            .version(Optional.ofNullable(version).orElse(BigInteger.ONE))
             .build();
     }
 
