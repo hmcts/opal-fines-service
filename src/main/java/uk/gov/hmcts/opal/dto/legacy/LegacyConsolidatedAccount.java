@@ -20,28 +20,24 @@ import uk.gov.hmcts.opal.util.LocalDateAdapter;
 public class LegacyConsolidatedAccount {
 
     @JsonProperty("account_id")
-    @XmlElement(name = "accountId")
+    @XmlElement(name = "defendant_account_id")
     private Long accountId;
 
     @JsonProperty("account_number")
-    @XmlElement(name = "accountNumber")
+    @XmlElement(name = "defendant_account_number")
     private String accountNumber;
 
-    @JsonProperty("first_name")
-    @XmlElement(name = "firstName")
-    private String firstName;
-
-    @JsonProperty("last_name")
-    @XmlElement(name = "lastName")
-    private String lastName;
+    @JsonProperty("individual_name")
+    @XmlElement(name = "individual_name")
+    private LegacyConsolidatedAccountIndividualName individualName;
 
     @JsonProperty("date_imposed")
-    @XmlElement(name = "dateImposed")
+    @XmlElement(name = "date_imposed")
     @XmlJavaTypeAdapter(LocalDateAdapter.class)
     private LocalDate dateImposed;
 
     @JsonProperty("imposed_by")
-    @XmlElement(name = "imposedBy")
+    @XmlElement(name = "imposed_by")
     private String imposedBy;
 
     @JsonProperty("reference")

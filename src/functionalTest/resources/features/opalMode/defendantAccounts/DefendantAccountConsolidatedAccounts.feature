@@ -3,7 +3,7 @@ Feature: Defendant Account Consolidated Accounts
 
   # Creates a fresh account through draft publication in either mode.
   # Existing cleanup removes published Opal accounts; published Legacy account deletion is unsupported.
-  @Ignore @JIRA-DEFECT:PO-10781 @cleanUpData @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
+  @JIRA-DEFECT:PO-10781 @cleanUpData @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
   Scenario: E2E.02 Account without consolidated children returns an empty array
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a newly published defendant account without consolidated children exists
@@ -50,7 +50,7 @@ Feature: Defendant Account Consolidated Accounts
   # opal-test-3 has the seeded Search and View Accounts role in BU 26; the account is created in BU 77.
   # Check deployed permissions so changes to this user's roles cannot weaken the cross-BU assertion.
   # Existing cleanup removes published Opal accounts; published Legacy account deletion is unsupported.
-  @Ignore @JIRA-DEFECT:PO-10781 @cleanUpData @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
+  @JIRA-DEFECT:PO-10781 @cleanUpData @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
   Scenario: E2E.06 Permission in another business unit allows retrieval for an account without children
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a newly published defendant account without consolidated children exists
