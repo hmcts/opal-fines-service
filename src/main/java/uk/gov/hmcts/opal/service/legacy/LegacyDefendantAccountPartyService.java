@@ -123,7 +123,8 @@ public class LegacyDefendantAccountPartyService implements DefendantAccountParty
                     response.exception
                 );
             } else if (response.hasErrorResponse()) {
-                log.error(":replaceDefendantAccountParty: legacy error response:\n{}", response.body);
+                log.error(":replaceDefendantAccountParty: legacy error response:\n{}",
+                    response.responseEntity.getErrorResponse());
                 throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     legacyErrorMessage(response.responseEntity)

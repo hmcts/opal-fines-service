@@ -98,10 +98,10 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, response.exception.getMessage(),
                     response.exception);
             } else if (response.hasErrorResponse()) {
-                log.error(":AddEnforcement: legacy error response: \n{}", response.body);
+                log.error(":AddEnforcement: legacy error response: \n{}", response.responseEntity.getErrorResponse());
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, LEGACY_FAILURE_MESSAGE);
             } else if (response.isLegacyFailure()) {
-                log.error(":AddEnforcement: legacy failure body:\n{}", response.body);
+                log.error(":AddEnforcement: legacy failure");
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, LEGACY_FAILURE_MESSAGE);
             }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unknown error during addEnforcement");
@@ -268,9 +268,9 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
                 if (response.isException()) {
                     log.error(":getEnforcementStatus:", response.exception);
                 } else if (response.isLegacyFailure()) {
-                    log.error(":getEnforcementStatus: Legacy Gateway: body: \n{}", response.body);
                     LegacyGetDefendantAccountEnforcementStatusResponse responseEntity = response.responseEntity;
-                    log.error(":getEnforcementStatus: Legacy Gateway: entity: \n{}", responseEntity.toXml());
+                    log.error(":getEnforcementStatus: Legacy Gateway: error response: \n{}",
+                        responseEntity.getErrorResponse());
                 }
             } else if (response.isSuccessful()) {
                 log.info(":getEnforcementStatus: Legacy Gateway response: Success.");

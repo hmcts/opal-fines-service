@@ -24,7 +24,6 @@ public class CreateFineAccountsController {
     @Operation(summary = "cpp interface: creates fine accounts by criteria in request body xml.")
     public ResponseEntity<OpalS2SResponseWrapper> createFineAccounts(OpalS2SRequestWrapper createFineAccountsRequest) {
 
-        log.debug(":POST:createFineAccounts: request: \n{}", createFineAccountsRequest);
         OpalS2SResponseWrapper response = OpalS2SResponseWrapper.builder()
             .opalResponsePayload(responseXML)
             .build();

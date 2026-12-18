@@ -53,7 +53,7 @@ public class DefendantAccountPartyService {
         Long defendantAccountId, String ifMatch,
         String businessUnitId, AddPartyRequestDefendantAccount request) {
 
-        log.debug(":addDefendantAccountParty: buId: {},  request: \n{}", businessUnitId, request);
+        log.debug(":addDefendantAccountParty: buId: {},  defendantAccountId: \n{}", businessUnitId, defendantAccountId);
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
 
@@ -116,7 +116,8 @@ public class DefendantAccountPartyService {
         Long defendantAccountId, Long defendantAccountPartyId, String ifMatch,
         String businessUnitId, DefendantAccountParty request) {
 
-        log.debug(":replaceDefendantAccountParty: buId: {}, request: \n{}", businessUnitId, request);
+        log.debug(":replaceDefendantAccountParty: buId: {}, defendantAccountId: {}, defendantAccountPartyId: {}",
+            businessUnitId, defendantAccountId, defendantAccountPartyId);
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
 
@@ -142,7 +143,9 @@ public class DefendantAccountPartyService {
         Long defendantAccountPartyId, Short businessUnitId, String ifMatch,
         RemoveDefendantAccountPartyRequestDefendantAccount request) {
 
-        log.debug(":removeDefendantAccountParty: buId: {},  request: \n{}", businessUnitId, request.toPrettyJson());
+        log.debug(":removeDefendantAccountParty: buId: {}, defendant account party id {}, partyId: {}", businessUnitId,
+            request.getDefendantAccountPartyId(),
+            request.getPartyDetails() != null ? request.getPartyDetails().getPartyId() : "[party details null]");
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
 
