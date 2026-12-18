@@ -80,7 +80,10 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
                 .resultId(request != null && request.getResultId() != null ? request.getResultId().getValue() : null)
                 .enforcementResultResponses(
                     mapResultResponses(request != null ? request.getEnforcementResultResponses() : null))
-                .paymentTerms(mapPaymentTerms(request == null ? null : request.getPaymentTerms().orElse(null)))
+                //.paymentTerms(mapPaymentTerms(request == null ? null : request.getPaymentTerms().orElse(null)))
+                .paymentTerms(mapPaymentTerms(
+                    request == null ? null : request.getPaymentTerms().orElse(null),
+                    businessUnitUserId))
                 .build();
 
         Response<AddDefendantAccountEnforcementLegacyResponse> response;
@@ -178,7 +181,7 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
             .collect(Collectors.toList());
     }
 
-    private LegacyPaymentTerms mapPaymentTerms(EnforcementPaymentTermsCommonStrict pt) {
+    private LegacyPaymentTerms mapPaymentTerms(EnforcementPaymentTermsCommonStrict pt, String businessUnitUserId) {
         if (pt == null) {
             return null;
         }
@@ -193,17 +196,18 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
             .instalmentPeriod(mapLegacyInstalmentPeriod(pt.getInstalmentPeriod().orElse(null)))
             .lumpSumAmount(pt.getLumpSumAmount().orElse(null))
             .instalmentAmount(pt.getInstalmentAmount().orElse(null))
-            .postedDetails(mapLegacyPostedDetails(pt.getPostedDetails().orElse(null)))
+            .postedDetails(mapLegacyPostedDetails(pt.getPostedDetails().orElse(null), businessUnitUserId))
             .build();
     }
 
-    private LegacyPostedDetails mapLegacyPostedDetails(EnforcementPostedDetailsCommonStrict pd) {
+    private LegacyPostedDetails mapLegacyPostedDetails(EnforcementPostedDetailsCommonStrict pd, String businessUnitUserId) {
         if (pd == null) {
             return null;
         }
         LegacyPostedDetails lpd = new LegacyPostedDetails();
         lpd.setPostedDate(pd.getPostedDate());
-        lpd.setPostedBy(pd.getPostedBy().orElse(null));
+        //lpd.setPostedBy(businessUnitUserId);
+        lpd.setPostedBy(pd.getPostedBy().orElse(businessUnitUserId));
         lpd.setPostedByName(pd.getPostedByName().orElse(null));
         return lpd;
     }
