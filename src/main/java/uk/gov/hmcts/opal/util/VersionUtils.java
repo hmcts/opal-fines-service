@@ -8,9 +8,13 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
 
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.regex.Pattern;
 
 @Slf4j(topic = "opal.VersionUtils")
 public class VersionUtils {
+
+    private static final Pattern NON_NEGATIVE_VERSION = Pattern.compile("[0-9]+|\"[0-9]+\"");
 
     private VersionUtils() {
     }
@@ -82,6 +86,15 @@ public class VersionUtils {
         return Optional.ofNullable(ifMatch)
             .map(s -> s.replace("\"", "").trim())
             .map(BigInteger::new);
+    }
+
+    public static OptionalLong extractNonNegativeLongVersion(String ifMatch) {
+        if (ifMatch == null || !NON_NEGATIVE_VERSION.matcher(ifMatch.trim()).matches()) {
+            return OptionalLong.empty();
+        }
+
+        BigInteger version = extractBigInteger(ifMatch);
+        return version.bitLength() <= Long.SIZE - 1 ? OptionalLong.of(version.longValue()) : OptionalLong.empty();
     }
 
     public static void verifyIfMatch(Versioned existingFromDB, BigInteger ifMatch, Object id, String method) {
