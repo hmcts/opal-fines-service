@@ -80,7 +80,6 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
                 .resultId(request != null && request.getResultId() != null ? request.getResultId().getValue() : null)
                 .enforcementResultResponses(
                     mapResultResponses(request != null ? request.getEnforcementResultResponses() : null))
-                //.paymentTerms(mapPaymentTerms(request == null ? null : request.getPaymentTerms().orElse(null)))
                 .paymentTerms(mapPaymentTerms(
                     request == null ? null : request.getPaymentTerms().orElse(null),
                     businessUnitUserId))
@@ -206,8 +205,7 @@ public class LegacyDefendantAccountEnforcementService implements DefendantAccoun
         }
         LegacyPostedDetails lpd = new LegacyPostedDetails();
         lpd.setPostedDate(pd.getPostedDate());
-        //lpd.setPostedBy(businessUnitUserId);
-        lpd.setPostedBy(pd.getPostedBy().orElse(businessUnitUserId));
+        lpd.setPostedBy(businessUnitUserId);
         lpd.setPostedByName(pd.getPostedByName().orElse(null));
         return lpd;
     }
