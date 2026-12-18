@@ -1,0 +1,41 @@
+Timing is on.
+SET
+Time: 0.136 ms
+BEGIN
+Time: 0.115 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:62: NOTICE:  === TEST 1 - Context = MAC ===
+DO
+Time: 1.691 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:62: NOTICE:  TEST 1 PASSED: For all Imposition Categories for context MAC
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:96: NOTICE:  === TEST 2 - Context = AMOUNT_RECEIVED ===
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:96: NOTICE:  TEST 2 PASSED: For all Imposition Categories for context AMOUNT_RECEIVED
+DO
+Time: 0.495 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:130: NOTICE:  === TEST 3 - Context = CASH_RECEIPTS ===
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:130: NOTICE:  TEST 3 PASSED: For all Imposition Categories for context CASH_RECEIPTS
+DO
+Time: 0.450 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:164: NOTICE:  === TEST 4 - Context = RECEIPTS_FROM_SUSPENSE ===
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:164: NOTICE:  TEST 4 PASSED: For all Imposition Categories for context RECEIPTS_FROM_SUSPENSE
+DO
+Time: 0.386 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:197: NOTICE:  === TEST 5 - Context = WRITE_OFF ===
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:197: NOTICE:  TEST 5 PASSED: For all Imposition Categories for context WRITE_OFF
+DO
+Time: 0.453 ms
+DO
+Time: 0.111 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:213: NOTICE:  === TEST 6 - NULL inputs ===
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:213: NOTICE:  TEST 6 PASSED: Missing category or context returns NULL
+COMMIT
+Time: 0.059 ms
+ALTER TYPE
+Time: 0.568 ms
+BEGIN
+Time: 0.103 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:233: NOTICE:  === TEST 7 - Imposition Category not implemented in the Function ===
+DO
+Time: 0.162 ms
+psql:f_get_item_num_for_imp_cat_unit_tests_v2.sql:233: NOTICE:  TEST 7 PASSED: Unmapped category returns NULL in MAC and WRITE_OFF
+COMMIT
+Time: 0.094 ms
