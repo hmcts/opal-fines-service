@@ -153,7 +153,8 @@ class DraftAccountControllerIntegrationTest extends CommonDraftAccountController
                 .header("If-Match", "0")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(validUpdateRequestBody("73", "Publishing Pending", "C")))
-            .andExpect(status().isNotAcceptable());
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/type-mismatch"));
 
         verifyNoInteractions(loggingService);
     }

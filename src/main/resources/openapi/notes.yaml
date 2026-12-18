@@ -63,13 +63,25 @@ paths:
         "404":
           description: Associated record not found or feature disabled
           content:
-            application/json+problem:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "406":
+          description: Not acceptable
+          content:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "409":
           description: Associated record version does not match If-Match
           content:
-            application/json+problem:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "415":
+          description: Unsupported media type
+          content:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "500":

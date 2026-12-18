@@ -1,7 +1,7 @@
-@Opal @JIRA-LABEL:account-enquiry @cleanUpData @JIRA-STORY:PO-11194 @JIRA-EPIC:PO-2621
+@Opal @JIRA-LABEL:account-enquiry @cleanUpData
 Feature: Activity Notes
 
-  @R1BDrop1
+  @R1BDrop1 @JIRA-STORY:PO-11194 @JIRA-EPIC:PO-2621
   Scenario: Add a maximum-length activity note to a defendant account
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And an enforceable defendant account exists with the following details
@@ -18,7 +18,7 @@ Feature: Activity Notes
     And I request defendant account history for the created defendant account
     Then the account history contains the submitted activity note with exactly 1000 characters
 
-  @R1BDrop2
+  @R1BDrop2 @JIRA-STORY:PO-11194 @JIRA-EPIC:PO-2621
   Scenario: Add a maximum-length activity note to a minor-creditor account
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a published defendant account exists with an individual minor creditor for search
@@ -29,3 +29,22 @@ Feature: Activity Notes
     When I submit the activity-note fixture for the created minor-creditor account
     And I request minor creditor account history for the created minor creditor account
     Then the account history contains the submitted activity note with exactly 1000 characters
+
+  @R1BDrop1 @ActivityNoteErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding an activity note to an unknown defendant account returns 404
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    And a valid activity-note fixture containing exactly 1000 characters
+    When I submit the activity-note fixture for a non-existent defendant account
+    Then the request is rejected with status 404
+    And the activity-note response is a problem of type "entity-not-found"
+
+  @R1BDrop1 @ActivityNoteErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding an activity note with a non-matching If-Match returns 409
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    And an auditable defendant account exists for submitted by "NOTE409"
+    And a valid activity-note fixture containing exactly 1000 characters
+    When I submit the activity-note fixture for the created defendant account with a non-matching If-Match
+    Then the request is rejected with status 409
+    And the activity-note response is a problem of type "optimistic-locking"
+    When I request defendant account history for the created defendant account
+    Then the account history does not contain the rejected activity note

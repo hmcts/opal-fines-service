@@ -120,6 +120,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GetResultByIdResponse'
+        '400':
+          description: Invalid query parameter value
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
         '401':
           description: Unauthorized
           content:
@@ -134,6 +140,12 @@ paths:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         '404':
           description: Result not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        '406':
+          description: Unsupported response media type
           content:
             application/problem+json:
               schema:
