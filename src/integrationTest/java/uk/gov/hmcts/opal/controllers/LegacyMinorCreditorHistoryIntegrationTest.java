@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -372,13 +371,13 @@ class LegacyMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest 
             GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
                 .creditor(CreditorHeaderLegacy.builder().accountVersion(new BigInteger(OVER_LONG_VERSION)).build())
                 .build();
-        when(gatewayService.postToGateway(eq("getMinorCreditorAccountHeaderSummary"),
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null))
+            .when(gatewayService).postToGateway(eq("getMinorCreditorAccountHeaderSummary"),
             eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class),
             eq(GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder()
-                .creditorAccountId(String.valueOf(MINOR_CREDITOR_ACCOUNT_ID)).build()), isNull())).thenReturn(
-                    new GatewayService.Response<>(HttpStatus.OK, headerResponse, null, null));
-        when(gatewayService
-            .postToGateway(
+                .creditorAccountId(String.valueOf(MINOR_CREDITOR_ACCOUNT_ID)).build()), isNull());
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null))
+            .when(gatewayService).postToGateway(
                 eq(LEGACY_ACTION),
                 eq(MinorCreditorHistoryLegacyResponse.class),
                 any(LegacyGetMinorCreditorAccountHistoryRequest.class),

@@ -45,8 +45,6 @@ import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.common.legacy.model.ErrorResponse;
-import uk.gov.hmcts.opal.common.user.authentication.service.AccessTokenService;
-import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.legacy.LegacyConsolidatedAccount;
@@ -224,12 +222,12 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
         if (legacyNotFound) {
             legacy = LegacyGetDefendantAccountConsolidatedAccountsResponse.builder()
                 .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build();
-            when(gatewayService.postToGateway(
-                eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
-                eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull()
-            )).thenReturn(new GatewayService.Response<>(HttpStatus.OK,
+            doReturn(new GatewayService.Response<>(HttpStatus.OK,
                 LegacyGetDefendantAccountHeaderSummaryResponse.builder()
-                    .hasConsolidatedAccounts(false).version(BigInteger.valueOf(2L)).build(), null, null));
+                    .hasConsolidatedAccounts(false).version(BigInteger.valueOf(2L)).build(), null, null))
+                .when(gatewayService).postToGateway(
+                    eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
+                    eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull());
         }
         doReturn(new GatewayService.Response<>(
             HttpStatus.OK,
@@ -262,20 +260,20 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest imple
         if (legacyError) {
             mockLegacyResponse(LegacyGetDefendantAccountConsolidatedAccountsResponse.builder()
                 .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build());
-            when(gatewayService.postToGateway(
-                eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
-                eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull()
-            )).thenReturn(new GatewayService.Response<>(HttpStatus.OK,
+            doReturn(new GatewayService.Response<>(HttpStatus.OK,
                 LegacyGetDefendantAccountHeaderSummaryResponse.builder()
                     .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build(), null, null))
-            ;
+                .when(gatewayService).postToGateway(
+                    eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
+                    eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull());
         } else {
-            when(gatewayService.postToGateway(
-                eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
-                eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
-                any(),
-                isNull())).thenThrow(HttpClientErrorException.create(
-                HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+            doThrow(HttpClientErrorException.create(
+                HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null))
+                .when(gatewayService).postToGateway(
+                    eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
+                    eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
+                    any(),
+                    isNull());
         }
 
         performGetConsolidatedAccounts(999999999L)

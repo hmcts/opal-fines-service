@@ -11,17 +11,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.service.opal.OpalWriteOffCodesService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @TestPropertySource(properties = RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY + "=false")
-class WriteOffCodesReleaseFlagIntegrationTest extends AbstractIntegrationTest {
-
-    @MockitoBean
-    private OpalWriteOffCodesService writeOffCodesService;
+class WriteOffCodesReleaseFlagIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-12509")

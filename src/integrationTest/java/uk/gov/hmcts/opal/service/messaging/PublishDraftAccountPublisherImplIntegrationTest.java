@@ -7,30 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
-import jakarta.jms.MessageProducer;
-import jakarta.jms.Queue;
-import jakarta.jms.Session;
 import jakarta.jms.TextMessage;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jms.core.JmsTemplate;
-import org.springframework.jms.core.SessionCallback;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.config.PublishDraftAccountsServiceBusProperties;
@@ -38,6 +29,8 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.exception.PublishDraftAccountQueueException;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
+import uk.gov.hmcts.opal.testsupport.TransactionalJmsFixture;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -46,7 +39,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @Sql(scripts = "classpath:db/deleteData/delete_from_draft_accounts.sql",
     executionPhase = AFTER_TEST_METHOD)
 @DisplayName("Publish Draft Account Publisher Impl Integration Test")
-public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractIntegrationTest {
+public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractIntegrationTest
+    implements Release1CEnabled {
 
     private static final List<Long> DRAFT_ACCOUNT_IDS = List.of(1L, 2L, 3L);
 
@@ -59,19 +53,14 @@ public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractInt
     @Autowired
     private PublishDraftAccountsServiceBusProperties properties;
 
-    @MockitoSpyBean(name = "interfaceJobPublisherJmsTemplate")
-    private JmsTemplate jmsTemplate;
-
-    private Session jmsSession;
-    private Queue jmsQueue;
-    private MessageProducer jmsProducer;
+    private TransactionalJmsFixture jms;
 
     @Test
     @JiraStory("PO-10663")
     @JiraEpic("PO-7462")
     @DisplayName("AC1 - Publishes every draft account ID and commits pending statuses")
     void publish_sendsAllIdsAndCommitsPendingStatuses() throws JMSException {
-        stubJms();
+        jms = new TransactionalJmsFixture(transactionalPublisherJmsTemplate, properties.getQueueName());
 
         List<DraftAccountEntity> originalAccounts = repository.findAllById(DRAFT_ACCOUNT_IDS);
         assertEquals(3, originalAccounts.size());
@@ -81,12 +70,12 @@ public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractInt
         assertSendAttempts(DRAFT_ACCOUNT_IDS);
         assertPendingStatuses(originalAccounts);
 
-        verify(jmsTemplate).execute(any(), eq(true));
-        verify(jmsSession).createQueue(properties.getQueueName());
-        verify(jmsSession).createProducer(jmsQueue);
-        verify(jmsSession).commit();
-        verify(jmsSession, never()).rollback();
-        verify(jmsProducer).close();
+        verify(transactionalPublisherJmsTemplate).execute(any(), eq(true));
+        verify(jms.session()).createQueue(properties.getQueueName());
+        verify(jms.session()).createProducer(jms.queue());
+        verify(jms.session()).commit();
+        verify(jms.session(), never()).rollback();
+        verify(jms.producer()).close();
     }
 
     @Test
@@ -94,10 +83,10 @@ public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractInt
     @JiraEpic("PO-7462")
     @DisplayName("AC2 - A send failure rolls back the batch and all status updates")
     void publish_sendFailureRollsBackBatchAndStatusUpdates() throws JMSException {
-        stubJms();
+        jms = new TransactionalJmsFixture(transactionalPublisherJmsTemplate, properties.getQueueName());
 
         JMSException sendFailure = new JMSException("Second send failed");
-        doNothing().doThrow(sendFailure).when(jmsProducer).send(any(Message.class));
+        doNothing().doThrow(sendFailure).when(jms.producer()).send(any(Message.class));
 
         List<DraftAccountEntity> originalAccounts = repository.findAllById(DRAFT_ACCOUNT_IDS);
         assertEquals(3, originalAccounts.size());
@@ -108,11 +97,11 @@ public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractInt
         assertSame(sendFailure, exception.getCause());
         assertSendAttempts(DRAFT_ACCOUNT_IDS.subList(0, 2));
 
-        verify(jmsTemplate).execute(any(), eq(true));
-        verify(jmsSession, times(2)).createTextMessage(anyString());
-        verify(jmsSession).rollback();
-        verify(jmsSession, never()).commit();
-        verify(jmsProducer).close();
+        verify(transactionalPublisherJmsTemplate).execute(any(), eq(true));
+        verify(jms.session(), times(2)).createTextMessage(anyString());
+        verify(jms.session()).rollback();
+        verify(jms.session(), never()).commit();
+        verify(jms.producer()).close();
 
         assertAccountStateUnchanged(originalAccounts);
     }
@@ -120,7 +109,7 @@ public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractInt
     private void assertSendAttempts(List<Long> expectedIds) throws JMSException {
         ArgumentCaptor<TextMessage> messages = ArgumentCaptor.forClass(TextMessage.class);
 
-        verify(jmsProducer, times(expectedIds.size())).send(messages.capture());
+        verify(jms.producer(), times(expectedIds.size())).send(messages.capture());
 
         for (int i = 0; i < expectedIds.size(); i++) {
             assertEquals("{\"draft_account_id\":" + expectedIds.get(i) + "}", messages.getAllValues().get(i).getText());
@@ -146,25 +135,6 @@ public class PublishDraftAccountPublisherImplIntegrationTest extends AbstractInt
             assertEquals(original.getVersionNumber(), unchanged.getVersionNumber());
             assertEquals(original.getStatusMessage(), unchanged.getStatusMessage());
         }
-    }
-
-    private void stubJms() throws JMSException {
-        jmsSession = mock(Session.class);
-        jmsQueue = mock(Queue.class);
-        jmsProducer = mock(MessageProducer.class);
-
-        doAnswer(invocation -> {
-            SessionCallback<Void> callback = invocation.getArgument(0);
-            return callback.doInJms(jmsSession);
-        }).when(jmsTemplate).<Void>execute(any(), eq(true));
-
-        when(jmsSession.createQueue(properties.getQueueName())).thenReturn(jmsQueue);
-        when(jmsSession.createProducer(jmsQueue)).thenReturn(jmsProducer);
-        when(jmsSession.createTextMessage(anyString())).thenAnswer(invocation -> {
-            TextMessage message = mock(TextMessage.class);
-            when(message.getText()).thenReturn(invocation.getArgument(0));
-            return message;
-        });
     }
 
 }
