@@ -1,0 +1,27 @@
+Timing is on.
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:56: NOTICE:  === Cleanup data before tests ===
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:56: NOTICE:  === Data cleanup before tests completed ===
+DO
+Time: 4.644 ms
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  === Setting up test data for v_minor_creditor_accounts_summary tests ===
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  === Setting up test data for v_minor_creditor_accounts_summary tests complete ===
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 1 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 2 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 3 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 4 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 5 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 6 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 7 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  --- Running test scenario 8 ---
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1251: NOTICE:  === All tests completed and passed for v_minor_creditor_accounts_summary view ===
+DO
+Time: 20.194 ms
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1299: NOTICE:  === PO-12766: Checking column names, order and defendant organisation column types ===
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1299: NOTICE:  === PO-12766: Column structure checks passed ===
+DO
+Time: 4.340 ms
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1315: NOTICE:  === Final targeted cleanup: removing test rows ===
+psql:src/dbUnitTest/viewMinorCreditorAccountsSummaryTest/create_view_v_minor_creditor_accounts_summary_unit_tests_v3.sql:1315: NOTICE:  === Final targeted cleanup completed ===
+DO
+Time: 5.518 ms
+Timing is off.
