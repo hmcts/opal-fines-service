@@ -21,6 +21,7 @@ import static uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCa
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -33,35 +34,20 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
-import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@TestPropertySource(properties = {
-    "logging.level.opal.DefendantAccountApiController=DEBUG",
-    "logging.level.opal.DefendantAccountService=DEBUG",
-    "logging.level.opal.OpalDefendantAccountService=DEBUG",
-    "logging.level.opal.pdplLoggingService=DEBUG"
-})
-class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefendantsIntegrationTest
+    implements Release1BEnabled {
 
     private static final String HEADER_SUMMARY_URL = "/defendant-accounts/{id}/header-summary";
     private static final long ACCOUNT_WITH_PARENT_GUARDIAN = 990001L;
-
-    @MockitoBean
-    private LoggingService loggingService;
-
-    @MockitoSpyBean
-    private FeatureToggleApi featureToggleApi;
 
     @BeforeEach
     void setup() {
@@ -87,12 +73,14 @@ class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefenda
             """, Boolean.class, ACCOUNT_WITH_PARENT_GUARDIAN);
 
         Logger applicationLogger = (Logger) LoggerFactory.getLogger("opal");
+        Level originalLogLevel = applicationLogger.getLevel();
         ListAppender<ILoggingEvent> diagnostics = new ListAppender<>();
         String header;
         diagnostics.start();
         try {
             setStoredEligibility(true);
             setDefendantDebtorFlag(individualType == DEFENDANT_ACCOUNT);
+            applicationLogger.setLevel(Level.DEBUG);
             applicationLogger.addAppender(diagnostics);
             header = requestHeader(ACCOUNT_WITH_PARENT_GUARDIAN)
                 .andExpect(status().isOk())
@@ -101,6 +89,7 @@ class DefendantAccountViewPdplLoggingIntegrationTest extends AbstractOpalDefenda
                 .andReturn().getResponse().getContentAsString();
         } finally {
             applicationLogger.detachAppender(diagnostics);
+            applicationLogger.setLevel(originalLogLevel);
             diagnostics.stop();
             assertAll(
                 () -> setStoredEligibility(originalEligibility),

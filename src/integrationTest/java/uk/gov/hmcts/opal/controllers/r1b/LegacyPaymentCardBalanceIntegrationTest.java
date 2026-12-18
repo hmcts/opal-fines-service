@@ -23,21 +23,18 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import uk.gov.hmcts.opal.release.Release1B11Enabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles({"integration", "legacy"})
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "RELEASE_1B_1_1_ENABLED=true"
-})
 @DisplayName("Legacy payment card balance validation")
 @Sql(scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
-class LegacyPaymentCardBalanceIntegrationTest extends AbstractLegacyDefendantsIntegrationTest {
+class LegacyPaymentCardBalanceIntegrationTest extends AbstractLegacyDefendantsIntegrationTest
+    implements Release1B11Enabled {
 
     private static final String HEADER_SUMMARY = "getDefendantAccountHeaderSummary";
     private static final String ADD_PAYMENT_CARD_REQUEST = "addDefendantAccountPaymentCard";

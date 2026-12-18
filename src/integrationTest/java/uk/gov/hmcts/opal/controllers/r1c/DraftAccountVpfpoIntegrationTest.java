@@ -27,6 +27,7 @@ import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -50,7 +51,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 )
 @Slf4j(topic = "opal.DraftAccountControllerPostIntegrationTest")
 @DisplayName("DraftAccountVPFPOIntegrationTest")
-public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
+public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     static final String URL_BASE = "/draft-accounts";
     static final String RESTRICT_PARAM = "?restrict=counts";
@@ -60,10 +61,6 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     protected DraftAccountRepository draftAccountRepository;
 
-    @TestPropertySource(properties = {
-        "launchdarkly.enabled=false",
-        "launchdarkly.default-flag-values.release-1c-banking-interfaces=true"
-    })
     @Nested
     class Release1CFlagOnTests {
         @Test
@@ -294,10 +291,7 @@ public class DraftAccountVpfpoIntegrationTest extends AbstractIntegrationTest {
         }
     }
 
-    @TestPropertySource(properties = {
-        "launchdarkly.enabled=false",
-        "launchdarkly.default-flag-values.release-1c-banking-interfaces=false"
-    })
+    @TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-banking-interfaces=false")
     @Nested
     class Release1CFlagOffTests {
         @Test

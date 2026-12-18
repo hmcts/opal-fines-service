@@ -4,10 +4,8 @@ package uk.gov.hmcts.opal.controllers.r1b;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -21,28 +19,24 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.debtordetail.Language;
 import uk.gov.hmcts.opal.entity.defendantaccount.AssociationType;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @Slf4j(topic = "opal.DefendantPartyPostIntegrationTest")
-class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
     private static final long ACCOUNT_ID = 24010L;
     private static final String BU_ID = "78";
     private static final String URI_DEFENDANT_ACCOUNT_PARTIES
         = URL_BASE + "/" + ACCOUNT_ID + "/defendant-account-parties";
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     private String validCommonFields() {
         return """
@@ -234,7 +228,6 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
     void post_nonPayingParentGuardian_callsPdpoLoggingForAddedParty() throws Exception {
         Integer currentVersion = versionFor(ACCOUNT_ID);
         final int associationsBefore = partyAssociationCountFor(ACCOUNT_ID, AssociationType.PARENT_GUARDIAN);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         ResultActions call = mockMvc.perform(post(URI_DEFENDANT_ACCOUNT_PARTIES)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())

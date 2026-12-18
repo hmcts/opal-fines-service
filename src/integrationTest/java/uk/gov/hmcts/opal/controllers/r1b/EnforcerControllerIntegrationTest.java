@@ -17,14 +17,15 @@ import org.hamcrest.core.IsNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.dto.search.EnforcerSearchDto;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.EnforcerRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -36,11 +37,11 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_from_enforcers.sql", executionPhase = AFTER_TEST_CLASS)
 @DisplayName("Enforcer Controller Integration Tests")
 @Isolated
-class EnforcerControllerIntegrationTest extends AbstractIntegrationTest {
+class EnforcerControllerIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String URL_BASE = "/enforcers";
 
-    @MockitoSpyBean
+    @Autowired
     private EnforcerRepository enforcerRepository;
 
     @Test

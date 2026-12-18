@@ -12,7 +12,6 @@ import static uk.gov.hmcts.opal.config.TestingSupportReferenceDataPublisherConfi
 import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectBadRequestWithoutStatus;
 
 import com.azure.messaging.servicebus.ServiceBusMessage;
-import com.azure.messaging.servicebus.ServiceBusSenderClient;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +26,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.ObjectMapper;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -39,11 +37,12 @@ import uk.gov.hmcts.opal.refdata.RefDataMessageDecoder;
 import uk.gov.hmcts.opal.refdata.RefDataMessageProcessor;
 import uk.gov.hmcts.opal.refdata.RefDataRefDataMessageProcessorImpl;
 import uk.gov.hmcts.opal.refdata.schemavalidation.SchemaValidationService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 
 @Import(OpalTestingSupportReferenceDataIntegrationTest.RefDataProcessingTestConfiguration.class)
 @ActiveProfiles({"integration", "testing-support-reference-data"})
-class OpalTestingSupportReferenceDataIntegrationTest extends AbstractIntegrationTest {
+class OpalTestingSupportReferenceDataIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL_BASE = "/testing-support/ref-data";
     private static final Short DELETED_LJA_ID = (short) 9980;
@@ -79,9 +78,6 @@ class OpalTestingSupportReferenceDataIntegrationTest extends AbstractIntegration
           }
         }
         """;
-
-    @MockitoBean
-    private ServiceBusSenderClient senderClient;
 
     @Autowired
     private RefDataMessageProcessor refDataMessageProcessor;

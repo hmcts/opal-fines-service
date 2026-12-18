@@ -13,24 +13,20 @@ import static uk.gov.hmcts.opal.testutil.JsonErrorAssertions.expectEntityNotFoun
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
-import uk.gov.hmcts.opal.service.opal.ReportEntryService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @DisplayName("Remove Defendant Account Enforcement Hold Integration Tests")
-class RemoveEnforcementHoldIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class RemoveEnforcementHoldIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
     static final String URL_BASE = "/defendant-accounts";
 
     private static final long ACCOUNT_WITH_ENFORCEMENT_HOLD = 99000000000002L;
     private static final short BUSINESS_UNIT_ID = 77;
-
-    @MockitoBean
-    private ReportEntryService reportEntryService;
 
     @Test
     @DisplayName("Remove enforcement hold returns 422 when blocked by account controls")

@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.SuspenseTransactionEntity;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -18,7 +19,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @DisplayName("Suspense transaction decimal amount persistence")
 @Sql(scripts = "classpath:db/insertData/insert_into_suspense_item_summary.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_suspense_item_summary.sql", executionPhase = AFTER_TEST_CLASS)
-class SuspenseTransactionRepositoryIntegrationTest extends AbstractIntegrationTest {
+class SuspenseTransactionRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Autowired
     private SuspenseTransactionRepository repository;

@@ -21,6 +21,7 @@ import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity_;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity_;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.jpa.InterfaceJobSpecs;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobService.InterfaceJobSearchCriteria;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -33,7 +34,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_interface_jobs_summary.sql",
      executionPhase = AFTER_TEST_METHOD)
-class InterfaceJobRepositoryIntegrationTest extends AbstractIntegrationTest {
+class InterfaceJobRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private final InterfaceJobSpecs specs = new InterfaceJobSpecs();
 

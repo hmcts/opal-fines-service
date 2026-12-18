@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -21,7 +22,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.LegacyDefendantsCommonIntegrationTest")
-class LegacyDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegrationTest {
+class LegacyDefendantsCommonIntegrationTest extends AbstractCommonDefendantsIntegrationTest
+    implements Release1BEnabled {
 
     @Autowired
     private LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;

@@ -16,10 +16,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.ReportInstanceRepository;
 import uk.gov.hmcts.opal.service.blobstore.ReportBlobStore;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -35,7 +35,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_report_instances.sql",
     executionPhase = AFTER_TEST_METHOD)
-public class DeleteReportInstancesIntegrationTest extends AbstractIntegrationTest {
+public class DeleteReportInstancesIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/testing-support/report-instances";
     private static final UUID LOCATION_9001 = UUID.fromString("00000000-0000-0000-0000-000000009001");
@@ -44,7 +44,7 @@ public class DeleteReportInstancesIntegrationTest extends AbstractIntegrationTes
     @Autowired
     private ReportInstanceRepository reportInstanceRepository;
 
-    @MockitoBean
+    @Autowired
     private ReportBlobStore reportBlobStore;
 
     @Test

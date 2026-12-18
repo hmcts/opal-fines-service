@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -35,8 +34,8 @@ import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
 import uk.gov.hmcts.opal.generated.model.CreateReportInstanceRequestReports;
 import uk.gov.hmcts.opal.generated.model.CreateReportInstanceResponseReports;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.ReportInstanceRepository;
-import uk.gov.hmcts.opal.service.messaging.ReportQueuePublisherImpl;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -45,7 +44,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Slf4j(topic = "opal.ReportInstanceControllerIntegrationTest")
 @Sql(scripts = "classpath:db/insertData/insert_into_reports.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_reports.sql", executionPhase = AFTER_TEST_CLASS)
-public class ReportInstancesControllerIntegrationTest extends AbstractIntegrationTest {
+public class ReportInstancesControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
     private static final String URL_BASE = "/report-instances";
     private static final String REPORT_1BU_ID = "IT-report-1";
     private static final String REPORT_2BUs_ID = "IT-report-2";
@@ -53,9 +52,6 @@ public class ReportInstancesControllerIntegrationTest extends AbstractIntegratio
     private static final Long USER_ID = 41L;
     private static final String USER_EMAIL = "report.request@example.com";
     private static final String USER_NAME = "Mx User Person";
-
-    @MockitoBean
-    private ReportQueuePublisherImpl reportQueuePublisher;
 
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     @Autowired

@@ -2,11 +2,12 @@ package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -17,11 +18,11 @@ import java.math.BigInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpClientErrorException;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -29,16 +30,17 @@ import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
 import uk.gov.hmcts.opal.dto.legacy.LegacyDefendantAccountGetFixedPenaltyRequest;
 import uk.gov.hmcts.opal.dto.legacy.LegacyDefendantAccountGetFixedPenaltyResponse;
 import uk.gov.hmcts.opal.dto.legacy.VehicleFixedPenaltyDetails;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles(profiles = {"integration", "legacy"})
 @DisplayName("Legacy Defendant Account Fixed Penalty Integration Tests")
-public class LegacyDefAccountFixedPenaltyIntegrationTest extends AbstractIntegrationTest {
+public class LegacyDefAccountFixedPenaltyIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String BASE_URL = "/defendant-accounts/";
 
-    @MockitoBean
+    @Autowired
     private GatewayService gatewayService;
 
     @Test
@@ -49,9 +51,9 @@ public class LegacyDefAccountFixedPenaltyIntegrationTest extends AbstractIntegra
         ArgumentCaptor<LegacyDefendantAccountGetFixedPenaltyRequest> requestCaptor =
             ArgumentCaptor.forClass(LegacyDefendantAccountGetFixedPenaltyRequest.class);
 
-        when(gatewayService.postToGateway(eq("getDefendantAccountFixedPenalty"),
-            eq(LegacyDefendantAccountGetFixedPenaltyResponse.class), requestCaptor.capture(), isNull()))
-            .thenReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null));
+        doReturn(new GatewayService.Response<>(HttpStatus.OK, legacyResponse(), null, null))
+            .when(gatewayService).postToGateway(eq("getDefendantAccountFixedPenalty"),
+                eq(LegacyDefendantAccountGetFixedPenaltyResponse.class), requestCaptor.capture(), isNull());
 
         ResultActions resultActions = mockMvc.perform(get(BASE_URL + 12345L + "/fixed-penalty")
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -93,10 +95,10 @@ public class LegacyDefAccountFixedPenaltyIntegrationTest extends AbstractIntegra
     @JiraStory("PO-10338")
     @DisplayName("LEGACY: Get Defendant Account Fixed Penalty Returns 404 Response")
     void getDefendantAccountFixedPenalty_returnsNotFound() throws Exception {
-        when(gatewayService.postToGateway(eq("getDefendantAccountFixedPenalty"),
-            eq(LegacyDefendantAccountGetFixedPenaltyResponse.class), any(), isNull())).thenThrow(
+        doThrow(
             HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Request was not matched", HttpHeaders.EMPTY, null,
-                null));
+                null)).when(gatewayService).postToGateway(eq("getDefendantAccountFixedPenalty"),
+            eq(LegacyDefendantAccountGetFixedPenaltyResponse.class), any(), isNull());
 
         ResultActions resultActions = mockMvc.perform(get(BASE_URL + 999999L + "/fixed-penalty")
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())

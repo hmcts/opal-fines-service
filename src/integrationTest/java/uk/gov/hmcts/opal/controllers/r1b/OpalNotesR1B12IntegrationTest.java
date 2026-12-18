@@ -1,8 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -21,7 +19,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
@@ -31,16 +28,13 @@ import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.NoteTypeEnum;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.RecordTypeEnum;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1B11Enabled;
 import uk.gov.hmcts.opal.repository.NoteRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles({"integration", "opal"})
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1-b-1-2=true"
-})
+@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1-b-1-2=true")
 @Slf4j(topic = "opal.OpalNotesR1B12IntegrationTest")
 @DisplayName("Opal Notes R1B12 Integration Test")
 @Sql(
@@ -56,13 +50,10 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     },
     executionPhase = AFTER_TEST_CLASS
 )
-public class OpalNotesR1B12IntegrationTest extends AbstractIntegrationTest {
+public class OpalNotesR1B12IntegrationTest extends AbstractIntegrationTest implements Release1B11Enabled {
 
     @Autowired
     private NoteRepository noteRepository;
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @BeforeEach
     void setup() {
@@ -74,7 +65,6 @@ public class OpalNotesR1B12IntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-11203")
     @DisplayName("Add Note Stores BusinessUnitUserId In PostedBy For Defendant Accounts")
     void addNote_storesBusinessUnitUserIdInPostedByForDefendantAccounts() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         AddNoteRequestNotes requestNotes = createAddNoteRequestNotes(77L, RecordTypeEnum.DEFENDANT_ACCOUNTS);
 

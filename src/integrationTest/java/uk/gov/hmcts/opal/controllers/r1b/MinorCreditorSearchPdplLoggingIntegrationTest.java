@@ -13,20 +13,21 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.DefendantAccountPartiesRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
-@TestPropertySource(properties = {"launchdarkly.enabled=false", "launchdarkly.default-flag-values.release-1b=true"})
+@ActiveProfiles({"integration"})
+
 @Sql(scripts = "classpath:db/insertData/insert_minor_creditor_search_pdpo.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_minor_creditor_search_pdpo.sql", executionPhase = AFTER_TEST_METHOD)
 @DisplayName("Minor creditor search consultation logging in Opal mode")
-class MinorCreditorSearchPdplLoggingIntegrationTest extends MinorCreditorSearchPdplTestSupport {
+class MinorCreditorSearchPdplLoggingIntegrationTest extends MinorCreditorSearchPdplTestSupport
+    implements Release1BEnabled {
 
     @Autowired
     private DefendantAccountPartiesRepository defendantAccountPartiesRepository;

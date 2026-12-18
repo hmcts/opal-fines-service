@@ -14,10 +14,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import uk.gov.hmcts.opal.controllers.r1b.AbstractOpalDefendantsIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
 @Sql(
     scripts = "classpath:db/insertData/insert_into_defendant_accounts_master.sql",
@@ -27,7 +28,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS)
 @DisplayName("Defendant Account Controller get Master Integration Tests")
 @Slf4j(topic = "opal.DefendantAccountMasterIntegrationTest")
-public class MasterDefendantAccountsApiIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+public class MasterDefendantAccountsApiIntegrationTest extends AbstractOpalDefendantsIntegrationTest
+    implements Release1CEnabled {
 
     private static final long DEFENDANT_ACCOUNT_ID_MASTER = 990001L;
     private static final long DEFENDANT_ACCOUNT_ID = 990002L;

@@ -1,8 +1,8 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -17,33 +17,24 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.ToJsonString;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles({"integration", "legacy"})
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1b=true"
-})
 @DisplayName("Major Creditor Account At A Glance Legacy Integration Tests")
 @Slf4j(topic = "opal.LegacyMajorCreditorAtAGlanceTest")
-class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
+class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String AUTH_HEADER = "Bearer some_value";
     private static final long MAJOR_CREDITOR_ACCOUNT_ID = 99000000000801L;
     private static final String URL = "/major-creditor-accounts/{id}/at-a-glance";
-
-    @MockitoBean
-    private UserStateService userStateService;
 
     @Test
     @DisplayName("PO-2137 INT.01 to INT.04 - valid request returns mapped body and ETag")
@@ -51,8 +42,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7588")
     void getAtAGlance_successReturnsMappedResponseAndEtag() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         ResultActions resultActions = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
             .accept(MediaType.APPLICATION_JSON)
@@ -83,8 +74,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7590")
     void getAtAGlance_repeatedRequestReturnsConsistentResponse() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         ResultActions first = mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
             .accept(MediaType.APPLICATION_JSON)
@@ -105,7 +96,7 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7591")
     void getAtAGlance_withoutPermissionReturns403() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionsUser());
+        doReturn(noPermissionsUser()).when(userStateService).getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
                 .accept(MediaType.APPLICATION_JSON)
@@ -120,8 +111,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7587")
     void getAtAGlance_permissionInDifferentBusinessUnitReturns200() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(permissionUser((short) 10, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, MAJOR_CREDITOR_ACCOUNT_ID)
                 .accept(MediaType.APPLICATION_JSON)
@@ -151,8 +142,8 @@ class LegacyMajorCreditorAtAGlanceTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7586")
     void getAtAGlance_notFoundReturns404() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(permissionUser((short) 77, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, 999999L)
                 .accept(MediaType.APPLICATION_JSON)

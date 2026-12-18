@@ -9,7 +9,6 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
@@ -21,10 +20,9 @@ import uk.gov.hmcts.opal.repository.AliasRepository;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
 import uk.gov.hmcts.opal.repository.DebtorDetailRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountPartiesRepository;
-import uk.gov.hmcts.opal.service.opal.DefendantAccountSummaryPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(
     scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql",
     executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
@@ -39,11 +37,8 @@ public abstract class AbstractOpalDefendantsIntegrationTest extends AbstractInte
     protected static final String URL_BASE = "/defendant-accounts";
     protected static final LocalDate ACCOUNT_77_BIRTH_DATE = LocalDate.of(1980, 2, 3);
 
-    @MockitoSpyBean
+    @Autowired
     protected JsonSchemaValidationService jsonSchemaValidationService;
-
-    @MockitoSpyBean
-    protected DefendantAccountSummaryPdplLoggingService loggingService;
 
     @Autowired
     protected DebtorDetailRepository debtorDetailRepository;

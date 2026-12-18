@@ -14,23 +14,21 @@ import static uk.gov.hmcts.opal.authorisation.model.FinesPermission.MANAGE_ALTER
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.AlternatePaymentReferenceService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1c-banking-interfaces=false"
-})
+@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-banking-interfaces=false")
 @DisplayName("Alternate payment references with the banking interfaces feature disabled")
-class AlternatePaymentReferenceFeatureFlagIntegrationTest extends AbstractIntegrationTest {
+class AlternatePaymentReferenceFeatureFlagIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
-    @MockitoSpyBean
+    @Autowired
     private AlternatePaymentReferenceService alternatePaymentReferenceService;
 
     @Nested

@@ -34,6 +34,7 @@ import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggleAspect;
 import uk.gov.hmcts.opal.controllers.AbstractWebMvcIntegrationTest;
 import uk.gov.hmcts.opal.controllers.InterfaceJobsApiController;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsProcessRequest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobProcessedFileSummaryService;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobService;
@@ -51,7 +52,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 )
 @Import({InterfaceJobsApiController.class, JsonSchemaValidationService.class, OpalGlobalExceptionHandler.class})
 @DisplayName("Interface Jobs Error Response Integration Tests")
-class InterfaceJobsResponseTest extends AbstractWebMvcIntegrationTest {
+class InterfaceJobsResponseTest extends AbstractWebMvcIntegrationTest implements Release1CEnabled {
 
     private static final String PROCESS_URL = "/interface-jobs/process";
     private static final long JOB_ID = 123L;

@@ -4,6 +4,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,7 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -36,7 +37,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
@@ -47,13 +47,12 @@ import uk.gov.hmcts.opal.entity.InterfaceJobProcessedFileSummaryEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
 import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.TillStatusEnum;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.InterfaceFileRepository;
 import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
 import uk.gov.hmcts.opal.repository.InterfaceJobsProcessedFileSummaryRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
-import uk.gov.hmcts.opal.service.UserStateService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -63,7 +62,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_interface_job_processed_file_summary.sql",
      executionPhase = AFTER_TEST_METHOD)
-class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
+class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final Long INTERFACE_JOB_ID = 257601L;
     private static final Long IGNORED_INTERFACE_JOB_ID = 257602L;
@@ -80,15 +79,6 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     private static final int MESSAGE_RESPONSE_FIELD_COUNT = 3;
     private static final Instant PDPO_LOGGED_AT = Instant.parse("2026-08-26T12:00:00Z");
     private static final String REQUEST_IP_ADDRESS = "192.0.2.10";
-
-    @MockitoBean
-    private UserStateService userStateService;
-
-    @MockitoBean
-    private LoggingService loggingService;
-
-    @MockitoBean
-    private Clock clock;
 
     private final InterfaceFileRepository interfaceFileRepository;
 
@@ -111,7 +101,6 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUpTestDoubles() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         when(clock.instant()).thenReturn(PDPO_LOGGED_AT);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
     }
@@ -248,8 +237,8 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-2468")
     void rejectsAllocatedTillWithoutPermission() throws Exception {
         setTillStatus(TillStatusEnum.Allocated);
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+        doReturn(List.of()).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())
@@ -296,8 +285,8 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-2468")
     void rejectsUserWithoutBusinessUnitPermission() throws Exception {
 
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+        doReturn(List.of()).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())
@@ -341,11 +330,10 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-2468")
     void rejectsCallerWithoutOpalUserIdentity() throws Exception {
 
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
-            .thenReturn(List.of(BUSINESS_UNIT_ID));
-        when(userStateService.getUserStateFromSecurityContext())
-            .thenThrow(new AccessDeniedException("Unexpected token type"));
+        doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        doThrow(new AccessDeniedException("Unexpected token type")).when(userStateService)
+            .getUserStateFromSecurityContext();
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())
@@ -451,8 +439,8 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-2468")
     void rejectsIgnoredFileWithoutInterfaceJobBusinessUnitPermission() throws Exception {
 
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+        doReturn(List.of()).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(IGNORED_URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isForbidden())
@@ -462,14 +450,13 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
     }
 
     private void stubPermittedOpalUser() {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS))
-            .thenReturn(List.of(BUSINESS_UNIT_ID));
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(UserStateV2.builder()
+        doReturn(List.of(BUSINESS_UNIT_ID)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(BUSINESS_UNIT_ID), FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        doReturn(UserStateV2.builder()
             .userId(1L)
             .username("test-user")
             .name("Test User")
-            .build());
+            .build()).when(userStateService).getUserStateFromSecurityContext();
     }
 
     private TillEntity setTillStatus(TillStatusEnum status) {

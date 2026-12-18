@@ -14,29 +14,24 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.VersionedResponse;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitSummaryLiteCommon;
 import uk.gov.hmcts.opal.generated.model.SuspenseItemSummaryCommonStrict;
-import uk.gov.hmcts.opal.service.SuspenseAccountsSummaryService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("Suspense item summary service integration tests")
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-suspense=true")
-public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationTest {
+
+public class SuspenseAccountsApiControllerNonDbTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String SUMMARY_URL =
         "/suspense-accounts/{business_unit_id}/suspense-items/{suspense_item_number}/summary";
 
     private static final String AUTH_HEADER = "Bearer some_value";
-
-    @MockitoBean
-    private SuspenseAccountsSummaryService suspenseAccountsSummaryService;
 
     @Test
     @JiraStory("PO-9026")

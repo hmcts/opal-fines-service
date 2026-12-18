@@ -13,62 +13,29 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.cache.CacheManager;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
-import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
+import uk.gov.hmcts.opal.service.refdata.RefDataMessageTestConfiguration;
 import uk.gov.hmcts.opal.entity.result.ImpositionCategory;
 import uk.gov.hmcts.opal.entity.result.ImpositionCreditor;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 import uk.gov.hmcts.opal.entity.result.ResultType;
-import uk.gov.hmcts.opal.refdata.RefDataHandlerRegistry;
-import uk.gov.hmcts.opal.refdata.RefDataMessageDecoder;
 import uk.gov.hmcts.opal.refdata.RefDataMessageProcessor;
-import uk.gov.hmcts.opal.refdata.RefDataRefDataMessageProcessorImpl;
-import uk.gov.hmcts.opal.refdata.RefDataUpdateHandler;
-import uk.gov.hmcts.opal.refdata.schemavalidation.SchemaValidationService;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @SpringBootTest(properties = "opal.ref-data.service-bus.consumer-enabled=false")
-@Import(ResultMessageProcessingIntegrationTest.TestRefDataConfiguration.class)
+@Import(RefDataMessageTestConfiguration.class)
 @ActiveProfiles("integration")
 @Isolated
-class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest {
-    @TestConfiguration
-    static class TestRefDataConfiguration {
+class ResultMessageProcessingIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
-        @Bean
-        RefDataHandlerRegistry refDataHandlerRegistry(List<RefDataUpdateHandler<?, ?>> handlers) {
-            return new RefDataHandlerRegistry(handlers);
-        }
-
-        @Bean
-        SchemaValidationService schemaValidationService() {
-            return new SchemaValidationService();
-        }
-
-        @Bean
-        RefDataMessageDecoder refDataMessageDecoder(ObjectMapper objectMapper,
-                                                    SchemaValidationService schemaValidationService,
-                                                    RefDataHandlerRegistry handlerRegistry) {
-            return new RefDataMessageDecoder(objectMapper, schemaValidationService, handlerRegistry);
-        }
-
-        @Bean
-        RefDataMessageProcessor refDataMessageProcessor(CacheManager cacheManager,
-                                                        RefDataMessageDecoder decoder,
-                                                        RefDataHandlerRegistry handlerRegistry) {
-            return new RefDataRefDataMessageProcessorImpl(cacheManager, decoder, handlerRegistry);
-        }
-    }
 
     private static final String RESULT_ID = "ZRIT01";
     private static final String SECOND_ID = "ZRIT02";

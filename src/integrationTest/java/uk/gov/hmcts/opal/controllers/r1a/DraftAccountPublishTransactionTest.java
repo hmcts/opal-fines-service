@@ -2,8 +2,6 @@ package uk.gov.hmcts.opal.controllers.r1a;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,7 +18,6 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.time.LocalDateTime;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -31,7 +28,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.test.web.servlet.MvcResult;
@@ -40,7 +36,7 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
@@ -54,14 +50,11 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @DisplayName("DraftAccountPublishTransactionIntegrationTest")
 @Tag("ExtendedTest")
 @Isolated
-class DraftAccountPublishTransactionTest extends AbstractIntegrationTest {
+class DraftAccountPublishTransactionTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final long DRAFT_ACCOUNT_ID = 9_999_901L;
     private static final String DRAFT_ACCOUNTS_URL_BASE = "/draft-accounts";
     private static final String DEFENDANT_ACCOUNTS_SEARCH_URL = "/defendant-accounts/search";
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -77,11 +70,6 @@ class DraftAccountPublishTransactionTest extends AbstractIntegrationTest {
 
     @Autowired
     private LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;
-
-    @BeforeEach
-    void setUpLogging() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})

@@ -13,15 +13,16 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @DisplayName("Opal mode reference data source integration tests")
 @Sql(scripts = "classpath:db/insertData/insert_opal_only_reference_data.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_opal_only_reference_data.sql", executionPhase = AFTER_TEST_CLASS)
 @Isolated
-class OpalReferenceDataSourceIntegrationTest extends ReferenceDataSourceIntegrationTest {
+class OpalReferenceDataSourceIntegrationTest extends ReferenceDataSourceIntegrationTest implements Release1CEnabled {
 
     @Override
     @Test

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 import uk.gov.hmcts.opal.entity.result.ResultType;
@@ -16,7 +17,7 @@ import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 
 @Transactional
-class ResultOpalRepositoryServiceIntegrationTest extends AbstractIntegrationTest {
+class ResultOpalRepositoryServiceIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Autowired
     private ResultOpalRepositoryService service;

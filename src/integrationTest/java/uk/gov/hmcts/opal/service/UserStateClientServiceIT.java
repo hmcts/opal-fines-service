@@ -21,12 +21,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import uk.gov.hmcts.opal.AbstractRedisIntegrationTest;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @Slf4j(topic = "opal.UserStateClientServiceIT")
-class UserStateClientServiceIT extends AbstractRedisIntegrationTest {
+class UserStateClientServiceIT extends AbstractRedisIntegrationTest implements Release1CEnabled {
 
     @Autowired
     StringRedisTemplate redisTemplate;

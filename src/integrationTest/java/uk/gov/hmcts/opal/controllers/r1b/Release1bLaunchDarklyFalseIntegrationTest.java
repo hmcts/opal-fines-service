@@ -12,16 +12,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B;
 
 import com.launchdarkly.sdk.LDContext;
-import com.launchdarkly.sdk.server.interfaces.LDClientInterface;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.RequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -32,10 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     "launchdarkly.sdk-key=test-sdk-key"
 })
 @Tag("ExtendedTest")
-class Release1bLaunchDarklyFalseIntegrationTest extends AbstractIntegrationTest {
-
-    @MockitoBean
-    private LDClientInterface ldClient;
+class Release1bLaunchDarklyFalseIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("uk.gov.hmcts.opal.controllers.shared.util.Release1bFeatureToggleRequestUtil#gatedRequests")

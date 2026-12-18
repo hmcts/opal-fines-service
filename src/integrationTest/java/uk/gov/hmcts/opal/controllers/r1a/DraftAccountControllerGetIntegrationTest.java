@@ -132,7 +132,6 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     @JiraEpic("PO-2355")
     @JiraTestKey("PO-5827")
     void testGetDraftAccountById_PdplLogging() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         userStateStub.addPermissions((short) 65, FinesPermission.values());
 
         ResultActions resultActions = mockMvc.perform(get(URL_BASE + "/104")
@@ -212,7 +211,6 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
     @JiraEpic("PO-2355")
     @JiraTestKey("PO-5825")
     void testGetDraftAccounts_success_and_pdplServiceCalled() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions((short) 65,
             FinesPermission.CREATE_MANAGE_DRAFT_ACCOUNTS,

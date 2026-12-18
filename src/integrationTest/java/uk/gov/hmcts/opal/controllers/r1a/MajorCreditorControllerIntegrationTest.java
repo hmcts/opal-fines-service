@@ -16,14 +16,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.MajorCreditorRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -36,17 +37,17 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_from_creditor_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @DisplayName("MajorCreditorController Integration Test")
 @Isolated
-class MajorCreditorControllerIntegrationTest extends AbstractIntegrationTest {
+class MajorCreditorControllerIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String URL_BASE = "/major-creditors";
 
     private static final String GET_MAJOR_CREDS_REF_DATA_RESPONSE =
         SchemaPaths.REFERENCE_DATA + "/getMajorCredRefDataResponse.json";
 
-    @MockitoSpyBean
+    @Autowired
     private JsonSchemaValidationService jsonSchemaValidationService;
 
-    @MockitoSpyBean
+    @Autowired
     private MajorCreditorRepository majorCreditorRepository;
 
     @Test

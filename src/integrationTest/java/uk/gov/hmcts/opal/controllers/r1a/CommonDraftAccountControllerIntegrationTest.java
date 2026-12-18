@@ -1,7 +1,8 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,15 +15,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.convention.TestBean;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
@@ -49,7 +49,7 @@ import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
     executionPhase = AFTER_TEST_CLASS
 )
 @DisplayName("CommonDraftAccountControllerIntegrationTest")
-class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTest {
+class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     static final Short BU_ID = (short)73;
     static final String URL_BASE = "/draft-accounts";
@@ -71,17 +71,8 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
         ZoneOffset.UTC
     );
 
-    @MockitoBean
-    LoggingService loggingService;
-
-    @MockitoBean
-    SecurityEventLoggingService securityEventLoggingService;
-
     @Autowired
     JsonSchemaValidationService jsonSchemaValidationService;
-
-    @TestBean(name = "clock", methodName = "fixedClock", enforceOverride = true)
-    Clock clock;
 
     @Autowired
     protected DraftAccountRepository draftAccountRepository;
@@ -114,13 +105,12 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
         }
     }
 
-    static Clock fixedClock() {
-        return FIXED_CLOCK;
-    }
-
     @BeforeEach
     void setupDefaults() {
-        lenient().when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+        doReturn(FIXED_CLOCK.instant()).when(clock).instant();
+        doReturn(FIXED_CLOCK.getZone()).when(clock).getZone();
+        SecurityEventLoggingService loggerSpy = AopTestUtils.getUltimateTargetObject(securityEventLoggingService);
+        doNothing().when(loggerSpy).logEvent(any(), any(), any(), any(), any(), any());
     }
 
     protected static String validUpdateRequestBody(Long businessUnitId, DraftAccountStatus status, String reasonText) {

@@ -14,13 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Example;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserAuthenticationService;
 import uk.gov.hmcts.opal.common.user.authentication.service.SystemUserEnum;
 import uk.gov.hmcts.opal.dto.DraftAccountMapping;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
@@ -28,17 +25,15 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("VPFPO Create Draft Account Consumer Integration Test")
 @Sql(scripts = "classpath:db/insertData/insert_into_vpfpo_draft_account_queue.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_vpfpo_draft_account_queue.sql", executionPhase = AFTER_TEST_CLASS)
-@TestPropertySource(properties = {
-    "opal.create-draft-account.service-bus.consumer-enabled=true",
-    "launchdarkly.default-flag-values.release-1c-banking-interfaces=true"
-})
-public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractIntegrationTest {
+public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractIntegrationTest
+    implements Release1CEnabled {
 
     private static final short LJA_CODE = 31801;
     private static final short UNMAPPED_LJA_CODE = 31803;
@@ -55,9 +50,6 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
 
     @Autowired
     private VpfpoCreateDraftAccountConsumer service;
-
-    @MockitoBean
-    private SystemUserAuthenticationService systemUserAuthenticationService;
 
     @BeforeEach
     void stubSystemUserAuthentication() {

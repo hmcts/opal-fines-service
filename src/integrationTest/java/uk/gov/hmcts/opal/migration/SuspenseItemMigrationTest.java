@@ -7,11 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("Suspense item migration integration tests")
-class SuspenseItemMigrationTest extends AbstractIntegrationTest {
+class SuspenseItemMigrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-10344")

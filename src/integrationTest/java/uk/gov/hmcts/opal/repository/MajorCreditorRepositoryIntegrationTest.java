@@ -24,6 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.jpa.MajorCreditorSpecs;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -39,7 +40,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     scripts = "classpath:db/deleteData/delete_from_creditor_accounts_entity_graph.sql",
     executionPhase = AFTER_TEST_METHOD
 )
-class MajorCreditorRepositoryIntegrationTest extends AbstractIntegrationTest {
+class MajorCreditorRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final short BUSINESS_UNIT_ID = 951;
     private static final long MAJOR_CREDITOR_ID = 950001L;

@@ -12,15 +12,15 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @DisplayName("Suspense item summary security")
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-suspense=true")
-class SuspenseItemSummarySecurityIntegrationTest extends AbstractIntegrationWithSecurityTest {
+class SuspenseItemSummarySecurityIntegrationTest extends AbstractIntegrationWithSecurityTest
+    implements Release1CEnabled {
 
     @ParameterizedTest
     @NullSource

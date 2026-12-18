@@ -1,9 +1,7 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -20,13 +18,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -35,21 +30,14 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @DisplayName("Defendant Account Summary View Legacy Integration Test")
 @Tag("ExtendedTest")
 @Slf4j(topic = "opal.LegacyDefAccSummaryViewTest")
-public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest {
+public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String DEFENDANT_ACCOUNTS_SUMMARY_URL = "/defendant-accounts/{id}/header-summary";
-
-    @MockitoBean
-    private LoggingService loggingService;
-
-    @MockitoSpyBean
-    private FeatureToggleApi featureToggleApi;
 
     @Test
     @JiraStory("PO-12510")
     @JiraEpic("PO-12491")
     void omitsWriteOffEligibilityInBothFlagStates() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         ObjectNode enabled = headerSummary(true);
         ObjectNode disabled = headerSummary(false);
@@ -65,7 +53,6 @@ public class LegacyDefAccSummaryViewTest extends AbstractIntegrationTest {
     @DisplayName("PO-2336 INT.01 - Get defendant account header summary maps has_consolidated_accounts to true")
     @JiraTestKey("PO-9417")
     void int01_getDefendantAccountHeaderSummary_mapsHasConsolidatedAccountsTrue() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         ResultActions resultActions = mockMvc.perform(
             get(DEFENDANT_ACCOUNTS_SUMMARY_URL, 77L)

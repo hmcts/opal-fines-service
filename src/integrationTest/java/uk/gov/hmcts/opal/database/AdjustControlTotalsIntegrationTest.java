@@ -16,6 +16,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.ControlTotalEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -29,7 +30,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = AFTER_TEST_CLASS
 )
 @Transactional
-class AdjustControlTotalsIntegrationTest extends AbstractIntegrationTest {
+class AdjustControlTotalsIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final short BUSINESS_UNIT_ID = 32760;
 

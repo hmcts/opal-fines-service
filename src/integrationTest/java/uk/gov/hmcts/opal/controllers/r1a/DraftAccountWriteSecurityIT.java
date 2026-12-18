@@ -12,12 +12,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
 import uk.gov.hmcts.opal.controllers.shared.util.DraftAccountTestData;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -25,17 +23,10 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
  * Verifies that rejected draft-account writes never reach the PDPO publisher.
  * The functional tests verify the HTTP responses against the deployed API.
  */
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1a=true",
-    "launchdarkly.default-flag-values.is-legacy-mode=false"
-})
 @DisplayName("Draft account write security and PDPO logging")
-class DraftAccountWriteSecurityIT extends AbstractIntegrationWithSecurityTest {
+class DraftAccountWriteSecurityIT extends AbstractIntegrationWithSecurityTest implements Release1AEnabled {
 
     private static final String DRAFT_ACCOUNTS = "/draft-accounts";
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @Test
     @JiraStory("PO-2357")

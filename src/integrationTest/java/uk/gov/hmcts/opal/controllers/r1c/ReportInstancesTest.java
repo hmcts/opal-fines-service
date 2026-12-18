@@ -20,11 +20,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.generated.model.ReportInstanceListReportsInner;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.report.GenericReportService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -33,14 +34,14 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/insertData/insert_into_report_instances.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_report_instances.sql", executionPhase = AFTER_TEST_METHOD)
 @DisplayName("ReportInstancesApiController Integration Test")
-class ReportInstancesTest extends AbstractIntegrationTest {
+class ReportInstancesTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String REPORT_ID = "it_report_instances";
     private static final String UNCONFIGURED_REPORT_ID = "it_report_noperm";
     private static final long REPORT_INSTANCE_ID_NOPERMS_REPORT = 9004L;
     private static final String URL_BASE = "/report-instances";
 
-    @MockitoSpyBean
+    @Autowired
     private GenericReportService genericReportService;
 
     @BeforeEach

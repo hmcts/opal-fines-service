@@ -11,21 +11,18 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1B11Enabled;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @Tag("ExtendedTest")
 @ActiveProfiles({"integration", "legacy"})
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1b-1-1=true"
-})
 @DisplayName("Legacy Minor Creditor History R1B11 Integration Test")
 @Slf4j(topic = "opal.LegacyMinorCreditorHistoryR1B11IntegrationTest")
-public class LegacyMinorCreditorR1B11IntegrationTest extends AbstractIntegrationTest {
+public class LegacyMinorCreditorR1B11IntegrationTest extends AbstractIntegrationTest implements Release1B11Enabled {
 
     private static final long LEGACY_ACCOUNT_ID = 99000000000802L;
 

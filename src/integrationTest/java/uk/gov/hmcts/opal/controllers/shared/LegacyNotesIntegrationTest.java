@@ -1,7 +1,5 @@
 package uk.gov.hmcts.opal.controllers.shared;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 
@@ -11,10 +9,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -23,10 +20,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.LegacyDefendantsIntegrationTest01")
-public class LegacyNotesIntegrationTest extends NotesIntegrationTest {
-
-    @MockitoBean
-    private LoggingService loggingService;
+public class LegacyNotesIntegrationTest extends NotesIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-1566")
@@ -55,7 +49,6 @@ public class LegacyNotesIntegrationTest extends NotesIntegrationTest {
     @JiraStory("PO-10341")
     @JiraEpic("PO-812")
     void testPostAddNoteThenFetchHeaderSummaryForLegacyOnlyAccount() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         super.legacyOnlyAccountAddNoteThenFetchHeaderSummary(log);
     }
 
@@ -63,7 +56,6 @@ public class LegacyNotesIntegrationTest extends NotesIntegrationTest {
     @JiraStory("PO-10341")
     @JiraEpic("PO-812")
     void testPostAddNoteThenFetchHistoryForLegacyOnlyAccount() throws Exception {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         super.legacyOnlyAccountAddNoteThenFetchHistory(log);
     }

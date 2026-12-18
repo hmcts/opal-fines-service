@@ -26,6 +26,7 @@ import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.InterfaceFile
 import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.InterfaceFileEnum;
 import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.InterfaceFileTypeEnum;
 import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.StatusEnum;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 
 @ActiveProfiles({"integration"})
 @TestPropertySource(properties = {
@@ -35,7 +36,8 @@ import uk.gov.hmcts.opal.filehandler.generated.InterfaceFile.model.StatusEnum;
     "opal.common.system-users.token-url=http://localhost:4553",
     "file-handler.service.url=http://localhost:4553"
 })
-class InterfaceFileQueueConsumerIntegrationTest extends AbstractIntegrationWithSecurityTest {
+class InterfaceFileQueueConsumerIntegrationTest extends AbstractIntegrationWithSecurityTest
+    implements Release1CEnabled {
 
     @Autowired
     private InterfaceFileQueueListener listener;

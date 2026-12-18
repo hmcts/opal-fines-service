@@ -13,22 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.service.SuspenseAccountsSummaryService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1c=true",
-    "launchdarkly.default-flag-values.release-1c-suspense=false"
-})
+@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-suspense=false")
 @DisplayName("Suspense item summary with the suspense feature disabled")
-class SuspenseAccountsSummaryFeatureFlagIntegrationTest extends AbstractIntegrationTest {
-
-    @MockitoBean
-    private SuspenseAccountsSummaryService suspenseAccountsSummaryService;
+class SuspenseAccountsSummaryFeatureFlagIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-9026")

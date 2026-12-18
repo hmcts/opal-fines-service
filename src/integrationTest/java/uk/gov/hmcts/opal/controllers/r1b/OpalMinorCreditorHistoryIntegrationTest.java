@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -32,7 +33,6 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -43,13 +43,12 @@ import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(scripts = {
     "classpath:db/deleteData/delete_from_po_2642_minor_creditor_history.sql",
     "classpath:db/insertData/insert_into_po_2642_minor_creditor_history.sql"
@@ -59,7 +58,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     executionPhase = AFTER_TEST_CLASS
 )
 @DisplayName("Minor Creditor History Controller Integration Tests")
-class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
+class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String HISTORY_URL = "/minor-creditor-accounts/{accountId}/history";
     private static final String AUTH_HEADER = "Bearer some_value";
@@ -69,19 +68,12 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
     private static final long DEFENDANT_ACCOUNT_ID = 99264200001001L;
     private static final short BUSINESS_UNIT_ID = 32642;
 
-    @MockitoBean
-    private UserStateService userStateService;
-
-    @MockitoBean
-    private LoggingService loggingService;
-
     @BeforeEach
     void setUpAuthorisedUser() {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(permissionUser(
+        doReturn(permissionUser(
             BUSINESS_UNIT_ID,
             FinesPermission.SEARCH_AND_VIEW_ACCOUNTS
-        ));
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+        )).when(userStateService).getUserStateV1FromSecurityContext();
     }
 
     @Test
@@ -365,7 +357,7 @@ class OpalMinorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("PO-2642 common response returns 403 when the user lacks permission")
     @JiraTestKey("PO-8628")
     void getMinorCreditorHistory_whenUserLacksPermission_returns403() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(noPermissionsUser());
+        doReturn(noPermissionsUser()).when(userStateService).getUserStateV1FromSecurityContext();
 
         getHistory()
             .andExpect(status().isForbidden())

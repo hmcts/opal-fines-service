@@ -25,13 +25,14 @@ import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.ConfigurationItemRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
-class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest {
+class ReportsApiControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL_BASE = "/reports";
     private static final String BU_WARNING_THRESHOLD_ITEM_NAME = "OPERATIONAL_REPORT_BU_WARNING_THRESHOLD";

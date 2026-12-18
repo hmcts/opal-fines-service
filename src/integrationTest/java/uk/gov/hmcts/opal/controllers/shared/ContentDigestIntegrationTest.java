@@ -2,6 +2,7 @@ package uk.gov.hmcts.opal.controllers.shared;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -11,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @DisplayName("Content-Digest default configuration integration tests")
-class ContentDigestIntegrationTest extends AbstractContentDigestIntegrationTest {
+class ContentDigestIntegrationTest extends AbstractContentDigestIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-2878")

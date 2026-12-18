@@ -27,8 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.ResultActions;
@@ -38,33 +36,25 @@ import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1b=true"
-})
+@ActiveProfiles({"integration"})
 @DisplayName("Defendant Account History Controller Integration Tests")
 @Tag("ExtendedTest")
 @Slf4j(topic = "opal.DefendantAccountHistoryIntegrationTest")
 @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
 @Sql(scripts = "classpath:db/insertData/insert_opal_account_history_base.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_opal_account_history.sql", executionPhase = AFTER_TEST_METHOD)
-class DefendantAccountHistoryIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class DefendantAccountHistoryIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
     private static final long DEFENDANT_ACCOUNT_ID = 262200L;
-
-    @MockitoBean
-    private LoggingService loggingService;
 
     @BeforeEach
     void authoriseUser() {
         authorise((short) 78, FinesPermission.SEARCH_AND_VIEW_ACCOUNTS);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

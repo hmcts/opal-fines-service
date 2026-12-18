@@ -27,7 +27,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -36,12 +35,12 @@ import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(
     scripts = "classpath:db/insertData/insert_into_major_creditor_history.sql",
     executionPhase = BEFORE_TEST_CLASS
@@ -51,21 +50,17 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     executionPhase = AFTER_TEST_CLASS
 )
 @DisplayName("Major Creditor History Opal Integration Tests")
-class OpalMajorCreditorHistoryIntegrationTest extends AbstractIntegrationTest {
+class OpalMajorCreditorHistoryIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final short BUSINESS_UNIT_ID = 32643;
     private static final short OTHER_BUSINESS_UNIT_ID = 10;
     private static final long MAJOR_CREDITOR_ACCOUNT_ID = 99264300000001L;
     private static final String URL = "/major-creditor-accounts/{id}/history";
 
-    @MockitoBean
-    private LoggingService loggingService;
-
     @BeforeEach
     void setUpAuthorisedUser() {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions(BUSINESS_UNIT_ID, SEARCH_AND_VIEW_ACCOUNTS);
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test

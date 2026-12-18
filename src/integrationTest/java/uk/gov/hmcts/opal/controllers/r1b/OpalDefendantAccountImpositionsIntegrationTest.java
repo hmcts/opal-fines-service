@@ -20,14 +20,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -38,14 +35,13 @@ import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
 @DisplayName("OPAL Defendant Account Impositions Integration Tests")
 @Sql(
     scripts = "classpath:db/insertData/insert_into_impositions_entity_graph.sql",
@@ -55,7 +51,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     scripts = "classpath:db/deleteData/delete_from_impositions_entity_graph.sql",
     executionPhase = AFTER_TEST_CLASS
 )
-class OpalDefendantAccountImpositionsIntegrationTest extends AbstractIntegrationTest {
+class OpalDefendantAccountImpositionsIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String URL_BASE = "/defendant-accounts";
     private static final String CREDITOR_ACCOUNT_TYPE =
@@ -63,19 +59,11 @@ class OpalDefendantAccountImpositionsIntegrationTest extends AbstractIntegration
     private static final String CREDITOR_ACCOUNT_DISPLAY_NAME =
         "$.impositions[0].creditor.creditor_account_type_reference.creditor_account_display_name";
 
-    @MockitoBean
-    private LoggingService loggingService;
-
     @Autowired
     private ResultOpalRepository opalResults;
 
     @Autowired
     private ResultLegacyRepository legacyResults;
-
-    @BeforeEach
-    void setUpLogging() {
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
-    }
 
     @Test
     @Transactional

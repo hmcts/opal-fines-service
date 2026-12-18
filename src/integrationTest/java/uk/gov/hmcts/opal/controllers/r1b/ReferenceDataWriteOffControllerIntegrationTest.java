@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
-import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY;
 
 import com.github.tomakehurst.wiremock.client.WireMock;
 import java.util.LinkedHashMap;
@@ -22,18 +21,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @Isolated
-@TestPropertySource(properties = RELEASE_1C_WRITE_OFF_ENABLED_PROPERTY + "=true")
-class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegrationWithSecurityTest {
+class ReferenceDataWriteOffControllerIntegrationTest extends AbstractIntegrationWithSecurityTest
+    implements Release1CEnabled {
 
     private static final String PATH = "/write-off-codes";
     private static final String BEARER_SCHEME = "WriteOffCodesAuthentication";

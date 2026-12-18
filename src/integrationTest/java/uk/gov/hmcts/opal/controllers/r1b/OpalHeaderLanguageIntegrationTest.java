@@ -18,7 +18,6 @@ import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B_1_1;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY;
 
 import com.launchdarkly.sdk.LDContext;
-import com.launchdarkly.sdk.server.interfaces.LDClientInterface;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,10 +32,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1B11Enabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -51,12 +50,9 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = Sql.ExecutionPhase.AFTER_TEST_CLASS)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @DisplayName("Opal header summaries derive Welsh-speaking values behind release-1b-1-1")
-class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest {
+class OpalHeaderLanguageIntegrationTest extends AbstractIntegrationTest implements Release1B11Enabled {
 
     private static final String FLAG_OVERRIDES = "welsh-header-flag-overrides";
-
-    @MockitoBean
-    private LDClientInterface ldClient;
 
     @Autowired
     private ConfigurableEnvironment environment;

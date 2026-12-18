@@ -8,18 +8,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration-with-spring-security", "opal"})
-@TestPropertySource(properties = {
-    "launchdarkly.enabled=false",
-    "launchdarkly.default-flag-values.release-1c-payment=true"
-})
+@ActiveProfiles({"integration-with-spring-security"})
+
 @DisplayName("Interface Jobs Process Controller Security Integration Tests")
-class ProcessInterfaceJobsSecurityIntegrationTest extends AbstractIntegrationWithSecurityTest {
+class ProcessInterfaceJobsSecurityIntegrationTest extends AbstractIntegrationWithSecurityTest
+    implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs/process";
     private static final String REQUEST = """

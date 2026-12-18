@@ -32,6 +32,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -45,7 +46,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = AFTER_TEST_CLASS
 )
 @Transactional
-class PReverseSuspenseFunctionIntegrationTest extends AbstractIntegrationTest {
+class PReverseSuspenseFunctionIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long BUSINESS_UNIT_ID = 3977L;
     private static final long STANDARD_ITEM_ID = 99000001035001L;

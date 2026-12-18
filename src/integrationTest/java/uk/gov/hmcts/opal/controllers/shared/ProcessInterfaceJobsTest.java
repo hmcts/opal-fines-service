@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
@@ -27,21 +27,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.InterfaceFileEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
 import uk.gov.hmcts.opal.exception.InterfaceJobQueueException;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
-import uk.gov.hmcts.opal.service.UserStateService;
-import uk.gov.hmcts.opal.service.messaging.InterfaceJobQueuePublisher;
-import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(
     scripts = "classpath:db/insertData/insert_interface_jobs_process_test_data.sql",
     executionPhase = BEFORE_TEST_METHOD
@@ -51,7 +48,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = AFTER_TEST_METHOD
 )
 @DisplayName("Interface Jobs Process Controller Integration Tests")
-class ProcessInterfaceJobsTest extends AbstractIntegrationTest {
+class ProcessInterfaceJobsTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs/process";
     private static final String AUTH_HEADER = "Bearer integration-test-token";
@@ -61,21 +58,12 @@ class ProcessInterfaceJobsTest extends AbstractIntegrationTest {
     @Autowired
     private InterfaceJobRepository interfaceJobRepository;
 
-    @MockitoBean
-    private UserStateService userStateService;
-
-    @MockitoBean
-    private InterfaceJobQueuePublisher interfaceJobQueuePublisher;
-
-    @MockitoBean
-    private DynamicConfigService dynamicConfigService;
-
     @Test
     @DisplayName("PO-2593 - Authorised jobs are updated and queued")
     @JiraStory("PO-2593")
     @JiraEpic("PO-2468")
     void processJobs_updatesDatabaseAndPublishesOneMessagePerJob() throws Exception {
-        when(dynamicConfigService.isLegacyMode()).thenReturn(false);
+        doReturn(false).when(dynamicConfigService).isLegacyMode();
         allowBusinessUnits(BUSINESS_UNIT_77, BUSINESS_UNIT_78);
 
         mockMvc.perform(post(URL)
@@ -214,9 +202,8 @@ class ProcessInterfaceJobsTest extends AbstractIntegrationTest {
     }
 
     private void allowBusinessUnits(Short... businessUnitIds) {
-        when(userStateService.getPermittedBusinessUnitIds(
-            List.of(businessUnitIds), PROCESS_AND_ALLOCATE_PAYMENTS))
-            .thenReturn(List.of(businessUnitIds));
+        doReturn(List.of(businessUnitIds)).when(userStateService).getPermittedBusinessUnitIds(
+            List.of(businessUnitIds), PROCESS_AND_ALLOCATE_PAYMENTS);
     }
 
     private Map<Long, InterfaceJobEntity> findJobs(Long... jobIds) {

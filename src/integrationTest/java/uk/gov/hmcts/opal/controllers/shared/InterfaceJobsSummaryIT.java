@@ -3,8 +3,8 @@ package uk.gov.hmcts.opal.controllers.shared;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,13 +20,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -37,15 +36,12 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_interface_jobs_summary.sql",
      executionPhase = AFTER_TEST_METHOD)
-class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
+class InterfaceJobsSummaryIT extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs/summary";
     private static final List<Short> LUTON_AND_CARDIFF = List.of((short) 2574, (short) 2575);
     private static final List<Short> LUTON_ONLY = List.of((short) 2574);
     private static final List<Short> CARDIFF_ONLY = List.of((short) 2575);
-
-    @MockitoBean
-    private UserStateService userStateService;
 
     @Test
     @DisplayName("PO-2574 INT.01 - Returns permitted summary")
@@ -53,8 +49,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9404")
     void returnsSummary() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+        doReturn(LUTON_AND_CARDIFF).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -78,8 +74,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9398")
     void filtersByPermission() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+        doReturn(LUTON_ONLY).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -99,8 +95,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9401")
     void filtersByStatus() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+        doReturn(LUTON_AND_CARDIFF).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -119,8 +115,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9397")
     void filtersByCompletedDate() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_AND_CARDIFF);
+        doReturn(LUTON_AND_CARDIFF).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -139,8 +135,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9400")
     void filtersByInterfaceAndBu() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            CARDIFF_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(CARDIFF_ONLY);
+        doReturn(CARDIFF_ONLY).when(userStateService).getPermittedBusinessUnitIds(
+            CARDIFF_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2575")
@@ -159,8 +155,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9402")
     void returnsJoinedData() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+        doReturn(LUTON_ONLY).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")
@@ -182,8 +178,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9396")
     void returnsDocumentedFields() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+        doReturn(LUTON_ONLY).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         MvcResult result = mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")
@@ -213,8 +209,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9399")
     void rejectsInvalidStatus() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+        doReturn(LUTON_ONLY).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")
@@ -230,8 +226,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9405")
     void usesRowLevelPermissions() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(List.of());
+        doReturn(List.of()).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_AND_CARDIFF, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574", "2575")
@@ -251,8 +247,8 @@ class InterfaceJobsSummaryIT extends AbstractIntegrationTest {
     @JiraEpic("PO-304")
     @JiraTestKey("PO-9403")
     void returnsDeterministicResponse() throws Exception {
-        when(userStateService.getPermittedBusinessUnitIds(
-            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(LUTON_ONLY);
+        doReturn(LUTON_ONLY).when(userStateService).getPermittedBusinessUnitIds(
+            LUTON_ONLY, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
 
         MvcResult firstResult = mockMvc.perform(get(URL)
                 .queryParam("business_unit_ids", "2574")
