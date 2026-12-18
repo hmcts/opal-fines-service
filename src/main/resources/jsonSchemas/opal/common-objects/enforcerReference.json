@@ -4,8 +4,8 @@
   "type": ["object", "null"],
   "additionalProperties": false,
   "properties": {
-    "enforcer_id": { "type": "integer" },
+    "enforcer_code": { "type": "integer" },
     "enforcer_name": { "type": "string" }
   },
-  "required": ["enforcer_id", "enforcer_name"]
+  "required": ["enforcer_code", "enforcer_name"]
 }
