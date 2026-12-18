@@ -1,0 +1,63 @@
+Timing is on.
+psql:p_audit_initialise_unit_tests_v2.sql:39: NOTICE:  === Cleanup data before tests ===
+psql:p_audit_initialise_unit_tests_v2.sql:39: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_audit_initialise_unit_tests_v2.sql:39: NOTICE:  table "temp_cred_ac_amendment_list" does not exist, skipping
+psql:p_audit_initialise_unit_tests_v2.sql:39: NOTICE:  Data cleanup before tests completed
+DO
+Time: 8.320 ms
+psql:p_audit_initialise_unit_tests_v2.sql:163: NOTICE:  === TEST 1: Test defendant_accounts record type with valid account ID ===
+psql:p_audit_initialise_unit_tests_v2.sql:163: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90001, pi_record_type = defendant_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:163: NOTICE:  table "temp_def_ac_amendment_list" does not exist, skipping
+psql:p_audit_initialise_unit_tests_v2.sql:163: INFO:  p_audit_initialise: Created temp_def_ac_amendment_list with 1 records
+psql:p_audit_initialise_unit_tests_v2.sql:163: INFO:  p_audit_initialise: Successfully completed for record_type = defendant_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:163: NOTICE:  TEST 1 PASSED: Defendant accounts temporary table created successfully with correct data
+DO
+Time: 16.248 ms
+psql:p_audit_initialise_unit_tests_v2.sql:236: NOTICE:  === TEST 2: Test creditor_accounts record type with valid account ID ===
+psql:p_audit_initialise_unit_tests_v2.sql:236: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 90003, pi_record_type = creditor_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:236: NOTICE:  table "temp_cred_ac_amendment_list" does not exist, skipping
+psql:p_audit_initialise_unit_tests_v2.sql:236: INFO:  p_audit_initialise: Created temp_cred_ac_amendment_list with 1 records
+psql:p_audit_initialise_unit_tests_v2.sql:236: INFO:  p_audit_initialise: Successfully completed for record_type = creditor_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:236: NOTICE:  TEST 2 PASSED: Creditor accounts temporary table created successfully with correct data
+DO
+Time: 2.428 ms
+psql:p_audit_initialise_unit_tests_v2.sql:269: NOTICE:  === TEST 3: Test error handling - NULL associated_account_id ===
+psql:p_audit_initialise_unit_tests_v2.sql:269: INFO:  p_audit_initialise: Starting with pi_associated_account_id = <NULL>, pi_record_type = defendant_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:269: NOTICE:  Error in p_audit_initialise: P3001 - Associated account ID cannot be null
+psql:p_audit_initialise_unit_tests_v2.sql:269: NOTICE:  Expected error caught: P3001 - Associated account ID cannot be null
+psql:p_audit_initialise_unit_tests_v2.sql:269: NOTICE:  TEST 3 PASSED: Error handling works correctly for NULL associated_account_id
+DO
+Time: 0.675 ms
+psql:p_audit_initialise_unit_tests_v2.sql:302: NOTICE:  === TEST 4: Test error handling - Invalid record type ===
+psql:p_audit_initialise_unit_tests_v2.sql:302: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 12345, pi_record_type = cheques
+psql:p_audit_initialise_unit_tests_v2.sql:302: NOTICE:  Error in p_audit_initialise: P3002 - Invalid record type: cheques. Must be defendant_accounts or creditor_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:302: NOTICE:  Expected error caught: P3002 - Invalid record type: cheques. Must be defendant_accounts or creditor_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:302: NOTICE:  TEST 4 PASSED: Error handling works correctly for invalid record type
+DO
+Time: 0.734 ms
+psql:p_audit_initialise_unit_tests_v2.sql:334: NOTICE:  === TEST 5: Test error handling - NULL record type ===
+psql:p_audit_initialise_unit_tests_v2.sql:334: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 12345, pi_record_type = <NULL>
+psql:p_audit_initialise_unit_tests_v2.sql:334: NOTICE:  Error in p_audit_initialise: P3002 - Invalid record type: <NULL>. Must be defendant_accounts or creditor_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:334: NOTICE:  Expected error caught: P3002 - Invalid record type: <NULL>. Must be defendant_accounts or creditor_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:334: NOTICE:  TEST 5 PASSED: Error handling works correctly for NULL record type
+DO
+Time: 0.709 ms
+psql:p_audit_initialise_unit_tests_v2.sql:368: NOTICE:  === TEST 6: Test error handling - Non-existent defendant account ID ===
+psql:p_audit_initialise_unit_tests_v2.sql:368: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 999999, pi_record_type = defendant_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:368: NOTICE:  Error in p_audit_initialise: P3003 - No defendant account found with ID: 999999
+psql:p_audit_initialise_unit_tests_v2.sql:368: NOTICE:  Expected error caught: P3003 - No defendant account found with ID: 999999
+psql:p_audit_initialise_unit_tests_v2.sql:368: NOTICE:  TEST 6 PASSED: Error handling works correctly for non-existent defendant account ID
+DO
+Time: 4.709 ms
+psql:p_audit_initialise_unit_tests_v2.sql:402: NOTICE:  === TEST 7: Test error handling - Non-existent creditor account ID ===
+psql:p_audit_initialise_unit_tests_v2.sql:402: INFO:  p_audit_initialise: Starting with pi_associated_account_id = 999999, pi_record_type = creditor_accounts
+psql:p_audit_initialise_unit_tests_v2.sql:402: NOTICE:  Error in p_audit_initialise: P3004 - No creditor account found with ID: 999999
+psql:p_audit_initialise_unit_tests_v2.sql:402: NOTICE:  Expected error caught: P3004 - No creditor account found with ID: 999999
+psql:p_audit_initialise_unit_tests_v2.sql:402: NOTICE:  TEST 7 PASSED: Error handling works correctly for non-existent creditor account ID
+DO
+Time: 1.233 ms
+psql:p_audit_initialise_unit_tests_v2.sql:422: NOTICE:  === Cleanup test data ===
+psql:p_audit_initialise_unit_tests_v2.sql:422: NOTICE:  Test data cleanup completed
+DO
+Time: 3.944 ms
+Timing is off.

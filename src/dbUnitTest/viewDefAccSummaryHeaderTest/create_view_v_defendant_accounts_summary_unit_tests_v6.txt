@@ -1,0 +1,22 @@
+Timing is on.
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:635: NOTICE:  === Setting up test data for v_defendant_accounts_summary tests ===
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:635: NOTICE:  Test data setup completed: defendant_account_id = 999901 & 999902
+DO
+Time: 20.238 ms
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:942: NOTICE:  === Comprehensive set of tests for Defendant Accounts ===
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:942: NOTICE:  TEST 1 PASSED: All information retrieved and validated successfully for account 999901
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:942: NOTICE:  TEST 2 PASSED: All information retrieved and validated successfully for account 999902
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:942: NOTICE:  === All tests completed and passed for v_defendant_accounts_summary view ===
+DO
+Time: 18.033 ms
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:1016: NOTICE:  === Test 3: For multiple payment terms only return active one (PO-2304) ===
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:1016: NOTICE:  Testing that view returns only active payment terms when multiple terms exist
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:1016: NOTICE:  Row count verification PASSED: Only 1 row returned for account with 3 payment terms
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:1016: NOTICE:  TEST 3 PASSED: View correctly returns only active payment terms
+DO
+Time: 9.881 ms
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:1041: NOTICE:  === Cleaning up test data ===
+psql:create_view_v_defendant_accounts_summary_unit_tests_v6.sql:1041: NOTICE:  Test data cleanup completed
+DO
+Time: 10.920 ms
+Timing is off.
