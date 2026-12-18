@@ -114,23 +114,31 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         assertEquals(count + 1, draftAccountRepository.count());
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @JiraStory("PO-11857")
     @JiraEpic("PO-2355")
-    void submitDraftAccountRollsBackWhenLoggingFails() throws Exception {
+    void submitDraftAccountRollsBackOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        setPdplReleaseEnabled(enabled);
         long countBefore = draftAccountRepository.count();
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
 
-        mockMvc.perform(post(URL_BASE)
+        ResultActions result = mockMvc.perform(post(URL_BASE)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
                 .header("authorization", userStateStub.getBearerToken())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(validPostRequestBody()))
-            .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
-            .andExpect(jsonPath("$.account").doesNotExist());
+                .content(validPostRequestBody()));
 
-        assertEquals(countBefore, draftAccountRepository.count());
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.account").doesNotExist());
+        } else {
+            result.andExpect(status().isCreated())
+                .andExpect(jsonPath("$.account").exists());
+        }
+
+        assertEquals(enabled ? countBefore : countBefore + 1, draftAccountRepository.count());
     }
 
     private String validRawJsonCreateRequestBody() {

@@ -63,19 +63,30 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
             .andExpect(jsonPath("$.status").value(503));
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @JiraStory("PO-11857")
     @JiraEpic("PO-2355")
-    void getDraftAccountWithholdsPersonalDataWhenLoggingFails() throws Exception {
+    void getDraftAccountWithholdsPersonalDataOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        // The disabled case uses the application's unset default.
+        if (enabled) {
+            setPdplReleaseEnabled(true);
+        }
         userStateStub.addPermissions((short) 65, FinesPermission.values());
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
 
-        mockMvc.perform(get(URL_BASE + "/104")
+        ResultActions result = mockMvc.perform(get(URL_BASE + "/104")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
-                .header("authorization", userStateStub.getBearerToken()))
-            .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
-            .andExpect(jsonPath("$.account").doesNotExist());
+                .header("authorization", userStateStub.getBearerToken()));
+
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.account").doesNotExist());
+        } else {
+            result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.account").exists());
+        }
     }
 
     @Test

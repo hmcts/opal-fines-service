@@ -2,12 +2,19 @@ package uk.gov.hmcts.opal.service.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,9 +35,11 @@ import uk.gov.hmcts.opal.dto.DraftAccountMapping;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
+import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -61,6 +70,9 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
 
     @MockitoBean
     private SystemUserAuthenticationService systemUserAuthenticationService;
+
+    @MockitoSpyBean
+    private FeatureToggleApi featureToggleApi;
 
     @MockitoBean
     private LoggingService loggingService;
@@ -109,6 +121,25 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
                 assertThat(objectMapper.readTree(draft.getAccount()).path("enforcement_court_id").longValue())
                     .isEqualTo(ENFORCING_COURT_ID);
             });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraEpic("PO-7459")
+    @JiraStory("PO-11857")
+    void consumeRollsBackOnlyWhenPdplFlagIsEnabled(boolean enabled) {
+        doReturn(enabled).when(featureToggleApi).isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false);
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        if (enabled) {
+            assertThatThrownBy(() -> service.consume(validPayload())).isInstanceOf(PdplLoggingException.class);
+        } else {
+            service.consume(validPayload());
+        }
+
+        verify(loggingService).personalDataAccessLogAsync(any());
+        assertThat(findDraftAccounts(NEW_SOURCE_REFERENCE)).hasSize(enabled ? 0 : 1);
     }
 
     @Test

@@ -2,10 +2,10 @@ package uk.gov.hmcts.opal.controllers.r1b;
 
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -15,6 +15,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import com.jayway.jsonpath.JsonPath;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +38,7 @@ import uk.gov.hmcts.opal.entity.defendantaccount.AssociationType;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.PartyRepository;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -47,6 +52,9 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
     private static final String BU_ID = "78";
     private static final String URI_DEFENDANT_ACCOUNT_PARTIES
         = URL_BASE + "/" + ACCOUNT_ID + "/defendant-account-parties";
+
+    @MockitoSpyBean
+    private FeatureToggleApi featureToggleApi;
 
     @MockitoBean
     private LoggingService loggingService;
@@ -265,31 +273,37 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
         assertEquals(associationsBefore + 1, partyAssociationCountFor(ACCOUNT_ID, AssociationType.PARENT_GUARDIAN));
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @JiraStory("PO-11857")
     @JiraEpic("PO-2355")
-    void post_nonPayingParentGuardian_rollsBackWhenLoggingFails() throws Exception {
+    void post_nonPayingParentGuardianRollsBackOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        doReturn(enabled).when(featureToggleApi).isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false);
         Integer versionBefore = versionFor(ACCOUNT_ID);
         final int associationsBefore = partyAssociationCountFor(ACCOUNT_ID, AssociationType.PARENT_GUARDIAN);
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
 
-        mockMvc.perform(post(URI_DEFENDANT_ACCOUNT_PARTIES)
+        ResultActions result = mockMvc.perform(post(URI_DEFENDANT_ACCOUNT_PARTIES)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
                 .headers(buildHttpHeaders(BU_ID, "\"" + versionBefore + "\""))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(nonPayingParentGuardianBody("RollbackGuardian")))
-            .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
-            .andExpect(jsonPath("$.defendant_account_party").doesNotExist());
+            .andExpect(status().isServiceUnavailable());
+        if (enabled) {
+            result.andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.defendant_account_party").doesNotExist());
+        }
 
         ArgumentCaptor<PersonalDataProcessingLogDetails> captor =
             ArgumentCaptor.forClass(PersonalDataProcessingLogDetails.class);
         verify(loggingService).personalDataAccessLogAsync(captor.capture());
         long partyId = Long.parseLong(captor.getValue().getIndividuals().getFirst().getIdentifier());
 
-        assertFalse(partyRepository.existsById(partyId));
-        assertEquals(associationsBefore, partyAssociationCountFor(ACCOUNT_ID, AssociationType.PARENT_GUARDIAN));
-        assertEquals(versionBefore, versionFor(ACCOUNT_ID));
+        assertEquals(!enabled, partyRepository.existsById(partyId));
+        assertEquals(enabled ? associationsBefore : associationsBefore + 1,
+            partyAssociationCountFor(ACCOUNT_ID, AssociationType.PARENT_GUARDIAN));
+        assertEquals(enabled ? versionBefore : versionBefore + 1, versionFor(ACCOUNT_ID));
     }
 
     @Test

@@ -1,12 +1,15 @@
 package uk.gov.hmcts.opal.service;
 
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
@@ -16,8 +19,9 @@ import uk.gov.hmcts.opal.generated.model.DefendantAccountParty.DefendantAccountP
 import uk.gov.hmcts.opal.generated.model.PartyResponseDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.RemoveDefendantAccountPartyRequestDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.RemoveDefendantAccountPartyResponseDefendantAccount;
-import uk.gov.hmcts.opal.service.proxy.DefendantAccountPartyServiceProxy;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountPartyPdplLoggingService;
+import uk.gov.hmcts.opal.service.proxy.DefendantAccountPartyServiceProxy;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @Service
 @Slf4j(topic = "opal.DefendantAccountPartyService")
@@ -29,6 +33,8 @@ public class DefendantAccountPartyService {
     private final UserStateService userStateService;
 
     private final DefendantAccountPartyPdplLoggingService pdplLoggingService;
+    private final FeatureToggleApi featureToggleApi;
+    private final TransactionTemplate transactionTemplate;
 
     public PartyResponseDefendantAccount getDefendantAccountParty(
         Long defendantAccountId,
@@ -49,7 +55,6 @@ public class DefendantAccountPartyService {
         }
     }
 
-    @Transactional
     public PartyResponseDefendantAccount addDefendantAccountParty(
         Long defendantAccountId, String ifMatch,
         String businessUnitId, AddPartyRequestDefendantAccount request) {
@@ -67,17 +72,16 @@ public class DefendantAccountPartyService {
 
         if (userState.hasBusinessUnitUserWithPermission(buId,
                                                         FinesPermission.ACCOUNT_MAINTENANCE)) {
-            PartyResponseDefendantAccount response =
-                defendantAccountPartyServiceProxy.addDefendantAccountParty(defendantAccountId,
-                                                               businessUnitId,
-                                                               getBusinessUnitUserIdForBusinessUnit(userState, buId),
-                                                               postedBy,
-                                                               userState.getUserName(),
-                                                               ifMatch,
-                                                               request);
-
-            queuePdpoIfNonPayingParentGuardian(request, response, userState);
-            return response;
+            boolean useStrictPdplHandling = featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+                FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false);
+            Supplier<PartyResponseDefendantAccount> addAndLog = () -> {
+                PartyResponseDefendantAccount response = defendantAccountPartyServiceProxy.addDefendantAccountParty(
+                    defendantAccountId, businessUnitId, getBusinessUnitUserIdForBusinessUnit(userState, buId),
+                    postedBy, userState.getUserName(), ifMatch, request);
+                queuePdpoIfNonPayingParentGuardian(request, response, userState, useStrictPdplHandling);
+                return response;
+            };
+            return useStrictPdplHandling ? transactionTemplate.execute(status -> addAndLog.get()) : addAndLog.get();
 
         } else {
             throw new PermissionNotAllowedException(buId, FinesPermission.ACCOUNT_MAINTENANCE);
@@ -85,11 +89,16 @@ public class DefendantAccountPartyService {
     }
 
     private void queuePdpoIfNonPayingParentGuardian(AddPartyRequestDefendantAccount request,
-        PartyResponseDefendantAccount response, UserState userState) {
+        PartyResponseDefendantAccount response, UserState userState, boolean useStrictPdplHandling) {
 
         if (isNonPayingParentGuardian(request)) {
             String partyId = requireAddedPartyId(response);
-            pdplLoggingService.logAddedParentGuardian(partyId, userState);
+            if (useStrictPdplHandling) {
+                pdplLoggingService.logAddedParentGuardianOrThrow(partyId, userState);
+            } else if (!pdplLoggingService.logAddedParentGuardian(partyId, userState)) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Unable to queue Parent/Guardian PDPO log");
+            }
         }
     }
 

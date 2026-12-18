@@ -1,5 +1,7 @@
 package uk.gov.hmcts.opal.service;
 
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1A_1_3;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY;
 import static uk.gov.hmcts.opal.util.VersionUtils.extractBigInteger;
 import static uk.gov.hmcts.opal.util.VersionUtils.verifyUpdated;
 
@@ -92,7 +94,7 @@ public class DraftAccountService {
             DraftAccountEntity response = draftAccountTransactional.getDraftAccount(draftAccountId);
             Short buId = response.getBusinessUnit().getBusinessUnitId();
 
-            loggingService.pdplForDraftAccount(response, Action.GET, userState);
+            loggingService.pdplForDraftAccount(response, Action.GET, userState, shouldFailOnPdplError());
 
             if (userState.hasBusinessUnitUserWithAnyPermission(buId, FinesPermission.DRAFT_ACCOUNT_PERMISSIONS)) {
                 return toGetResponseDto(response);
@@ -268,7 +270,7 @@ public class DraftAccountService {
                 dto, unitUser.getBusinessUnitUserId(), userState.getDisplayName());
             log.debug(":submitDraftAccount: created in DB: {}", entity);
 
-            loggingService.pdplForDraftAccount(entity, Action.SUBMIT, userState);
+            loggingService.pdplForDraftAccount(entity, Action.SUBMIT, userState, shouldFailOnPdplError());
 
             return draftAccountMapper.toResponseDto(entity);
 
@@ -297,7 +299,7 @@ public class DraftAccountService {
             verifyUpdated(replacedEntity, dto, draftAccountId, "replaceDraftAccount");
             log.debug(":replaceDraftAccount: replaced with version: {}", replacedEntity.getVersion());
 
-            loggingService.pdplForDraftAccount(replacedEntity, Action.REPLACE, userState);
+            loggingService.pdplForDraftAccount(replacedEntity, Action.REPLACE, userState, shouldFailOnPdplError());
 
 
             return draftAccountMapper.toResponseDto(replacedEntity);
@@ -315,15 +317,11 @@ public class DraftAccountService {
         BusinessUnitUser businessUnitUser = getBusinessUnitUserAndCheckPermission(draftAccountId, userState);
         jsonSchemaValidationService.validateOrError(dto.toJson(), UPDATE_DRAFT_ACCOUNT_REQUEST_JSON);
         BigInteger updateVersion = extractBigInteger(ifMatch);
-        DraftAccountEntity updatedEntity = transactionTemplate.execute(status -> {
-            DraftAccountEntity draftAccount = draftAccountTransactional.updateDraftAccount(draftAccountId, dto,
-                updateVersion, userState, businessUnitUser.getBusinessUnitUserId(),
-                userState.getDisplayName());
-            draftAccountRepository.flush();
-            verifyUpdated(draftAccount, updateVersion, draftAccountId, "updateDraftAccount");
-            loggingService.pdplForDraftAccount(draftAccount, Action.RESUBMIT, userState);
-            return draftAccount;
-        });
+        boolean failOnPdplError = shouldFailOnPdplError();
+        DraftAccountEntity updatedEntity = failOnPdplError
+            ? transactionTemplate.execute(status -> updateAndLogDraftAccount(
+                draftAccountId, dto, updateVersion, userState, businessUnitUser, true))
+            : updateAndLogDraftAccount(draftAccountId, dto, updateVersion, userState, businessUnitUser, false);
 
         if (updatedEntity.getAccountStatus().isPublishingPending()) {
             log.info(":updateDraftAccount: publishing: ");
@@ -334,6 +332,23 @@ public class DraftAccountService {
         }
 
         return draftAccountMapper.toResponseDto(updatedEntity);
+    }
+
+    private DraftAccountEntity updateAndLogDraftAccount(Long draftAccountId, UpdateDraftAccountRequestDto dto,
+        BigInteger updateVersion, UserState userState, BusinessUnitUser businessUnitUser, boolean failOnPdplError) {
+        DraftAccountEntity updated = draftAccountTransactional.updateDraftAccount(draftAccountId, dto,
+            updateVersion, userState, businessUnitUser.getBusinessUnitUserId(), userState.getDisplayName());
+        if (failOnPdplError) {
+            draftAccountRepository.flush();
+        }
+        verifyUpdated(updated, updateVersion, draftAccountId, "updateDraftAccount");
+        loggingService.pdplForDraftAccount(updated, Action.RESUBMIT, userState, failOnPdplError);
+        return updated;
+    }
+
+    private boolean shouldFailOnPdplError() {
+        return featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1A_1_3, RELEASE_1A_1_3_ENABLED_PROPERTY, false);
     }
 
     // Note - PO-10671 - This change is to start strangling out the poor design of passing the business unit id in

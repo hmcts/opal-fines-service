@@ -37,7 +37,8 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
         this.messageBatcher = messageBatcher;
     }
 
-    public void pdplForDraftAccount(DraftAccountEntity entity, Action action, UserState userState) {
+    public void pdplForDraftAccount(DraftAccountEntity entity, Action action, UserState userState,
+        boolean failOnPdplError) {
         JsonPathUtil.DocContext docContext = createDocContext(entity.getAccount(), "");
 
         Object dtRaw = docContext.read(JSON_DEFENDANT_TYPE);
@@ -48,16 +49,16 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
         }
 
         switch (defendantType) {
-            case "adultOrYouthOnly" -> logForRole(entity, action, Role.DEFENDANT, userState);
+            case "adultOrYouthOnly" -> logForRole(entity, action, Role.DEFENDANT, userState, failOnPdplError);
             case "pgToPay" -> {
-                logForRole(entity, action, Role.PARENT_OR_GUARDIAN, userState);
-                logForRole(entity, action, Role.DEFENDANT, userState);
+                logForRole(entity, action, Role.PARENT_OR_GUARDIAN, userState, failOnPdplError);
+                logForRole(entity, action, Role.DEFENDANT, userState, failOnPdplError);
             }
             default -> log.error("Unknown defendant_type '{}', skipping defendant/pg logs", defendantType);
         }
 
         if (hasAnyIndividualMinor(docContext)) {
-            logForRole(entity, action, Role.MINOR_CREDITOR, userState);
+            logForRole(entity, action, Role.MINOR_CREDITOR, userState, failOnPdplError);
         }
     }
 
@@ -143,7 +144,8 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
         }
     }
 
-    private void logForRole(DraftAccountEntity entity, Action action, Role role, UserState userState) {
+    private void logForRole(DraftAccountEntity entity, Action action, Role role, UserState userState,
+        boolean failOnPdplError) {
         String businessIdentifier = action.formatFor(role);
 
         ParticipantIdentifier individuals = ParticipantIdentifier.builder()
@@ -151,11 +153,12 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
             .type(PdplIdentifierType.DRAFT_ACCOUNT)
             .build();
 
-        logPdplOrThrow(businessIdentifier,
-            action.getCategory(),
-            List.of(individuals),
-            null, userState,
-            "Unable to queue draft-account PDPO log");
+        if (failOnPdplError) {
+            logPdplOrThrow(businessIdentifier, action.getCategory(), List.of(individuals), null, userState,
+                "Unable to queue draft-account PDPO log");
+        } else {
+            logPdpl(businessIdentifier, action.getCategory(), List.of(individuals), null, userState);
+        }
     }
 
     private boolean hasAnyIndividualMinor(JsonPathUtil.DocContext docContext) {

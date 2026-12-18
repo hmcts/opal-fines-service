@@ -161,7 +161,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
 
             try (MockedStatic<LogUtil> logUtil = mockStatic(LogUtil.class)) {
                 logUtil.when(LogUtil::getIpAddress).thenReturn("192.0.2.1");
-                service.logAddedParentGuardian("98765", userState);
+                service.logAddedParentGuardianOrThrow("98765", userState);
             }
 
             PersonalDataProcessingLogDetails details = captureLogDetails(loggingService);
@@ -183,7 +183,8 @@ class DefendantAccountPartyPdplLoggingServiceTest {
 
             try (MockedStatic<LogUtil> logUtil = mockStatic(LogUtil.class)) {
                 logUtil.when(LogUtil::getIpAddress).thenReturn("192.0.2.1");
-                assertThrows(PdplLoggingException.class, () -> service.logAddedParentGuardian("98765", userState));
+                assertThrows(PdplLoggingException.class,
+                    () -> service.logAddedParentGuardianOrThrow("98765", userState));
             }
 
             verify(loggingService).personalDataAccessLogAsync(any());

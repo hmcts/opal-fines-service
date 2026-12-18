@@ -39,7 +39,12 @@ public class DefendantAccountPartyPdplLoggingService extends AbstractPdplLogging
         super(loggingService, clock);
     }
 
-    public void logAddedParentGuardian(String partyId, UserState userState) {
+    public boolean logAddedParentGuardian(String partyId, UserState userState) {
+        return logPdpl(ADD_PARENT_GUARDIAN_BUSINESS_IDENTIFIER, PersonalDataProcessingCategory.COLLECTION,
+            List.of(participant(partyId, PARENT_GUARDIAN)), null, userState);
+    }
+
+    public void logAddedParentGuardianOrThrow(String partyId, UserState userState) {
         ParticipantIdentifier parentGuardian = participant(partyId, PARENT_GUARDIAN);
 
         logPdplOrThrow(ADD_PARENT_GUARDIAN_BUSINESS_IDENTIFIER, PersonalDataProcessingCategory.COLLECTION,

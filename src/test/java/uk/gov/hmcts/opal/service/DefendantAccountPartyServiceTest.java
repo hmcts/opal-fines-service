@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
@@ -50,6 +51,9 @@ class DefendantAccountPartyServiceTest {
 
     @Mock
     private UserState userState;
+
+    @Mock
+    private FeatureToggleApi featureToggleApi;
 
     @InjectMocks
     private DefendantAccountPartyService defendantAccountPartyService;
@@ -291,6 +295,7 @@ class DefendantAccountPartyServiceTest {
         AddPartyRequestDefendantAccount request = parentGuardianRequest(isDebtor);
         PartyResponseDefendantAccount response = responseWithPartyId("12345");
         stubPermittedAdd(response);
+        when(pdplLoggingService.logAddedParentGuardian("12345", userState)).thenReturn(true);
 
         PartyResponseDefendantAccount result = defendantAccountPartyService.addDefendantAccountParty(
             10L, "\"1\"", "5", request);

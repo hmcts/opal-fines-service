@@ -387,46 +387,43 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
 
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @JiraStory("PO-11857")
     @JiraEpic("PO-2355")
-    void updateDraftAccountRollsBackWhenLoggingFails() throws Exception {
+    void updateDraftAccountRollsBackOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        setPdplReleaseEnabled(enabled);
         // Arrange
-        DraftAccountEntity seed = getDraftAccount(105L);
-        DraftAccountEntity before = draftAccountRepository.saveAndFlush(DraftAccountEntity.builder()
-            .businessUnit(seed.getBusinessUnit())
-            .createdDate(seed.getCreatedDate())
-            .submittedBy(seed.getSubmittedBy())
-            .submittedByName(seed.getSubmittedByName())
-            .account(seed.getAccount())
-            .accountType(seed.getAccountType())
-            .accountSnapshot(seed.getAccountSnapshot())
-            .accountStatus(DraftAccountStatus.SUBMITTED)
-            .accountStatusDate(seed.getCreatedDate())
-            .timelineData("[]")
-            .source(seed.getSource())
-            .build());
+        DraftAccountEntity before = copyDraftAccount(getDraftAccount(8L), DraftAccountStatus.SUBMITTED);
         long draftAccountId = before.getDraftAccountId();
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
 
         // Act
-        ResultActions resultActions = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
+        ResultActions result = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
             .header("authorization", userStateStub.getBearerToken())
             .header("If-Match", before.getVersion().toString())
             .contentType(MediaType.APPLICATION_JSON)
             .content(validUpdateRequestBody("65", "Publishing Pending", "X")));
 
-        // Assert
-        resultActions.andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
-            .andExpect(jsonPath("$.account").doesNotExist());
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.account").doesNotExist());
+        } else {
+            result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.draft_account_id").value(draftAccountId));
+        }
 
         DraftAccountEntity after = getDraftAccount(draftAccountId);
-        assertEquals(before.getAccountStatus(), after.getAccountStatus());
-        assertEquals(before.getTimelineData(), after.getTimelineData());
-        assertEquals(before.getVersion(), after.getVersion());
-        assertEquals(before.getAccountId(), after.getAccountId());
+        if (enabled) {
+            assertEquals(before.getAccountStatus(), after.getAccountStatus());
+            assertEquals(before.getTimelineData(), after.getTimelineData());
+            assertEquals(before.getVersion(), after.getVersion());
+            assertEquals(before.getAccountId(), after.getAccountId());
+        } else {
+            assertEquals(DraftAccountStatus.PUBLISHED, after.getAccountStatus());
+        }
     }
 
     @Test
