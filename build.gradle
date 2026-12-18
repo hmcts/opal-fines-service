@@ -1527,7 +1527,7 @@ dependencies {
     }
   }
 
-  testImplementation 'org.wiremock.integrations:wiremock-spring-boot:4.4.3'
+  testImplementation 'org.wiremock.integrations:wiremock-spring-boot:4.4.5'
 
   testImplementation 'org.springframework.boot:spring-boot-devtools'
   testImplementation 'org.springframework.boot:spring-boot-test'
