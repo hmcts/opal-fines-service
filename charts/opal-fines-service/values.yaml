@@ -122,44 +122,16 @@ ant-csv-file-generation:
           alias: AAD_CLIENT_ID
         - name: AzureADClientSecret
           alias: AAD_CLIENT_SECRET
-        - name: OpalTestUserPassword
-          alias: OPAL_TEST_USER_PASSWORD
-        - name: OpalLegacyGatewayUsername
-          alias: OPAL_LEGACY_GATEWAY_USERNAME
-        - name: OpalLegacyGatewayPassword
-          alias: OPAL_LEGACY_GATEWAY_PASSWORD
         - name: servicebus-connection-string
           alias: SERVICEBUS_CONNECTION_STRING
         - name: servicebus-shared-access-key
           alias: SERVICEBUS_SHARED_ACCESS_KEY
-        - name: servicebus-logging-pdpl-queue-name
-          alias: SERVICEBUS_LOGGING_PDPL_QUEUE_NAME
-        - name: servicebus-report-queue-name
-          alias: SERVICEBUS_REPORT_QUEUE_NAME
-        - name: servicebus-auto-payments-process-interface-files-queue-name
-          alias: SERVICEBUS_INTERFACE_JOBS_QUEUE_NAME
-        - name: servicebus-allocate-tills-queue-name
-          alias: SERVICEBUS_ALLOCATE_TILLS_QUEUE_NAME
-        - name: storage-connection-string
-          alias: AZURE_STORAGE_CONNECTION_STRING
-        - name: reports-storage-container-name
-          alias: REPORTS_AZURE_STORAGE_CONTAINER
         - name: managed-redis-connection-string
           alias: REDIS_CONNECTION_STRING
-        - name: opal-hmrc-auth-client-id
-          alias: OPAL_HMRC_AUTH_CLIENT_ID
-        - name: opal-hmrc-auth-client-secret
-          alias: OPAL_HMRC_AUTH_CLIENT_SECRET
-        - name: opal-hmrc-url
-          alias: OPAL_HMRC_URL
         - name: opal-system-user-client-id
           alias: OPAL_SYSTEM_USER_CLIENT_ID
         - name: opal-system-user-client-secret
           alias: OPAL_SYSTEM_USER_CLIENT_SECRET
-        - name: docmosis-api-key
-          alias: DOCMOSIS_API_KEY
-        - name: docmosis-endpoint
-          alias: DOCMOSIS_ENDPOINT
   environment:
     RUN_DB_MIGRATION_ON_STARTUP: true
     OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
