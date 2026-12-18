@@ -43,7 +43,7 @@ public class DefendantAccountConsolidatedAccountsStepDef extends BaseStepDef {
     private Map<String, String> expectedConsolidatedChild;
 
     /**
-     * Publishes a fresh account through the existing draft-account workflow in the target mode.
+     * Publishes a fresh account and verifies it is readable through header-summary in the target mode.
      * No consolidation is performed, so the account must have no consolidated children.
      *
      * @throws Exception if mode detection or draft publication fails.
@@ -66,6 +66,13 @@ public class DefendantAccountConsolidatedAccountsStepDef extends BaseStepDef {
             accountData.put("account_enforcement_court_id", "770000000001");
         }
         new DefendantAccountEnforcementWorkflow().createEnforceableDefendantAccount(accountData);
+        String accountId = scenarioContext().getCreatedDefendantAccountIdOrFail();
+        Response headerResponse = authorisedJsonRequest()
+            .when()
+            .get(getTestUrl() + "/defendant-accounts/" + accountId + "/header-summary");
+        assertEquals(200, headerResponse.statusCode(),
+            "Published account " + accountId + " is not readable through header-summary; "
+                + "consolidated-accounts retrieval has not been attempted");
     }
 
     /**

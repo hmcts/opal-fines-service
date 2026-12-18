@@ -48,13 +48,12 @@ Feature: Defendant Account Enforcements
       | hearingdate      | 2026-10-02 |
       | courtcode        | 777        |
     Then the created defendant account enforcement status contains the following data
-      | last_enforcement_action.enforcement_action.result_id       | NAWT       |
-      | last_enforcement_action.result_responses[0].parameter_name | reason     |
-      | last_enforcement_action.result_responses[0].response       | a          |
-      | last_enforcement_action.result_responses[1].parameter_name | hearingdate |
-      | last_enforcement_action.result_responses[1].response       | 2026-10-02 |
-      | last_enforcement_action.result_responses[2].parameter_name | courtcode  |
-      | last_enforcement_action.result_responses[2].response       | 777        |
+      | last_enforcement_action.enforcement_action.result_id | NAWT |
+    And the last enforcement action contains the following result responses in any order
+      | parameter_name | response   |
+      | courtcode      | 777        |
+      | hearingdate    | 2026-10-02 |
+      | reason         | a          |
     When I request defendant account history for the created defendant account with query "itemTypes=enforcement"
     Then the defendant account history contains enforcement action "NAWT" with hearing court id 770000000001 and hearing date "2026-10-02"
 

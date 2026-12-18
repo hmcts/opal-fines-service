@@ -32,8 +32,8 @@ public class LegacyGetDefendantAccountConsolidatedAccountsResponse implements To
     private BigInteger version;
 
     @JsonProperty("consolidated_accounts")
-    @XmlElementWrapper(name = "consolidatedAccounts")
-    @XmlElement(name = "consolidatedAccounts_element")
+    @XmlElementWrapper(name = "consolidated_accounts")
+    @XmlElement(name = "consolidated_accounts_element")
     private List<LegacyConsolidatedAccount> consolidatedAccounts;
 
 }
