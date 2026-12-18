@@ -81,6 +81,12 @@ Feature: Results Reference Data
     Then the result parameters do not contain the following entries
       | cy_paymentterms |
 
+  @ResultByIdInvalidQuery @R1BDrop1 @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Result by ID rejects an invalid include_welsh query value with 400
+    When I request result with identifier "SC" and include_welsh set to "not-a-boolean"
+    Then the request is rejected with status 400
+    And the result response contains a bad request problem
+
   @JIRA-STORY:PO-2985 @JIRA-EPIC:PO-2630 @R1BDrop1 @JIRA-TEST-KEY:PO-9560
   Scenario: Result by ID can include Welsh text result parameters
     When I request result with identifier "SC" including Welsh parameters
