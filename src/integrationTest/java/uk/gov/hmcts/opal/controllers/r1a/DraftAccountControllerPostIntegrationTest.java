@@ -147,7 +147,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         return """
             {
               "account_type": "Fine",
-              "defendant_type": "Adult",
+              "defendant_type": "adultOrYouthOnly",
               "originator_name": "%s",
               "originator_id": "%d",
               "originator_type": "NEW",
@@ -180,7 +180,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         return """
             {
               "account_type": "Fine",
-              "defendant_type": "Adult",
+              "defendant_type": "adultOrYouthOnly",
               "originator_name": "%s",
               "originator_id": "%d",
               "originator_type": "NEW",
@@ -1198,7 +1198,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
               "business_unit_id": 78,
               "account": {
                 "account_type": "Fine",
-                "defendant_type": "Adult",
+                "defendant_type": "adultOrYouthOnly",
                 "originator_name": "%s",
                 "originator_id": "%d",
                 "originator_type": "NEW",
@@ -1315,13 +1315,16 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         return validCreateRequestBody().replace("\"result_id\": \"FO\"", "\"result_id\": \"" + resultId + "\"");
     }
 
-    private static String createRequestForResultAndMajor(String resultId, long majorCreditorId) {
+    private static String createRequestForResultAndMajor(@SuppressWarnings("SameParameterValue") String resultId,
+        long majorCreditorId) {
         return createRequestForResult(resultId)
             .replace("\"major_creditor_id\": null", "\"major_creditor_id\": " + majorCreditorId);
     }
 
-    private static String expectedMajorCreditorRuleErrorMessage(long majorCreditorId, short businessUnitId,
-                                                                String ruleLabel) {
+    @SuppressWarnings("SameParameterValue")
+    private static String expectedMajorCreditorRuleErrorMessage(long majorCreditorId,
+        short businessUnitId,
+        String ruleLabel) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].major_creditor_id: major creditor id %s is not valid for "
@@ -1329,7 +1332,8 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         ).formatted(majorCreditorId, businessUnitId, ruleLabel);
     }
 
-    private static String expectedMissingMinorCreditorErrorMessage(String ruleLabel) {
+    private static String expectedMissingMinorCreditorErrorMessage(
+        @SuppressWarnings("SameParameterValue") String ruleLabel) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].minor_creditor: a minor creditor or valid major creditor id "
@@ -1337,7 +1341,8 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         ).formatted(ruleLabel);
     }
 
-    private static String expectedMissingCentralFundErrorMessage(short businessUnitId) {
+    private static String expectedMissingCentralFundErrorMessage(
+        @SuppressWarnings("SameParameterValue") short businessUnitId) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].major_creditor_id: no central fund creditor account exists "
@@ -1500,7 +1505,10 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                 "\"originator_id\": \"" + originatorId + "\"");
     }
 
-    private String fixedPenaltyCreateRequestBody(String originatorType, long originatorId, String originatorName) {
+    @SuppressWarnings("SameParameterValue")
+    private String fixedPenaltyCreateRequestBody(String originatorType,
+        long originatorId,
+        String originatorName) {
         return fixedPenaltyCreateRequestBody(originatorType, Long.toString(originatorId), originatorName);
     }
 

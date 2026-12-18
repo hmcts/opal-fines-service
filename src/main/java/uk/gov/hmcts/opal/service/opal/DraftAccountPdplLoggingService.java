@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
@@ -20,6 +21,7 @@ import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.gov.hmcts.opal.util.JsonPathUtil;
 
 @Service
@@ -29,12 +31,14 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
     private static final String JSON_DEFENDANT_TYPE = "$.defendant_type";
     private static final String JSON_MINOR_CREDITOR = "$..minor_creditor";
     private final PdplMessageBatcher messageBatcher;
+    private final FeatureToggleApi featureToggleApi;
 
     public DraftAccountPdplLoggingService(LoggingService loggingService, Clock clock,
-        PdplMessageBatcher messageBatcher) {
+        PdplMessageBatcher messageBatcher, FeatureToggleApi featureToggleApi) {
 
         super(loggingService, clock);
         this.messageBatcher = messageBatcher;
+        this.featureToggleApi = featureToggleApi;
     }
 
     public void pdplForDraftAccount(DraftAccountEntity entity, Action action, UserState userState) {
@@ -53,7 +57,8 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
                 logForRole(entity, action, Role.PARENT_OR_GUARDIAN, userState);
                 logForRole(entity, action, Role.DEFENDANT, userState);
             }
-            default -> log.error("Unknown defendant_type '{}', skipping defendant/pg logs", defendantType);
+            default -> handleUnknownDefendantType(defendantType,
+                "Unable to determine PDPO participants for draft account due to unknown defendant_type");
         }
 
         if (hasAnyIndividualMinor(docContext)) {
@@ -92,7 +97,9 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
                     addEntityToRoleList(entitiesByRole, Role.DEFENDANT, entity);
                 }
 
-                default -> log.error("Unknown defendant_type '{}', skipping defendant/pg logs", defendantType);
+                default -> handleUnknownDefendantType(defendantType,
+                    "Unable to determine PDPO participants for draft account due to unknown defendant_type: "
+                        + defendantType);
             }
 
             if (hasAnyIndividualMinor(docContext)) {
@@ -171,6 +178,15 @@ public class DraftAccountPdplLoggingService extends AbstractPdplLoggingService {
 
     private void addEntityToRoleList(Map<Role, List<DraftAccountEntity>> map, Role role, DraftAccountEntity entity) {
         map.computeIfAbsent(role, r -> new ArrayList<>()).add(entity);
+    }
+
+    private void handleUnknownDefendantType(String defendantType, String failureMessage) {
+        if (featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false)) {
+            throw new PdplLoggingException(failureMessage);
+        }
+
+        log.error("Unknown defendant_type '{}', skipping defendant/pg logs", defendantType);
     }
 
     private ParticipantIdentifier toParticipantIdentifier(DraftAccountEntity e) {
