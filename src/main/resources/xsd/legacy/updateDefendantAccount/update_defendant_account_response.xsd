@@ -4,7 +4,7 @@
   <xsd:include schemaLocation="../common-objects/collection_order.xsd"/>
   <xsd:include schemaLocation="../common-objects/enforcement_override.xsd"/>
   <xsd:include schemaLocation="../common-objects/error_response.xsd"/>
-  <xsd:element name="request">
+  <xsd:element name="response">
     <xsd:complexType>
       <xsd:choice>
         <xsd:sequence>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="../common-objects/error_response.xsd"/>
+
+  <xsd:element name="response">
+    <xsd:complexType>
+      <xsd:choice>
+        <xsd:sequence>
+          <xsd:element name="version" type="xsd:integer"/>
+          <xsd:element name="consolidatedAccounts" minOccurs="0">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="consolidatedAccounts_element" type="consolidated_account"
+                             minOccurs="0" maxOccurs="unbounded"/>
+              </xsd:sequence>
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:sequence>
+        <xsd:element name="error_response" type="error_response"/>
+      </xsd:choice>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:complexType name="consolidated_account">
+    <xsd:sequence>
+      <xsd:element name="accountId" type="xsd:long"/>
+      <xsd:element name="accountNumber" type="xsd:string"/>
+      <xsd:element name="firstName" type="xsd:string" minOccurs="0"/>
+      <xsd:element name="lastName" type="xsd:string" minOccurs="0"/>
+      <xsd:element name="dateImposed" type="xsd:date" minOccurs="0"/>
+      <xsd:element name="imposedBy" type="xsd:string" minOccurs="0"/>
+      <xsd:element name="reference" type="xsd:string" minOccurs="0"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="simple_type.xsd"/>
+
+  <xsd:simpleType name="monetary_negative_or_positive">
+    <xsd:restriction base="Money2Decimal"/>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="monetary_zero_or_negative">
+    <xsd:restriction base="Money2Decimal">
+      <xsd:maxInclusive value="0"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="monetary_zero_or_positive">
+    <xsd:restriction base="Money2Decimal">
+      <xsd:minInclusive value="0"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+</xsd:schema>

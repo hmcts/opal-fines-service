@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:simpleType name="item_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="Amendment"/>
+      <xsd:enumeration value="Enforcement"/>
+      <xsd:enumeration value="Financial"/>
+      <xsd:enumeration value="Note"/>
+      <xsd:enumeration value="Payment terms"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:complexType name="item_types">
+    <xsd:sequence>
+      <xsd:element name="item_types_element" type="item_type" minOccurs="1" maxOccurs="unbounded"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>

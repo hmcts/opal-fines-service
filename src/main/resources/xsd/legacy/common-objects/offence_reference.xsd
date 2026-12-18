@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:complexType name="offence_reference">
+    <xsd:choice>
+      <xsd:sequence>
+        <xsd:element name="offence_id" type="xsd:long" minOccurs="0"/>
+        <xsd:element name="cjs_code" type="xsd:string" minOccurs="0"/>
+        <xsd:element name="offence_title" type="xsd:string"/>
+      </xsd:sequence>
+      <xsd:sequence>
+        <xsd:element name="id" type="xsd:long" minOccurs="0"/>
+        <xsd:element name="code" type="xsd:string" minOccurs="0"/>
+        <xsd:element name="title" type="xsd:string"/>
+      </xsd:sequence>
+    </xsd:choice>
+  </xsd:complexType>
+</xsd:schema>
