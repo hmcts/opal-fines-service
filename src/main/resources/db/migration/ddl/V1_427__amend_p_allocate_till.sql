@@ -48,18 +48,15 @@ DECLARE
     v_court_fee_received_id      court_fees_received.court_fee_received_id%TYPE;
     vo_court_fee_received_id     court_fees_received.court_fee_received_id%TYPE;
     v_number_of_items            court_fees_received.number_of_items%TYPE;
-    v_fee_amount                 payments_in.payment_amount%TYPE;
     v_allocated_amount           allocations.allocated_amount%TYPE;
     v_associated_record_id       payments_in.associated_record_id%TYPE;
     v_associated_record_type     payments_in.associated_record_type%TYPE;
     vo_suspense_item_id          suspense_items.suspense_item_id%TYPE;
     c_misc_record_type  CONSTANT t_associated_record_type_enum:='miscellaneous_accounts';
-    c_def_record_type   CONSTANT t_associated_record_type_enum:='defendant_transactions';
     c_susp_record_type  CONSTANT t_associated_record_type_enum:='suspense_items';
     v_account_balance            defendant_accounts.account_balance%TYPE;
     v_overpayment                BOOLEAN;
     v_pg_exception_detail        TEXT;
-    v_num_rec_indx_reduce CONSTANT SMALLINT := 1;
 BEGIN
     IF pi_till_id IS NULL THEN
         RAISE EXCEPTION 'Till ID cannot be null'
@@ -167,9 +164,9 @@ BEGIN
                 v_court_fee_id := NULLIF(v_payment_information ->> 'court_fee_id', '')::BIGINT;
                 v_number_of_items := COALESCE(NULLIF(v_payment_information ->> 'number_of_items', '')::SMALLINT, 1);
 
-                IF v_number_of_items <= 0 THEN
-                    RAISE EXCEPTION 'Payment % must specify a positive number of court fee items', r_payment.payment_in_id
-                        USING ERRCODE = 'P4110', DETAIL = 'p_allocate_till: number_of_items must be greater than zero';
+                IF v_number_of_items < 0 THEN
+                    RAISE EXCEPTION 'Payment % cannot specify a negative number of court fee items', r_payment.payment_in_id
+                        USING ERRCODE = 'P4110', DETAIL = 'p_allocate_till: number_of_items must be zero or greater';
                 END IF;
 
                 SELECT cf.*
@@ -185,6 +182,8 @@ BEGIN
                         USING ERRCODE = 'P4111', DETAIL = 'p_allocate_till: court_fees.amount must be greater than zero';
                 END IF;
 
+                --- Check if there is a suspense transaction record related to the payments_in being processed with an associated miscellaneous_account
+                --- and if so, set v_overpayment to TRUE, this is further explained in the LLD
                 SELECT EXISTS(SELECT 1
                                FROM suspense_transactions st
                                WHERE st.associated_record_id = (SELECT associated_record_id
@@ -194,11 +193,6 @@ BEGIN
                                AND st.associated_record_type = 'miscellaneous_accounts'
                                AND st.transaction_type::TEXT = 'CF'
                                AND st.reversed IS NULL) INTO v_overpayment;
-
-
-
-
-                v_fee_amount := LEAST(r_payment.payment_amount, r_court_fee.amount * v_number_of_items);
 
                 CALL p_insert_court_fees_received(
                     pi_business_unit_id := pi_business_unit_id,
@@ -212,7 +206,7 @@ BEGIN
                     pi_posted_by := pi_posted_by,
                     pi_posted_by_name := pi_posted_by_name,
                     pi_business_unit_id := pi_business_unit_id,
-                    pi_suspense_amount := v_fee_amount,
+                    pi_suspense_amount := r_payment.payment_amount,
                     pi_destination_type := r_payment.destination_type,
                     pi_suspense_item_type := NULL,
                     pi_payment_method := r_payment.payment_method,
@@ -331,7 +325,7 @@ BEGIN
                         RAISE EXCEPTION 'Payment % was not fully allocated to impositions', r_payment.payment_in_id
                             USING ERRCODE = 'P4114', DETAIL = 'p_allocate_till: imposition allocations must equal the defendant transaction amount';
                     END IF;
-                    if v_suspense_amount > 0 THEN
+                    IF v_suspense_amount > 0 THEN
                      CALL p_insert_defendant_transactions(
 	                            pi_defendant_account_id := v_defendant_account_id,
 	                            pi_posted_by := pi_posted_by,
@@ -345,7 +339,7 @@ BEGIN
 	                            pi_source := NULL,
 	                            po_defendant_transaction_id := v_defendant_transaction_id
 	                        );
-	                 end if;
+	                 END IF;
                 END IF;
                 ELSE
                       v_suspense_destination := 'S';
@@ -357,6 +351,9 @@ BEGIN
                     USING ERRCODE = 'P4115', DETAIL = 'p_allocate_till: destination_type must be C, S or F';
         END CASE;
 
+        -- This will not be called when processing a court fee payment since 
+        -- v_suspense_amount won’t be touched, and we will be processing the exact amount being paid and p_allocate_suspense_payment will be called
+        -- and if there happens to be an overpayment then it will also be processed later and p_allocate_suspense_payment will be called as we LOOP.
         IF v_suspense_amount > 0  THEN
             CALL p_allocate_suspense_payment(
 			                pi_posted_by := pi_posted_by,
@@ -369,7 +366,7 @@ BEGIN
 			                pi_payment_in_id := r_payment.payment_in_id,
 			                pi_additional_information := r_payment.additional_information--to_json(v_source)
 			                ,
-			                pi_court_fee_received_id := CASE WHEN r_payment.destination_type='C' THEN vo_court_fee_received_id ELSE NULL END,
+			                pi_court_fee_received_id := NULL,
 			                pi_associated_record_id := v_defendant_transaction_id::VARCHAR,
 			                pi_associated_record_type := v_associated_record_type,
 			                po_suspense_item_id:=vo_suspense_item_id
