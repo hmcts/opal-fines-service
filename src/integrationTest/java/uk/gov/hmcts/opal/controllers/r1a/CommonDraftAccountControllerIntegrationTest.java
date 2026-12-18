@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
@@ -16,9 +17,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.logging.SecurityEventLoggingService;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
@@ -30,6 +33,7 @@ import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 import uk.gov.hmcts.opal.entity.result.ResultType;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @ActiveProfiles({"integration"})
 @Sql(
@@ -73,6 +77,14 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
 
     @MockitoBean
     LoggingService loggingService;
+
+    @MockitoSpyBean
+    private FeatureToggleApi featureToggleApi;
+
+    void setPdplReleaseEnabled(boolean enabled) {
+        doReturn(enabled).when(featureToggleApi).isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false);
+    }
 
     @MockitoBean
     SecurityEventLoggingService securityEventLoggingService;
@@ -178,6 +190,22 @@ class CommonDraftAccountControllerIntegrationTest extends AbstractIntegrationTes
             .andReturn()
             .getResponse()
             .getHeader("ETag");
+    }
+
+    DraftAccountEntity copyDraftAccount(DraftAccountEntity seed, DraftAccountStatus status) {
+        return draftAccountRepository.saveAndFlush(DraftAccountEntity.builder()
+            .businessUnit(seed.getBusinessUnit())
+            .createdDate(seed.getCreatedDate())
+            .submittedBy(seed.getSubmittedBy())
+            .submittedByName(seed.getSubmittedByName())
+            .account(seed.getAccount())
+            .accountType(seed.getAccountType())
+            .accountSnapshot(seed.getAccountSnapshot())
+            .accountStatus(status)
+            .accountStatusDate(seed.getCreatedDate())
+            .timelineData("[]")
+            .source(seed.getSource())
+            .build());
     }
 
     protected DraftAccountEntity getDraftAccount(long draftAccountId) {

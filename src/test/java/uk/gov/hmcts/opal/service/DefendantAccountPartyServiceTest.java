@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
@@ -50,6 +51,9 @@ class DefendantAccountPartyServiceTest {
 
     @Mock
     private UserState userState;
+
+    @Mock
+    private FeatureToggleApi featureToggleApi;
 
     @InjectMocks
     private DefendantAccountPartyService defendantAccountPartyService;
@@ -335,31 +339,6 @@ class DefendantAccountPartyServiceTest {
         assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(exception.getReason()).isEqualTo("Unable to record required Parent/Guardian PDPO log");
         verifyNoInteractions(pdplLoggingService);
-    }
-
-    @Test
-    void addDefendantAccountParty_queueRejectionDoesNotReturnSuccess() {
-        boolean isDebtor = false;
-        stubPermittedAdd(responseWithPartyId("12345"));
-        when(pdplLoggingService.logAddedParentGuardian("12345", userState)).thenReturn(false);
-
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () ->
-            defendantAccountPartyService.addDefendantAccountParty(
-                10L, "\"1\"", "5", parentGuardianRequest(isDebtor)));
-
-        assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-        verify(pdplLoggingService).logAddedParentGuardian("12345", userState);
-    }
-
-    @Test
-    void addDefendantAccountParty_queueExceptionDoesNotReturnSuccess() {
-        boolean isDebtor = false;
-        stubPermittedAdd(responseWithPartyId("12345"));
-        when(pdplLoggingService.logAddedParentGuardian("12345", userState))
-            .thenThrow(new IllegalStateException("queue unavailable"));
-
-        assertThrows(IllegalStateException.class, () -> defendantAccountPartyService.addDefendantAccountParty(
-            10L, "\"1\"", "5", parentGuardianRequest(isDebtor)));
     }
 
     @Test

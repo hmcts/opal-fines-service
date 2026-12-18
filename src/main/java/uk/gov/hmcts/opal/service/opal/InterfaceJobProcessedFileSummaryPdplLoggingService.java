@@ -4,11 +4,13 @@ import java.time.Clock;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @Service
 @Slf4j(topic = "opal.pdplLoggingService")
@@ -16,8 +18,12 @@ public class InterfaceJobProcessedFileSummaryPdplLoggingService extends Abstract
 
     private static final String BUSINESS_IDENTIFIER = "View File Processing Summary";
 
-    public InterfaceJobProcessedFileSummaryPdplLoggingService(LoggingService loggingService, Clock clock) {
+    private final FeatureToggleApi featureToggleApi;
+
+    public InterfaceJobProcessedFileSummaryPdplLoggingService(LoggingService loggingService, Clock clock,
+        FeatureToggleApi featureToggleApi) {
         super(loggingService, clock);
+        this.featureToggleApi = featureToggleApi;
     }
 
     public void logView(UserStateV2 userState, List<Long> interfaceMessageList) {
@@ -28,8 +34,14 @@ public class InterfaceJobProcessedFileSummaryPdplLoggingService extends Abstract
                 .build())
             .toList();
 
+        if (featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false)) {
+            logPdplOrThrow(BUSINESS_IDENTIFIER, PersonalDataProcessingCategory.CONSULTATION,
+                payers, null, userState.getUserId(), "Unable to queue file processing summary PDPO log");
+            return;
+        }
+
         try {
-            // No recipient is involved when viewing a file processing summary.
             boolean sent = logPdpl(BUSINESS_IDENTIFIER, PersonalDataProcessingCategory.CONSULTATION,
                 payers, null, userState.getUserId());
             if (!sent) {

@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -110,6 +112,33 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.detail").value(containsString("result id LGIM is not an imposition result")));
         assertEquals(count + 1, draftAccountRepository.count());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void submitDraftAccountRollsBackOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        setPdplReleaseEnabled(enabled);
+        long countBefore = draftAccountRepository.count();
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        ResultActions result = mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validPostRequestBody()));
+
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.account").doesNotExist());
+        } else {
+            result.andExpect(status().isCreated())
+                .andExpect(jsonPath("$.account").exists());
+        }
+
+        assertEquals(enabled ? countBefore : countBefore + 1, draftAccountRepository.count());
     }
 
     private String validRawJsonCreateRequestBody() {

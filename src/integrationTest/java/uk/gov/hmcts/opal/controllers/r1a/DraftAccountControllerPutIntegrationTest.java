@@ -281,6 +281,47 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(status().isBadRequest());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void replaceDraftAccountRollsBackOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        setPdplReleaseEnabled(enabled);
+        DraftAccountEntity seed = getDraftAccount(5L);
+        DraftAccountEntity before = copyDraftAccount(seed, seed.getAccountStatus());
+        long draftAccountId = before.getDraftAccountId();
+        String ifMatch = getIfMatchForDraftAccount(draftAccountId);
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        ResultActions result = mockMvc.perform(put(URL_BASE + "/" + draftAccountId)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header("If-Match", ifMatch)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(validReplaceRequestBodyForPdpl(0L)));
+
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.account").doesNotExist());
+        } else {
+            result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.account").exists());
+        }
+
+        DraftAccountEntity after = getDraftAccount(draftAccountId);
+        if (enabled) {
+            assertEquals(objectMapper.readTree(before.getAccount()), objectMapper.readTree(after.getAccount()));
+            assertEquals(objectMapper.readTree(before.getAccountSnapshot()),
+                objectMapper.readTree(after.getAccountSnapshot()));
+            assertEquals(before.getAccountStatus(), after.getAccountStatus());
+            assertEquals(before.getVersion(), after.getVersion());
+        } else {
+            assertEquals(before.getVersionNumber() + 1, after.getVersionNumber());
+            assertEquals("pgToPay", objectMapper.readTree(after.getAccount()).path("defendant_type").asText());
+        }
+    }
+
     @Test
     @DisplayName("Replace draft account - Should create and call PDPLLoggingService [@PO-2359]")
     @JiraStory("PO-2359")

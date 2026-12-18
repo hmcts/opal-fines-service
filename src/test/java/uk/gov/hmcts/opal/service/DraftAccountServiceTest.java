@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -66,6 +67,7 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
+import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
 import uk.gov.hmcts.opal.mapper.DraftAccountMapper;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
@@ -153,7 +155,7 @@ class DraftAccountServiceTest {
 
         // Assert
         assertNotNull(result);
-        verify(pdplLoggingService).pdplForDraftAccount(draftAccountEntity, Action.GET, userState);
+        verify(pdplLoggingService).pdplForDraftAccount(draftAccountEntity, Action.GET, userState, false);
     }
 
     @SuppressWarnings("unchecked")
@@ -469,7 +471,7 @@ class DraftAccountServiceTest {
         ArgumentCaptor<AddDraftAccountRequestDto> captor = ArgumentCaptor.forClass(AddDraftAccountRequestDto.class);
         verify(draftAccountTransactional, times(1)).submitDraftAccount(
             captor.capture(), eq("USER01"), eq("Normal User"));
-        verify(pdplLoggingService).pdplForDraftAccount(draftAccountEntity, Action.SUBMIT, userState);
+        verify(pdplLoggingService).pdplForDraftAccount(draftAccountEntity, Action.SUBMIT, userState, false);
     }
 
     @Test
@@ -674,7 +676,7 @@ class DraftAccountServiceTest {
             any(), captor.capture(), any(), any(), eq("USER01"), eq("Normal User"));
 
         verify(jsonSchemaValidationService).validateOrError(any(), any());
-        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.REPLACE, userState);
+        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.REPLACE, userState, false);
     }
 
     @Test
@@ -737,7 +739,7 @@ class DraftAccountServiceTest {
             .businessUnitId((short)1)
             .businessUnitUserId("USER01")
             .build();
-        doReturn(businessUnitUser).when(transactionTemplate).execute(any());
+        doReturn(businessUnitUser).doCallRealMethod().when(transactionTemplate).execute(any());
         Long draftAccountId = 1L;
         UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
             .businessUnitId((short) 2)
@@ -799,7 +801,7 @@ class DraftAccountServiceTest {
         versionUtils.verify(() ->
             VersionUtils.verifyUpdated(updatedDraftAccount, version, draftAccountId, "updateDraftAccount"));
         verify(pdplLoggingService, times(1)).pdplForDraftAccount(
-            updatedDraftAccount, Action.RESUBMIT, userState);
+            updatedDraftAccount, Action.RESUBMIT, userState, false);
         verify(draftAccountMapper, times(1)).toResponseDto(updatedDraftAccount);
         versionUtils.close();
     }
@@ -811,7 +813,7 @@ class DraftAccountServiceTest {
             .businessUnitId((short)2)
             .businessUnitUserId("USER01")
             .build();
-        doReturn(businessUnitUser).when(transactionTemplate).execute(any());
+        doReturn(businessUnitUser).doCallRealMethod().when(transactionTemplate).execute(any());
         Long draftAccountId = 1L;
         final UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
             .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
@@ -856,7 +858,41 @@ class DraftAccountServiceTest {
         );
 
         verify(jsonSchemaValidationService).validateOrError(any(), any());
-        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.RESUBMIT, userState);
+        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.RESUBMIT, userState, false);
+    }
+
+    @Test
+    void doesNotPublishWhenDraftAccountLoggingFails() {
+        // Arrange
+        long draftAccountId = 1L;
+        short businessUnitId = 2;
+        UserState userState = UserStateUtil.permissionUser(businessUnitId,
+            FinesPermission.CHECK_VALIDATE_DRAFT_ACCOUNTS);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(businessUnitId).build();
+        when(draftAccountRepository.findById(draftAccountId))
+            .thenReturn(Optional.of(DraftAccountEntity.builder().businessUnit(businessUnit).build()));
+        DraftAccountEntity updated = DraftAccountEntity.builder()
+            .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
+            .versionNumber(1L)
+            .build();
+        when(draftAccountTransactional.updateDraftAccount(any(), any(), any(), any(), any(), any()))
+            .thenReturn(updated);
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            "release-1a-1-3", "launchdarkly.default-flag-values.release-1a-1-3", false)).thenReturn(true);
+        doThrow(new PdplLoggingException("queue unavailable")).when(pdplLoggingService)
+            .pdplForDraftAccount(updated, Action.RESUBMIT, userState, true);
+        UpdateDraftAccountRequestDto request = UpdateDraftAccountRequestDto.builder()
+            .accountStatus(DraftAccountStatus.PUBLISHING_PENDING)
+            .businessUnitId(businessUnitId)
+            .build();
+
+        // Act
+        assertThrows(PdplLoggingException.class,
+            () -> draftAccountService.updateDraftAccount(draftAccountId, request, "0"));
+
+        // Assert
+        verify(draftAccountPublishProxy, never()).publishDefendantAccount(any(), any());
     }
 
     @Test
@@ -867,7 +903,7 @@ class DraftAccountServiceTest {
             .businessUnitId((short)2)
             .businessUnitUserId("USER01")
             .build();
-        doReturn(businessUnitUser).when(transactionTemplate).execute(any());
+        doReturn(businessUnitUser).doCallRealMethod().when(transactionTemplate).execute(any());
         Long draftAccountId = 1L;
         UpdateDraftAccountRequestDto updateDto = UpdateDraftAccountRequestDto.builder()
             .accountStatus(DraftAccountStatus.REJECTED)
@@ -909,7 +945,7 @@ class DraftAccountServiceTest {
             any(), captor.capture(), any(), any(), eq("USER01"), eq("Normal User"));
 
         verify(draftAccountPublishProxy, never()).publishDefendantAccount(any(), any());
-        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.RESUBMIT, userState);
+        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.RESUBMIT, userState, false);
         verify(jsonSchemaValidationService).validateOrError(any(), any());
     }
 
@@ -954,7 +990,7 @@ class DraftAccountServiceTest {
         assertNotNull(result.getValidatedDate());
         assertTrue(result.getAccountSnapshot().contains("approved_date"));
         assertEquals(createTimelineDataString(), result.getTimelineData());
-        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.RESUBMIT, userState);
+        verify(pdplLoggingService).pdplForDraftAccount(updatedAccount, Action.RESUBMIT, userState, false);
     }
 
     private String createTimelineDataString() {
