@@ -26,7 +26,10 @@ import uk.gov.hmcts.opal.dto.search.MajorCreditorSearchDto;
 import uk.gov.hmcts.opal.entity.LocalJusticeAreaLegacyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
+import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateRequestTestingSupport;
+import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateResponseTestingSupport;
 import uk.gov.hmcts.opal.service.DraftAccountService;
+import uk.gov.hmcts.opal.service.TestingSupportInterfaceJobService;
 import uk.gov.hmcts.opal.service.opal.BusinessUnitService;
 import uk.gov.hmcts.opal.service.opal.DefendantAccountDeletionService;
 import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
@@ -38,6 +41,8 @@ import uk.gov.hmcts.opal.service.opal.SuspenseItemDeletionService;
 import uk.gov.hmcts.opal.service.report.ReportInstanceDeletionService;
 import uk.gov.hmcts.opal.service.opal.till.TestingSupportTillService;
 import uk.gov.hmcts.opal.util.TaskRunnerUtil;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
@@ -109,6 +114,10 @@ class TestingSupportControllerTest {
     private TestingSupportTillService testingSupportTillService;
 
     @MockitoBean
+    private TestingSupportInterfaceJobService testingSupportInterfaceJobService;
+
+
+    @MockitoBean
     private SuspenseItemDeletionService suspenseItemDeletionService;
 
     @Test
@@ -123,7 +132,7 @@ class TestingSupportControllerTest {
 
     @Test
     void testSupportAutomatedJobsNamePost_returns202() {
-        ResponseEntity<Void> response = controller.testingSupportAutomatedJobsNamePost("AllPayOutFileGenerationJob");
+        ResponseEntity<Void> response = controller.testSupportPostAutomatedJobByName("AllPayOutFileGenerationJob");
         verify(taskRunnerUtil).runAutomatedTask("automatedAllPayOutFileGenerationJob");
         assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
     }
@@ -311,5 +320,21 @@ class TestingSupportControllerTest {
 
         assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
         verify(suspenseItemDeletionService).deleteSuspenseItem(123L);
+    }
+
+    @Test
+    void testSupportPostInterfaceJobs_orchestratesCallCorrectly() {
+        // Arrange
+        InterfaceJobsCreateRequestTestingSupport request = mock(InterfaceJobsCreateRequestTestingSupport.class);
+        InterfaceJobsCreateResponseTestingSupport response = mock(InterfaceJobsCreateResponseTestingSupport.class);
+        when(testingSupportInterfaceJobService.createInterfaceJobs(request)).thenReturn(response);
+
+        // Act
+        ResponseEntity<InterfaceJobsCreateResponseTestingSupport> responseEntity = controller
+            .testSupportPostInterfaceJobs(request);
+
+        // Assert
+        assertThat(responseEntity.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(responseEntity.getBody()).isSameAs(response);
     }
 }
