@@ -281,7 +281,7 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
                 .addressLine1(legacy.getAddressLine1())
                 .postcode(legacy.getPostcode())
                 .businessUnitName(legacy.getBusinessUnitName())
-                .businessUnitId(legacy.getBusinessUnitId())
+                .businessUnitId(legacy.getBusinessUnitId() == null ? null : Short.valueOf(legacy.getBusinessUnitId()))
                 .accountBalance(BigDecimal.valueOf(legacy.getAccountBalance()))
                 .defendant(
                     legacy.getDefendant() == null ? null :
