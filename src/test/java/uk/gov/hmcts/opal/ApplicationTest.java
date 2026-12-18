@@ -36,7 +36,7 @@ public class ApplicationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "AllPayOutFileGenerationJob" })
+    @ValueSource(strings = { "AllPayOutFileGenerationJob", "AntCsvFileGenerationJob" })
     void runAutomatedTaskShouldDisableWebLayerAndExit(final String task) {
         var context = mock(ConfigurableApplicationContext.class);
         String[] args = { "AutomatedTask:" + task };
