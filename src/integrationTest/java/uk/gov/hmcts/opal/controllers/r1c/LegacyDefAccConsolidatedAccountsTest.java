@@ -26,6 +26,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -40,11 +42,13 @@ import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.common.legacy.service.GatewayService;
+import uk.gov.hmcts.opal.common.legacy.model.ErrorResponse;
 import uk.gov.hmcts.opal.common.user.authentication.service.AccessTokenService;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
 import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.legacy.LegacyConsolidatedAccount;
+import uk.gov.hmcts.opal.dto.legacy.LegacyConsolidatedAccountIndividualName;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetDefendantAccountConsolidatedAccountsResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetDefendantAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetDefendantAccountRequest;
@@ -222,12 +226,27 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$", hasSize(2)));
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @DisplayName("PO-2335 Legacy: INT.03 returns empty array when legacy has no child accounts")
     @JiraStory("PO-2335")
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9409")
-    void getConsolidatedAccounts_whenLegacyReturnsNoChildren_returnsEmptyArray() throws Exception {
+    void getConsolidatedAccounts_whenLegacyReturnsNoChildren_returnsEmptyArray(boolean legacyNotFound)
+        throws Exception {
+        LegacyGetDefendantAccountConsolidatedAccountsResponse legacy =
+            LegacyGetDefendantAccountConsolidatedAccountsResponse.builder()
+                .version(BigInteger.valueOf(2L)).consolidatedAccounts(List.of()).build();
+        if (legacyNotFound) {
+            legacy = LegacyGetDefendantAccountConsolidatedAccountsResponse.builder()
+                .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build();
+            when(gatewayService.postToGateway(
+                eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
+                eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull()
+            )).thenReturn(new GatewayService.Response<>(HttpStatus.OK,
+                LegacyGetDefendantAccountHeaderSummaryResponse.builder()
+                    .hasConsolidatedAccounts(false).version(BigInteger.valueOf(2L)).build(), null, null));
+        }
         when(gatewayService.postToGateway(
             eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
             eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
@@ -235,33 +254,45 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
             isNull()
         )).thenReturn(new GatewayService.Response<>(
             HttpStatus.OK,
-            LegacyGetDefendantAccountConsolidatedAccountsResponse.builder()
-                .version(BigInteger.valueOf(2L))
-                .consolidatedAccounts(List.of())
-                .build(),
+            legacy,
             null,
             null
         ));
 
         performGetConsolidatedAccounts(233300L)
             .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(header().string(HttpHeaders.ETAG, "\"2\""))
             .andExpect(jsonPath("$", hasSize(0)));
+        verifyNoInteractions(loggingService);
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @DisplayName("PO-2335 Legacy: INT.04 returns 404 when legacy gateway returns not found")
     @JiraStory("PO-2335")
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-9408")
-    void getConsolidatedAccounts_whenLegacyGatewayReturnsNotFound_returnsNotFound() throws Exception {
-        when(gatewayService.postToGateway(
-            eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
-            eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
-            any(),
-            isNull()
-        )).thenThrow(HttpClientErrorException.create(
-            HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+    void getConsolidatedAccounts_whenLegacyGatewayReturnsNotFound_returnsNotFound(boolean legacyError)
+        throws Exception {
+        if (legacyError) {
+            mockLegacyResponse(LegacyGetDefendantAccountConsolidatedAccountsResponse.builder()
+                .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build());
+            when(gatewayService.postToGateway(
+                eq(LegacyDefendantAccountService.GET_HEADER_SUMMARY),
+                eq(LegacyGetDefendantAccountHeaderSummaryResponse.class), any(), isNull()
+            )).thenReturn(new GatewayService.Response<>(HttpStatus.OK,
+                LegacyGetDefendantAccountHeaderSummaryResponse.builder()
+                    .errorResponse(ErrorResponse.builder().errorCode("-20013").build()).build(), null, null));
+        } else {
+            when(gatewayService.postToGateway(
+                eq(LegacyDefendantAccountService.GET_CONSOLIDATED_ACCOUNTS),
+                eq(LegacyGetDefendantAccountConsolidatedAccountsResponse.class),
+                any(),
+                isNull()
+            )).thenThrow(HttpClientErrorException.create(
+                HttpStatus.NOT_FOUND, "Not Found", HttpHeaders.EMPTY, null, null));
+        }
 
         performGetConsolidatedAccounts(999999999L)
             .andExpect(status().isNotFound())
@@ -373,8 +404,10 @@ class LegacyDefAccConsolidatedAccountsTest extends AbstractIntegrationTest {
         return LegacyConsolidatedAccount.builder()
             .accountId(accountId)
             .accountNumber(accountNumber)
-            .firstName("Alex")
-            .lastName("Jones")
+            .individualName(LegacyConsolidatedAccountIndividualName.builder()
+                                .forenames("Alex")
+                                .surname("Jones")
+                                .build())
             .dateImposed(LocalDate.parse("2026-01-21"))
             .imposedBy("Child Court")
             .reference("CHILD-REF")

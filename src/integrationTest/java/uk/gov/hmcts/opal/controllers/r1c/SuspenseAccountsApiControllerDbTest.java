@@ -243,7 +243,7 @@ class SuspenseAccountsApiControllerDbTest extends AbstractIntegrationTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .header("Business-Unit-Id", businessUnitId)
                 .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken()))
-            .andExpect(status().isNotAcceptable())
+            .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/type-mismatch"));
     }

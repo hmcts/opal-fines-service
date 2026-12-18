@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.mapper.legacy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.math.BigInteger;
 import java.time.LocalDate;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import uk.gov.hmcts.opal.dto.GetDefendantAccountConsolidatedAccountsResult;
 import uk.gov.hmcts.opal.dto.legacy.LegacyConsolidatedAccount;
+import uk.gov.hmcts.opal.dto.legacy.LegacyConsolidatedAccountIndividualName;
 import uk.gov.hmcts.opal.dto.legacy.LegacyGetDefendantAccountConsolidatedAccountsResponse;
 import uk.gov.hmcts.opal.generated.model.ConsolidatedAccountDefendantAccount;
 
@@ -56,12 +58,27 @@ class LegacyConsolidatedAccountMapperTest {
         assertEquals(List.of(), response.getPayload());
     }
 
+    @Test
+    void toResponse_whenIndividualNameAbsent_preservesAccountDetails() {
+        LegacyConsolidatedAccount legacy = legacyAccount(233301L, "233301C");
+        legacy.setIndividualName(null);
+
+        ConsolidatedAccountDefendantAccount response = mapper.toResponse(legacy);
+
+        assertEquals(233301L, response.getAccountId());
+        assertEquals("233301C", response.getAccountNumber());
+        assertNull(response.getFirstName());
+        assertNull(response.getLastName());
+    }
+
     private LegacyConsolidatedAccount legacyAccount(Long accountId, String accountNumber) {
         return LegacyConsolidatedAccount.builder()
             .accountId(accountId)
             .accountNumber(accountNumber)
-            .firstName("Alex")
-            .lastName("Jones")
+            .individualName(LegacyConsolidatedAccountIndividualName.builder()
+                                .forenames("Alex")
+                                .surname("Jones")
+                                .build())
             .dateImposed(LocalDate.parse("2026-01-21"))
             .imposedBy("Child Court")
             .reference("CHILD-REF")

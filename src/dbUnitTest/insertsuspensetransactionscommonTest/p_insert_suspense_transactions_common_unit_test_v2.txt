@@ -1,0 +1,16 @@
+NOTICE:  TEST 1: Procedure existence
+NOTICE:  TEST 1 PASSED
+NOTICE:  TEST 2: Insert suspense transaction
+NOTICE:  TEST 2 PASSED: Created transaction ID 60000000000244
+NOTICE:  TEST 3: Validate inserted values
+NOTICE:  TEST 3 PASSED
+NOTICE:  TEST 4: Exception propagation
+NOTICE:  Error in p_insert_suspense_transactions_common: 23502 - null value in column "suspense_item_id" of relation "suspense_transactions" violates not-null constraint
+NOTICE:  Error details: Failing row contains (60000000000245, null, 2026-12-10 16:16:21.377614, PO-10346-TEST, Unit Test, CC, 25.50, null, null, PO-10346 invalid transaction, null, null).
+NOTICE:  TEST 4 PASSED: Original database exception propagated
+NOTICE:  TEST 5: Default additional information
+NOTICE:  TEST 5 PASSED
+NOTICE:  ALL SUSPENSE TRANSACTION UNIT TESTS PASSED
+DO
+
+Query returned successfully in 56 msec.

@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -50,6 +51,7 @@ public class LegacyMinorCreditorHistoryR1B11IntegrationTest extends AbstractInte
             .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken()));
 
         result.andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, OVER_LONG_VERSION_ETAG))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.historyItems", hasSize(7)))
             .andExpect(jsonPath("$.historyItems[*].type", hasItems("Financial", "Note", "Amendment")));

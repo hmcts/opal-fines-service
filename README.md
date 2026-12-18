@@ -153,6 +153,61 @@ for the requested business unit in `tills.owned_by`. Missing membership or a
 null/blank identifier returns 403 before writes. Owner name, report requester
 metadata and existing till data are unchanged. No migration is required.
 
+## Prisons publication regression (PO-11091)
+
+The five `@PrisonMessageConsumption` cases cover combined two-record publication/republication,
+same-name address amendment, explicit-null clearing, omitted-field clearing, and immediate publisher
+schema rejection of an invalid batch. Existing prison processor integration coverage is unchanged.
+These controlled functional publications do not establish national-load reconciliation, broker
+redelivery, consumer rollback or message-recovery rules.
+
+The four publication cases carry `@ExtendedTest` (the address-clearing outline contributes two
+cases). The immediate invalid-batch check remains in core. Existing nightly/default extended
+execution and explicit opt-in retain the full feature; regular core builds select only invalid-batch
+validation. Publications still request an immediate consumer pull through the existing endpoint.
+No Gradle runner, tag-selection or pipeline change is needed.
+
+Each publication case uses unique scenario names and a fresh address marker, verifies all exposed
+address values and preserves original IDs with one exact-name match. Cleanup resolves the active
+publication before deleting only positively identified scenario-owned records through the test-support
+API, then verifies absence by both ID and exact name. Unresolved publications retain their records
+and report message IDs/names. Setup and cleanup use no SQL; older/other-run records are not deleted.
+
+Use an authenticated Fines target with Release 1C, `TESTING_SUPPORT_ENDPOINTS_ENABLED=true` and
+`REFDATA_CONSUMER_ENABLED=true`, with matching publisher/consumer routing for extended cases.
+`TEST_URL` defaults to `http://localhost:4550`; authentication uses the existing user-service settings.
+`PRISON_PROCESSING_TIMEOUT_SECONDS` defaults to 60 and `PRISON_POLL_INTERVAL_SECONDS` to 1; both
+must be positive. Publications use `POST /testing-support/ref-data/topic?triggerPull=true`, matching
+Prosecutor tests: the existing endpoint sends the message and requests an immediate consumer pull
+when the consumer is available. This avoids relying solely on the next scheduled pull; it does not
+bypass Service Bus or guarantee immediate persistence. GET polling still verifies the publication
+marker and expected fields. One deadline covers each publication, including cleanup observation,
+without restarting an exhausted deadline. A confirmed schema rejection ends publication tracking
+before absence assertions so failed assertions do not wait for a rejected message to be consumed.
+
+Logs include the target URL, scenario/run/message IDs, generated names, response status, elapsed
+processing time, observed IDs, and cleanup verification; credentials and full payloads are excluded.
+
+```bash
+# Helper tests and checks
+./gradlew test --tests 'uk.gov.hmcts.opal.support.refdata.Prison*Test' --tests 'uk.gov.hmcts.opal.steps.refdata.Prison*Test'
+./gradlew compileFunctionalTestJava checkstyleMain checkstyleFunctionalTest checkstyleTest checkTestJiraAnnotations
+
+# Core lane: only the quick invalid-batch case
+./gradlew functionalOpalTags -PextendedTests=false -Ptags='@PrisonMessageConsumption and not @Ignore'
+
+# Extended cases only: four publication cases
+./gradlew functionalOpalTags -PextendedTests=true -Ptags='@PrisonMessageConsumption and @ExtendedTest and not @Ignore'
+
+# Full Prisons feature: all five cases
+./gradlew functionalOpalTags -PextendedTests=true -Ptags='@PrisonMessageConsumption and not @Ignore'
+```
+
+These commands require the configured running services unless `CUCUMBER_EXECUTION_DRY_RUN=true`.
+Compilation/helper checks and dry runs do not establish live acceptance. Preserve
+`target/zephyr-reports/cucumber-opal-tags.json` and inspect each case and its cleanup evidence in
+`functional-output-demo/report`. Deployed Service Bus smoke coverage is a separate concern.
+
 ## Prosecutor publication regression
 
 The `@ProsecutorMessageConsumption` scenario publishes
