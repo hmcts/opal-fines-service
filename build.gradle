@@ -1466,6 +1466,7 @@ dependencies {
 
   implementation 'org.springframework:spring-aspects'
   implementation 'org.springframework:spring-jms'
+  implementation 'org.apache.commons:commons-csv:1.14.1'
   implementation 'commons-fileupload:commons-fileupload:1.6.0'
   implementation 'org.springframework.cloud:spring-cloud-starter-openfeign', {
     exclude group: 'commons-fileupload', module: 'commons-fileupload'
