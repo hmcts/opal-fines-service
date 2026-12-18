@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +12,12 @@ import uk.gov.hmcts.opal.entity.projection.SuspenseTransactionHistoryProjection;
 
 @Repository
 public interface SuspenseTransactionRepository extends JpaRepository<SuspenseTransactionEntity, Long> {
+
+    @Query("""
+        SELECT COALESCE(SUM(st.amount), 0) FROM SuspenseTransactionEntity st
+        WHERE st.suspenseItem.suspenseItemId = :itemId
+        """)
+    BigDecimal getBalance(@Param("itemId") Long itemId);
 
     @Query(value = """
         SELECT st.suspense_transaction_id AS transaction_id,

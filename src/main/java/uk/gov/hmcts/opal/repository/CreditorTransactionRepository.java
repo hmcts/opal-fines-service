@@ -1,7 +1,9 @@
 package uk.gov.hmcts.opal.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +15,16 @@ import uk.gov.hmcts.opal.repository.projection.MinorCreditorTransactionHistoryPr
 @Repository
 public interface CreditorTransactionRepository extends JpaRepository<CreditorTransactionEntity, Long>,
     JpaSpecificationExecutor<CreditorTransactionEntity> {
+
+    @Query(value = """
+        SELECT transaction_amount
+          FROM creditor_transactions
+         WHERE creditor_account_id = :creditorAccountId
+           AND transaction_type = 'REPSUS'
+         ORDER BY posted_date, creditor_transaction_id
+         LIMIT 1
+        """, nativeQuery = true)
+    Optional<BigDecimal> findRepaymentCreditAmount(@Param("creditorAccountId") Long creditorAccountId);
 
     @Query(value = """
         SELECT ct.creditor_transaction_id AS creditorTransactionId,

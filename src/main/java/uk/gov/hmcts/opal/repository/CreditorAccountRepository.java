@@ -17,6 +17,9 @@ import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 public interface CreditorAccountRepository extends JpaRepository<CreditorAccountEntity, Long>,
     JpaSpecificationExecutor<CreditorAccountEntity> {
 
+    @Query(value = "SELECT f_get_account_number(:businessUnitId, 'creditor_accounts')", nativeQuery = true)
+    String allocateAccountNumber(@Param("businessUnitId") Short businessUnitId);
+
     @Override
     @EntityGraph(value = CreditorAccountEntity.ENTITY_GRAPH_LITE, type = EntityGraph.EntityGraphType.FETCH)
     Optional<CreditorAccountEntity> findById(@NonNull Long creditorAccountId);

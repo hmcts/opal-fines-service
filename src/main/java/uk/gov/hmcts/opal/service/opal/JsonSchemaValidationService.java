@@ -32,6 +32,7 @@ import uk.gov.hmcts.opal.exception.SchemaConfigurationException;
 public class JsonSchemaValidationService {
 
     private static final String PATH_ROOT = "jsonSchemas";
+    private static final String CLASSPATH_PREFIX = "classpath:";
     private static final SchemaRegistry SCHEMA_REGISTRY = SchemaRegistry.withDefaultDialect(
         SpecificationVersion.DRAFT_2020_12,
         registry -> registry.schemaRegistryConfig(SchemaRegistryConfig.builder().pathType(PathType.LEGACY).build()));
@@ -86,6 +87,18 @@ public class JsonSchemaValidationService {
                 formatValidationErrorMessage(jsonSchemaFileName, messages, body),
                 toValidationErrors(validationMessages)
             );
+        }
+    }
+
+    public void validateSensitiveRequest(String body, String schemaPath) {
+        Schema schema = getJsonSchema(schemaPath);
+        try {
+            if (!schema.validate(body, InputFormat.JSON).isEmpty()) {
+                throw new JsonSchemaValidationException("The request does not conform to the required JSON schema");
+            }
+        } catch (JacksonException ex) {
+            // A parser exception can contain personal data from the request.
+            throw new JsonSchemaValidationException("The request contains invalid JSON");
         }
     }
 
@@ -155,18 +168,20 @@ public class JsonSchemaValidationService {
     }
 
     private Schema loadJsonSchema(String schemaFileName) {
-        String filePath = Path.of(PATH_ROOT, schemaFileName).toString();
-        ClassPathResource cpr = new ClassPathResource(filePath);
+        String resourcePath = schemaFileName.startsWith(CLASSPATH_PREFIX)
+            ? schemaFileName.substring(CLASSPATH_PREFIX.length())
+            : Path.of(PATH_ROOT, schemaFileName).toString();
+        ClassPathResource cpr = new ClassPathResource(resourcePath.split("#", 2)[0]);
 
         if (!cpr.exists()) {
             throw new SchemaConfigurationException(format("No JSON Schema file found at '%s'", cpr.getPath()));
         }
 
         try {
-            return SCHEMA_REGISTRY.getSchema(SchemaLocation.of("classpath:" + filePath));
+            return SCHEMA_REGISTRY.getSchema(SchemaLocation.of(CLASSPATH_PREFIX + resourcePath));
         } catch (SchemaException e) {
             throw new SchemaConfigurationException(
-                format("Problem reading JSON Schema from '%s'", filePath), e);
+                format("Problem reading JSON Schema from '%s'", resourcePath), e);
         }
     }
 

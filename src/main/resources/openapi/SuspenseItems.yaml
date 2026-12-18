@@ -16,8 +16,10 @@ paths:
       summary: Add a suspense item transaction
       description: Adds a transaction to a suspense item.
       operationId: createSuspenseItemTransaction
+      # Keep the contract available while this operation awaits a Spring implementation.
+      x-internal: true
       security:
-        - permissions:
+        - permissionsSuspenseItems:
             - Manage Suspense Items
       parameters:
         - in: path
@@ -100,11 +102,11 @@ paths:
         - Suspense Items
       summary: Repay Suspense Item to Third Party
       description: >-
-        Creates a creditor account for a third party and transfers the repayment amount from the
+        In Opal mode, creates a creditor account for a third party and transfers the repayment amount from the
         suspense item. The backend sets creditor_accounts.hold_payout to false for this operation.
       operationId: repaySuspenseItemToThirdParty
       security:
-        - permissions:
+        - permissionsSuspenseItems:
             - Manage Suspense Items (in the specified BU)
       parameters:
         - in: path
@@ -157,12 +159,12 @@ paths:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         '404':
-          description: Suspense item not found
+          description: Suspense item not found or the repayment feature is unavailable
           content:
             application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
-        '412':
+        '409':
           description: Suspense item version does not match If-Match
           content:
             application/problem+json:
@@ -182,7 +184,7 @@ paths:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
 components:
   securitySchemes:
-    permissions:
+    permissionsSuspenseItems:
       type: http
       scheme: bearer
       bearerFormat: JWT
@@ -245,6 +247,8 @@ components:
       properties:
         amount:
           type: number
+          exclusiveMinimum: 0
+          exclusiveMaximum: 10000000000000000
           multipleOf: 0.01
           description: DB Mapping - suspense_transactions.amount
         party_details:
@@ -255,6 +259,8 @@ components:
           $ref: '#/components/schemas/RepaySuspenseItemPaymentDetails'
         note_text:
           type: string
+          minLength: 1
+          maxLength: 1000
           description: DB Mapping - notes.note_text
 
     RepaySuspenseItemPartyDetails:
@@ -271,9 +277,9 @@ components:
           type: boolean
           description: True for an organisation and false for an individual.
         organisation_details:
-          $ref: './common.yaml#/components/schemas/organisationDetails'
+          $ref: '#/components/schemas/RepaySuspenseItemOrganisationDetails'
         individual_details:
-          $ref: './common.yaml#/components/schemas/individualDetails'
+          $ref: '#/components/schemas/RepaySuspenseItemIndividualDetails'
       allOf:
         - if:
             properties:
@@ -300,6 +306,34 @@ components:
               required:
                 - organisation_details
 
+    RepaySuspenseItemOrganisationDetails:
+      type: object
+      additionalProperties: false
+      required:
+        - organisation_name
+      properties:
+        organisation_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+
+    RepaySuspenseItemIndividualDetails:
+      type: object
+      additionalProperties: false
+      required:
+        - surname
+      properties:
+        surname:
+          type: string
+          minLength: 1
+          maxLength: 50
+        forenames:
+          type: string
+          maxLength: 50
+        title:
+          type: string
+          maxLength: 20
+
     RepaySuspenseItemAddressDetails:
       title: Repay Suspense Item Address Details
       type: object
@@ -309,16 +343,23 @@ components:
       properties:
         address_line_1:
           type: string
+          minLength: 1
+          maxLength: 35
         address_line_2:
           type: string
+          maxLength: 35
         address_line_3:
           type: string
+          maxLength: 35
         address_line_4:
           type: string
+          maxLength: 35
         address_line_5:
           type: string
+          maxLength: 35
         postcode:
           type: string
+          maxLength: 10
 
     RepaySuspenseItemPaymentDetails:
       title: Repay Suspense Item Payment Details
@@ -406,6 +447,7 @@ components:
           description: DB Mapping - control_totals.control_total_id
         court_fee_received_id:
           $ref: './types.yaml#/components/schemas/BigInt'
+          x-field-extra-annotation: '@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)'
           description: >-
             DB Mapping - court_fees_received.court_fee_received_id. Returned only when a related court fee
             record exists and the repayment conditions result in a record being created.

@@ -71,7 +71,7 @@ public class CreditorAccountEntity implements Versioned {
     @Column(name = "creditor_account_id", nullable = false)
     private Long creditorAccountId;
 
-    @Column(name = "business_unit_id", insertable = false, updatable = false)
+    @Column(name = "business_unit_id", updatable = false)
     private Short businessUnitId;
 
     @ManyToOne(fetch = FetchType.LAZY)
