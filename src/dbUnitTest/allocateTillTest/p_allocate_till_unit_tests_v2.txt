@@ -5,16 +5,16 @@ NOTICE:  Test data setup completed
 NOTICE:  === TEST 1: A manual partial payment updates the individual fields ===
 NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 216
-NOTICE:  Amount: 6.25
+NOTICE:  Amount: 18.75
 NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 1
-NOTICE:  Amount: 6.25
+NOTICE:  Amount: 18.75
 NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 216
-NOTICE:  Amount: 18.75
+NOTICE:  Amount: 6.25
 NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 1
-NOTICE:  Amount: 18.75
+NOTICE:  Amount: 6.25
 NOTICE:  TEST 1 PASSED
 NOTICE:  === TEST 2: An automatic overpayment settles the account and sends the excess to suspense ===
 NOTICE:  Control Total Type: CT
@@ -131,10 +131,10 @@ NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 8
 NOTICE:  Amount: 40.00
 NOTICE:  TEST 15 PASSED
-NOTICE:  === TEST 16: A single court fee receipt is capped at the total for its fee items ===
+NOTICE:  === TEST 16: A single court fee receipt posts its full payment amount ===
 NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 8
-NOTICE:  Amount: 80.00
+NOTICE:  Amount: 90.00
 NOTICE:  TEST 16 PASSED
 NOTICE:  === TEST 17: A partial court fee creates one non-overpayment record ===
 NOTICE:  Control Total Type: CT
@@ -192,9 +192,11 @@ NOTICE:  Error in p_allocate_till: P0002 - query returned no rows
 NOTICE:  Error details: 
 NOTICE:  Expected error caught: P0001 - Error in p_allocate_till: P0002 - query returned no rows
 NOTICE:  TEST 25 PASSED
-NOTICE:  === TEST 26: A zero court fee item count is rejected ===
-NOTICE:  Error in p_allocate_till: P4110 - Payment 9999003417062 must specify a positive number of court fee items
-NOTICE:  Expected error caught: P4110 - Payment 9999003417062 must specify a positive number of court fee items
+NOTICE:  === TEST 26: Zero court fee items are accepted and negative counts are rejected ===
+NOTICE:  Error in p_allocate_till: P4110 - Payment 9999003417062 cannot specify a negative number of court fee items
+NOTICE:  Control Total Type: CT
+NOTICE:  Item Number: 8
+NOTICE:  Amount: 25.00
 NOTICE:  TEST 26 PASSED
 NOTICE:  === TEST 27: A defendant account from another business unit is rejected ===
 NOTICE:  Error in p_allocate_till: P4112 - Defendant account 9999003417063 belongs to a different business unit
@@ -265,11 +267,11 @@ NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 8
 NOTICE:  Amount: 25.00
 NOTICE:  TEST 41 PASSED
-NOTICE:  === TEST 42: Reconcile totals with the zero-balance PAYMNT and the capped court fee ===
+NOTICE:  === TEST 42: Reconcile totals with the zero-balance PAYMNT and full court fee receipts ===
 NOTICE:  TEST 42 PASSED
 NOTICE:  === Cleanup data after tests ===
 NOTICE:  Cleanup completed
 NOTICE:  All p_allocate_till unit tests passed
 DO
 
-Query returned successfully in 148 msec.
+Query returned successfully in 206 msec.

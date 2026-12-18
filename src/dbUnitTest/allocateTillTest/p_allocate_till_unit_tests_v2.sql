@@ -326,7 +326,7 @@ BEGIN
          '{"court_fee_code":"U417"}', FALSE, FALSE, FALSE),
         (9999003417035, 9999003417031, 25.00, TIMESTAMP '2020-01-01', 'CT', 'C',
          'miscellaneous_accounts', '9999003417031', 'Third Party',
-         '{"court_fee_id":9999003417000}', FALSE, FALSE, FALSE),
+         '{"court_fee_id":9999003417000,"number_of_items":0}', FALSE, FALSE, FALSE),
         (9999003417040, 9999003417040, 25.00, TIMESTAMP '2020-01-01', 'CT', 'S',
          'miscellaneous_accounts', '9999003417040', 'Third Party',
          '{"additional_information":{"suspense_reason_code":"FA","payment_reference":"REF-S","suspense_note":"Test suspense note"}}', FALSE, FALSE, FALSE),
@@ -527,6 +527,9 @@ BEGIN
         'Suspense must retain the incoming defendant account association type';
     ASSERT v_suspense.amount = 20.00, 'Only the excess 20.00 must reach suspense';
     ASSERT v_suspense.transaction_type = 'OF', 'Excess must be a fines overpayment';
+    ASSERT NOT EXISTS (
+        SELECT 1 FROM court_fees_received WHERE suspense_transaction_id = v_suspense.suspense_transaction_id
+    ), 'Fines suspense must have no court fee receipt';
     ASSERT v_suspense.posted_by = 'PO3417UT', 'Suspense transaction must record the posting user';
     ASSERT v_suspense.posted_by_name = 'Unit Test User', 'Suspense transaction must record the posting name';
     SELECT * INTO STRICT v_item FROM suspense_items WHERE suspense_item_id = v_suspense.suspense_item_id;
@@ -891,7 +894,7 @@ EXCEPTION
 END $$;
 
 ----------------------------------------------------------------------------------------------------------------------
--- Test 16: A single court fee receipt is capped at the total for its fee items
+-- Test 16: A single court fee receipt posts its full payment amount
 ----------------------------------------------------------------------------------------------------------------------
 DO LANGUAGE 'plpgsql' $$
 DECLARE
@@ -902,7 +905,7 @@ DECLARE
     v_till     tills%ROWTYPE;
     v_count    BIGINT;
 BEGIN
-    RAISE NOTICE '=== TEST 16: A single court fee receipt is capped at the total for its fee items ===';
+    RAISE NOTICE '=== TEST 16: A single court fee receipt posts its full payment amount ===';
 
     CALL p_allocate_till(9999003417032::BIGINT, 'PO3417UT'::VARCHAR, 'Unit Test User'::VARCHAR, 9417::SMALLINT);
 
@@ -913,7 +916,7 @@ BEGIN
      WHERE suspense_item_id = v_payment.associated_record_id::BIGINT AND transaction_type = 'CF';
     ASSERT v_suspense.associated_record_id IS NULL AND v_suspense.associated_record_type IS NULL,
         'A court fee without a miscellaneous account must have no payer link';
-    ASSERT v_suspense.amount = 80.00, 'Court fee component must equal the amount due or the smaller receipt';
+    ASSERT v_suspense.amount = 90.00, 'Suspense must receive the full payment amount';
     ASSERT v_suspense.transaction_type = 'CF', 'Court fee transaction type must be CF';
     SELECT * INTO STRICT v_received FROM court_fees_received WHERE suspense_transaction_id = v_suspense.suspense_transaction_id;
     ASSERT v_received.business_unit_id = 9417, 'Received record must belong to the till business unit';
@@ -1352,33 +1355,54 @@ EXCEPTION
 END $$;
 
 ----------------------------------------------------------------------------------------------------------------------
--- Test 26: A zero court fee item count is rejected
+-- Test 26: Zero court fee items are accepted and negative counts are rejected
 ----------------------------------------------------------------------------------------------------------------------
 DO LANGUAGE 'plpgsql' $$
 DECLARE
     v_error_caught BOOLEAN := FALSE;
+    v_message      TEXT;
     v_detail       TEXT;
     v_payment      payments_in%ROWTYPE;
     v_till         tills%ROWTYPE;
+    v_suspense     suspense_transactions%ROWTYPE;
+    v_received     court_fees_received%ROWTYPE;
 BEGIN
-    RAISE NOTICE '=== TEST 26: A zero court fee item count is rejected ===';
+    RAISE NOTICE '=== TEST 26: Zero court fee items are accepted and negative counts are rejected ===';
 
     BEGIN
+        UPDATE payments_in
+           SET additional_information = '{"court_fee_id":9999003417000,"number_of_items":-1}'
+         WHERE payment_in_id = 9999003417062;
         CALL p_allocate_till(9999003417062::BIGINT, 'PO3417UT'::VARCHAR, 'Unit Test User'::VARCHAR, 9417::SMALLINT);
     EXCEPTION
         WHEN SQLSTATE 'P4110' THEN
-            RAISE NOTICE 'Expected error caught: % - %', SQLSTATE, SQLERRM;
-            GET STACKED DIAGNOSTICS v_detail = PG_EXCEPTION_DETAIL;
+            GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT, v_detail = PG_EXCEPTION_DETAIL;
             v_error_caught := TRUE;
     END;
     ASSERT v_error_caught = TRUE, 'Expected SQLSTATE P4110 was not raised';
-    ASSERT v_detail = 'p_allocate_till: number_of_items must be greater than zero', 'Validation DETAIL must be preserved';
+    ASSERT v_message = 'Payment 9999003417062 cannot specify a negative number of court fee items',
+        'Expected the negative item count message';
+    ASSERT v_detail = 'p_allocate_till: number_of_items must be zero or greater', 'Expected the negative item count detail';
 
     SELECT * INTO STRICT v_payment FROM payments_in WHERE payment_in_id = 9999003417062;
     ASSERT v_payment.allocated = FALSE, 'Rejected payment must remain unallocated';
     ASSERT v_payment.payment_amount = 25.00, 'Rejected payment amount must remain unchanged';
     SELECT * INTO STRICT v_till FROM tills WHERE till_id = 9999003417062;
     ASSERT v_till.status = 'Created', 'Rejected allocation must preserve the till status';
+
+    -- The caught failure rolls back the metadata update, restoring the zero-item fixture.
+    CALL p_allocate_till(9999003417062::BIGINT, 'PO3417UT'::VARCHAR, 'Unit Test User'::VARCHAR, 9417::SMALLINT);
+
+    SELECT * INTO STRICT v_payment FROM payments_in WHERE payment_in_id = 9999003417062;
+    ASSERT v_payment.allocated, 'A payment with zero items must be allocated';
+    SELECT * INTO STRICT v_suspense FROM suspense_transactions
+     WHERE suspense_item_id = v_payment.associated_record_id::BIGINT;
+    ASSERT v_suspense.transaction_type = 'CF' AND v_suspense.amount = 25.00,
+        'The full payment must reach suspense as a court fee';
+    SELECT * INTO STRICT v_received FROM court_fees_received
+     WHERE suspense_transaction_id = v_suspense.suspense_transaction_id;
+    ASSERT v_received.number_of_items = 0 AND NOT v_received.overpayment,
+        'A zero item count alone must not classify the receipt as an overpayment';
 
     RAISE NOTICE 'TEST 26 PASSED';
 EXCEPTION
@@ -1990,7 +2014,7 @@ BEGIN
 END $$;
 
 ----------------------------------------------------------------------------------------------------------------------
--- Test 42: Reconcile totals with the zero-balance PAYMNT and the capped court fee
+-- Test 42: Reconcile totals with the zero-balance PAYMNT and full court fee receipts
 ----------------------------------------------------------------------------------------------------------------------
 DO LANGUAGE 'plpgsql' $$
 DECLARE
@@ -1999,7 +2023,7 @@ DECLARE
     v_suspense    NUMERIC;
     v_allocations NUMERIC;
 BEGIN
-    RAISE NOTICE '=== TEST 42: Reconcile totals with the zero-balance PAYMNT and the capped court fee ===';
+    RAISE NOTICE '=== TEST 42: Reconcile totals with the zero-balance PAYMNT and full court fee receipts ===';
 
     SELECT SUM(payment_amount) INTO v_received FROM payments_in
      WHERE till_id BETWEEN 9999003417001 AND 9999003417083
@@ -2018,9 +2042,8 @@ BEGIN
      WHERE dt.defendant_account_id BETWEEN 9999003417001 AND 9999003417083
        AND dt.associated_record_type = 'payments_in';
 
-    -- Test 16 records 80.00 of its 90.00 receipt in suspense.
-    ASSERT v_received = v_allocations + v_suspense + 10.00,
-        'Receipts must reconcile to allocations and suspense after the 10.00 court-fee cap';
+    ASSERT v_received = v_allocations + v_suspense,
+        'Receipts must reconcile to allocations and suspense';
     -- Test 8 records a 25.00 PAYMNT with no imposition allocation or XFER.
     ASSERT v_defendant = v_allocations + 25.00,
         'Net defendant transactions must equal imposition allocations plus the 25.00 zero-balance PAYMNT';
