@@ -203,8 +203,27 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
                 "Party not found: " + minorCreditorEntity.getPartyId()
             ));
 
+        PartyEntity defendantPartyEntity = null;
+
+        Long defendantAccountId = minorCreditorEntity.getDefendantAccountId();
+        if (defendantAccountId != null) {
+            DefendantAccountEntity defendantAccountEntity = defendantAccountRepository
+                .findByDefendantAccountId(defendantAccountId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                    "Defendant account not found: " + defendantAccountId
+                ));
+
+            defendantPartyEntity =
+                OpalDefendantAccountBuilders.filterDefendantParty(defendantAccountEntity)
+                    .getParty();
+        }
+
         MinorCreditorAccountAtAGlanceResponse response =
-            atAGlanceResponseMapper.toDto(minorCreditorEntity, partyEntity);
+            atAGlanceResponseMapper.toDto(
+                minorCreditorEntity,
+                partyEntity,
+                defendantPartyEntity
+            );
 
         if (minorCreditorEntity.getVersionNumber() != null) {
             response.setVersion(BigInteger.valueOf(minorCreditorEntity.getVersionNumber()));
