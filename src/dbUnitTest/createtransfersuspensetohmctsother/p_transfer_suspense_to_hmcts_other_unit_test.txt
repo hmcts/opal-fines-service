@@ -29,7 +29,7 @@ psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hm
 psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  Error in p_transfer_suspense_to_hmcts_other: P4104 - Posted-by name is required.
 psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  TEST 08 PASS: Blank posted-by name rejected (P4104)
 psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  Error in p_transfer_suspense_to_hmcts_other: P0002 - query returned no rows
-psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  Error details: 
+psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  Error details:
 psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  TEST 09 PASS: Missing CF rejected (P0002); all attempted writes rolled back
 psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  Error in p_transfer_suspense_to_hmcts_other: P4106 - Suspense item does not exist.
 psql:src/dbUnitTest/createtransfersuspensetohmctsother/p_transfer_suspense_to_hmcts_other_unit_test.sql:526: NOTICE:  TEST 10 PASS: Missing suspense item rejected (P4106)
