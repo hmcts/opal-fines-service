@@ -10,6 +10,48 @@ Feature: Add a defendant account party
     When I add a non-paying Parent/Guardian to the created defendant account
     Then the add-party response identifies a non-paying Parent/Guardian with a party ID
 
+  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding a defendant account party with malformed JSON returns 400
+    Given an auditable defendant account exists for submitted by "DAP400"
+    When I submit malformed JSON to add a party to the created defendant account
+    Then the request is rejected with status 400
+    And the add-party response identifies an unreadable request body
+
+  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding a defendant account party without an access token returns 401
+    Given an auditable defendant account exists for submitted by "DAP401"
+    When I submit the add-party request for the created defendant account without an access token
+    Then the request is rejected with status 401
+    And the add-party response is a problem of type "unauthorized"
+
+  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding a defendant account party without account maintenance permission returns 403
+    Given an auditable defendant account exists for submitted by "DAP403"
+    When the "opal-test-2@dev.platform.hmcts.net" user submits the add-party request for the created defendant account
+    Then the request is rejected with status 403
+    And the add-party response is a problem of type "forbidden"
+
+  @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding a party to an unknown defendant account returns 404
+    When I submit a valid add-party request for a non-existent defendant account
+    Then the request is rejected with status 404
+    And the add-party response is a problem of type "entity-not-found"
+
+  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding a defendant account party with a non-matching If-Match returns 409
+    Given an auditable defendant account exists for submitted by "DAP409"
+    When I submit the add-party request for the created defendant account with a non-matching If-Match
+    Then the request is rejected with status 409
+    And the add-party response is a problem of type "optimistic-locking"
+
+  # Run explicitly against local or Dev. The default staging and demo suites do not load this fixture.
+  @Ignore @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Adding a party to a consolidated defendant account returns 422
+    When I submit a valid add-party request for consolidated defendant account 99000000000015
+    Then the request is rejected with status 422
+    And the add-party response is a problem of type "unprocessable-entity"
+    And the add-party response identifies the consolidated account status as the reason
+
   # Phone values contain internal spaces: 35 raw characters and 11 digits ignoring spaces.
   @cleanUpData @ExtendedTest @JIRA-STORY:PO-11195 @JIRA-EPIC:PO-10729
   @JIRA-DEFECT:PO-11950

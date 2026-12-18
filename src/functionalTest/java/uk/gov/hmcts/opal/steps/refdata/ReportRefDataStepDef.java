@@ -5,6 +5,8 @@ import tools.jackson.databind.ObjectMapper;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import net.serenitybdd.rest.SerenityRest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import uk.gov.hmcts.opal.steps.CommonMethods;
 import uk.gov.hmcts.opal.context.ScenarioContextHolder;
 import uk.gov.hmcts.opal.utils.TestHttpClient;
@@ -16,11 +18,14 @@ import java.util.Map;
 import java.util.Set;
 
 import static net.serenitybdd.rest.SerenityRest.then;
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static uk.gov.hmcts.opal.config.Constants.REPORTS_URI;
+import static uk.gov.hmcts.opal.steps.BaseStepDef.getTestUrl;
+import static uk.gov.hmcts.opal.steps.BearerTokenStepDef.getToken;
 
 /**
  * Defines Cucumber steps for report-definition reference-data requests and contract assertions.
@@ -76,6 +81,40 @@ public class ReportRefDataStepDef {
     }
 
     /**
+     * Verifies that the response reports a missing report definition.
+     */
+    @Then("the report definition response is an entity not found problem")
+    public void reportDefinitionResponseIsAnEntityNotFoundProblem() {
+        then().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+            .body("type", equalTo("https://hmcts.gov.uk/problems/entity-not-found"));
+        validateProblemDetailResponse(SerenityRest.lastResponse().asString(), 404);
+    }
+
+    /**
+     * Requests a report definition with a single explicit Accept media type.
+     *
+     * @param reportId report id to request.
+     * @param mediaType value of the Accept header.
+     */
+    @When("I request report definition {string} with Accept {string}")
+    public void requestReportDefinitionWithAccept(String reportId, String mediaType) {
+        SerenityRest.given()
+            .accept(mediaType)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + getToken())
+            .when().get(getTestUrl() + REPORTS_URI + "/{id}", reportId);
+    }
+
+    /**
+     * Verifies that content negotiation rejected the requested media type.
+     */
+    @Then("the report definition response is a not acceptable problem")
+    public void reportDefinitionResponseIsANotAcceptableProblem() {
+        then().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+            .body("type", equalTo("https://hmcts.gov.uk/problems/not-acceptable"));
+        validateProblemDetailResponse(SerenityRest.lastResponse().asString(), 406);
+    }
+
+    /**
      * Calls the seeded report definition endpoint using the requested authentication state.
      *
      * @param authenticationState whether the request should be sent with no token or an invalid
@@ -98,7 +137,7 @@ public class ReportRefDataStepDef {
 
         latestRawReportResponse = TestHttpClient.request(
             "GET",
-            uk.gov.hmcts.opal.steps.BaseStepDef.getTestUrl() + REPORTS_URI + "/" + SEEDED_REPORT_ID,
+            getTestUrl() + REPORTS_URI + "/" + SEEDED_REPORT_ID,
             headers,
             null
         );
