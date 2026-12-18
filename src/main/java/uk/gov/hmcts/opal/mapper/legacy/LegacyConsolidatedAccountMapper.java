@@ -22,6 +22,8 @@ public interface LegacyConsolidatedAccountMapper {
     GetDefendantAccountConsolidatedAccountsResult toResponse(
         LegacyGetDefendantAccountConsolidatedAccountsResponse legacy);
 
+    @Mapping(target = "firstName", source = "individualName.forenames")
+    @Mapping(target = "lastName", source = "individualName.surname")
     @BeanMapping(builder = @org.mapstruct.Builder(disableBuilder = true))
     ConsolidatedAccountDefendantAccount toResponse(LegacyConsolidatedAccount legacy);
 
