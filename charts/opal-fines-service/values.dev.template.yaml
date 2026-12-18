@@ -62,6 +62,7 @@ java:
     IS_LEGACY_MODE: ${IS_LEGACY_MODE}
     FLYWAY_LOCATIONS: classpath:db/migration/ddl, classpath:db/migration/data/allEnvs, classpath:db/migration/data/nle, classpath:db/migration/data/dev
     RELEASE_1A_ENABLED: true
+    RELEASE_1A_1_3_ENABLED: true
     RELEASE_1B_ENABLED: true
     RELEASE_1B_1_1_ENABLED: true
     RELEASE_1B_1_2_ENABLED: true

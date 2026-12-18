@@ -4,10 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1A_1_3;
+import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -22,7 +29,9 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import uk.gov.hmcts.opal.common.logging.LogUtil;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.config.ObjectMapperConfiguration;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
@@ -43,10 +52,14 @@ class DraftAccountPdplLoggingServiceTest {
     @Mock
     private LoggingService loggingService;
 
+    @Mock
+    private FeatureToggleApi featureToggleApi;
+
     private DraftAccountPdplLoggingService serviceWithNow(OffsetDateTime now) {
         Clock fixedClock = Clock.fixed(now.toInstant(), ZoneOffset.UTC);
         return new DraftAccountPdplLoggingService(loggingService, fixedClock,
-            new PdplMessageBatcher(new ObjectMapperConfiguration().snakeCaseObjectMapper(), 262144, 65536, "PDPO"));
+            new PdplMessageBatcher(new ObjectMapperConfiguration().snakeCaseObjectMapper(), 262144, 65536, "PDPO"),
+            featureToggleApi);
     }
 
     @Test
@@ -62,12 +75,37 @@ class DraftAccountPdplLoggingServiceTest {
 
     @Test
     void pdplForDraftAccount_rejectsUnknownDefendantType() {
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1A_1_3, RELEASE_1A_1_3_ENABLED_PROPERTY, false)).thenReturn(true);
         DraftAccountEntity entity = makeEntity(1L, "user", "{\"defendant_type\":\"weirdType\"}");
         DraftAccountPdplLoggingService service = serviceWithNow(OffsetDateTime.parse("2026-11-17T12:00:00Z"));
 
         assertThrows(PdplLoggingException.class, () -> service.pdplForDraftAccount(entity, Action.GET,
             UserState.builder().userId(TEST_USER_ID).build()));
         verify(loggingService, times(0)).personalDataAccessLogAsync(any());
+    }
+
+    @Test
+    void pdplForDraftAccount_logsWarningForUnknownTypeWhenReleaseFlagIsDisabled() {
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1A_1_3, RELEASE_1A_1_3_ENABLED_PROPERTY, false)).thenReturn(false);
+        DraftAccountEntity entity = makeEntity(1L, "user", "{\"defendant_type\":\"weirdType\"}");
+        DraftAccountPdplLoggingService service = serviceWithNow(OffsetDateTime.parse("2026-11-17T12:00:00Z"));
+        Logger logger = (Logger) LoggerFactory.getLogger("opal.pdplLoggingService");
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+
+        try {
+            service.pdplForDraftAccount(entity, Action.GET, UserState.builder().userId(TEST_USER_ID).build());
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+            .containsExactly("Unknown defendant_type 'weirdType', skipping defendant/pg logs");
+        verify(loggingService, never()).personalDataAccessLogAsync(any());
     }
 
     private DraftAccountEntity makeEntity(Long draftId, String submittedBy, String accountJson) {
@@ -639,6 +677,8 @@ class DraftAccountPdplLoggingServiceTest {
     @Test
     @DisplayName("logForMultipleGets rejects unknown defendant_type")
     void logForMultipleGets_rejectsUnknownType() {
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1A_1_3, RELEASE_1A_1_3_ENABLED_PROPERTY, false)).thenReturn(true);
         DraftAccountEntity company = makeEntity(10L, "u10", """
         {
           "account_type":"Fine",
@@ -671,5 +711,36 @@ class DraftAccountPdplLoggingServiceTest {
         }
 
         verify(loggingService, times(0)).personalDataAccessLogAsync(any());
+    }
+
+    @Test
+    @DisplayName("logForMultipleGets logs unknown defendant_type and continues when release flag is disabled")
+    void logForMultipleGets_logsUnknownTypeWhenReleaseFlagIsDisabled() {
+        when(featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
+            RELEASE_1A_1_3, RELEASE_1A_1_3_ENABLED_PROPERTY, false)).thenReturn(false);
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
+        DraftAccountEntity unknown = makeEntity(11L, "u11", "{\"defendant_type\":\"weirdType\"}");
+        DraftAccountEntity known = makeEntity(12L, "u12", "{\"defendant_type\":\"adultOrYouthOnly\"}");
+        UserState userState = Mockito.mock(UserState.class);
+        when(userState.getUserId()).thenReturn(TEST_USER_ID);
+
+        Logger logger = (Logger) LoggerFactory.getLogger("opal.pdplLoggingService");
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try (MockedStatic<LogUtil> logUtilMock = Mockito.mockStatic(LogUtil.class)) {
+            logUtilMock.when(LogUtil::getIpAddress).thenReturn("203.0.113.201");
+            serviceWithNow(OffsetDateTime.parse("2025-09-09T09:09:09Z"))
+                .logForMultipleGets(List.of(unknown, known), Action.GET, userState);
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+
+        assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage)
+            .containsExactly("Unknown defendant_type 'weirdType', skipping defendant/pg logs");
+        verify(loggingService).personalDataAccessLogAsync(any());
+        verify(featureToggleApi).isFeatureEnabledWithPropertyValueDefault(
+            eq(RELEASE_1A_1_3), eq(RELEASE_1A_1_3_ENABLED_PROPERTY), eq(false));
     }
 }
