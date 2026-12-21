@@ -79,6 +79,7 @@ class EnforcementRepositoryIntegrationTest extends AbstractIntegrationTest {
         assertTrue(unitUtil.isLoaded(enforcement, "hearingCourt"));
         assertEquals("ER9100", enforcement.getResult().getResultId());
         assertEquals(DEFENDANT_ACCOUNT_ID, enforcement.getDefendantAccount().getDefendantAccountId());
+        assertEquals((short) 910, enforcement.getEnforcerCode());
         assertEquals(ENFORCER_ID, enforcement.getEnforcer().getEnforcerId());
         assertEquals(HEARING_COURT_ID, enforcement.getHearingCourt().getCourtId());
     }

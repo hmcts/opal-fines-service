@@ -27,7 +27,7 @@ defendant_account_id, business_unit_id, account_number
 ,last_movement_date, last_changed_date, last_enforcement
 ,originator_name, originator_id, originator_type
 ,allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-,enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+,enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 ,unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 ,further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 ,consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -42,7 +42,7 @@ VALUES
 , '2024-01-02 17:08:09', '2024-01-03 12:00:12', 'REM'
 , 'Kingston-upon-Thames Mags Court', NULL, NULL
 , 'N', 'N', 14, 21
-, 'FWEC', 780000000021, 240
+, 'FWEC', 21, 240
 , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
 , '2023-12-19 00:00:00', NULL, NULL, NULL
 , 'Y', 'Y', '2024-01-01 00:00:00', '11111111A'

@@ -25,6 +25,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.JoinFormula;
 import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
 import uk.gov.hmcts.opal.entity.converter.EnforcementAccountTypeExtendedConverter;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
@@ -89,8 +90,8 @@ public class EnforcementEntity {
     @Column(name = "reason", length = 50)
     private String reason;
 
-    @Column(name = "enforcer_id", insertable = false, updatable = false)
-    private Long enforcerId;
+    @Column(name = "enforcer_code", insertable = false, updatable = false)
+    private Short enforcerCode;
 
     @Column(name = "jail_days")
     private Integer jailDays;
@@ -127,7 +128,10 @@ public class EnforcementEntity {
     private DefendantAccountEntity defendantAccount;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "enforcer_id", insertable = false, updatable = false)
+    @JoinFormula(value = "(select legacy.enforcer_id from enforcers_legacy legacy"
+        + " join defendant_accounts da on da.business_unit_id = legacy.business_unit_id"
+        + " where legacy.enforcer_code = enforcer_code and da.defendant_account_id = defendant_account_id)",
+        referencedColumnName = "enforcer_id")
     private EnforcerLegacyEntity enforcer;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = true)

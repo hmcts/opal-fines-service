@@ -215,7 +215,7 @@ abstract class DefendantEnforcementIntegrationTest extends AbstractIntegrationTe
         ).orElseThrow();
 
         assertEquals(14, enforcement.getJailDays());
-        assertEquals(780000000021L, enforcement.getEnforcerId());
+        assertEquals((short) 21, enforcement.getEnforcerCode());
         assertEquals(HEARING_COURT_ID, enforcement.getHearingCourtId());
         assertEquals(HEARING_DATE.atStartOfDay(), enforcement.getHearingDate());
 

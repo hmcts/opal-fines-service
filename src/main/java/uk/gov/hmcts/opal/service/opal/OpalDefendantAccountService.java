@@ -394,7 +394,7 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
     //TODO - Remove once OpalDefendantAccountEnforcementService is in use
     EnforcementOverride buildEnforcementOverride(DefendantAccountEntity entity) {
         if (entity.getEnforcementOverrideResultId() == null
-            && entity.getEnforcementOverrideEnforcerId() == null
+            && entity.getEnforcementOverrideEnforcerCode() == null
             && entity.getEnforcementOverrideTfoLjaId() == null) {
             return null;
         } else {
@@ -409,7 +409,7 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
 
     EnforcementOverrideDefendantAccount buildEnforcementOverrideDefendantAccount(DefendantAccountEntity entity) {
         if (entity.getEnforcementOverrideResultId() == null
-            && entity.getEnforcementOverrideEnforcerId() == null
+            && entity.getEnforcementOverrideEnforcerCode() == null
             && entity.getEnforcementOverrideTfoLjaId() == null) {
             return null;
         } else {
@@ -454,8 +454,10 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
             recentEnforcement != null ? recentEnforcement.getResult() : null,
             buildEnforcementOverride(defendantEntity),
             buildEnforcementAction(recentEnforcement,
-                recentEnforcement != null
-                    ? enforcerRepository.findByEnforcerId(recentEnforcement.getEnforcerId())
+                recentEnforcement != null && recentEnforcement.getEnforcerCode() != null
+                    ? enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId(
+                        recentEnforcement.getEnforcerCode(), defendantEntity.getBusinessUnit().getBusinessUnitId())
+                        .orElse(null)
                     : null));
     }
 
@@ -510,9 +512,9 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
     }
 
     private EnforcerLegacyEntity fetchEnforcerEntity(DefendantAccountEntity entity) {
-        return Optional.ofNullable(entity.getEnforcementOverrideEnforcerId())
-            .flatMap(enforcerRepository::findById)
-            .filter(enforcer -> Objects.nonNull(enforcer.getEnforcerId()))
+        return Optional.ofNullable(entity.getEnforcementOverrideEnforcerCode())
+            .flatMap(code -> enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId(
+                code, entity.getBusinessUnit().getBusinessUnitId()))
             .orElse(null);
     }
 

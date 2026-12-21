@@ -5,9 +5,9 @@ INSERT INTO courts (
 );
 
 INSERT INTO enforcers (
-    enforcer_id, business_unit_id, enforcer_code, name
+    enforcer_code, name
 ) VALUES (
-    59000000000002, 78, 32002, 'OPAL_ONLY Enforcer'
+    32002, 'OPAL_ONLY Enforcer'
 );
 
 INSERT INTO local_justice_areas (

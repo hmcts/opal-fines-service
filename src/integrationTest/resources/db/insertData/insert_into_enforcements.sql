@@ -47,12 +47,17 @@ ON CONFLICT (enforcer_id) DO UPDATE
         enforcer_code = EXCLUDED.enforcer_code,
         name = EXCLUDED.name;
 
-INSERT INTO enforcers
-SELECT * FROM enforcers_legacy WHERE enforcer_id = 780000000021
-ON CONFLICT (enforcer_id) DO UPDATE
-    SET business_unit_id = EXCLUDED.business_unit_id,
-        enforcer_code = EXCLUDED.enforcer_code,
-        name = EXCLUDED.name;
+INSERT INTO enforcers (
+    enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
+    address_line_1_cy, address_line_2_cy, address_line_3_cy,
+    postcode, warrant_reference_sequence, warrant_register_sequence
+)
+SELECT enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
+       address_line_1_cy, address_line_2_cy, address_line_3_cy,
+       postcode, warrant_reference_sequence, warrant_register_sequence
+FROM enforcers_legacy WHERE enforcer_id = 780000000021
+ON CONFLICT (enforcer_code) DO UPDATE
+    SET name = EXCLUDED.name;
 
 INSERT INTO local_justice_areas_legacy (
     local_justice_area_id,
@@ -241,7 +246,7 @@ INSERT INTO defendant_accounts (
     cheque_clearance_period,
     credit_trans_clearance_period,
     enf_override_result_id,
-    enf_override_enforcer_id,
+    enf_override_enforcer_code,
     enf_override_tfo_lja_id,
     unit_fine_detail,
     unit_fine_value,
@@ -284,7 +289,7 @@ VALUES (
            14,
            21,
            'FWEC',
-           780000000021,
+           21,
            230,
            'GB pound sterling',
            700.00,
@@ -327,7 +332,7 @@ VALUES (
            14,
            21,
            'FWEC',
-           780000000021,
+           21,
            230,
            'GB pound sterling',
            700.00,
@@ -370,7 +375,7 @@ VALUES (
            14,
            21,
            'FWEC',
-           780000000021,
+           21,
            230,
            'GB pound sterling',
            700.00,
@@ -412,7 +417,7 @@ ON CONFLICT (defendant_account_id) DO UPDATE
         cheque_clearance_period = EXCLUDED.cheque_clearance_period,
         credit_trans_clearance_period = EXCLUDED.credit_trans_clearance_period,
         enf_override_result_id = EXCLUDED.enf_override_result_id,
-        enf_override_enforcer_id = EXCLUDED.enf_override_enforcer_id,
+        enf_override_enforcer_code = EXCLUDED.enf_override_enforcer_code,
         enf_override_tfo_lja_id = EXCLUDED.enf_override_tfo_lja_id,
         unit_fine_detail = EXCLUDED.unit_fine_detail,
         unit_fine_value = EXCLUDED.unit_fine_value,

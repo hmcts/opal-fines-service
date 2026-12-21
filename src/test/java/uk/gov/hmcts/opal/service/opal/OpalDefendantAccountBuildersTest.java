@@ -139,7 +139,7 @@ class OpalDefendantAccountBuildersTest {
     void applyEnforcementOverride_clearsIds_whenEnforcerAndLjaObjectsAreNull() {
         DefendantAccountEntity entity = DefendantAccountEntity.builder().build();
         entity.setEnforcementOverrideResultId("OLD");
-        entity.setEnforcementOverrideEnforcerId(22L);
+        entity.setEnforcementOverrideEnforcerCode((short) 22);
         entity.setEnforcementOverrideTfoLjaId((short) 33);
 
         EnforcementOverrideDefendantAccount override = EnforcementOverrideDefendantAccount.builder()
@@ -151,7 +151,7 @@ class OpalDefendantAccountBuildersTest {
         OpalDefendantAccountBuilders.applyEnforcementOverride(entity, override);
 
         assertEquals("FWEC", entity.getEnforcementOverrideResultId());
-        assertNull(entity.getEnforcementOverrideEnforcerId());
+        assertNull(entity.getEnforcementOverrideEnforcerCode());
         assertNull(entity.getEnforcementOverrideTfoLjaId());
     }
 
@@ -159,7 +159,7 @@ class OpalDefendantAccountBuildersTest {
     void applyEnforcementOverride_clearsAllIds_whenResultEnforcerAndLjaObjectsAreNull() {
         DefendantAccountEntity entity = DefendantAccountEntity.builder().build();
         entity.setEnforcementOverrideResultId("OLD");
-        entity.setEnforcementOverrideEnforcerId(22L);
+        entity.setEnforcementOverrideEnforcerCode((short) 22);
         entity.setEnforcementOverrideTfoLjaId((short) 33);
 
         EnforcementOverrideDefendantAccount override = EnforcementOverrideDefendantAccount.builder().build();
@@ -167,7 +167,7 @@ class OpalDefendantAccountBuildersTest {
         OpalDefendantAccountBuilders.applyEnforcementOverride(entity, override);
 
         assertNull(entity.getEnforcementOverrideResultId());
-        assertNull(entity.getEnforcementOverrideEnforcerId());
+        assertNull(entity.getEnforcementOverrideEnforcerCode());
         assertNull(entity.getEnforcementOverrideTfoLjaId());
     }
 
@@ -175,7 +175,7 @@ class OpalDefendantAccountBuildersTest {
     void applyEnforcementOverride_clearsIds_whenEnforcerAndLjaIdsAreNull() {
         DefendantAccountEntity entity = DefendantAccountEntity.builder().build();
         entity.setEnforcementOverrideResultId("OLD");
-        entity.setEnforcementOverrideEnforcerId(22L);
+        entity.setEnforcementOverrideEnforcerCode((short) 22);
         entity.setEnforcementOverrideTfoLjaId((short) 33);
 
         EnforcementOverrideDefendantAccount override = EnforcementOverrideDefendantAccount.builder()
@@ -193,7 +193,7 @@ class OpalDefendantAccountBuildersTest {
         OpalDefendantAccountBuilders.applyEnforcementOverride(entity, override);
 
         assertNull(entity.getEnforcementOverrideResultId());
-        assertNull(entity.getEnforcementOverrideEnforcerId());
+        assertNull(entity.getEnforcementOverrideEnforcerCode());
         assertNull(entity.getEnforcementOverrideTfoLjaId());
     }
 

@@ -319,7 +319,8 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
             .andExpect(ignoreForLegacy(jsonPath("$.enforcement_override.enforcement_override_result"
                 + ".enforcement_override_result_name")
                 .value("WITNESS EXPENSES - CENTRAL FUNDS"), isLegacy))
-            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_id").value(780000000021L))
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_id")
+                .value(isLegacy ? 780000000021L : 21L))
             .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_name").value("North East Enforcement"))
             .andExpect(jsonPath("$.enforcement_override.lja.lja_id").value(240))
             .andExpect(jsonPath("$.enforcement_override.lja.lja_name")

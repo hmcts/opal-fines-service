@@ -39,8 +39,8 @@ public class WarrantRegisterEntity {
     @JoinColumn(name = "business_unit_id", nullable = false)
     private BusinessUnitEntity businessUnit;
 
-    @Column(name = "enforcer_id", nullable = false)
-    private Long enforcerId;
+    @Column(name = "enforcer_code", nullable = false)
+    private Short enforcerCode;
 
     @Column(name = "enforcement_id")
     private Long enforcementId;

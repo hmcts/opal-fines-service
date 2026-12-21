@@ -43,7 +43,7 @@ ON CONFLICT (business_unit_id) DO UPDATE
 -- ON CONFLICT (enforcement_override_result_id) DO UPDATE
 --   SET enforcement_override_result_name = EXCLUDED.enforcement_override_result_name;
 
---  Enforcer referenced by enf_override_enforcer_id = 780000000021
+--  Enforcer referenced by enf_override_enforcer_code = 21
 INSERT INTO enforcers_legacy
   (enforcer_id, business_unit_id, enforcer_code, name, warrant_reference_sequence, warrant_register_sequence)
 VALUES (780000000021, 78, 21, 'North East Enforcement', NULL, NULL)
@@ -52,29 +52,17 @@ ON CONFLICT (enforcer_id) DO UPDATE
       enforcer_code    = EXCLUDED.enforcer_code,
       name             = EXCLUDED.name;
 
-INSERT INTO enforcers
-SELECT * FROM enforcers_legacy WHERE enforcer_id = 780000000021
-ON CONFLICT (enforcer_id) DO UPDATE
-  SET business_unit_id = EXCLUDED.business_unit_id,
-      enforcer_code    = EXCLUDED.enforcer_code,
-      name             = EXCLUDED.name;
-
-INSERT INTO enforcers
-SELECT * FROM enforcers_legacy WHERE enforcer_id = 780000000021
-ON CONFLICT (enforcer_id) DO UPDATE
-  SET business_unit_id = EXCLUDED.business_unit_id,
-      enforcer_code    = EXCLUDED.enforcer_code,
-      name             = EXCLUDED.name;
-
---  Small-ID Enforcer for integration tests (fits in 32-bit int)
-INSERT INTO enforcers_legacy
-  (enforcer_id, business_unit_id, enforcer_code, name, warrant_reference_sequence, warrant_register_sequence)
-VALUES (21, 78, 21, 'North East Enforcement', NULL, NULL)
-ON CONFLICT (enforcer_id) DO NOTHING;
-
-INSERT INTO enforcers
-SELECT * FROM enforcers_legacy WHERE enforcer_id = 21
-ON CONFLICT (enforcer_id) DO NOTHING;
+INSERT INTO enforcers (
+    enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
+    address_line_1_cy, address_line_2_cy, address_line_3_cy,
+    postcode, warrant_reference_sequence, warrant_register_sequence
+)
+SELECT enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
+       address_line_1_cy, address_line_2_cy, address_line_3_cy,
+       postcode, warrant_reference_sequence, warrant_register_sequence
+FROM enforcers_legacy WHERE enforcer_id = 780000000021
+ON CONFLICT (enforcer_code) DO UPDATE
+  SET name             = EXCLUDED.name;
 
 -- Local Justice Area referenced by enf_override_tfo_lja_id = 240
 INSERT INTO local_justice_areas_legacy
@@ -132,7 +120,7 @@ INSERT INTO defendant_accounts
 , last_movement_date, last_changed_date, last_enforcement
 , originator_name, originator_id, originator_type
 , allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-, enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+, enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 , unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 , further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 , consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -147,7 +135,7 @@ VALUES ( 0077, 0, 078, '177A'
        , '2024-01-02 17:08:09', '2024-01-03 12:00:12', '10'
        , 'Kingston-upon-Thames Mags Court', NULL, 'TFO'
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
        , '2023-12-19 00:00:00', NULL, NULL, NULL
        , 'M', 'Y', '2024-01-01 00:00:00', '11111111A'
@@ -162,7 +150,7 @@ VALUES ( 0077, 0, 078, '177A'
        , '2025-01-02 17:08:09', '2025-01-03 12:00:12', 'MPSO'
        , 'Kingston-upon-Thames Mags Court', NULL, NULL
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2024-02-18 00:00:00'
        , '2024-02-19 00:00:00', NULL, NULL, NULL
        , 'C', 'Y', '2025-01-01 00:00:00', '11111111A'
@@ -177,7 +165,7 @@ VALUES ( 0077, 0, 078, '177A'
         , '2025-01-02 17:08:09', '2025-01-03 12:00:12', 'MPSO'
         , 'Kingston-upon-Thames Mags Court', NULL, NULL
         , 'N', 'N', 14, 21
-        , 'FWEC', 780000000021, 240
+        , 'FWEC', 21, 240
         , 'GB pound sterling', 700.00, 'Y', '2024-02-18 00:00:00'
         , '2024-02-19 00:00:00', NULL, NULL, NULL
         , 'C', 'Y', '2025-01-01 00:00:00', '11111111A'
@@ -403,7 +391,7 @@ INSERT INTO defendant_accounts (
   last_movement_date, last_changed_date, last_enforcement,
   originator_name, originator_id, originator_type,
   allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period,
-  enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id,
+  enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id,
   unit_fine_detail, unit_fine_value, collection_order, collection_order_date,
   further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date,
   consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by,
@@ -417,7 +405,7 @@ VALUES (
   '2024-01-02 17:08:09', '2024-01-03 12:00:12', '10',
   'Seed data', NULL, NULL,
   'N', 'N', 14, 21,
-  'FWEC', 780000000021, 240,
+  'FWEC', 21, 240,
   'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00',
   '2023-12-19 00:00:00', NULL, NULL, NULL,
   'M', 'Y', '2024-01-01 00:00:00', '11111111A',
@@ -688,7 +676,7 @@ INSERT INTO defendant_accounts (defendant_account_id, version_number, business_u
                                 last_movement_date, last_changed_date, last_enforcement,
                                 originator_name, originator_id, originator_type,
                                 allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period,
-                                enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id,
+                                enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id,
                                 unit_fine_detail, unit_fine_value, collection_order, collection_order_date,
                                 further_steps_notice_date, confiscation_order_date, fine_registration_date,
                                 suspended_committal_date,
@@ -746,7 +734,7 @@ INSERT INTO defendant_accounts
 , last_movement_date, last_changed_date, last_enforcement
 , originator_name, originator_id, originator_type
 , allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-, enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+, enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 , unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 , further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 , consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -760,7 +748,7 @@ VALUES ( 10001, 078, '10001A'
        , '2024-01-02 17:08:09', '2024-01-03 12:00:12', 'REM'
        , 'Brentwood Mags Court', NULL, 'FP'
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
        , '2023-12-19 00:00:00', NULL, NULL, NULL
        , 'M', 'Y', '2024-01-01 00:00:00', '11111111A'
@@ -838,7 +826,7 @@ INSERT INTO defendant_accounts
 , last_movement_date, last_changed_date, last_enforcement
 , originator_name, originator_id, originator_type
 , allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-, enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+, enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 , unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 , further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 , consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -852,7 +840,7 @@ VALUES ( 10002, 078, '10002A'
        , '2024-01-02 17:08:09', '2024-01-03 12:00:12', 'REM'
        , 'Brentwood Mags Court', NULL, NULL
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
        , '2023-12-19 00:00:00', NULL, NULL, NULL
        , 'M', 'Y', '2024-01-01 00:00:00', '11111111A'
@@ -927,7 +915,7 @@ INSERT INTO defendant_accounts
 , last_movement_date, last_changed_date, last_enforcement
 , originator_name, originator_id, originator_type
 , allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-, enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+, enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 , unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 , further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 , consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -941,7 +929,7 @@ VALUES ( 10003, 078, '10003A'
        , '2024-01-02 17:08:09', '2024-01-03 12:00:12', 'REM'
        , 'Brentwood Mags Court', NULL, NULL
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
        , '2023-12-19 00:00:00', NULL, NULL, NULL
        , 'M', 'Y', '2024-01-01 00:00:00', '11111111A'
@@ -1015,7 +1003,7 @@ INSERT INTO defendant_accounts
 , last_movement_date, last_changed_date, last_enforcement
 , originator_name, originator_id, originator_type
 , allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-, enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+, enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 , unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 , further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 , consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -1029,7 +1017,7 @@ VALUES ( 10004, 078, '10004A'
        , '2024-01-02 17:08:09', '2024-01-03 12:00:12', 'REM'
        , 'Kingston-upon-Thames Mags Court', NULL, NULL
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
        , '2023-12-19 00:00:00', NULL, NULL, NULL
        , 'M', 'Y', '2024-01-01 00:00:00', '11111111A'
@@ -1188,7 +1176,7 @@ ON CONFLICT (alias_id) DO NOTHING;
 -- Populate with Enforcement
 INSERT INTO enforcements
 ( enforcement_id, defendant_account_id, posted_date, posted_by,
-  result_id, reason, enforcer_id, jail_days, warrant_reference,
+  result_id, reason, enforcer_code, jail_days, warrant_reference,
   result_responses)
 VALUES
 (
@@ -1220,7 +1208,7 @@ INSERT INTO defendant_accounts
 , last_movement_date, last_changed_date, last_enforcement
 , originator_name, originator_id, originator_type
 , allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-, enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+, enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 , unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 , further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 , consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -1235,7 +1223,7 @@ VALUES ( 991199, 0, 78, '1989'
        , '2024-01-02 17:08:09', '2024-01-03 12:00:12', 'ABDC'
        , 'Kingston-upon-Thames Mags Court', NULL, NULL
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
        , '2023-12-19 00:00:00', NULL, NULL, NULL
        , 'M', 'Y', '2024-01-01 00:00:00', '11111111A'
@@ -1270,7 +1258,7 @@ INSERT INTO defendant_accounts
 , last_movement_date, last_changed_date, last_enforcement
 , originator_name, originator_id, originator_type
 , allow_writeoffs, allow_cheques, cheque_clearance_period, credit_trans_clearance_period
-, enf_override_result_id, enf_override_enforcer_id, enf_override_tfo_lja_id
+, enf_override_result_id, enf_override_enforcer_code, enf_override_tfo_lja_id
 , unit_fine_detail, unit_fine_value, collection_order, collection_order_date
 , further_steps_notice_date, confiscation_order_date, fine_registration_date, suspended_committal_date
 , consolidated_account_type, payment_card_requested, payment_card_requested_date, payment_card_requested_by
@@ -1285,7 +1273,7 @@ VALUES ( 991198, 0, 78, '1988'
        , '2024-01-02 17:08:09', '2024-01-03 12:00:12', 'ABDC'
        , 'Kingston-upon-Thames Mags Court', NULL, NULL
        , 'N', 'N', 14, 21
-       , 'FWEC', 780000000021, 240
+       , 'FWEC', 21, 240
        , 'GB pound sterling', 700.00, 'Y', '2023-12-18 00:00:00'
        , '2023-12-19 00:00:00', NULL, NULL, NULL
        , 'M', 'Y', '2024-01-01 00:00:00', '11111111A'

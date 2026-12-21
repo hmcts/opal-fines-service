@@ -107,7 +107,8 @@ public class DefendantAccountControlValidator {
             : enforcementOverride.getLja().getLjaId();
 
         return !Objects.equals(requestedResultId, account.getEnforcementOverrideResultId())
-            || !Objects.equals(requestedEnforcerId, account.getEnforcementOverrideEnforcerId())
+            || !Objects.equals(requestedEnforcerId, Optional.ofNullable(account.getEnforcementOverrideEnforcerCode())
+                .map(Short::longValue).orElse(null))
             || !Objects.equals(requestedLjaId, account.getEnforcementOverrideTfoLjaId());
     }
 

@@ -63,7 +63,7 @@ public class EnforcementRepositoryService {
         String postedBy,
         String postedByName,
         String reason,
-        Long enforcerId,
+        Short enforcerCode,
         String resultResponses,
         LocalDateTime earliestReleaseDate,
         Long lastHearingCourtId, //last hearing id
@@ -92,7 +92,7 @@ public class EnforcementRepositoryService {
             cs.setString(8, postedBy);
             cs.setString(9, postedByName);
             cs.setString(10, reason);
-            setNullableLong(cs, 11, enforcerId);
+            setNullableShort(cs, 11, enforcerCode);
             cs.setObject(12, toJsonObject(resultResponses), Types.OTHER);
             setNullableTimestamp(cs, 13, earliestReleaseDate);
 
@@ -124,11 +124,11 @@ public class EnforcementRepositoryService {
         }
     }
 
-    private void setNullableLong(CallableStatement cs, int parameterIndex, Long value) throws SQLException {
+    private void setNullableShort(CallableStatement cs, int parameterIndex, Short value) throws SQLException {
         if (value == null) {
-            cs.setNull(parameterIndex, Types.BIGINT);
+            cs.setNull(parameterIndex, Types.SMALLINT);
         } else {
-            cs.setLong(parameterIndex, value);
+            cs.setShort(parameterIndex, value);
         }
     }
 

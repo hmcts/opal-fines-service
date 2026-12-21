@@ -14,9 +14,10 @@ class EnforcerDefendantAccountMapperTest {
     private final EnforcerDefendantAccountMapper mapper = Mappers.getMapper(EnforcerDefendantAccountMapper.class);
 
     @Test
-    void toDto_shouldMapEnforcerId() {
+    void toDto_shouldMapEnforcerCodeToCurrentApiField() {
         EnforcerLegacyEntity entity = EnforcerLegacyEntity.builder()
-            .enforcerId(22L)
+            .enforcerId(780000000022L)
+            .enforcerCode((short) 22)
             .build();
 
         EnforcerDefendantAccount dto = mapper.toDto(entity);

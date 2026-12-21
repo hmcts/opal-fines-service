@@ -115,7 +115,6 @@ DELETE FROM draft_accounts WHERE business_unit_id = 9999;
 
 -- Remove from enforcers referencing test BU
 DELETE FROM enforcers_legacy WHERE business_unit_id = 9999;
-DELETE FROM enforcers WHERE business_unit_id = 9999;
 
 -- Remove legacy prisons referencing test BU
 DELETE FROM prisons_legacy WHERE business_unit_id = 9999;
@@ -182,9 +181,7 @@ WHERE local_justice_area_id IN (240);
 DELETE FROM enforcers_legacy
 WHERE enforcer_id IN (780000000021, 21)
    OR (business_unit_id = 78 AND (enforcer_code = 21 OR name = 'North East Enforcement'));
-DELETE FROM enforcers
-WHERE enforcer_id IN (780000000021, 21)
-   OR (business_unit_id = 78 AND (enforcer_code = 21 OR name = 'North East Enforcement'));
+DELETE FROM enforcers WHERE enforcer_code = 21;
 
 -- Remove test Courts used by ITs
 DELETE FROM courts_legacy

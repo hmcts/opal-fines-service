@@ -143,8 +143,8 @@ public class DefendantAccountEntity implements Versioned, HasAssociatedRecordTyp
     @Column(name = "enf_override_result_id", length = 10)
     private String enforcementOverrideResultId;
 
-    @Column(name = "enf_override_enforcer_id")
-    private Long enforcementOverrideEnforcerId;
+    @Column(name = "enf_override_enforcer_code")
+    private Short enforcementOverrideEnforcerCode;
 
     @Column(name = "enf_override_tfo_lja_id")
     private Short enforcementOverrideTfoLjaId;

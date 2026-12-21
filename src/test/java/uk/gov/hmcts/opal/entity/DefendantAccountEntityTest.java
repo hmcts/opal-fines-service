@@ -50,7 +50,7 @@ class DefendantAccountEntityTest {
         defendantAccount.setChequeClearancePeriod((short)1);
         defendantAccount.setCreditTransferClearancePeriod((short)1);
         defendantAccount.setEnforcementOverrideResultId("123456");
-        defendantAccount.setEnforcementOverrideEnforcerId(1L);
+        defendantAccount.setEnforcementOverrideEnforcerCode((short) 1);
         defendantAccount.setEnforcementOverrideTfoLjaId((short)1);
         defendantAccount.setUnitFineDetail("detail");
         defendantAccount.setUnitFineValue(BigDecimal.valueOf(1.1));
@@ -93,7 +93,7 @@ class DefendantAccountEntityTest {
         assertEquals(Short.valueOf((short) 1), defendantAccount.getChequeClearancePeriod());
         assertEquals(Short.valueOf((short) 1), defendantAccount.getCreditTransferClearancePeriod());
         assertEquals("123456", defendantAccount.getEnforcementOverrideResultId());
-        assertEquals(Long.valueOf(1L), defendantAccount.getEnforcementOverrideEnforcerId());
+        assertEquals((short) 1, defendantAccount.getEnforcementOverrideEnforcerCode());
         assertEquals(Short.valueOf((short) 1), defendantAccount.getEnforcementOverrideTfoLjaId());
         assertEquals("detail", defendantAccount.getUnitFineDetail());
         assertEquals(new BigDecimal("1.1"), defendantAccount.getUnitFineValue());

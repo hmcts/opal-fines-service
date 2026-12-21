@@ -89,8 +89,8 @@ public class DefendantAccountSummaryViewEntity implements Versioned {
     @Column(name = "enf_override_result_id")
     private String enforcementOverrideResultId;
 
-    @Column(name = "enforcer_id")
-    private Long enforcerId;
+    @Column(name = "enforcer_code")
+    private Short enforcerCode;
 
     @Column(name = "enforcer_name")
     private String enforcerName;
