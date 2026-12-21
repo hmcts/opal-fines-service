@@ -22,13 +22,13 @@ import uk.gov.hmcts.opal.documents.model.Account;
 import uk.gov.hmcts.opal.documents.model.Debtor;
 import uk.gov.hmcts.opal.documents.model.Document;
 import uk.gov.hmcts.opal.documents.model.DocumentData;
-import uk.gov.hmcts.opal.documents.model.DocumentElement;
 import uk.gov.hmcts.opal.documents.model.DocumentImposition;
-import uk.gov.hmcts.opal.documents.model.DocumentSubject;
 import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
+import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
@@ -67,8 +67,7 @@ class AbstractDocumentElementsMappingServiceTest {
     @BeforeEach
     void setUp() {
         DocumentInstanceEntity instance = DocumentInstanceEntity.builder()
-            .document(DocumentEntity.builder()
-                .subject(DocumentSubject.CREDITOR)
+            .document(DocumentEntity.builder().documentSubject(DocumentSubject.CREDITOR)
                 .documentElements(List.of())
                 .build())
             .businessUnit(BusinessUnitEntity.builder()

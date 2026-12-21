@@ -21,15 +21,15 @@ import uk.gov.hmcts.opal.documents.model.Address;
 import uk.gov.hmcts.opal.documents.model.Debtor;
 import uk.gov.hmcts.opal.documents.model.Document;
 import uk.gov.hmcts.opal.documents.model.DocumentData;
-import uk.gov.hmcts.opal.documents.model.DocumentElement;
 import uk.gov.hmcts.opal.documents.model.DocumentImposition;
-import uk.gov.hmcts.opal.documents.model.DocumentSubject;
 import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 
 @DisplayName("Creditor document elements mapping integration tests")
@@ -289,7 +289,8 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
             .unitAddressLine4(new LocalisedText("English line 4", "Welsh line 4"))
             .unitAddressLine5(new LocalisedText("English line 5", "Welsh line 5"))
             .unitPostcode("TE1 1ST")
-            .unitTelephoneNumber("01632 960000")
+            .unitTelephoneNumber1("01632 960001")
+            .unitTelephoneNumber2("01632 960002")
             .unitEmail("header-test@example.invalid")
             .build();
     }
@@ -404,7 +405,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     private DocumentInstanceEntity.DocumentInstanceEntityBuilder creditorDocumentInstance(DocumentElement... elements) {
         return DocumentInstanceEntity.builder()
             .document(DocumentEntity.builder()
-                .subject(DocumentSubject.CREDITOR)
+                .documentSubject(DocumentSubject.CREDITOR)
                 .documentElements(List.of(elements))
                 .build())
             .associatedRecordType(AssociatedRecordType.IMPOSITIONS);

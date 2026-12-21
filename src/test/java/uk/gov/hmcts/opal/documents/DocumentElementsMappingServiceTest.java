@@ -9,12 +9,12 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import uk.gov.hmcts.opal.documents.model.DocumentElement;
-import uk.gov.hmcts.opal.documents.model.DocumentSubject;
 import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
@@ -93,7 +93,8 @@ class DocumentElementsMappingServiceTest {
     private GeneratedDocumentData generateDocumentData() {
         return service.generateDocumentData(DocumentInstanceEntity.builder()
             .document(DocumentEntity.builder()
-                .subject(DocumentSubject.CREDITOR).documentElements(List.of(DocumentElement.IMPOSITIONS)).build())
+                .documentSubject(DocumentSubject.CREDITOR).documentElements(List.of(DocumentElement.IMPOSITIONS))
+                .build())
             .associatedRecordType(AssociatedRecordType.IMPOSITIONS)
             .associatedRecordId(456L)
             .build());

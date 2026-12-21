@@ -4,8 +4,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.common.exceptions.bespoke.BusinessRuleViolationException;
-import uk.gov.hmcts.opal.documents.model.DocumentSubject;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.DocumentSubject;
 
 @Service
 public class DocumentElementsMappingService {
@@ -22,7 +22,7 @@ public class DocumentElementsMappingService {
 
     @Transactional(readOnly = true)
     public GeneratedDocumentData generateDocumentData(DocumentInstanceEntity documentInstanceEntity) {
-        DocumentSubject documentSubject = documentInstanceEntity.getDocument().getSubject();
+        DocumentSubject documentSubject = documentInstanceEntity.getDocument().getDocumentSubject();
 
         AbstractDocumentElementsMappingService<?> documentElementsMappingService =
             documentElementsMappingServices.stream()

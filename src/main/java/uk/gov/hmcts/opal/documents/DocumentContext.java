@@ -3,7 +3,7 @@ package uk.gov.hmcts.opal.documents;
 import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
-import uk.gov.hmcts.opal.documents.model.DocumentElement;
+import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.PartyEntity;

@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.documents.model.Account;
-import uk.gov.hmcts.opal.documents.model.DocumentElement;
-import uk.gov.hmcts.opal.documents.model.DocumentSubject;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
 import uk.gov.hmcts.opal.mapper.document.DocumentAccountMapper;
@@ -56,7 +56,7 @@ public class CreditorDocumentElementsMappingService
 
     @Override
     public boolean supports(DocumentInstanceEntity documentInstanceEntity) {
-        DocumentSubject documentSubject = documentInstanceEntity.getDocument().getSubject();
+        DocumentSubject documentSubject = documentInstanceEntity.getDocument().getDocumentSubject();
         return documentSubject == DocumentSubject.CREDITOR
             && supportedAssociatedRecordTypes.contains(documentInstanceEntity.getAssociatedRecordType());
     }

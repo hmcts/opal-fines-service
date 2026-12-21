@@ -29,14 +29,14 @@ import uk.gov.hmcts.opal.documents.model.Account;
 import uk.gov.hmcts.opal.documents.model.Debtor;
 import uk.gov.hmcts.opal.documents.model.Document;
 import uk.gov.hmcts.opal.documents.model.DocumentData;
-import uk.gov.hmcts.opal.documents.model.DocumentElement;
 import uk.gov.hmcts.opal.documents.model.DocumentImposition;
-import uk.gov.hmcts.opal.documents.model.DocumentSubject;
 import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
@@ -125,7 +125,7 @@ class CreditorDocumentElementsMappingServiceTest {
         @NullSource
         void rejectsOtherOrMissingSubjects(DocumentSubject subject) {
             DocumentInstanceEntity instance = instance();
-            instance.getDocument().setSubject(subject);
+            instance.getDocument().setDocumentSubject(subject);
 
             assertThat(service.supports(instance)).isFalse();
         }
@@ -138,7 +138,7 @@ class CreditorDocumentElementsMappingServiceTest {
         @CsvSource({"DEBTOR, IMPOSITIONS", "CREDITOR, DEFENDANT_ACCOUNTS"})
         void rejectsUnsupportedDocumentsBeforeFetchingData(DocumentSubject subject, AssociatedRecordType type) {
             DocumentInstanceEntity instance = instance(DocumentElement.ACCOUNT);
-            instance.getDocument().setSubject(subject);
+            instance.getDocument().setDocumentSubject(subject);
             instance.setAssociatedRecordType(type);
 
             assertThatThrownBy(() -> service.generateDocumentData(instance))
@@ -341,7 +341,7 @@ class CreditorDocumentElementsMappingServiceTest {
         return DocumentInstanceEntity.builder()
             .documentInstanceId(456L)
             .document(DocumentEntity.builder()
-                .subject(DocumentSubject.CREDITOR)
+                .documentSubject(DocumentSubject.CREDITOR)
                 .documentElements(List.of(elements))
                 .build())
             .businessUnit(BusinessUnitEntity.builder()
