@@ -48,7 +48,7 @@ class ReportInstanceCreationServiceTest {
 
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
         when(userState.getUserId()).thenReturn(USER_ID);
-        when(userState.getUserName()).thenReturn("test-user");
+        when(userState.getDisplayName()).thenReturn("test-user");
         when(userState.getBusinessUnitUser()).thenReturn(Set.of(businessUnitUser));
         when(businessUnitUser.getBusinessUnitId()).thenReturn((short) 1);
         when(genericReportService.addReportInstance(request, USER_ID, "test-user", true)).thenReturn(response);

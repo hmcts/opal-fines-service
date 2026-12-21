@@ -1,22 +1,13 @@
-@Opal @JIRA-LABEL:account-enquiry @R1BDrop1.1
+@Opal @JIRA-LABEL:account-enquiry @R1BDrop3
 Feature: Defendant Account Consolidated Accounts
 
-  # NOTE: Blocked until Consolidation 2 can create or seed real consolidated-account data
-  # in the deployed functional-test environment.
-  @Ignore @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
-  Scenario: E2E.01 Happy path consolidated accounts retrieval
-    Given a real master defendant account has consolidated child accounts
-    And I am testing as the "opal-test@dev.platform.hmcts.net" user
-    When I request consolidated accounts for the real master defendant account
-    Then the consolidated accounts response contains the expected child account data
-
-  # NOTE: Blocked until the deployed functional-test environment has a stable master
-  # defendant account that is known to have no consolidated child accounts.
-  @Ignore @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
-  Scenario: E2E.02 Master account without consolidated children returns an empty array
-    Given a real master defendant account has no consolidated child accounts
-    And I am testing as the "opal-test@dev.platform.hmcts.net" user
-    When I request consolidated accounts for the real master defendant account
+  # Creates a fresh account through draft publication in either mode.
+  # Existing cleanup removes published Opal accounts; published Legacy account deletion is unsupported.
+  @JIRA-DEFECT:PO-10781 @cleanUpData @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
+  Scenario: E2E.02 Account without consolidated children returns an empty array
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    And a newly published defendant account without consolidated children exists
+    When I request consolidated accounts for the created defendant account
     Then the consolidated accounts response is an empty array
 
   @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332 @JIRA-TEST-KEY:PO-9535
@@ -56,11 +47,14 @@ Feature: Defendant Account Consolidated Accounts
       | authentication_state |
       | with an invalid token |
 
-  # NOTE: Blocked until Consolidation 2 data and a cross-BU permissioned user/account
-  # combination are available in the deployed functional-test environment.
-  @Ignore @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
-  Scenario: E2E.06 Any-BU Search and View Accounts permission allows consolidated account retrieval
-    Given a real master defendant account has consolidated child accounts
-    And I am testing as a user with Search and View Accounts permission in a different business unit
-    When I request consolidated accounts for the real master defendant account
-    Then the consolidated accounts response contains the expected child account data
+  # opal-test-3 has the seeded Search and View Accounts role in BU 26; the account is created in BU 77.
+  # Check deployed permissions so changes to this user's roles cannot weaken the cross-BU assertion.
+  # Existing cleanup removes published Opal accounts; published Legacy account deletion is unsupported.
+  @JIRA-DEFECT:PO-10781 @cleanUpData @JIRA-STORY:PO-2333 @JIRA-EPIC:PO-2332
+  Scenario: E2E.06 Permission in another business unit allows retrieval for an account without children
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    And a newly published defendant account without consolidated children exists
+    When I am testing as the "opal-test-3@dev.platform.hmcts.net" user
+    And my Search and View Accounts permission is in business unit 26 but not in business unit 77
+    And I request consolidated accounts for the created defendant account
+    Then the consolidated accounts response is an empty array

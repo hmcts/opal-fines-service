@@ -49,8 +49,8 @@ SELECT result_id, result_title, result_title_cy, result_type, active, imposition
 FROM results_legacy WHERE result_id = 'TSTRES'
 ON CONFLICT (result_id) DO NOTHING;
 
-INSERT INTO documents (document_id, recipient, document_language, priority)
-VALUES ('TTPLET', 'DEF', 'EN', '0')
+INSERT INTO documents (document_id, document_language, document_name, document_type, supported_file_types, document_subject, document_category, document_group, template_name, document_elements)
+VALUES ('TTPLET', 'EN', 'Grant of Time to Pay', 'ORDERS_AND_NOTICES', '{PDF}', 'DEBTOR', 'ENFORCEMENT_NOTICE', 'GRANT_PAY', 'CR-OPL-ENN-ENG-TTPLET-v1.docx', '{HEADER,ACCOUNT,DEBTOR,DOCUMENT,RESULT_RESPONSES}')
 ON CONFLICT (document_id) DO NOTHING;
 
 -- Insert the main defendant account
@@ -177,20 +177,20 @@ VALUES (1, 78, 'defendant_accounts', 1001,
         '2025-10-27 15:50:42.498414+00', '01000000A', 1,
         'L', 'C', '11111111A', 'UPD');
 
-INSERT INTO document_instances (
-    document_instance_id, document_id, business_unit_id, generated_date, generated_by,
-    associated_record_type, associated_record_id, status, printed_date, document_content
+INSERT INTO document_instances (document_instance_id, document_id, business_unit_id, requested_at,
+                                requested_by, requested_by_name,
+                                associated_record_type, associated_record_id, status, template_name
 )
 VALUES (
     9110, 'TTPLET', 78, '2025-10-27 15:51:42.498414+00', '01000000A',
-    'defendant_accounts', '1001', 'New', NULL, '<doc><account>1001</account></doc>'
+    'some-name', 'defendant_accounts', '1001', 'New', 'some-template'
 );
 
-INSERT INTO document_instances (
-    document_instance_id, document_id, business_unit_id, generated_date, generated_by,
-    associated_record_type, associated_record_id, status, printed_date, document_content
+INSERT INTO document_instances (document_instance_id, document_id, business_unit_id, requested_at,
+                                requested_by, requested_by_name,
+                                associated_record_type, associated_record_id, status, template_name
 )
 VALUES (
     9111, 'TTPLET', 78, '2025-10-27 15:52:42.498414+00', '01000000A',
-    'impositions', '9105', 'New', NULL, '<doc><imposition>9105</imposition></doc>'
+    'some-name', 'impositions', '9105', 'New', 'some-template'
 );

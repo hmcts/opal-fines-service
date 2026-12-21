@@ -272,6 +272,7 @@ sourceSets {
 tasks.named('processTestResources') {
   from('src/functionalTest/resources') {
     include 'refdata/lja/publication.json'
+    include 'refdata/prison/publication.json'
   }
 }
 
@@ -841,7 +842,7 @@ tasks.register('functionalOpalTagsR1AAndR1BOnly', Test) {
 
   doFirst {
     systemProperty 'cucumber.filter.tags',
-      demoCucumberTagsForTestSelection('(@R1A or @R1BDrop1 or @R1BDrop2) and not @Ignore')
+      demoCucumberTagsForTestSelection('(@R1A or @R1BDrop1 or @R1BDrop2 or @R1BDrop3) and not @Ignore')
   }
 
   finalizedBy 'copyR1AAndR1BDemoCucumberJson', 'mergeFunctionalOpalTagsR1AAndR1BOnlyResults', 'aggregate', 'copyR1AAndR1BDemoFunctionalReport'

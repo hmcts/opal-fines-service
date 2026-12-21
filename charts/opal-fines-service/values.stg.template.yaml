@@ -5,10 +5,10 @@ java:
   devmemoryLimits: "2Gi"
   environment:
     OPAL_REDIS_ENABLED: true
-    OPAL_FRONTEND_URL: https://opal-frontend-staging.staging.apps.hmcts.net
-    OPAL_USER_SERVICE_API_URL: https://opal-user-service.staging.platform.hmcts.net
-    OPAL_FILE_HANDLER_SERVICE_API_URL: https://opal-file-handler-service.staging.platform.hmcts.net
-    OPAL_LEGACY_GATEWAY_URL: https://opal-legacy-db-stub-staging.platform.hmcts.net/opal
+    OPAL_FRONTEND_URL: https://opal-frontend{{ include `opal.envSuffix` . }}-staging.staging.apps.hmcts.net
+    OPAL_USER_SERVICE_API_URL: https://opal-user-service{{ include `opal.envSuffix` . }}.staging.platform.hmcts.net
+    OPAL_FILE_HANDLER_SERVICE_API_URL: https://opal-file-handler-service{{ include `opal.envSuffix` . }}.staging.platform.hmcts.net
+    OPAL_LEGACY_GATEWAY_URL: https://opal-legacy-db-stub{{ include `opal.envSuffix` . }}-staging.platform.hmcts.net/opal
     SERVICEBUS_FULLY_QUALIFIED_NAMESPACE: opal-servicebus-stg.servicebus.windows.net
     TESTING_SUPPORT_ENDPOINTS_ENABLED: true
     OPAL_SFTP_INBOUND_CREATE_SUB_LOCATIONS: true
