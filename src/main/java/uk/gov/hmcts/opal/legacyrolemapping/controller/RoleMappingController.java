@@ -43,7 +43,7 @@ public class RoleMappingController {
         }
 
         if (!SecurityUtil.getOpalJwtAuthenticationTokenForCurrentUser()
-            .hasPermission(FinesPermission.ROLE_MAPPING.getDescription())) {
+            .hasPermission(FinesPermission.ROLE_MAPPING)) {
             throw new PermissionNotAllowedException(FinesPermission.ROLE_MAPPING);
         }
 

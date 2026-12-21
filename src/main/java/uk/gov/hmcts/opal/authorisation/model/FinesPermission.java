@@ -34,7 +34,7 @@ public enum FinesPermission implements PermissionDescriptor {
     MANAGE_ALTERNATE_PAYMENT_REFERENCES(24L, "Manage Alternate Payment References"),
     VIEW_SUSPENSE_ITEMS(25L, "View Suspense Items"),
     MANAGE_SUSPENSE_ITEMS(26L, "Manage Suspense Items"),
-    ROLE_MAPPING(27L, "Role Mapping");
+    ROLE_MAPPING(35L, "Role Mapping");
 
     /**
      * Convenience aggregate used by parts of the service that require both draft account permissions.
