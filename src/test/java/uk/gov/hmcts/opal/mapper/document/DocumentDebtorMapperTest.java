@@ -14,6 +14,10 @@ import uk.gov.hmcts.opal.entity.AliasEntity;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
+import uk.gov.hmcts.opal.testdata.AliasTestData;
+import uk.gov.hmcts.opal.testdata.DebtorDetailTestData;
+import uk.gov.hmcts.opal.testdata.DefendantAccountTestData;
+import uk.gov.hmcts.opal.testdata.PartyTestData;
 
 class DocumentDebtorMapperTest {
 
@@ -26,13 +30,10 @@ class DocumentDebtorMapperTest {
 
     @BeforeEach
     void setUp() {
-        account = DefendantAccountEntity.builder()
-            .defendantAccountId(123L)
+        account = DefendantAccountTestData.builder()
             .build();
-        debtor = PartyEntity.builder()
-            .partyId(456L)
+        debtor = PartyTestData.builder()
             .title("Dr")
-            .forenames("Test")
             .surname("Guardian")
             .birthDate(LocalDate.of(1980, 2, 3))
             .niNumber("ZZ000000Z")
@@ -41,7 +42,6 @@ class DocumentDebtorMapperTest {
             .addressLine3("Debtor 3")
             .addressLine4("Debtor 4")
             .addressLine5("Debtor 5")
-            .postcode("TE1 1ST")
             .homeTelephoneNumber("01632 960001")
             .workTelephoneNumber("01632 960002")
             .mobileTelephoneNumber("07700 900001")
@@ -49,26 +49,14 @@ class DocumentDebtorMapperTest {
             .secondaryEmailAddress("other@example.invalid")
             .aliasEntities(List.of())
             .build();
-        defendant = PartyEntity.builder()
+        defendant = PartyTestData.builder()
             .partyId(789L)
             .title("Mr")
-            .forenames("Test")
             .surname("Defendant")
             .birthDate(LocalDate.of(2010, 4, 5))
             .addressLine1("Must not use defendant address")
             .build();
-        detail = DebtorDetailEntity.builder()
-            .partyId(456L)
-            .employerName("Test Employer")
-            .employerAddressLine1("Employer 1")
-            .employerAddressLine2("Employer 2")
-            .employerAddressLine3("Employer 3")
-            .employerAddressLine4("Employer 4")
-            .employerAddressLine5("Employer 5")
-            .employerPostcode("TE2 2ST")
-            .employeeReference("TEST-EMP")
-            .vehicleMake("Test make")
-            .vehicleRegistration("TEST-REG")
+        detail = DebtorDetailTestData.builder()
             .build();
         pdpl = new PDPLInformation();
     }
@@ -163,7 +151,7 @@ class DocumentDebtorMapperTest {
 
     @Test
     void toDebtor_mapsOrganisationAliasAndLeavesUnusedSlotsEmpty() {
-        debtor.setAliasEntities(List.of(AliasEntity.builder()
+        debtor.setAliasEntities(List.of(AliasTestData.builder()
             .sequenceNumber(2)
             .organisationName("Test Organisation Alias")
             .forenames("Ignored")
@@ -200,9 +188,8 @@ class DocumentDebtorMapperTest {
     }
 
     private AliasEntity alias(Integer sequence, String surname) {
-        return AliasEntity.builder()
+        return AliasTestData.builder()
             .sequenceNumber(sequence)
-            .forenames("Alias")
             .surname(surname)
             .build();
     }

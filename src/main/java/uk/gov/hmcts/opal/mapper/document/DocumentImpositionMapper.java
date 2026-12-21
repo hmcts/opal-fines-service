@@ -11,7 +11,7 @@ import uk.gov.hmcts.opal.documents.model.PDPLInformation;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
-import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
+import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorEntity;
 
 @Mapper(componentModel = "spring", builder = @Builder(disableBuilder = true))
 public interface DocumentImpositionMapper extends DocumentElementMapperSupport {
@@ -53,7 +53,7 @@ public interface DocumentImpositionMapper extends DocumentElementMapperSupport {
             target.setCreditor(toCreditor(creditorAccount.getMinorCreditorParty(), creditorAccount));
             pdplInformation.addMinorCreditorId(creditorAccount.getCreditorAccountId());
         } else {
-            target.setCreditor(toCreditor(creditorAccount.getMajorCreditor(), creditorAccount));
+            target.setCreditor(toCreditor(creditorAccount.getMajorCreditorOpal(), creditorAccount));
         }
     }
 
@@ -67,7 +67,7 @@ public interface DocumentImpositionMapper extends DocumentElementMapperSupport {
     @Mapping(target = "bankSortCode", source = "creditorAccount.bankSortCode")
     @Mapping(target = "bankAccountNumber", source = "creditorAccount.bankAccountNumber")
     @Mapping(target = "bankAccountReference", source = "creditorAccount.bankAccountReference")
-    Creditor toCreditor(MajorCreditorLegacyEntity majorCreditor, CreditorAccountEntity creditorAccount);
+    Creditor toCreditor(MajorCreditorEntity majorCreditor, CreditorAccountEntity creditorAccount);
 
 
     @Mapping(target = "name", source = "partyEntity.fullName")

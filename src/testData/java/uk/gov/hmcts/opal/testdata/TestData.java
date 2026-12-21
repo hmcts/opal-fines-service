@@ -3,7 +3,7 @@ package uk.gov.hmcts.opal.testdata;
 import java.util.Objects;
 
 /**
- * Controls fixture persistence without requiring a database for object-only tests.
+ * Controls test entity persistence without requiring a database for object-only tests.
  */
 public final class TestData {
 
@@ -24,7 +24,7 @@ public final class TestData {
     }
 
     public <T> T save(T entity) {
-        Objects.requireNonNull(entity, "Fixture entity must not be null");
+        Objects.requireNonNull(entity, "Test entity must not be null");
         return DATABASE_INSERTS_ENABLED ? persistence.save(entity) : entity;
     }
 

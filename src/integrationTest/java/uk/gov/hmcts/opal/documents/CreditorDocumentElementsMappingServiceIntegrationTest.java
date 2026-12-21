@@ -14,8 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.context.jdbc.SqlMergeMode;
+import org.springframework.test.annotation.Rollback;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.documents.model.Account;
@@ -30,7 +29,10 @@ import uk.gov.hmcts.opal.documents.model.PDPLInformation;
 import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
+import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitType;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderAddress;
+import uk.gov.hmcts.opal.testdata.BusinessUnitTestData;
+import uk.gov.hmcts.opal.testdata.CreditorDocumentScenario;
 import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
 import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
 import uk.gov.hmcts.opal.testdata.DocumentTestData;
@@ -38,6 +40,7 @@ import uk.gov.hmcts.opal.testdata.EntityManagerTestDataPersistence;
 import uk.gov.hmcts.opal.testdata.TestData;
 
 @DisplayName("Creditor document elements mapping integration tests")
+@Rollback
 class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractIntegrationTest {
 
     @PersistenceContext
@@ -75,15 +78,19 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     @Nested
     @DisplayName("Header element")
     @Transactional
-    @Sql("classpath:db/insertData/insert_creditor_document_header.sql")
     class HeaderElementTests {
 
         @Test
         @DisplayName("Generate document data containing only the Header element")
         void generateDocumentData_withOnlyHeaderElement_mapsBusinessUnitHeaderOnly() {
-            persistDocumentHeader();
+            TestData data = new TestData(new EntityManagerTestDataPersistence(entityManager));
+            BusinessUnitEntity businessUnit = data.save(BusinessUnitTestData.builder()
+                .businessUnitName("Header Test Unit").businessUnitCode("HDT")
+                .businessUnitType(BusinessUnitType.AREA)
+                .welshLanguage(true).build());
+            persistDocumentHeader(businessUnit);
             DocumentInstanceEntity documentInstance = creditorDocumentInstance(DocumentElement.HEADER)
-                .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 971).build())
+                .businessUnit(businessUnit)
                 .build();
 
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(documentInstance);
@@ -97,16 +104,15 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     @Nested
     @DisplayName("Impositions element")
     @Transactional
-    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
-        "classpath:db/insertData/update_creditor_document_impositions.sql"})
-    @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
     class ImpositionsElementTests {
 
         @Test
         @DisplayName("Generate only Impositions with a major creditor and a referenced offence")
         void generateDocumentData_withOnlyImpositionsElement_mapsMajorCreditorAndReferencedOffence() {
+            CreditorDocumentScenario scenario = persistScenario(false);
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
-                creditorDocumentInstance(DocumentElement.IMPOSITIONS).associatedRecordId(551005L).build());
+                creditorDocumentInstance(DocumentElement.IMPOSITIONS)
+                    .associatedRecordId(scenario.majorImposition().getImpositionId()).build());
 
             assertThat(result.getDocumentData().getImpositions())
                 .containsExactly(expectedMajorCreditorImposition().build());
@@ -116,21 +122,24 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
         @Test
         @DisplayName("Generate only Impositions with a minor creditor and stored offence details")
         void generateDocumentData_withOnlyImpositionsElement_mapsMinorCreditorAndStoredOffence() {
+            CreditorDocumentScenario scenario = persistScenario(false);
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
-                creditorDocumentInstance(DocumentElement.IMPOSITIONS).associatedRecordId(551009L).build());
+                creditorDocumentInstance(DocumentElement.IMPOSITIONS)
+                    .associatedRecordId(scenario.minorImposition().getImpositionId()).build());
 
             assertThat(result.getDocumentData().getImpositions()).containsExactly(expectedMinorCreditorImposition());
             PDPLInformation expectedPdplInformation = new PDPLInformation();
-            expectedPdplInformation.addMinorCreditorId(551007L);
+            expectedPdplInformation.addMinorCreditorId(scenario.minorCreditor().getCreditorAccountId());
             assertOnlyElementPopulated(result, DocumentElement.IMPOSITIONS, expectedPdplInformation);
         }
 
         @Test
-        @Sql("classpath:db/insertData/update_creditor_document_impositions_missing_welsh_titles.sql")
         @DisplayName("Generate Impositions using English titles when Welsh result and linked offence titles are absent")
         void generateDocumentData_withMissingWelshTitles_defaultsToEnglishTitles() {
+            CreditorDocumentScenario scenario = persistScenario(false, true);
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
-                creditorDocumentInstance(DocumentElement.IMPOSITIONS).associatedRecordId(551005L).build());
+                creditorDocumentInstance(DocumentElement.IMPOSITIONS)
+                    .associatedRecordId(scenario.majorImposition().getImpositionId()).build());
 
             assertThat(result.getDocumentData().getImpositions()).containsExactly(expectedMajorCreditorImposition()
                 .type(new LocalisedText("Imposition Graph Result", "Imposition Graph Result"))
@@ -167,28 +176,30 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     @Nested
     @DisplayName("Account element")
     @Transactional
-    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
-        "classpath:db/insertData/update_creditor_document_impositions.sql"})
     class AccountElementTests {
 
-        @ParameterizedTest(name = "Imposition {0} maps creditor account {1}")
+        @ParameterizedTest(name = "Major creditor: {0}, creditor account {1}")
         @CsvSource({
-            "551005, IG551004, -250.00, 25.00, -225.00",
-            "551009, IG551007, -80.00, 30.00, -50.00"
+            "true, IG551004, -250.00, 25.00, -225.00",
+            "false, IG551007, -80.00, 30.00, -50.00"
         })
         @DisplayName("Generate only Account using the associated imposition and creditor business unit")
         void generateDocumentData_withOnlyAccountElement_mapsCreditorAccountOnly(
-            long impositionId, String accountNumber, BigDecimal amountImposed, BigDecimal amountPaid,
+            boolean majorCreditor, String accountNumber, BigDecimal amountImposed, BigDecimal amountPaid,
             BigDecimal balance) {
+            CreditorDocumentScenario scenario = persistScenario(false);
+            long generatedImpositionId = majorCreditor
+                ? scenario.majorImposition().getImpositionId() : scenario.minorImposition().getImpositionId();
             DocumentInstanceEntity documentInstance = creditorDocumentInstance(DocumentElement.ACCOUNT)
-                .associatedRecordId(impositionId)
-                .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 971).build())
+                .associatedRecordId(generatedImpositionId)
+                .businessUnit(scenario.businessUnit())
                 .build();
 
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(documentInstance);
 
             assertThat(result.getDocumentData().getAccount())
-                .isEqualTo(expectedAccount(accountNumber, amountImposed, amountPaid, balance));
+                .isEqualTo(expectedAccount(scenario.businessUnit().getBusinessUnitId(), accountNumber,
+                    amountImposed, amountPaid, balance));
             assertOnlyElementPopulated(result, DocumentElement.ACCOUNT, new PDPLInformation());
         }
     }
@@ -196,42 +207,44 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     @Nested
     @DisplayName("Debtor element")
     @Transactional
-    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
-        "classpath:db/insertData/insert_creditor_document_debtor.sql"})
-    @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
     class DebtorElementTests {
 
         @Test
         @DisplayName("Generate only Debtor when the defendant is the debtor")
         void generateDocumentData_withDefendantAsDebtor_mapsDebtorAndAliases() {
+            CreditorDocumentScenario scenario = persistScenario(false);
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
-                creditorDocumentInstance(DocumentElement.DEBTOR).associatedRecordId(551005L).build());
+                creditorDocumentInstance(DocumentElement.DEBTOR)
+                    .associatedRecordId(scenario.majorImposition().getImpositionId()).build());
 
             assertThat(result.getDocumentData().getDebtor()).isEqualTo(expectedDefendantDebtor().build());
             PDPLInformation expectedPdpl = new PDPLInformation();
-            expectedPdpl.addDefendantAccountId(551002L);
+            expectedPdpl.addDefendantAccountId(scenario.defendantAccount().getDefendantAccountId());
             assertOnlyElementPopulated(result, DocumentElement.DEBTOR, expectedPdpl);
         }
 
         @Test
         @DisplayName("Generate only Debtor when a parent or guardian is the debtor")
         void generateDocumentData_withGuardianAsDebtor_mapsGuardianAndSeparateDefendant() {
+            CreditorDocumentScenario scenario = persistScenario(false);
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
-                creditorDocumentInstance(DocumentElement.DEBTOR).associatedRecordId(551009L).build());
+                creditorDocumentInstance(DocumentElement.DEBTOR)
+                    .associatedRecordId(scenario.minorImposition().getImpositionId()).build());
 
             assertThat(result.getDocumentData().getDebtor()).isEqualTo(expectedGuardianDebtor());
             PDPLInformation expectedPdpl = new PDPLInformation();
-            expectedPdpl.addDefendantAccountId(551008L);
-            expectedPdpl.addParentGuardianPartyId(972003L);
+            expectedPdpl.addDefendantAccountId(scenario.guardianAccount().getDefendantAccountId());
+            expectedPdpl.addParentGuardianPartyId(scenario.guardian().getPartyId());
             assertOnlyElementPopulated(result, DocumentElement.DEBTOR, expectedPdpl);
         }
 
         @Test
-        @Sql("classpath:db/insertData/update_creditor_document_debtor_organisation.sql")
         @DisplayName("Generate only Debtor for an organisation")
         void generateDocumentData_withOrganisationDebtor_mapsOrganisationAndAlias() {
+            CreditorDocumentScenario scenario = persistScenario(true);
             GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(
-                creditorDocumentInstance(DocumentElement.DEBTOR).associatedRecordId(551005L).build());
+                creditorDocumentInstance(DocumentElement.DEBTOR)
+                    .associatedRecordId(scenario.majorImposition().getImpositionId()).build());
 
             assertThat(result.getDocumentData().getDebtor()).isEqualTo(expectedDefendantDebtor()
                 .isOrganisation(true)
@@ -243,7 +256,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
                     .organisationName("Test Debtor Organisation").isDebtor(true).build())
                 .build());
             PDPLInformation expectedPdpl = new PDPLInformation();
-            expectedPdpl.addDefendantAccountId(551002L);
+            expectedPdpl.addDefendantAccountId(scenario.defendantAccount().getDefendantAccountId());
             assertOnlyElementPopulated(result, DocumentElement.DEBTOR, expectedPdpl);
         }
     }
@@ -251,23 +264,20 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     @Nested
     @DisplayName("All elements")
     @Transactional
-    @Sql({"classpath:db/insertData/insert_into_impositions_entity_graph.sql",
-        "classpath:db/insertData/update_creditor_document_impositions.sql",
-        "classpath:db/insertData/insert_creditor_document_debtor.sql",
-        "classpath:db/insertData/insert_creditor_document_header.sql"})
     class AllElementsTests {
 
         @Test
         @DisplayName("Generate all elements with a guardian debtor and minor creditor")
         void generateDocumentData_withAllElements_mapsCompleteDocumentAndCombinesPdpl() {
-            persistDocumentHeader();
+            CreditorDocumentScenario scenario = persistScenario(false);
+            persistDocumentHeader(scenario.businessUnit());
             LocalDateTime generatedAt = LocalDateTime.of(2026, 11, 2, 10, 15, 30);
             LocalDateTime downloadedAt = LocalDateTime.of(2026, 11, 3, 11, 20, 45);
             DocumentInstanceEntity documentInstance = creditorDocumentInstance(
                 DocumentElement.DOCUMENT, DocumentElement.HEADER, DocumentElement.ACCOUNT,
                 DocumentElement.IMPOSITIONS, DocumentElement.DEBTOR)
-                .associatedRecordId(551009L)
-                .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 971).build())
+                .associatedRecordId(scenario.minorImposition().getImpositionId())
+                .businessUnit(scenario.businessUnit())
                 .generatedAt(generatedAt)
                 .downloadedAt(downloadedAt)
                 .build();
@@ -277,23 +287,37 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
             assertThat(result.getDocumentData()).isEqualTo(DocumentData.builder()
                 .document(Document.builder().generatedDate(generatedAt).downloadedDate(downloadedAt).build())
                 .header(expectedHeader())
-                .account(expectedAccount("IG551007", new BigDecimal("-80.00"),
+                .account(expectedAccount(scenario.businessUnit().getBusinessUnitId(),
+                    "IG551007", new BigDecimal("-80.00"),
                     new BigDecimal("30.00"), new BigDecimal("-50.00")))
                 .impositions(List.of(expectedMinorCreditorImposition()))
                 .debtor(expectedGuardianDebtor())
                 .build());
             PDPLInformation expectedPdpl = new PDPLInformation();
-            expectedPdpl.addDefendantAccountId(551008L);
-            expectedPdpl.addParentGuardianPartyId(972003L);
-            expectedPdpl.addMinorCreditorId(551007L);
+            expectedPdpl.addDefendantAccountId(scenario.guardianAccount().getDefendantAccountId());
+            expectedPdpl.addParentGuardianPartyId(scenario.guardian().getPartyId());
+            expectedPdpl.addMinorCreditorId(scenario.minorCreditor().getCreditorAccountId());
             assertThat(result.getPdplInformation()).usingRecursiveComparison().isEqualTo(expectedPdpl);
         }
     }
 
-    private void persistDocumentHeader() {
-        TestData data = new TestData(new EntityManagerTestDataPersistence(entityManager));
+    private CreditorDocumentScenario persistScenario(boolean organisation) {
+        return persistScenario(organisation, false);
+    }
+
+    private CreditorDocumentScenario persistScenario(boolean organisation, boolean missingWelshTitles) {
+        EntityManagerTestDataPersistence persistence = new EntityManagerTestDataPersistence(entityManager);
+        TestData data = new TestData(persistence);
+        CreditorDocumentScenario scenario = CreditorDocumentScenario.create(data, organisation, missingWelshTitles);
+        persistence.flushAndClear();
+        return scenario;
+    }
+
+    private void persistDocumentHeader(BusinessUnitEntity businessUnit) {
+        EntityManagerTestDataPersistence persistence = new EntityManagerTestDataPersistence(entityManager);
+        TestData data = new TestData(persistence);
         data.save(DocumentHeaderTestData.builder()
-            .businessUnitId((short) 971)
+            .businessUnitId(businessUnit.getBusinessUnitId())
             .nameEn("Header Test Unit")
             .nameCy("Uned Prawf Pennawd")
             .addressEn(new DocumentHeaderAddress("English line 1", "English line 2", "English line 3",
@@ -302,8 +326,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
                 "Welsh line 4", "Welsh line 5"))
             .emailAddress("header-test@example.invalid")
             .build());
-        entityManager.flush();
-        entityManager.clear();
+        persistence.flushAndClear();
     }
 
     private Header expectedHeader() {
@@ -415,11 +438,11 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
             .line4(prefix + " line 4").line5(prefix + " line 5").postcode(postcode).build();
     }
 
-    private Account expectedAccount(String accountNumber, BigDecimal amountImposed,
+    private Account expectedAccount(short businessUnitId, String accountNumber, BigDecimal amountImposed,
         BigDecimal amountPaid, BigDecimal balance) {
         return Account.builder()
             .buName("Graph Test Business Unit")
-            .buId((short) 55)
+            .buId(businessUnitId)
             .buCode("GT")
             .number(accountNumber)
             .amountImposed(amountImposed)

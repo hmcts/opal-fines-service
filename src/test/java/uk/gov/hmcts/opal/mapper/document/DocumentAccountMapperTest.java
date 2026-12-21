@@ -8,10 +8,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mapstruct.factory.Mappers;
 import uk.gov.hmcts.opal.documents.model.Account;
-import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
-import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
-import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
+import uk.gov.hmcts.opal.testdata.BusinessUnitTestData;
+import uk.gov.hmcts.opal.testdata.CreditorAccountTestData;
+import uk.gov.hmcts.opal.testdata.DefendantAccountTestData;
+import uk.gov.hmcts.opal.testdata.ImpositionTestData;
 
 class DocumentAccountMapperTest {
 
@@ -19,17 +20,13 @@ class DocumentAccountMapperTest {
 
     @Test
     void toAccount_mapsCreditorAccountAndImpositionAmounts() {
-        ImpositionEntity source = ImpositionEntity.builder()
-            .creditorAccount(CreditorAccountEntity.builder()
+        ImpositionEntity source = ImpositionTestData.builder()
+            .creditorAccount(CreditorAccountTestData.builder()
                 .accountNumber("CR123")
-                .businessUnit(BusinessUnitEntity.builder()
-                    .businessUnitId((short) 55)
-                    .businessUnitName("Creditor unit")
-                    .businessUnitCode("CU")
+                .businessUnit(BusinessUnitTestData.builder()
                     .build())
                 .build())
-            .defendantAccount(DefendantAccountEntity.builder()
-                .accountNumber("DEF456")
+            .defendantAccount(DefendantAccountTestData.builder()
                 .accountBalance(new BigDecimal("999.00"))
                 .accountNote1("Not a creditor note")
                 .build())
@@ -53,7 +50,7 @@ class DocumentAccountMapperTest {
         ", 25.00, 0, 25.00, 25.00", ", , 0, 0, 0"})
     void toAccount_defaultsMissingAmountsToZero(BigDecimal imposed, BigDecimal paid, BigDecimal expectedImposed,
         BigDecimal expectedPaid, BigDecimal balance) {
-        Account mapped = mapper.toAccount(ImpositionEntity.builder()
+        Account mapped = mapper.toAccount(ImpositionTestData.builder()
             .imposedAmount(imposed)
             .paidAmount(paid)
             .build());
@@ -65,17 +62,17 @@ class DocumentAccountMapperTest {
 
     @Test
     void toAccount_handlesMissingCreditorBusinessUnit() {
-        Account mapped = mapper.toAccount(ImpositionEntity.builder()
-            .creditorAccount(CreditorAccountEntity.builder()
+        Account mapped = mapper.toAccount(ImpositionTestData.builder()
+            .creditorAccount(CreditorAccountTestData.builder()
                 .accountNumber("CR123")
                 .build())
             .build());
 
         assertThat(mapped).isEqualTo(Account.builder()
             .number("CR123")
-            .balance(BigDecimal.ZERO)
-            .amountImposed(BigDecimal.ZERO)
-            .amountPaid(BigDecimal.ZERO)
+            .balance(new BigDecimal("-75.00"))
+            .amountImposed(new BigDecimal("-100.00"))
+            .amountPaid(new BigDecimal("25.00"))
             .build());
     }
 

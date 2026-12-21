@@ -37,7 +37,6 @@ import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
-import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderEntity;
@@ -50,9 +49,14 @@ import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
 import uk.gov.hmcts.opal.service.ImpositionService;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DocumentHeaderRepositoryService;
+import uk.gov.hmcts.opal.testdata.BusinessUnitTestData;
+import uk.gov.hmcts.opal.testdata.DebtorDetailTestData;
+import uk.gov.hmcts.opal.testdata.DefendantAccountTestData;
 import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
 import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
 import uk.gov.hmcts.opal.testdata.DocumentTestData;
+import uk.gov.hmcts.opal.testdata.ImpositionTestData;
+import uk.gov.hmcts.opal.testdata.PartyTestData;
 
 @ExtendWith(MockitoExtension.class)
 class CreditorDocumentElementsMappingServiceTest {
@@ -85,22 +89,21 @@ class CreditorDocumentElementsMappingServiceTest {
 
     @BeforeEach
     void setUp() {
-        debtorParty = PartyEntity.builder()
+        debtorParty = PartyTestData.builder()
             .partyId(111L)
             .build();
-        defendantParty = PartyEntity.builder()
+        defendantParty = PartyTestData.builder()
             .partyId(222L)
             .build();
-        defendantAccount = DefendantAccountEntity.builder()
+        defendantAccount = DefendantAccountTestData.builder()
             .defendantAccountId(333L)
             .debtorParty(debtorParty)
             .defendantParty(defendantParty)
             .build();
-        debtorDetail = DebtorDetailEntity.builder()
+        debtorDetail = DebtorDetailTestData.builder()
             .partyId(111L)
             .build();
-        imposition = ImpositionEntity.builder()
-            .impositionId(123L)
+        imposition = ImpositionTestData.builder()
             .defendantAccount(defendantAccount)
             .build();
     }
@@ -305,8 +308,7 @@ class CreditorDocumentElementsMappingServiceTest {
         @Test
         void doesNotReuseFetchedDataAcrossGenerationCalls() {
             DocumentInstanceEntity instance = instance(DocumentElement.ACCOUNT);
-            ImpositionEntity updated = ImpositionEntity.builder()
-                .impositionId(123L)
+            ImpositionEntity updated = ImpositionTestData.builder()
                 .build();
             Account first = Account.builder()
                 .number("First")
@@ -346,8 +348,7 @@ class CreditorDocumentElementsMappingServiceTest {
                 .documentSubject(DocumentSubject.CREDITOR)
                 .documentElements(List.of(elements))
                 .build())
-            .businessUnit(BusinessUnitEntity.builder()
-                .businessUnitId((short) 55)
+            .businessUnit(BusinessUnitTestData.builder()
                 .build())
             .associatedRecordType(AssociatedRecordType.IMPOSITIONS)
             .associatedRecordId(123L)

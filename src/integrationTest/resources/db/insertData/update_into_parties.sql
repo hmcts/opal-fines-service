@@ -99,6 +99,11 @@ DELETE FROM defendant_account_parties
 WHERE defendant_account_id = 20010
   AND association_type = 'Parent/Guardian';
 
+-- The guardian inserted below is the account's only debtor.
+UPDATE defendant_account_parties
+SET debtor = 'N'
+WHERE defendant_account_id = 20010;
+
 INSERT INTO parties (
     party_id, organisation, organisation_name,
     surname, forenames, account_type

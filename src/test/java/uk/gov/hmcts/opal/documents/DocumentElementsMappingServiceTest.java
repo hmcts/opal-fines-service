@@ -13,12 +13,7 @@ import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
-import uk.gov.hmcts.opal.entity.PartyEntity;
-import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
-import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
-import uk.gov.hmcts.opal.entity.offence.OffenceLegacyEntity;
-import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.mapper.document.DocumentAccountMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentDebtorMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentHeaderMapper;
@@ -27,8 +22,13 @@ import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
 import uk.gov.hmcts.opal.service.ImpositionService;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DocumentHeaderRepositoryService;
+import uk.gov.hmcts.opal.testdata.CreditorAccountTestData;
 import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
 import uk.gov.hmcts.opal.testdata.DocumentTestData;
+import uk.gov.hmcts.opal.testdata.ImpositionTestData;
+import uk.gov.hmcts.opal.testdata.OffenceLegacyTestData;
+import uk.gov.hmcts.opal.testdata.PartyTestData;
+import uk.gov.hmcts.opal.testdata.ResultLegacyTestData;
 
 class DocumentElementsMappingServiceTest {
 
@@ -43,15 +43,10 @@ class DocumentElementsMappingServiceTest {
             Mappers.getMapper(DocumentHeaderMapper.class), Mappers.getMapper(DocumentInstanceMapper.class),
             Mappers.getMapper(DocumentImpositionMapper.class), Mappers.getMapper(DocumentDebtorMapper.class),
             Mappers.getMapper(DocumentAccountMapper.class), impositionService));
-        imposition = ImpositionEntity.builder()
-            .imposedDate(LocalDateTime.of(2026, 4, 16, 9, 30, 45))
-            .result(ResultLegacyEntity.builder().resultTitle("English result").build())
-            .offenceCode("STORED")
-            .offenceTitle("Stored offence")
-            .creditorAccount(CreditorAccountEntity.builder()
-                .creditorAccountId(123L)
-                .creditorAccountType(CreditorAccountType.MN)
-                .minorCreditorParty(PartyEntity.builder().organisation(true).organisationName("Test creditor").build())
+        imposition = ImpositionTestData.builder()
+            .result(ResultLegacyTestData.builder().build())
+            .creditorAccount(CreditorAccountTestData.builder()
+                .minorCreditorParty(PartyTestData.organisationBuilder().build())
                 .build())
             .build();
         when(impositionService.getImpositionById(456L)).thenReturn(imposition);
@@ -66,6 +61,8 @@ class DocumentElementsMappingServiceTest {
 
     @Test
     void generateDocumentData_defaultsMissingWelshResultTitleToEnglish() {
+        imposition.getResult().setResultTitleCy(null);
+
         assertThat(generateDocumentData().getDocumentData().getImpositions().getFirst().getType())
             .isEqualTo(new LocalisedText("English result", "English result"));
     }
@@ -73,8 +70,9 @@ class DocumentElementsMappingServiceTest {
     @Test
     void generateDocumentData_defaultsMissingWelshLinkedOffenceTitleToEnglish() {
         imposition.setOffenceId(789L);
-        imposition.setOffence(OffenceLegacyEntity.builder()
-            .offenceId(789L).cjsCode("LINKED").offenceTitle("Linked offence").build());
+        imposition.setOffence(OffenceLegacyTestData.builder()
+            .offenceTitle("Linked offence")
+            .build());
 
         var mapped = generateDocumentData().getDocumentData().getImpositions().getFirst();
 

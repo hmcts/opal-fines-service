@@ -29,7 +29,6 @@ import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
-import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderEntity;
@@ -40,9 +39,14 @@ import uk.gov.hmcts.opal.mapper.document.DocumentImpositionMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DocumentHeaderRepositoryService;
+import uk.gov.hmcts.opal.testdata.BusinessUnitTestData;
+import uk.gov.hmcts.opal.testdata.DebtorDetailTestData;
+import uk.gov.hmcts.opal.testdata.DefendantAccountTestData;
 import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
 import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
 import uk.gov.hmcts.opal.testdata.DocumentTestData;
+import uk.gov.hmcts.opal.testdata.ImpositionTestData;
+import uk.gov.hmcts.opal.testdata.PartyTestData;
 
 @ExtendWith(MockitoExtension.class)
 class AbstractDocumentElementsMappingServiceTest {
@@ -72,22 +76,21 @@ class AbstractDocumentElementsMappingServiceTest {
             .document(DocumentTestData.builder().documentSubject(DocumentSubject.CREDITOR)
                 .documentElements(List.of())
                 .build())
-            .businessUnit(BusinessUnitEntity.builder()
-                .businessUnitId((short) 55)
+            .businessUnit(BusinessUnitTestData.builder()
                 .build())
             .build();
         context = new DocumentContext(instance);
-        debtorParty = PartyEntity.builder()
+        debtorParty = PartyTestData.builder()
             .partyId(111L)
             .build();
-        defendantParty = PartyEntity.builder()
+        defendantParty = PartyTestData.builder()
             .partyId(222L)
             .build();
-        detail = DebtorDetailEntity.builder()
+        detail = DebtorDetailTestData.builder()
             .partyId(111L)
             .build();
         service = new TestMappingService();
-        service.defendantAccount = DefendantAccountEntity.builder()
+        service.defendantAccount = DefendantAccountTestData.builder()
             .defendantAccountId(333L)
             .debtorParty(debtorParty)
             .defendantParty(defendantParty)
@@ -144,8 +147,7 @@ class AbstractDocumentElementsMappingServiceTest {
             final Document document = new Document(LocalDateTime.of(2026, 4, 16, 9, 30), null);
             Account account = new Account();
             final Debtor debtor = new Debtor();
-            ImpositionEntity imposition = ImpositionEntity.builder()
-                .impositionId(123L)
+            ImpositionEntity imposition = ImpositionTestData.builder()
                 .build();
             final DocumentImposition mapped = new DocumentImposition();
             service.account = account;
@@ -225,10 +227,9 @@ class AbstractDocumentElementsMappingServiceTest {
         @Test
         void mapsEveryImpositionInOrderUsingReturnedPdplInstance() {
             select(DocumentElement.IMPOSITIONS);
-            ImpositionEntity first = ImpositionEntity.builder()
-                .impositionId(123L)
+            ImpositionEntity first = ImpositionTestData.builder()
                 .build();
-            ImpositionEntity second = ImpositionEntity.builder()
+            ImpositionEntity second = ImpositionTestData.builder()
                 .impositionId(456L)
                 .build();
             service.impositions = List.of(first, second);
@@ -287,13 +288,13 @@ class AbstractDocumentElementsMappingServiceTest {
         @Test
         void reusesPreloadedContextPartiesAndDetail() {
             select(DocumentElement.DEBTOR);
-            PartyEntity cachedDebtor = PartyEntity.builder()
+            PartyEntity cachedDebtor = PartyTestData.builder()
                 .partyId(555L)
                 .build();
-            PartyEntity cachedDefendant = PartyEntity.builder()
+            PartyEntity cachedDefendant = PartyTestData.builder()
                 .partyId(666L)
                 .build();
-            DebtorDetailEntity cachedDetail = DebtorDetailEntity.builder()
+            DebtorDetailEntity cachedDetail = DebtorDetailTestData.builder()
                 .partyId(555L)
                 .build();
             context.setDebtorPartyEntity(cachedDebtor);

@@ -15,13 +15,15 @@ import uk.gov.hmcts.opal.documents.model.Address;
 import uk.gov.hmcts.opal.documents.model.DocumentImposition;
 import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
-import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
-import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorLegacyEntity;
-import uk.gov.hmcts.opal.entity.offence.OffenceLegacyEntity;
-import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
+import uk.gov.hmcts.opal.testdata.CreditorAccountTestData;
+import uk.gov.hmcts.opal.testdata.ImpositionTestData;
+import uk.gov.hmcts.opal.testdata.MajorCreditorTestData;
+import uk.gov.hmcts.opal.testdata.OffenceLegacyTestData;
+import uk.gov.hmcts.opal.testdata.PartyTestData;
+import uk.gov.hmcts.opal.testdata.ResultLegacyTestData;
 
 class DocumentImpositionMapperTest {
 
@@ -32,36 +34,14 @@ class DocumentImpositionMapperTest {
 
     @BeforeEach
     void setUp() {
-        creditor = CreditorAccountEntity.builder()
-            .creditorAccountId(123L)
-            .creditorAccountType(CreditorAccountType.MN)
-            .minorCreditorParty(PartyEntity.builder()
-                .partyId(456L)
-                .title("Ms")
-                .forenames("Test")
-                .surname("Creditor")
-                .addressLine1("Line 1")
-                .addressLine2("Line 2")
-                .addressLine3("Line 3")
-                .addressLine4("Line 4")
-                .addressLine5("Line 5")
-                .postcode("TE1 1ST")
+        creditor = CreditorAccountTestData.builder()
+            .minorCreditorParty(PartyTestData.builder()
                 .build())
-            .bankSortCode("000000")
-            .bankAccountNumber("00000000")
-            .bankAccountReference("TEST-REF")
             .build();
-        source = ImpositionEntity.builder()
+        source = ImpositionTestData.builder()
             .creditorAccount(creditor)
-            .imposedDate(LocalDateTime.of(2026, 4, 16, 9, 30, 45))
-            .imposedAmount(new BigDecimal("-100.00"))
-            .paidAmount(new BigDecimal("25.00"))
-            .result(ResultLegacyEntity.builder()
-                .resultTitle("English result")
-                .resultTitleCy("Welsh result")
+            .result(ResultLegacyTestData.builder()
                 .build())
-            .offenceCode("STORED")
-            .offenceTitle("Stored offence")
             .build();
         pdpl = new PDPLInformation();
     }
@@ -88,14 +68,7 @@ class DocumentImpositionMapperTest {
     @Test
     void toImposition_mapsMajorCreditorWithoutAddingPersonalData() {
         creditor.setCreditorAccountType(CreditorAccountType.MJ);
-        creditor.setMajorCreditor(MajorCreditorLegacyEntity.builder()
-            .name("Test Major Creditor")
-            .addressLine1("Line 1")
-            .addressLine2("Line 2")
-            .addressLine3("Line 3")
-            .addressLine4("Line 4")
-            .addressLine5("Line 5")
-            .postcode("TE1 1ST")
+        creditor.setMajorCreditorOpal(MajorCreditorTestData.builder()
             .build());
 
         assertThat(mapper.toImposition(source, pdpl).getCreditor()).isEqualTo(expectedCreditor("Test Major Creditor"));
@@ -116,10 +89,7 @@ class DocumentImpositionMapperTest {
     @ValueSource(strings = "Welsh offence")
     void toImposition_usesLinkedOffenceAndDefaultsMissingWelshTitle(String welshTitle) {
         source.setOffenceId(789L);
-        source.setOffence(OffenceLegacyEntity.builder()
-            .offenceId(789L)
-            .cjsCode("LINKED")
-            .offenceTitle("English offence")
+        source.setOffence(OffenceLegacyTestData.builder()
             .offenceTitleCy(welshTitle)
             .build());
 

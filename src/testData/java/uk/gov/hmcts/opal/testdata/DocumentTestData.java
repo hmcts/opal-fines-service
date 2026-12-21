@@ -6,7 +6,7 @@ import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
 
 /**
- * Fresh canonical Document fixtures shared by unit and integration tests.
+ * Builds DocumentEntity test data for unit and integration tests.
  */
 public final class DocumentTestData {
 

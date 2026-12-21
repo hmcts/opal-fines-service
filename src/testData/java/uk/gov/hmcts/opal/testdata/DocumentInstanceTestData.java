@@ -4,7 +4,7 @@ import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 
 /**
- * Fresh canonical DocumentInstance fixtures shared by unit and integration tests.
+ * Builds DocumentInstanceEntity test data for unit and integration tests.
  */
 public final class DocumentInstanceTestData {
 

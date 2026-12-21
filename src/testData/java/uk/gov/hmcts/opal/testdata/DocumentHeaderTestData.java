@@ -3,7 +3,7 @@ package uk.gov.hmcts.opal.testdata;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderEntity;
 
 /**
- * Fresh canonical DocumentHeader fixtures shared by unit and integration tests.
+ * Builds DocumentHeaderEntity test data for unit and integration tests.
  */
 public final class DocumentHeaderTestData {
 
