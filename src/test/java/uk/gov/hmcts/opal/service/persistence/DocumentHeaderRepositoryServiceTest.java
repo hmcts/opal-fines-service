@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderEntity;
 import uk.gov.hmcts.opal.repository.DocumentHeaderRepository;
+import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
 
 @ExtendWith(MockitoExtension.class)
 class DocumentHeaderRepositoryServiceTest {
@@ -26,7 +27,7 @@ class DocumentHeaderRepositoryServiceTest {
     @Test
     void getDocumentHeaderByBusinessUnitId_returnsExistingHeader() {
         short businessUnitId = 55;
-        DocumentHeaderEntity header = DocumentHeaderEntity.builder().businessUnitId(businessUnitId).build();
+        DocumentHeaderEntity header = DocumentHeaderTestData.builder().businessUnitId(businessUnitId).build();
         when(documentHeaderRepository.findById(businessUnitId)).thenReturn(Optional.of(header));
 
         DocumentHeaderEntity result = documentHeaderRepositoryService.getDocumentHeaderByBusinessUnitId(businessUnitId);

@@ -34,7 +34,6 @@ import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DocumentElement;
-import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
@@ -51,6 +50,9 @@ import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
 import uk.gov.hmcts.opal.service.ImpositionService;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DocumentHeaderRepositoryService;
+import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
+import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
+import uk.gov.hmcts.opal.testdata.DocumentTestData;
 
 @ExtendWith(MockitoExtension.class)
 class CreditorDocumentElementsMappingServiceTest {
@@ -176,7 +178,7 @@ class CreditorDocumentElementsMappingServiceTest {
 
         @Test
         void fetchesHeaderForDocumentBusinessUnitWithoutFetchingImposition() {
-            DocumentHeaderEntity entity = new DocumentHeaderEntity();
+            DocumentHeaderEntity entity = DocumentHeaderTestData.builder().build();
             Header header = Header.builder()
                 .unitPostcode("TE1 1ST")
                 .build();
@@ -257,7 +259,7 @@ class CreditorDocumentElementsMappingServiceTest {
         void mapsAllElementsReusingImpositionAndCombiningPdpl() {
             DocumentInstanceEntity instance = instance(DocumentElement.DOCUMENT, DocumentElement.HEADER,
                 DocumentElement.ACCOUNT, DocumentElement.IMPOSITIONS, DocumentElement.DEBTOR);
-            DocumentHeaderEntity headerEntity = new DocumentHeaderEntity();
+            DocumentHeaderEntity headerEntity = DocumentHeaderTestData.builder().build();
             Header header = new Header();
             Account account = new Account();
             Debtor debtor = new Debtor();
@@ -338,9 +340,9 @@ class CreditorDocumentElementsMappingServiceTest {
     }
 
     private DocumentInstanceEntity instance(DocumentElement... elements) {
-        return DocumentInstanceEntity.builder()
+        return DocumentInstanceTestData.builder()
             .documentInstanceId(456L)
-            .document(DocumentEntity.builder()
+            .document(DocumentTestData.builder()
                 .documentSubject(DocumentSubject.CREDITOR)
                 .documentElements(List.of(elements))
                 .build())

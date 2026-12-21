@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import uk.gov.hmcts.opal.documents.model.Document;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
 
 class DocumentInstanceMapperTest {
 
@@ -16,7 +17,7 @@ class DocumentInstanceMapperTest {
     void toDocument_mapsGeneratedAndDownloadedTimesWithoutUsingRequestedTime() {
         LocalDateTime generated = LocalDateTime.of(2026, 4, 16, 9, 30, 45, 123456000);
         LocalDateTime downloaded = generated.plusDays(1);
-        DocumentInstanceEntity source = DocumentInstanceEntity.builder()
+        DocumentInstanceEntity source = DocumentInstanceTestData.builder()
             .requestedAt(generated.minusDays(1))
             .generatedAt(generated)
             .downloadedAt(downloaded)
@@ -29,7 +30,7 @@ class DocumentInstanceMapperTest {
     void toDocument_preservesMissingDownloadedTime() {
         LocalDateTime generated = LocalDateTime.of(2026, 4, 16, 9, 30);
 
-        assertThat(mapper.toDocument(DocumentInstanceEntity.builder()
+        assertThat(mapper.toDocument(DocumentInstanceTestData.builder()
             .generatedAt(generated)
             .build()))
             .isEqualTo(new Document(generated, null));
@@ -37,7 +38,7 @@ class DocumentInstanceMapperTest {
 
     @Test
     void toDocument_doesNotSubstituteRequestedTimeForMissingGeneratedTime() {
-        assertThat(mapper.toDocument(DocumentInstanceEntity.builder()
+        assertThat(mapper.toDocument(DocumentInstanceTestData.builder()
             .requestedAt(LocalDateTime.MIN)
             .build()))
             .isEqualTo(new Document(null, null));

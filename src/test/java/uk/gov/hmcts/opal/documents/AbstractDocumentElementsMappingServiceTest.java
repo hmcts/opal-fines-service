@@ -26,7 +26,6 @@ import uk.gov.hmcts.opal.documents.model.DocumentImposition;
 import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
 import uk.gov.hmcts.opal.entity.DocumentElement;
-import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
@@ -41,6 +40,9 @@ import uk.gov.hmcts.opal.mapper.document.DocumentImpositionMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DocumentHeaderRepositoryService;
+import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
+import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
+import uk.gov.hmcts.opal.testdata.DocumentTestData;
 
 @ExtendWith(MockitoExtension.class)
 class AbstractDocumentElementsMappingServiceTest {
@@ -66,8 +68,8 @@ class AbstractDocumentElementsMappingServiceTest {
 
     @BeforeEach
     void setUp() {
-        DocumentInstanceEntity instance = DocumentInstanceEntity.builder()
-            .document(DocumentEntity.builder().documentSubject(DocumentSubject.CREDITOR)
+        DocumentInstanceEntity instance = DocumentInstanceTestData.builder()
+            .document(DocumentTestData.builder().documentSubject(DocumentSubject.CREDITOR)
                 .documentElements(List.of())
                 .build())
             .businessUnit(BusinessUnitEntity.builder()
@@ -138,7 +140,7 @@ class AbstractDocumentElementsMappingServiceTest {
             select(DocumentElement.HEADER, DocumentElement.DOCUMENT, DocumentElement.ACCOUNT,
                 DocumentElement.IMPOSITIONS, DocumentElement.DEBTOR);
             final Header header = new Header();
-            DocumentHeaderEntity headerEntity = new DocumentHeaderEntity();
+            DocumentHeaderEntity headerEntity = DocumentHeaderTestData.builder().build();
             final Document document = new Document(LocalDateTime.of(2026, 4, 16, 9, 30), null);
             Account account = new Account();
             final Debtor debtor = new Debtor();
@@ -186,7 +188,7 @@ class AbstractDocumentElementsMappingServiceTest {
         @Test
         void fetchesHeaderUsingContextBusinessUnit() {
             select(DocumentElement.HEADER);
-            DocumentHeaderEntity entity = new DocumentHeaderEntity();
+            DocumentHeaderEntity entity = DocumentHeaderTestData.builder().build();
             Header header = new Header();
             when(headerRepositoryService.getDocumentHeaderByBusinessUnitId((short) 55)).thenReturn(entity);
             when(headerMapper.toHeader(entity)).thenReturn(header);

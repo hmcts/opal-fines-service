@@ -2,6 +2,8 @@ package uk.gov.hmcts.opal.documents;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,15 +27,21 @@ import uk.gov.hmcts.opal.documents.model.DocumentImposition;
 import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
-import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DocumentElement;
-import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
-import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
+import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderAddress;
+import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
+import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
+import uk.gov.hmcts.opal.testdata.DocumentTestData;
+import uk.gov.hmcts.opal.testdata.EntityManagerTestDataPersistence;
+import uk.gov.hmcts.opal.testdata.TestData;
 
 @DisplayName("Creditor document elements mapping integration tests")
 class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractIntegrationTest {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private DocumentElementsMappingService documentElementsMappingService;
@@ -73,6 +81,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
         @Test
         @DisplayName("Generate document data containing only the Header element")
         void generateDocumentData_withOnlyHeaderElement_mapsBusinessUnitHeaderOnly() {
+            persistDocumentHeader();
             DocumentInstanceEntity documentInstance = creditorDocumentInstance(DocumentElement.HEADER)
                 .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 971).build())
                 .build();
@@ -251,6 +260,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
         @Test
         @DisplayName("Generate all elements with a guardian debtor and minor creditor")
         void generateDocumentData_withAllElements_mapsCompleteDocumentAndCombinesPdpl() {
+            persistDocumentHeader();
             LocalDateTime generatedAt = LocalDateTime.of(2026, 11, 2, 10, 15, 30);
             LocalDateTime downloadedAt = LocalDateTime.of(2026, 11, 3, 11, 20, 45);
             DocumentInstanceEntity documentInstance = creditorDocumentInstance(
@@ -278,6 +288,22 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
             expectedPdpl.addMinorCreditorId(551007L);
             assertThat(result.getPdplInformation()).usingRecursiveComparison().isEqualTo(expectedPdpl);
         }
+    }
+
+    private void persistDocumentHeader() {
+        TestData data = new TestData(new EntityManagerTestDataPersistence(entityManager));
+        data.save(DocumentHeaderTestData.builder()
+            .businessUnitId((short) 971)
+            .nameEn("Header Test Unit")
+            .nameCy("Uned Prawf Pennawd")
+            .addressEn(new DocumentHeaderAddress("English line 1", "English line 2", "English line 3",
+                "English line 4", "English line 5"))
+            .addressCy(new DocumentHeaderAddress("Welsh line 1", "Welsh line 2", "Welsh line 3",
+                "Welsh line 4", "Welsh line 5"))
+            .emailAddress("header-test@example.invalid")
+            .build());
+        entityManager.flush();
+        entityManager.clear();
     }
 
     private Header expectedHeader() {
@@ -403,12 +429,11 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     }
 
     private DocumentInstanceEntity.DocumentInstanceEntityBuilder creditorDocumentInstance(DocumentElement... elements) {
-        return DocumentInstanceEntity.builder()
-            .document(DocumentEntity.builder()
-                .documentSubject(DocumentSubject.CREDITOR)
+        return DocumentInstanceTestData.builder()
+            .associatedRecordId(null)
+            .document(DocumentTestData.builder()
                 .documentElements(List.of(elements))
-                .build())
-            .associatedRecordType(AssociatedRecordType.IMPOSITIONS);
+                .build());
     }
 
     private void assertOnlyElementPopulated(GeneratedDocumentData result, DocumentElement element,

@@ -11,18 +11,20 @@ import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
+import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
+import uk.gov.hmcts.opal.testdata.DocumentTestData;
 
 class DocumentContextTest {
 
     @Test
     void constructor_initialisesContextFromDocumentInstance() {
-        DocumentEntity document = DocumentEntity.builder()
+        DocumentEntity document = DocumentTestData.builder()
             .documentElements(List.of(DocumentElement.DOCUMENT))
             .build();
         BusinessUnitEntity businessUnit = BusinessUnitEntity.builder()
             .businessUnitId((short) 55)
             .build();
-        DocumentInstanceEntity instance = DocumentInstanceEntity.builder()
+        DocumentInstanceEntity instance = DocumentInstanceTestData.builder()
             .document(document)
             .businessUnit(businessUnit)
             .build();
@@ -95,8 +97,8 @@ class DocumentContextTest {
     }
 
     private DocumentContext contextWithElements(DocumentElement... elements) {
-        return new DocumentContext(DocumentInstanceEntity.builder()
-            .document(DocumentEntity.builder()
+        return new DocumentContext(DocumentInstanceTestData.builder()
+            .document(DocumentTestData.builder()
                 .documentElements(List.of(elements))
                 .build())
             .build());

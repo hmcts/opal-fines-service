@@ -12,8 +12,6 @@ import org.mapstruct.factory.Mappers;
 import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DocumentElement;
-import uk.gov.hmcts.opal.entity.DocumentEntity;
-import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
@@ -29,6 +27,8 @@ import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
 import uk.gov.hmcts.opal.service.ImpositionService;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DocumentHeaderRepositoryService;
+import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
+import uk.gov.hmcts.opal.testdata.DocumentTestData;
 
 class DocumentElementsMappingServiceTest {
 
@@ -91,8 +91,8 @@ class DocumentElementsMappingServiceTest {
     }
 
     private GeneratedDocumentData generateDocumentData() {
-        return service.generateDocumentData(DocumentInstanceEntity.builder()
-            .document(DocumentEntity.builder()
+        return service.generateDocumentData(DocumentInstanceTestData.builder()
+            .document(DocumentTestData.builder()
                 .documentSubject(DocumentSubject.CREDITOR).documentElements(List.of(DocumentElement.IMPOSITIONS))
                 .build())
             .associatedRecordType(AssociatedRecordType.IMPOSITIONS)

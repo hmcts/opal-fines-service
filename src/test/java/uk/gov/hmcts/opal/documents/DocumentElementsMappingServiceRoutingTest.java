@@ -18,9 +18,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.common.exceptions.bespoke.BusinessRuleViolationException;
 import uk.gov.hmcts.opal.documents.model.DocumentData;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
-import uk.gov.hmcts.opal.entity.DocumentEntity;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
+import uk.gov.hmcts.opal.testdata.DocumentInstanceTestData;
+import uk.gov.hmcts.opal.testdata.DocumentTestData;
 
 @ExtendWith(MockitoExtension.class)
 class DocumentElementsMappingServiceRoutingTest {
@@ -73,8 +74,8 @@ class DocumentElementsMappingServiceRoutingTest {
     }
 
     private DocumentInstanceEntity documentInstance(DocumentSubject subject) {
-        return DocumentInstanceEntity.builder()
-            .document(DocumentEntity.builder()
+        return DocumentInstanceTestData.builder()
+            .document(DocumentTestData.builder()
                 .documentSubject(subject)
                 .build())
             .build();

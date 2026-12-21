@@ -8,6 +8,7 @@ import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderAddress;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderEntity;
+import uk.gov.hmcts.opal.testdata.DocumentHeaderTestData;
 
 class DocumentHeaderMapperTest {
 
@@ -15,15 +16,9 @@ class DocumentHeaderMapperTest {
 
     @Test
     void toHeader_mapsBothLanguagesAndContactDetails() {
-        DocumentHeaderEntity source = DocumentHeaderEntity.builder()
-            .nameEn("English unit")
-            .nameCy("Welsh unit")
+        DocumentHeaderEntity source = DocumentHeaderTestData.builder()
             .addressEn(new DocumentHeaderAddress("EN 1", "EN 2", "EN 3", "EN 4", "EN 5"))
             .addressCy(new DocumentHeaderAddress("CY 1", "CY 2", "CY 3", "CY 4", "CY 5"))
-            .postcode("TE1 1ST")
-            .telephone1("01632 960001")
-            .telephone2("01632 960002")
-            .emailAddress("unit@example.invalid")
             .build();
 
         assertThat(mapper.toHeader(source)).isEqualTo(Header.builder()
@@ -42,8 +37,9 @@ class DocumentHeaderMapperTest {
 
     @Test
     void toHeader_handlesMissingWelshAddressAndOptionalEnglishLines() {
-        Header mapped = mapper.toHeader(DocumentHeaderEntity.builder()
+        Header mapped = mapper.toHeader(DocumentHeaderTestData.builder()
             .nameEn("English unit")
+            .nameCy(null)
             .addressEn(new DocumentHeaderAddress("EN 1", null, null, null, null))
             .build());
 
@@ -57,7 +53,7 @@ class DocumentHeaderMapperTest {
 
     @Test
     void toHeader_handlesMissingEnglishAddress() {
-        Header mapped = mapper.toHeader(DocumentHeaderEntity.builder()
+        Header mapped = mapper.toHeader(DocumentHeaderTestData.builder()
             .addressCy(new DocumentHeaderAddress("CY 1", null, null, null, null))
             .build());
 

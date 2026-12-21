@@ -226,6 +226,12 @@ sourceSets {
     }
   }
 
+  testData {
+    java.srcDir file('src/testData/java')
+    compileClasspath += sourceSets.main.output
+    runtimeClasspath += sourceSets.main.output
+  }
+
   integrationTestSupport {
     java.srcDir file('src/integrationTestSupport/java')
   }
@@ -257,12 +263,16 @@ sourceSets {
       runtimeClasspath += main.output
       srcDir file('src/integrationTest/java')
     }
+    compileClasspath += testData.output
+    runtimeClasspath += testData.output
     compileClasspath += integrationTestSupport.output
     resources.srcDir file('src/integrationTest/resources')
     runtimeClasspath += integrationTestSupport.output
   }
 
   test {
+    compileClasspath += testData.output
+    runtimeClasspath += testData.output
     compileClasspath += integrationTestSupport.output
     runtimeClasspath += integrationTestSupport.output
   }
@@ -285,6 +295,11 @@ configurations {
 
   integrationTestImplementation.extendsFrom testImplementation
   integrationTestRuntimeOnly.extendsFrom runtimeOnly
+
+  testDataImplementation.extendsFrom implementation
+  testDataCompileOnly.extendsFrom compileOnly
+  testDataAnnotationProcessor.extendsFrom annotationProcessor
+  testDataRuntimeOnly.extendsFrom runtimeOnly
 
   integrationTestSupportImplementation.extendsFrom testImplementation
   integrationTestSupportRuntimeOnly.extendsFrom testRuntimeOnly
@@ -451,6 +466,9 @@ gradle.taskGraph.whenReady { graph ->
 
 tasks.withType(Test).configureEach {
   useJUnitPlatform()
+  systemProperty 'testData.databaseInsertsEnabled',
+          providers.gradleProperty('testData.databaseInsertsEnabled')
+                  .orElse(name.startsWith('integration') ? 'true' : 'false').get()
 
   doFirst {
     if (!extendedTests.get() && filter.commandLineIncludePatterns.empty) {
@@ -1632,6 +1650,7 @@ tasks.register('migratePostgresDatabase', FlywayMigrateTask) {
 tasks.register('runAllStyleChecks') {
   dependsOn 'checkstyleMain'
   dependsOn 'checkstyleTest'
+  dependsOn 'checkstyleTestData'
   dependsOn 'checkstyleIntegrationTest'
   dependsOn 'checkstyleFunctionalTest'
   dependsOn 'checkstyleOpenapi'
