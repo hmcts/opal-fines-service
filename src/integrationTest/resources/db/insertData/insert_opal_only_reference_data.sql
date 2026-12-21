@@ -23,9 +23,9 @@ INSERT INTO major_creditors (
 );
 
 INSERT INTO offences (
-    offence_id, cjs_code, offence_title
+    cjs_code, offence_title, date_used_from
 ) VALUES (
-    59000000000004, 'OPALONLY', 'OPAL_ONLY Offence'
+    'OPALONLY', 'OPAL_ONLY Offence', DATE '2000-01-01'
 );
 
 INSERT INTO prisons (

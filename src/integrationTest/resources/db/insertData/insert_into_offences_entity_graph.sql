@@ -29,7 +29,3 @@ offence_oas,offence_oas_cy,date_used_from,date_used_to
 VALUES
 (990001,951,'GRAPH01','Offence Graph Test',NULL,
 'Contrary to the Offence graph test provision.',NULL,to_date('2024-01-01','yyyy-mm-dd'),NULL);
-
-INSERT INTO offences
-SELECT * FROM offences_legacy WHERE offence_id = 990001
-ON CONFLICT (offence_id) DO NOTHING;

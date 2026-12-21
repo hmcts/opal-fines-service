@@ -3,7 +3,7 @@
 *
 * MODULE      : insert_into_offences.sql
 *
-* DESCRIPTION : Insert rows of data into OFFENCES table for the Integration Tests
+* DESCRIPTION : Insert a row into OFFENCES_LEGACY for controller integration tests
 *
 * VERSION HISTORY:
 *
@@ -26,7 +26,3 @@ VALUES
 , 'Contrary to regulations 32(a) & 34(3) of the Animals and Animal Products (Import and Export) (England) Regulations 2006.', NULL
 , to_date('2006-10-30','yyyy-mm-dd'), to_date('2024-11-24','yyyy-mm-dd')
 );
-
-INSERT INTO offences
-SELECT * FROM offences_legacy WHERE offence_id = 1
-ON CONFLICT (offence_id) DO NOTHING;

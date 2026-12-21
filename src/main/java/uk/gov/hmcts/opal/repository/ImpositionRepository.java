@@ -62,7 +62,7 @@ public interface ImpositionRepository extends JpaRepository<ImpositionEntity, Lo
             imposition.imposedDate,
             imposition.imposedAmount,
             imposition.paidAmount,
-            imposition.offenceId,
+            offence.offenceId,
             imposition.offenceCode,
             imposition.offenceTitle,
             offence.cjsCode,
@@ -77,7 +77,9 @@ public interface ImpositionRepository extends JpaRepository<ImpositionEntity, Lo
         JOIN ResultOpalEntity result ON result.resultId = imposition.resultId
         LEFT JOIN creditorAccount.majorCreditor majorCreditor
         LEFT JOIN PartyEntity minorCreditor ON minorCreditor.partyId = creditorAccount.minorCreditorPartyId
-        LEFT JOIN OffenceLegacyEntity offence ON offence.offenceId = imposition.offenceId
+        LEFT JOIN OffenceLegacyEntity offence ON offence.cjsCode = imposition.cjsCode
+            AND (offence.businessUnitId IS NULL
+                OR offence.businessUnitId = defendantAccount.businessUnit.businessUnitId)
         LEFT JOIN imposition.imposingCourt imposingCourt
         WHERE imposition.defendantAccountId = :defendantAccountId
         ORDER BY imposition.postedDate, imposition.impositionId

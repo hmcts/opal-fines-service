@@ -91,9 +91,14 @@ VALUES
     NULL, DATE '2025-01-01', NULL
     );
 
-INSERT INTO offences
-SELECT * FROM offences_legacy WHERE offence_id = 5510
-ON CONFLICT (offence_id) DO NOTHING;
+INSERT INTO offences (
+    cjs_code, offence_title, offence_title_cy, date_used_to,
+    offence_oas, offence_oas_cy, date_used_from
+)
+SELECT cjs_code, offence_title, offence_title_cy, date_used_to,
+       offence_oas, offence_oas_cy, date_used_from
+FROM offences_legacy WHERE offence_id = 5510
+ON CONFLICT (cjs_code) DO NOTHING;
 
 INSERT INTO major_creditors_legacy (
     major_creditor_id, business_unit_id, major_creditor_code, name, address_line_1, address_line_2,
@@ -165,17 +170,17 @@ VALUES
 
 INSERT INTO impositions (
     imposition_id, defendant_account_id, posted_date, posted_by, posted_by_name, original_posted_date,
-    result_id, imposing_court_id, imposed_date, imposed_amount, paid_amount, offence_id,
+    result_id, imposing_court_id, imposed_date, imposed_amount, paid_amount, cjs_code,
     creditor_account_id, unit_fine_adjusted, unit_fine_units, completed
     )
 VALUES
     (
     551005, 551002, TIMESTAMP '2026-04-17 10:00:00', '99999999A', 'Graph User',
     NULL, 'IGR001', 551001, TIMESTAMP '2026-04-16 09:30:00', 250.00,
-    25.00, 5510, 551004, FALSE, 3, FALSE
+    25.00, 'IG5510', 551004, FALSE, 3, FALSE
     ),
     (
     551009, 551008, TIMESTAMP '2026-04-17 11:00:00', '99999999B', 'Minor Graph User',
     NULL, 'IGR001', NULL, TIMESTAMP '2026-04-16 10:30:00', 80.00,
-    30.00, 5510, 551007, FALSE, 1, FALSE
+    30.00, 'IG5510', 551007, FALSE, 1, FALSE
     );

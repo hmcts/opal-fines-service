@@ -181,7 +181,7 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             "Permission, 403",
             "Not found, 404",
             "Stale version, 409",
-            "Missing version, 400",
+            "Missing If-Match header, 400",
             "Party mismatch, 400"
         })
         @JiraStory("PO-10765")
@@ -196,7 +196,7 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
                 case "Permission" -> userStateStub.setupWithNoPermissions();
                 case "Not found" -> accountId = 999999L;
                 case "Stale version" -> version++;
-                case "Missing version" -> version = null;
+                case "Missing If-Match header" -> version = null;
                 case "Party mismatch" -> request.getPartyDetails().setPartyId("99007");
                 default -> throw new IllegalArgumentException("Unknown scenario: " + scenario);
             }

@@ -82,6 +82,7 @@ VALUES (
       "offences": [
         {
           "offence_id": 33369,
+          "cjs_code": "HY35014",
           "date_of_sentence": "2023-02-15",
           "imposing_court_id": 770000000021,
           "impositions": [
