@@ -47,7 +47,7 @@ Feature: Update Auto Enforcement Config
   Scenario: E2E.03 – Reject an enforcement account type update with a mismatched version
     When I update enforcement account type "AH" using an outdated version
     Then the request is rejected with status 409
-    And enforcement account type "COLL" should remain unchanged
+    And enforcement account type "AH" should remain unchanged
 
   @JIRA-STORY:PO-2435 @JIRA-EPIC:PO-2433 @JIRA-TEST-KEY:PO-9530
   Scenario: E2E.04 – Reject an update for an enforcement account type that does not exist

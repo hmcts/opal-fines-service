@@ -41,6 +41,18 @@ paths:
             application/json+problem:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "404":
+          description: Report not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "406":
+          description: Not acceptable
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
         "500":
           description: Internal server error
           content:
@@ -89,6 +101,18 @@ paths:
           description: Forbidden
           content:
             application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "404":
+          description: Report definition not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "422":
+          description: Report parameters cannot be processed
+          content:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "500":
@@ -160,6 +184,18 @@ paths:
             application/json+problem:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "404":
+          description: Report definition not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "406":
+          description: Invalid query parameter or unsupported response media type
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
         "500":
           description: Internal server error
           content:
@@ -194,9 +230,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/report_instance'
         "400":
-          description: Bad request
+          description: Bad request, including a malformed report instance ID
           content:
-            application/json+problem:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "401":
@@ -209,6 +245,18 @@ paths:
           description: Forbidden
           content:
             application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "404":
+          description: Report instance not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "406":
+          description: Requested response media type is not supported
+          content:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "500":
@@ -254,9 +302,9 @@ paths:
                 type: string
                 format: binary
         "400":
-          description: Bad request
+          description: Bad request, including a malformed report instance ID
           content:
-            application/json+problem:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "401":
@@ -271,10 +319,28 @@ paths:
             application/json+problem:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
-        "500":
-          description: Internal server error
+        "404":
+          description: Report instance not found or no stored content location is recorded
           content:
-            application/json+problem:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "406":
+          description: Requested response media type is not supported
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "422":
+          description: Requested report content type is not supported
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        "500":
+          description: Internal server error, including when the referenced stored report file is missing
+          content:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "503":

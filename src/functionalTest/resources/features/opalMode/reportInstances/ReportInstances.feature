@@ -51,7 +51,23 @@ Feature: Report Instances
     Then the request is rejected with status 422
     And latest report instance create error response matches the standard problem detail contract for status 422
 
-#    GET :/reports-instances/{id} Test scenarios
+  # GET /report-instances list scenarios
+
+  @ReportInstanceListErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Listing report instances for an unknown report definition returns 404
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I list report instances with report_id "report-id-that-does-not-exist" and Accept "application/json"
+    Then the request is rejected with status 404
+    And the report instance list response is a problem of type "entity-not-found"
+
+  @ReportInstanceListErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Listing report instances with an unsupported Accept header returns 406
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I list report instances with report_id "cash_till" and Accept "application/xml"
+    Then the request is rejected with status 406
+    And the report instance list response is a problem of type "not-acceptable"
+
+  # GET /report-instances/{id} scenarios
 
   @JIRA-STORY:PO-2254 @JIRA-EPIC:PO-2248 @JIRA-TEST-KEY:PO-8295
   Scenario: Get report instance returns complete instance details
@@ -92,6 +108,13 @@ Feature: Report Instances
     Then the request is rejected as not found
     And the latest get report instance error response matches the standard problem detail contract for status 404
 
+  @ReportInstanceMalformedId @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Getting report instance details with a malformed ID returns 400
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I request report instance details for path id "NOT_A_NUMBER"
+    Then the request is rejected with status 400
+    And the report instance response identifies an invalid path id
+
    #    GET :/report-instances/{id}/content Test scenarios
 
   @JIRA-STORY:PO-2253 @JIRA-EPIC:PO-2248 @JIRA-TEST-KEY:PO-9556
@@ -100,6 +123,20 @@ Feature: Report Instances
     When I request report instance content with id -1
     Then the request is rejected as not found
     And the latest get report instance content error response matches the standard problem detail contract for status 404
+
+  @ReportInstanceContentMalformedId @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Getting report instance content with a malformed ID returns 400
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I request report instance content for path id "NOT_A_NUMBER" with Accept "application/json"
+    Then the request is rejected with status 400
+    And the report instance response identifies an invalid path id
+
+  @ReportInstanceContentNotAcceptable @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Getting report instance content with an unsupported Accept header returns 406
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I request report instance content for path id "1" with Accept "text/plain"
+    Then the request is rejected with status 406
+    And the report instance content response is a not acceptable problem
 
   @JIRA-STORY:PO-2253 @JIRA-EPIC:PO-2248 @JIRA-TEST-KEY:PO-9557
   Scenario: Get report instance content without a token is rejected by the security layer
