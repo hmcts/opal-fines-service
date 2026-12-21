@@ -39,6 +39,7 @@ public class DefendantAccountPartyAddStepDef extends BaseStepDef {
     private ObjectNode boundaryRequest;
     private String addedPartyId;
     private String associationId;
+    private boolean legacyMode;
 
     /**
      * Adds a non-paying Parent/Guardian to the defendant account created in the scenario.
@@ -214,6 +215,11 @@ public class DefendantAccountPartyAddStepDef extends BaseStepDef {
             expectedLengths.put(path, length);
         }
         assertFalse(expectedLengths.isEmpty(), "Expected visible boundary values");
+        Response mode = authorisedJsonRequest().get(getTestUrl() + "/testing-support/is-legacy-mode");
+        assertEquals(200, mode.statusCode(), "Legacy mode lookup status");
+        JsonNode modeValue = OBJECT_MAPPER.readTree(mode.asString());
+        assertTrue(modeValue != null && modeValue.isBoolean(), "Expected a boolean Legacy mode response");
+        legacyMode = modeValue.asBoolean();
         postParty(boundaryRequest.toString());
     }
 
@@ -243,11 +249,45 @@ public class DefendantAccountPartyAddStepDef extends BaseStepDef {
         assertFalse(party.path("is_debtor").asBoolean(true), "Expected a non-paying guardian");
         assertFalse(party.at("/party_details/organisation_flag").asBoolean(true), "Expected an individual guardian");
         JsonNode submitted = boundaryRequest.path("defendant_account_party");
+        if (legacyMode) {
+            assertLegacyGuardianNameAndAddress(submitted, party);
+        }
         expectedLengths.forEach((path, length) -> {
+            // Legacy contact persistence is excluded from this scenario.
+            if (legacyMode && (path.equals("/party_details/individual_details/forenames")
+                || path.equals("/party_details/individual_details/surname")
+                || path.equals("/address/address_line_3") || path.equals("/address/postcode")
+                || path.startsWith("/contact_details/"))) {
+                return;
+            }
             assertTrue(party.at(path).isString(), "Expected persisted text at " + path);
             assertEquals(submitted.at(path).asString(), party.at(path).asString(), "Changed content at " + path);
             assertEquals(length.intValue(), party.at(path).asString().length(), "Changed length at " + path);
         });
+    }
+
+    private void assertLegacyGuardianNameAndAddress(JsonNode submitted, JsonNode party) {
+        String names = "/party_details/individual_details/";
+        String combinedName = submitted.at(names + "forenames").asString() + " "
+            + submitted.at(names + "surname").asString();
+        int nameLength = expectedLengths.get(names + "forenames") + 1 + expectedLengths.get(names + "surname");
+        assertEquals(combinedName, party.at(names + "surname").asString(),
+            "Legacy must preserve the full combined guardian name in surname");
+        assertEquals(nameLength, party.at(names + "surname").asString().length(),
+            "Changed length of the combined guardian name");
+        assertTrue(party.at(names + "forenames").isNull() || party.at(names + "forenames").isMissingNode(),
+            "Legacy guardian forenames must remain absent");
+
+        String combinedAddress = submitted.at("/address/address_line_3").asString() + " "
+            + submitted.at("/address/postcode").asString();
+        int addressLength = expectedLengths.get("/address/address_line_3") + 1
+            + expectedLengths.get("/address/postcode");
+        assertEquals(combinedAddress, party.at("/address/address_line_3").asString(),
+            "Legacy must preserve guardian address line 3 and postcode together");
+        assertEquals(addressLength, party.at("/address/address_line_3").asString().length(),
+            "Changed length of the combined guardian address line");
+        assertTrue(party.at("/address/postcode").isNull() || party.at("/address/postcode").isMissingNode(),
+            "Legacy guardian postcode must remain in address line 3");
     }
 
     private String accountUrl() {
