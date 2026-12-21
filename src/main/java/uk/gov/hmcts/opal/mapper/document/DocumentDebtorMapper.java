@@ -57,8 +57,8 @@ public interface DocumentDebtorMapper extends DocumentElementMapperSupport {
     @Mapping(target = "defendant.name.surname", source = "defendantPartyEntity.surname")
     @Mapping(target = "defendant.organisationName", source = "defendantPartyEntity.organisationName")
     @Mapping(target = "defendant.birthDate", source = "defendantPartyEntity.birthDate")
+    //Populated in @AfterMapping
     @Mapping(target = "defendant.debtor", ignore = true)
-        //Populated in @AfterMapping
     Debtor toDebtor(
         DefendantAccountEntity defendantAccountEntity,
         PartyEntity debtorPartyEntity,
