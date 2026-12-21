@@ -13,6 +13,7 @@ import jakarta.jms.JMSException;
 import jakarta.jms.MessageProducer;
 import jakarta.jms.Queue;
 import jakarta.jms.Session;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,8 @@ import org.springframework.jms.core.JmsTemplate;
 import org.springframework.jms.core.SessionCallback;
 import tools.jackson.databind.ObjectMapper;
 import uk.gov.hmcts.opal.config.AcknowledgementsServiceBusProperties;
+import uk.gov.hmcts.opal.exception.AcknowledgementsQueuePublishException;
+import uk.gov.hmcts.opal.service.messaging.AcknowledgementsQueueMessage.Status;
 
 @ExtendWith(MockitoExtension.class)
 public class AcknowledgementsQueuePublisherImplTest {
@@ -72,7 +75,9 @@ public class AcknowledgementsQueuePublisherImplTest {
         when(session.createProducer(destination)).thenReturn(producer);
         when(session.createTextMessage(SUCCESS_MESSAGE)).thenReturn(message);
 
-        publisher.publish(1L, 2L);
+        publisher.publish(List.of(
+            new AcknowledgementsQueueMessage(1L, 2L, Status.PUBLISHED)
+        ));
 
         verify(session).createQueue(QUEUE_NAME);
         verify(session).createProducer(destination);
@@ -90,7 +95,9 @@ public class AcknowledgementsQueuePublisherImplTest {
         when(session.createProducer(destination)).thenReturn(producer);
         when(session.createTextMessage(ERROR_MESSAGE)).thenReturn(message);
 
-        publisher.publishError(1L);
+        publisher.publish(List.of(
+            new AcknowledgementsQueueMessage(1L, null, Status.PUBLISHING_FAILED)
+        ));
 
         verify(session).createQueue(QUEUE_NAME);
         verify(session).createProducer(destination);
@@ -109,12 +116,14 @@ public class AcknowledgementsQueuePublisherImplTest {
         when(session.createTextMessage(SUCCESS_MESSAGE)).thenReturn(message);
         doThrow(new JMSException("publisher failed")).when(producer).send(message);
 
-        JMSException e = assertThrows(
-            JMSException.class,
-            () -> publisher.publish(1L, 2L)
+        AcknowledgementsQueuePublishException e = assertThrows(
+            AcknowledgementsQueuePublishException.class,
+            () -> publisher.publish(List.of(
+                new AcknowledgementsQueueMessage(1L, 2L, Status.PUBLISHED)
+            ))
         );
 
-        assertThat(e.getMessage()).isEqualTo("publisher failed");
+        assertThat(e.getMessage()).isEqualTo("Unable to send acknowledgements messages");
         verify(session).createQueue(QUEUE_NAME);
         verify(session).createProducer(destination);
         verify(session).createTextMessage(SUCCESS_MESSAGE);
@@ -132,12 +141,14 @@ public class AcknowledgementsQueuePublisherImplTest {
         when(session.createTextMessage(ERROR_MESSAGE)).thenReturn(message);
         doThrow(new JMSException("publisher failed")).when(producer).send(message);
 
-        JMSException e = assertThrows(
-            JMSException.class,
-            () -> publisher.publishError(1L)
+        AcknowledgementsQueuePublishException e = assertThrows(
+            AcknowledgementsQueuePublishException.class,
+            () -> publisher.publish(List.of(
+                new AcknowledgementsQueueMessage(1L, null, Status.PUBLISHING_FAILED)
+            ))
         );
 
-        assertThat(e.getMessage()).isEqualTo("publisher failed");
+        assertThat(e.getMessage()).isEqualTo("Unable to send acknowledgements messages");
         verify(session).createQueue(QUEUE_NAME);
         verify(session).createProducer(destination);
         verify(session).createTextMessage(ERROR_MESSAGE);

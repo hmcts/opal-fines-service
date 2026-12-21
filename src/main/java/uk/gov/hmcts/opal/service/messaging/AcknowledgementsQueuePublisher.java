@@ -1,8 +1,8 @@
 package uk.gov.hmcts.opal.service.messaging;
 
+import java.util.List;
+
 public interface AcknowledgementsQueuePublisher {
 
-    void publish(long vpfpoRegistrationId, long defendantId);
-
-    void publishError(long vpfpoRegistrationId);
+    void publish(List<AcknowledgementsQueueMessage> messages);
 }
