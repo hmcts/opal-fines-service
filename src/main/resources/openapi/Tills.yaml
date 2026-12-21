@@ -297,6 +297,81 @@ components:
             $ref: '#/components/schemas/TillsCreatePaymentIn'
         additional_information:
           $ref: '#/components/schemas/TillsCreateAdditionalInformation'
+      allOf:
+        - if:
+            properties:
+              additional_information:
+                type: object
+                properties:
+                  suspense_reason_code:
+                    enum:
+                      - Fines Overpayment
+                      - Fine paid in advance
+                      - Miscellaneous payment
+                required:
+                  - suspense_reason_code
+            required:
+              - additional_information
+          then:
+            properties:
+              payments_in:
+                items:
+                  allOf:
+                    - if:
+                        properties:
+                          payment_details:
+                            type: object
+                            properties:
+                              destination_type:
+                                const: Suspense
+                            required:
+                              - destination_type
+                        required:
+                          - payment_details
+                      then:
+                        required:
+                          - additional_information
+                        properties:
+                          additional_information:
+                            required:
+                              - payer_type
+                              - payer_details
+        - if:
+            properties:
+              additional_information:
+                type: object
+                properties:
+                  suspense_reason_code:
+                    const: Unidentified amount
+                required:
+                  - suspense_reason_code
+            required:
+              - additional_information
+          then:
+            properties:
+              payments_in:
+                items:
+                  allOf:
+                    - if:
+                        properties:
+                          payment_details:
+                            type: object
+                            properties:
+                              destination_type:
+                                const: Suspense
+                            required:
+                              - destination_type
+                        required:
+                          - payment_details
+                      then:
+                        properties:
+                          additional_information:
+                            not:
+                              anyOf:
+                                - required:
+                                    - payer_type
+                                - required:
+                                    - payer_details
     TillsCreatePaymentIn:
       type: object
       additionalProperties: false
@@ -307,6 +382,47 @@ components:
           $ref: './types.yaml#/components/schemas/BigInt'
         payment_details:
           $ref: '#/components/schemas/TillsCreatePaymentDetails'
+        additional_information:
+          $ref: '#/components/schemas/TillsCreatePaymentAdditionalInformation'
+      allOf:
+        - if:
+            properties:
+              payment_details:
+                type: object
+                properties:
+                  destination_type:
+                    const: Court Fee
+                required:
+                  - destination_type
+            required:
+              - payment_details
+          then:
+            required:
+              - additional_information
+            properties:
+              additional_information:
+                required:
+                  - payer_type
+                  - payer_details
+        - if:
+            properties:
+              payment_details:
+                type: object
+                properties:
+                  destination_type:
+                    const: Fines
+                  additional_information:
+                    const: Third Party
+                required:
+                  - destination_type
+                  - additional_information
+            required:
+              - payment_details
+          then:
+            properties:
+              payment_details:
+                required:
+                  - third_party_payer_name
     TillsCreatePaymentDetails:
       type: object
       additionalProperties: false
@@ -346,7 +462,9 @@ components:
             - Suspense to S
             - Court Fee to C
         allocation_type:
-          type: string
+          type:
+            - string
+            - 'null'
           description: Describes the allocation category when an initial payment amount is split.
         additional_information:
           type: string
@@ -361,12 +479,11 @@ components:
             - Third Party to T
         third_party_payer_name:
           type: string
+          minLength: 1
           description: DB Mapping - payments_in.third_party_payer_name
     TillsCreateAdditionalInformation:
       type: object
       additionalProperties: false
-      required:
-        - payer_type
       properties:
         court_fee_code:
           type: string
@@ -403,6 +520,10 @@ components:
           type: string
         suspense_note:
           type: string
+    TillsCreatePaymentAdditionalInformation:
+      type: object
+      additionalProperties: false
+      properties:
         payer_type:
           $ref: '#/components/schemas/TillsCreatePayerType'
         payer_details:
