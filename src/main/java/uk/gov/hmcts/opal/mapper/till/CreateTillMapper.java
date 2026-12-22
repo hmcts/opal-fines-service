@@ -2,6 +2,7 @@ package uk.gov.hmcts.opal.mapper.till;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import org.openapitools.jackson.nullable.JsonNullable;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -54,8 +55,10 @@ public interface CreateTillMapper {
     @Mapping(target = "paymentAmount", source = "requestPayment.paymentDetails.amount")
     @Mapping(target = "paymentMethod", source = "requestPayment.paymentDetails.method")
     @Mapping(target = "destinationType", source = "requestPayment.paymentDetails.destinationType")
-    @Mapping(target = "allocationType", source = "requestPayment.paymentDetails.allocationType")
+    @Mapping(target = "allocationType", source = "requestPayment.paymentDetails.allocationType",
+        qualifiedByName = "unwrapJsonNullableString")
     @Mapping(target = "thirdPartyPayerName", source = "requestPayment.paymentDetails.thirdPartyPayerName")
+    @Mapping(target = "additionalInformation", source = "additionalInformation")
     @Mapping(target = "receipt", ignore = true)
     @Mapping(target = "allocated", ignore = true)
     @Mapping(target = "autoPayment", constant = "false")
@@ -95,5 +98,13 @@ public interface CreateTillMapper {
 
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    @Named("unwrapJsonNullableString")
+    default String unwrapJsonNullableString(JsonNullable<String> value) {
+        if (value == null || !value.isPresent()) {
+            return null;
+        }
+        return value.get();
     }
 }

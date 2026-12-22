@@ -31,6 +31,7 @@ import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePayerType;
 import uk.gov.hmcts.opal.generated.model.TillsCreateAdditionalInformation;
+import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentAdditionalInformation;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePayerDetails;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentDetails;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentIn;
@@ -65,8 +66,6 @@ public class CreateTillService {
     private static final String PAYMENT_RECEIVED_FROM = "payment_received_from";
     private static final String ADDITIONAL_INFORMATION = "additional_information";
     private static final String TRANSFER_SOURCE = "transfer_source";
-    private static final String PAYER_TYPE = "payer_type";
-    private static final String PAYER_DETAILS = "payer_details";
 
     @Transactional
     public void createTill(TillsCreateRequest request) {
@@ -78,8 +77,7 @@ public class CreateTillService {
 
         TillCreationContext context = resolveCreationContext(businessUnitId);
         TillEntity till = saveTill(requestPayments, paymentsCount, context);
-        Long miscellaneousAccountId = createDurablePayerRecordsIfRequired(
-            requestPayments, request.getAdditionalInformation(), context.businessUnit());
+        Long miscellaneousAccountId = createDurablePayerRecordsIfRequired(requestPayments, context.businessUnit());
 
         savePayments(requestPayments, till, context.createdDate(), request.getAdditionalInformation(),
             miscellaneousAccountId);
@@ -235,13 +233,18 @@ public class CreateTillService {
     }
 
     private Long createDurablePayerRecordsIfRequired(List<TillsCreatePaymentIn> requestPayments,
-                                                     TillsCreateAdditionalInformation additionalInformation,
                                                      BusinessUnitEntity businessUnit) {
         if (!containsDurablePayerPayment(requestPayments)) {
             return null;
         }
 
-        PartyEntity party = partyRepository.save(toPartyEntity(additionalInformation));
+        TillsCreatePaymentAdditionalInformation payerInformation = requestPayments.stream()
+            .filter(this::requiresDurablePayerAssociation)
+            .map(TillsCreatePaymentIn::getAdditionalInformation)
+            .findFirst()
+            .orElse(null);
+
+        PartyEntity party = partyRepository.save(toPartyEntity(payerInformation));
         MiscellaneousAccountEntity miscellaneousAccount = miscellaneousAccountRepository.save(
             MiscellaneousAccountEntity.builder()
             .businessUnit(businessUnit)
@@ -254,15 +257,17 @@ public class CreateTillService {
     }
 
     private boolean containsDurablePayerPayment(List<TillsCreatePaymentIn> requestPayments) {
-        return requestPayments.stream().anyMatch(requestPayment -> {
-            TillsCreatePaymentDetails.DestinationTypeEnum destinationType =
-                requestPayment.getPaymentDetails().getDestinationType();
-            return destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.COURT_FEE
-                || destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE;
-        });
+        return requestPayments.stream().anyMatch(this::requiresDurablePayerAssociation);
     }
 
-    private PartyEntity toPartyEntity(TillsCreateAdditionalInformation additionalInformation) {
+    private boolean requiresDurablePayerAssociation(TillsCreatePaymentIn requestPayment) {
+        TillsCreatePaymentDetails.DestinationTypeEnum destinationType =
+            requestPayment.getPaymentDetails().getDestinationType();
+        return destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.COURT_FEE
+            || destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE;
+    }
+
+    private PartyEntity toPartyEntity(TillsCreatePaymentAdditionalInformation additionalInformation) {
         if (additionalInformation == null) {
             throw badRequest("additional_information is required for court fee and qualifying suspense payments");
         }
@@ -286,7 +291,7 @@ public class CreateTillService {
         };
     }
 
-    private TillsCreatePayerDetails requirePayerDetails(TillsCreateAdditionalInformation additionalInformation) {
+    private TillsCreatePayerDetails requirePayerDetails(TillsCreatePaymentAdditionalInformation additionalInformation) {
         JsonNullable<TillsCreatePayerDetails> payerDetails = additionalInformation.getPayerDetails();
         if (payerDetails == null || !payerDetails.isPresent() || payerDetails.get() == null) {
             throw badRequest("additional_information.payer_details is required");
@@ -364,9 +369,6 @@ public class CreateTillService {
         Map<String, Object> storedAdditionalInformation = objectMapper.convertValue(
             additionalInformation, new TypeReference<>() {});
 
-        // Payer identity now lives in durable Party/MiscellaneousAccount records, not Payment In JSON.
-        storedAdditionalInformation.remove(PAYER_TYPE);
-        storedAdditionalInformation.remove(PAYER_DETAILS);
 
         if (additionalInformation.getTransferSource() != null) {
             storedAdditionalInformation.put(TRANSFER_SOURCE,
