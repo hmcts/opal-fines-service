@@ -34,6 +34,7 @@ import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -233,8 +234,8 @@ class LegacyMinorCreditorPatchStubIntegrationTest extends AbstractIntegrationTes
                 .accountName("Updated Account")
                 .sortCode("112233")
                 .accountNumber("12345678")
-                .accountReference("Ref-01")
-                .payByBacs(true))
+                .accountReference("Ref-01"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 

@@ -40,6 +40,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchResultMinorCr
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.mapper.MinorCreditorMapper;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
@@ -237,7 +238,11 @@ public class LegacyMinorCreditorService implements MinorCreditorServiceInterface
                 .accountName(creditorAccount.getPayment().getAccountName())
                 .sortCode(creditorAccount.getPayment().getSortCode())
                 .accountNumber(creditorAccount.getPayment().getAccountNumber())
-                .accountReference(creditorAccount.getPayment().getAccountReference())
+                .accountReference(creditorAccount.getPayment().getAccountReference()));
+        }
+
+        if (request.getPayByBacs() == null) {
+            request.setPayByBacs(new PayByBacsCommon()
                 .payByBacs(creditorAccount.getPayment().getPayByBacs()));
         }
 

@@ -39,6 +39,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.AmendmentRepository;
@@ -722,16 +723,14 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .header("If-Match", "\"" + currentVersion + "\"")
                 .header("Business-Unit-Id", String.valueOf(PATCH_MINOR_CREDITOR_BUSINESS_UNIT_ID))
                 .content("""
-                    {"payment":{"pay_by_bacs":true}}
+                    {"payment":{},"pay_by_bacs":{"pay_by_bacs":true}}
                     """))
             .andExpect(status().isUnprocessableEntity())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
             .andExpect(jsonPath("$.detail").value(
-                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
-                    + "must be provided and non-blank"))
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank"))
             .andExpect(jsonPath("$.unprocessableReason").value(
-                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
-                    + "must be provided and non-blank"));
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank"));
 
         assertEquals(currentVersion, getCurrentCreditorAccountVersion());
         assertEquals(currentAccountName, getCurrentCreditorAccountBankAccountName());
@@ -765,8 +764,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .accountName("Creditor Updated")
                 .sortCode("112233")
                 .accountNumber("12345678")
-                .accountReference("MC-REF-01")
-                .payByBacs(true));
+                .accountReference("MC-REF-01"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true));
     }
 
     private PatchMinorCreditorAccountRequest patchMinorCreditorWithoutPermissionRequest() {
@@ -783,8 +782,8 @@ abstract class MinorCreditorControllerIntegrationTest extends AbstractIntegratio
                 .accountName("Delete Account")
                 .sortCode("445566")
                 .accountNumber("87654321")
-                .accountReference("DEL-REF-01")
-                .payByBacs(true))
+                .accountReference("DEL-REF-01"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(false));
     }
 

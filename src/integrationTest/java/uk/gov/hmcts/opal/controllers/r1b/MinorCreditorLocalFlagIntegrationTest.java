@@ -32,6 +32,7 @@ import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
@@ -203,8 +204,8 @@ class MinorCreditorLocalFlagIntegrationTest extends AbstractIntegrationTest {
                 .accountName("Creditor Updated")
                 .sortCode("112233")
                 .accountNumber("12345678")
-                .accountReference("MC-REF-01")
-                .payByBacs(true))
+                .accountReference("MC-REF-01"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 

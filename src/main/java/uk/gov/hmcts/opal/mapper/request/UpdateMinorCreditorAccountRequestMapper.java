@@ -69,7 +69,7 @@ public interface UpdateMinorCreditorAccountRequestMapper {
             .sortCode(request.getPayment().getSortCode())
             .accountNumber(request.getPayment().getAccountNumber())
             .accountReference(request.getPayment().getAccountReference())
-            .payByBacs(request.getPayment().getPayByBacs())
+            .payByBacs(request.getPayByBacs() == null ? null : request.getPayByBacs().getPayByBacs())
             .holdPayment(request.getPaymentHold() == null ? null : request.getPaymentHold().getHoldPayment()).build();
     }
 

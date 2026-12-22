@@ -51,6 +51,7 @@ import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountResponseMinorCreditorPayment;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.mapper.MinorCreditorAccountUpdateMapper;
 import uk.gov.hmcts.opal.mapper.MinorCreditorAccountResponseMapper;
@@ -248,6 +249,7 @@ class OpalMinorCreditorServiceUpdateTest {
         // Arrange
         SuccessfulUpdate scenario = arrangeSuccessfulUpdate();
         scenario.request().setPayment(null);
+        scenario.request().setPayByBacs(null);
 
         // Act
         performUpdate(scenario);
@@ -262,6 +264,26 @@ class OpalMinorCreditorServiceUpdateTest {
         assertEquals("REF", savedAccount.getBankAccountReference());
         assertTrue(savedAccount.isPayByBacs());
         assertTrue(savedAccount.isHoldPayout());
+        verifySuccessfulPdplLogging(scenario);
+    }
+
+    @Test
+    void updateMinorCreditorAccount_payByBacsOnly_updatesFlagAndPreservesBankDetails() {
+        SuccessfulUpdate scenario = arrangeSuccessfulUpdate(request -> {
+            request.setPayment(null);
+            request.setPayByBacs(new PayByBacsCommon().payByBacs(false));
+        });
+
+        performUpdate(scenario);
+
+        ArgumentCaptor<CreditorAccountEntity> entityCaptor = ArgumentCaptor.forClass(CreditorAccountEntity.class);
+        verify(creditorAccountRepository).save(entityCaptor.capture());
+        CreditorAccountEntity savedAccount = entityCaptor.getValue();
+        assertEquals("A NAME", savedAccount.getBankAccountName());
+        assertEquals("112233", savedAccount.getBankSortCode());
+        assertEquals("12345678", savedAccount.getBankAccountNumber());
+        assertEquals("REF", savedAccount.getBankAccountReference());
+        assertFalse(savedAccount.isPayByBacs());
         verifySuccessfulPdplLogging(scenario);
     }
 
@@ -334,8 +356,8 @@ class OpalMinorCreditorServiceUpdateTest {
                          .accountName("NEW ACCOUNT")
                          .sortCode("654321")
                          .accountNumber("87654321")
-                         .accountReference("NEW-REF")
-                         .payByBacs(false))
+                         .accountReference("NEW-REF"))
+            .payByBacs(new PayByBacsCommon().payByBacs(false))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
         requestSetup.accept(request);
         MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
@@ -402,7 +424,7 @@ class OpalMinorCreditorServiceUpdateTest {
         final PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("201").organisationFlag(false))
             .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(false));
+            .payByBacs(new PayByBacsCommon().payByBacs(false));
         when(creditorAccountRepository.findByCreditorAccountIdAndBusinessUnitId(101L, (short) 77))
             .thenReturn(Optional.of(account));
         when(partyRepository.findById(201L)).thenReturn(Optional.of(party));

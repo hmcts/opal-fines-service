@@ -107,4 +107,31 @@ class LegacyUpdateMinorCreditorAccountRequestTest {
             .has("sequenceNumber"));
         assertFalse(json.get("address").has("addressLine1"));
     }
+
+    @Test
+    void toJsonString_includesNullPaymentFieldsSoLegacyCanClearThem() throws Exception {
+        LegacyUpdateMinorCreditorAccountRequest request = LegacyUpdateMinorCreditorAccountRequest.builder()
+            .payment(LegacyCreditorAccountPaymentDetails.builder()
+                .payByBacs(true)
+                .holdPayment(false)
+                .build())
+            .build();
+
+        JsonNode payment = ToJsonString.getObjectMapper().readTree(
+            ToJsonString.getObjectMapper().writeValueAsString(request)
+        ).get("payment");
+
+        assertTrue(payment.has("account_name"));
+        assertTrue(payment.get("account_name").isNull());
+        assertTrue(payment.has("sort_code"));
+        assertTrue(payment.get("sort_code").isNull());
+        assertTrue(payment.has("account_number"));
+        assertTrue(payment.get("account_number").isNull());
+        assertTrue(payment.has("account_reference"));
+        assertTrue(payment.get("account_reference").isNull());
+        assertTrue(payment.has("pay_by_bacs"));
+        assertTrue(payment.get("pay_by_bacs").asBoolean());
+        assertTrue(payment.has("hold_payment"));
+        assertFalse(payment.get("hold_payment").asBoolean());
+    }
 }

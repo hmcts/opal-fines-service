@@ -140,17 +140,19 @@ public class MinorCreditorService {
         }
 
         if (request == null || (request.getPartyDetails() == null && request.getAddress() == null
-            && request.getPayment() == null && request.getPaymentHold() == null)) {
+            && request.getPayment() == null && request.getPayByBacs() == null
+            && request.getPaymentHold() == null)) {
             throw new IllegalArgumentException("At least one update section must be provided");
         }
 
-        if (request.getPayment() != null && Boolean.TRUE.equals(request.getPayment().getPayByBacs())
-            && (!hasText(request.getPayment().getAccountName()) || !hasText(request.getPayment().getSortCode())
+        if (request.getPayByBacs() != null && Boolean.TRUE.equals(request.getPayByBacs().getPayByBacs())
+            && (request.getPayment() == null
+                || !hasText(request.getPayment().getAccountName())
+                || !hasText(request.getPayment().getSortCode())
                 || !hasText(request.getPayment().getAccountNumber())
                 || !hasText(request.getPayment().getAccountReference()))) {
             throw new UnprocessableException(
-                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
-                    + "must be provided and non-blank");
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank");
         }
 
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
@@ -201,7 +203,8 @@ public class MinorCreditorService {
 
         boolean creditorDetailsIncluded = request.getPartyDetails() != null
             || request.getAddress() != null
-            || request.getPayment() != null;
+            || request.getPayment() != null
+            || request.getPayByBacs() != null;
 
         if (creditorDetailsIncluded && !userState.hasBusinessUnitUserWithPermission(
             businessUnitId, FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR)) {

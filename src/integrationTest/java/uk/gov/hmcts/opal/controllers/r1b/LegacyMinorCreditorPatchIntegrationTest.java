@@ -47,6 +47,7 @@ import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -161,17 +162,16 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422WithoutGatewayCall() throws Exception {
         authorisePatchUser();
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(true));
+            .payment(new CreditorAccountPaymentDetailsCommon())
+            .payByBacs(new PayByBacsCommon().payByBacs(true));
 
         performLegacyPatch(PATCH_MINOR_CREDITOR_ACCOUNT_ID, "\"1\"", request)
             .andExpect(status().isUnprocessableEntity())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
             .andExpect(jsonPath("$.detail").value(
-                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
-                    + "must be provided and non-blank"))
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank"))
             .andExpect(jsonPath("$.unprocessableReason").value(
-                "When payment.pay_by_bacs is true, account_name, sort_code, account_number, and account_reference "
-                    + "must be provided and non-blank"));
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank"));
 
         verifyNoInteractions(gatewayService);
     }
@@ -196,14 +196,31 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @Test
     @JiraStory("PO-11891")
     @JiraEpic("PO-11478")
+    void patchMinorCreditor_payByBacsOnly_updatesFlagAndPreservesLegacyBankDetails() throws Exception {
+        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment()
+            .payByBacs(new PayByBacsCommon().payByBacs(false));
+
+        LegacyCreditorAccountPaymentDetails payment = sendLegacyPatchAndCapturePayment(request);
+
+        assertEquals("Existing Account", payment.getAccountName());
+        assertEquals("001122", payment.getSortCode());
+        assertEquals("87654321", payment.getAccountNumber());
+        assertEquals("Existing Ref", payment.getAccountReference());
+        assertEquals(Boolean.FALSE, payment.getPayByBacs());
+        assertEquals(Boolean.TRUE, payment.getHoldPayment());
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
     void patchMinorCreditor_paymentHoldOmitted_preservesLegacyHold() throws Exception {
         PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment()
             .payment(new CreditorAccountPaymentDetailsCommon()
                 .accountName("New Account")
                 .sortCode("654321")
                 .accountNumber("12345678")
-                .accountReference("New Ref")
-                .payByBacs(false));
+                .accountReference("New Ref"))
+            .payByBacs(new PayByBacsCommon().payByBacs(false));
 
         LegacyCreditorAccountPaymentDetails payment = sendLegacyPatchAndCapturePayment(request);
 
@@ -654,8 +671,8 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
                 .accountName("Updated Account")
                 .sortCode("112233")
                 .accountNumber("12345678")
-                .accountReference("Ref-01")
-                .payByBacs(true))
+                .accountReference("Ref-01"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 }

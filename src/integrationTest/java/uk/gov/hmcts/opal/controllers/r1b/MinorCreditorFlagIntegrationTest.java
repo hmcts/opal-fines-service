@@ -23,7 +23,6 @@ import uk.gov.hmcts.opal.controllers.shared.AbstractRelease1bDisabledIntegration
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.generated.model.AddressDetailsCommon;
-import uk.gov.hmcts.opal.generated.model.CreditorAccountPaymentDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
@@ -107,8 +106,6 @@ class MinorCreditorFlagIntegrationTest extends AbstractRelease1bDisabledIntegrat
             .address(new AddressDetailsCommon()
                          .addressLine1("99 Updated Road")
                          .postcode("NW1 1AA"))
-            .payment(new CreditorAccountPaymentDetailsCommon()
-                         .payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 

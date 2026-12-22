@@ -72,6 +72,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.mapper.MinorCreditorMapper;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
@@ -1063,8 +1064,8 @@ class LegacyMinorCreditorServiceTest {
                 .accountName("Updated Account")
                 .sortCode("112233")
                 .accountNumber("12345678")
-                .accountReference("Ref-01")
-                .payByBacs(true))
+                .accountReference("Ref-01"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
         final LegacyUpdateMinorCreditorAccountRequest legacyRequest = LegacyUpdateMinorCreditorAccountRequest.builder()
             .creditorAccountId("1")
@@ -1369,9 +1370,10 @@ class LegacyMinorCreditorServiceTest {
             .accountName("New Account")
             .sortCode("654321")
             .accountNumber("87654321")
-            .accountReference("New Ref")
-            .payByBacs(false);
-        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment().payment(payment);
+            .accountReference("New Ref");
+        PatchMinorCreditorAccountRequest request = patchRequestWithoutPayment()
+            .payment(payment)
+            .payByBacs(new PayByBacsCommon().payByBacs(false));
 
         updateLegacyAccountWithExistingPayment(request);
 
@@ -1455,7 +1457,7 @@ class LegacyMinorCreditorServiceTest {
         assertEquals("001122", request.getPayment().getSortCode());
         assertEquals("87654321", request.getPayment().getAccountNumber());
         assertEquals("Existing Ref", request.getPayment().getAccountReference());
-        assertEquals(true, request.getPayment().getPayByBacs());
+        assertEquals(true, request.getPayByBacs().getPayByBacs());
     }
 
     private void stubSearchResults(CreditorAccount... accounts) {

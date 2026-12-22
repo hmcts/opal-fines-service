@@ -54,6 +54,7 @@ import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorHistoryPdplLoggingService;
 import uk.gov.hmcts.opal.service.opal.MinorCreditorPdplLoggingService;
@@ -611,7 +612,7 @@ class MinorCreditorServiceTest {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())
-            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(false));
+            .payByBacs(new PayByBacsCommon().payByBacs(false));
 
         // Act & Assert
         PermissionNotAllowedException ex = Assertions.assertThrows(
@@ -784,7 +785,7 @@ class MinorCreditorServiceTest {
     @Test
     void updateMinorCreditorAccount_holdPermissionCannotUpdatePaymentDetails() {
         assertHoldPermissionCannotUpdate(new PatchMinorCreditorAccountRequest()
-            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(false))
+            .payByBacs(new PayByBacsCommon().payByBacs(false))
             .paymentHold(new PaymentHoldCommon().holdPayment(true)));
     }
 
@@ -982,12 +983,12 @@ class MinorCreditorServiceTest {
             )
             .payment(
                 new CreditorAccountPaymentDetailsCommon()
-                    .payByBacs(true)
                     .accountName("Account Name")
                     .sortCode("112233")
                     .accountNumber("12345678")
                     .accountReference("PAY-REF")
             )
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(holdPayment));
     }
 
@@ -1018,11 +1019,11 @@ class MinorCreditorServiceTest {
             .partyDetails(new PartyDetailsCommon().partyId("1").organisationFlag(true))
             .address(new AddressDetailsCommon())
             .payment(new CreditorAccountPaymentDetailsCommon()
-                         .payByBacs(true)
                          .accountName("Account Name")
                          .sortCode("112233")
                          .accountNumber("12345678")
                          .accountReference("PAY-REF"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon().holdPayment(true));
     }
 
@@ -1068,8 +1069,26 @@ class MinorCreditorServiceTest {
                 .accountName("Account Name")
                 .sortCode("112233")
                 .accountNumber("12345678")
-                .accountReference("PAY-REF")
-                .payByBacs(true));
+                .accountReference("PAY-REF"));
+
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(false));
+        when(minorCreditorSearchProxy.updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10))).thenReturn(new MinorCreditorAccountResponse());
+
+        minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10");
+
+        verify(minorCreditorSearchProxy).updateMinorCreditorAccount(eq(1L), eq(request), eq(BigInteger.ONE), any(),
+            any(), eq((short) 10));
+    }
+
+    @Test
+    void updateMinorCreditorAccount_payByBacsOnlyFalse_isAllowedWithMaintenancePermission() {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .payByBacs(new PayByBacsCommon().payByBacs(false));
 
         UserState userState = UserStateUtil.permissionUser((short) 10,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
@@ -1088,10 +1107,22 @@ class MinorCreditorServiceTest {
     @Test
     void updateMinorCreditorAccount_bacsPaymentRequiresNonBlankBankDetails() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .payment(new CreditorAccountPaymentDetailsCommon().payByBacs(true));
+            .payment(new CreditorAccountPaymentDetailsCommon())
+            .payByBacs(new PayByBacsCommon().payByBacs(true));
 
         assertThrows(UnprocessableException.class,
             () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
+        verifyNoInteractions(userStateService, minorCreditorSearchProxy);
+    }
+
+    @Test
+    void updateMinorCreditorAccount_enablingBacsRequiresPaymentDetailsInRequest() {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .payByBacs(new PayByBacsCommon().payByBacs(true));
+
+        assertThrows(UnprocessableException.class,
+            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
+
         verifyNoInteractions(userStateService, minorCreditorSearchProxy);
     }
 

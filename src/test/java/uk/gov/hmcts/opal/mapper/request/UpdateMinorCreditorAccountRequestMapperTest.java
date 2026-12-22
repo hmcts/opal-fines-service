@@ -17,6 +17,7 @@ import uk.gov.hmcts.opal.generated.model.OrganisationAliasCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
 import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 
 class UpdateMinorCreditorAccountRequestMapperTest {
@@ -58,8 +59,8 @@ class UpdateMinorCreditorAccountRequestMapperTest {
                 .accountName("Updated Account")
                 .sortCode("112233")
                 .accountNumber("12345678")
-                .accountReference("Ref-01")
-                .payByBacs(true))
+                .accountReference("Ref-01"))
+            .payByBacs(new PayByBacsCommon().payByBacs(true))
             .paymentHold(new PaymentHoldCommon()
                 .holdPayment(true));
 
@@ -124,8 +125,8 @@ class UpdateMinorCreditorAccountRequestMapperTest {
             .address(new AddressDetailsCommon()
                 .addressLine1("99 Updated Road")
                 .postcode("NW1 1AA"))
-            .payment(new CreditorAccountPaymentDetailsCommon()
-                .payByBacs(false))
+            .payment(new CreditorAccountPaymentDetailsCommon())
+            .payByBacs(new PayByBacsCommon().payByBacs(false))
             .paymentHold(new PaymentHoldCommon()
                     .holdPayment(false));
 

@@ -111,8 +111,9 @@ paths:
                 address:
                   $ref: './common.yaml#/components/schemas/addressDetails'
                 payment:
-                  description: When pay_by_bacs is true, account_name, sort_code, account_number, and account_reference are required and must be non-blank.
                   $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
+                pay_by_bacs:
+                  $ref: './common.yaml#/components/schemas/payByBacs'
                 payment_hold:
                   $ref: './common.yaml#/components/schemas/paymentHold'
       responses:
@@ -562,10 +563,14 @@ components:
           allOf:
             - $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
             - properties:
+                pay_by_bacs:
+                  type: boolean
+                  description: DB Mapping - creditor_accounts.pay_by_bacs
                 hold_payment:
                   type: boolean
                   description: DB Mapping - creditor_accounts.hold_payout
               required:
+                - pay_by_bacs
                 - hold_payment
     minorCreditorAccountUpdateResponse:
       title: Minor Creditor Account Update Response

@@ -282,7 +282,10 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
             creditorAccount.setBankSortCode(request.getPayment().getSortCode());
             creditorAccount.setBankAccountNumber(request.getPayment().getAccountNumber());
             creditorAccount.setBankAccountReference(request.getPayment().getAccountReference());
-            creditorAccount.setPayByBacs(request.getPayment().getPayByBacs());
+        }
+
+        if (request.getPayByBacs() != null) {
+            creditorAccount.setPayByBacs(request.getPayByBacs().getPayByBacs());
         }
 
         if (request.getPaymentHold() != null) {
