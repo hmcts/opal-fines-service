@@ -77,10 +77,9 @@ public class CreateTillService {
 
         TillCreationContext context = resolveCreationContext(businessUnitId);
         TillEntity till = saveTill(requestPayments, paymentsCount, context);
-        Long miscellaneousAccountId = createDurablePayerRecordsIfRequired(requestPayments, context.businessUnit());
 
         savePayments(requestPayments, till, context.createdDate(), request.getAdditionalInformation(),
-            miscellaneousAccountId);
+            context.businessUnit());
         createPreAllocatedReport(till, context.userState());
     }
 
@@ -125,9 +124,9 @@ public class CreateTillService {
 
     private void savePayments(List<TillsCreatePaymentIn> requestPayments, TillEntity till,
                               LocalDateTime paymentDate, TillsCreateAdditionalInformation additionalInformation,
-                              Long miscellaneousAccountId) {
+                              BusinessUnitEntity businessUnit) {
         paymentInRepository.saveAll(requestPayments.stream()
-            .map(payment -> toPaymentIn(payment, till, paymentDate, additionalInformation, miscellaneousAccountId))
+            .map(payment -> toPaymentIn(payment, till, paymentDate, additionalInformation, businessUnit))
             .toList());
     }
 
@@ -153,9 +152,9 @@ public class CreateTillService {
 
     private PaymentInEntity toPaymentIn(TillsCreatePaymentIn requestPayment, TillEntity till,
         LocalDateTime dateTimeNow, TillsCreateAdditionalInformation additionalInformation,
-        Long miscellaneousAccountId) {
+        BusinessUnitEntity businessUnit) {
         TillsCreatePaymentDetails details = requestPayment.getPaymentDetails();
-        PaymentAssociation association = paymentAssociation(requestPayment, miscellaneousAccountId);
+        PaymentAssociation association = paymentAssociation(requestPayment, additionalInformation, businessUnit);
 
         return createTillMapper.toPaymentIn(
             requestPayment,
@@ -189,22 +188,59 @@ public class CreateTillService {
 
         switch (destinationType) {
             case FINES -> requireDefendantAccountId(requestPayment);
-            case COURT_FEE -> {
-                // No destination-specific validation required here.
-            }
-            case SUSPENSE -> validateSuspenseReason(additionalInformation);
+            case COURT_FEE -> requirePayerInformation(requestPayment.getAdditionalInformation(),
+                "additional_information is required for court fee and qualifying suspense payments");
+            case SUSPENSE -> validateSuspensePayment(requestPayment, additionalInformation);
             default -> throw badRequest("Unsupported destination_type: " + destinationType);
         }
     }
 
-    private static void validateSuspenseReason(TillsCreateAdditionalInformation additionalInformation) {
+    private static void validateSuspensePayment(TillsCreatePaymentIn requestPayment,
+                                                TillsCreateAdditionalInformation additionalInformation) {
+        TillsCreateAdditionalInformation.SuspenseReasonCodeEnum suspenseReasonCode =
+            validateSuspenseReason(additionalInformation);
+
+        if (suspenseReasonCode == TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.UNIDENTIFIED_AMOUNT) {
+            validateNoPayerInformationForUnidentifiedSuspense(requestPayment.getAdditionalInformation());
+            return;
+        }
+
+        requirePayerInformation(requestPayment.getAdditionalInformation(),
+            "additional_information is required for court fee and qualifying suspense payments");
+    }
+
+    private static TillsCreateAdditionalInformation.SuspenseReasonCodeEnum validateSuspenseReason(
+        TillsCreateAdditionalInformation additionalInformation) {
         TillsCreateAdditionalInformation.SuspenseReasonCodeEnum suspenseReasonCode =
             additionalInformation == null ? null : additionalInformation.getSuspenseReasonCode();
 
         if (suspenseReasonCode != TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.FINES_OVERPAYMENT
             && suspenseReasonCode != TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.FINE_PAID_IN_ADVANCE
-            && suspenseReasonCode != TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.MISCELLANEOUS_PAYMENT) {
-            throw badRequest("Only suspense payments with reason OF, FA or MS are supported when creating a till");
+            && suspenseReasonCode != TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.MISCELLANEOUS_PAYMENT
+            && suspenseReasonCode != TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.UNIDENTIFIED_AMOUNT) {
+            throw badRequest("Only suspense payments with reason OF, FA, MS or UN are supported when creating a till");
+        }
+
+        return suspenseReasonCode;
+    }
+
+    private static void validateNoPayerInformationForUnidentifiedSuspense(
+        TillsCreatePaymentAdditionalInformation additionalInformation) {
+        if (additionalInformation == null) {
+            return;
+        }
+
+        JsonNullable<TillsCreatePayerDetails> payerDetails = additionalInformation.getPayerDetails();
+        if (additionalInformation.getPayerType() != null || (payerDetails != null && payerDetails.isPresent())) {
+            throw badRequest("additional_information.payer_type and payer_details must not be supplied"
+                + " for suspense reason UN");
+        }
+    }
+
+    private static void requirePayerInformation(TillsCreatePaymentAdditionalInformation additionalInformation,
+                                                String missingMessage) {
+        if (additionalInformation == null) {
+            throw badRequest(missingMessage);
         }
     }
 
@@ -217,34 +253,24 @@ public class CreateTillService {
         return defendantAccountId;
     }
 
-    private static PaymentAssociation paymentAssociation(TillsCreatePaymentIn requestPayment,
-                                                         Long miscellaneousAccountId) {
-        if (requestPayment.getPaymentDetails().getDestinationType()
-            == TillsCreatePaymentDetails.DestinationTypeEnum.FINES) {
+    private PaymentAssociation paymentAssociation(TillsCreatePaymentIn requestPayment,
+                                                  TillsCreateAdditionalInformation additionalInformation,
+                                                  BusinessUnitEntity businessUnit) {
+        TillsCreatePaymentDetails.DestinationTypeEnum destinationType =
+            requestPayment.getPaymentDetails().getDestinationType();
+
+        if (destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.FINES) {
             return new PaymentAssociation(AssociatedRecordType.DEFENDANT_ACCOUNTS,
                 requireDefendantAccountId(requestPayment).toString());
         }
 
-        if (miscellaneousAccountId == null) {
-            throw new IllegalStateException("Miscellaneous account id is required for court fee and suspense payments");
-        }
-        return new PaymentAssociation(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS,
-            miscellaneousAccountId.toString());
-    }
-
-    private Long createDurablePayerRecordsIfRequired(List<TillsCreatePaymentIn> requestPayments,
-                                                     BusinessUnitEntity businessUnit) {
-        if (!containsDurablePayerPayment(requestPayments)) {
-            return null;
+        if (destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE
+            && validateSuspenseReason(additionalInformation)
+            == TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.UNIDENTIFIED_AMOUNT) {
+            return new PaymentAssociation(null, null);
         }
 
-        TillsCreatePaymentAdditionalInformation payerInformation = requestPayments.stream()
-            .filter(this::requiresDurablePayerAssociation)
-            .map(TillsCreatePaymentIn::getAdditionalInformation)
-            .findFirst()
-            .orElse(null);
-
-        PartyEntity party = partyRepository.save(toPartyEntity(payerInformation));
+        PartyEntity party = partyRepository.save(toPartyEntity(requestPayment.getAdditionalInformation()));
         MiscellaneousAccountEntity miscellaneousAccount = miscellaneousAccountRepository.save(
             MiscellaneousAccountEntity.builder()
             .businessUnit(businessUnit)
@@ -252,19 +278,10 @@ public class CreateTillService {
             .accountNumber(nextMiscellaneousAccountNumber(businessUnit.getBusinessUnitId()))
             .build());
 
-        return Optional.ofNullable(miscellaneousAccount.getMiscellaneousAccountId())
+        Long miscellaneousAccountId = Optional.ofNullable(miscellaneousAccount.getMiscellaneousAccountId())
             .orElseThrow(() -> new IllegalStateException("Miscellaneous account id was not generated"));
-    }
-
-    private boolean containsDurablePayerPayment(List<TillsCreatePaymentIn> requestPayments) {
-        return requestPayments.stream().anyMatch(this::requiresDurablePayerAssociation);
-    }
-
-    private boolean requiresDurablePayerAssociation(TillsCreatePaymentIn requestPayment) {
-        TillsCreatePaymentDetails.DestinationTypeEnum destinationType =
-            requestPayment.getPaymentDetails().getDestinationType();
-        return destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.COURT_FEE
-            || destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE;
+        return new PaymentAssociation(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS,
+            miscellaneousAccountId.toString());
     }
 
     private PartyEntity toPartyEntity(TillsCreatePaymentAdditionalInformation additionalInformation) {

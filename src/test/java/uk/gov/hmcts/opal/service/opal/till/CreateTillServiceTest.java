@@ -53,6 +53,7 @@ import uk.gov.hmcts.opal.generated.model.TillsCreateAdditionalInformation;
 import uk.gov.hmcts.opal.generated.model.TillsCreateIndividualPayer;
 import uk.gov.hmcts.opal.generated.model.TillsCreateOrganisationPayer;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePayerDetails;
+import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentAdditionalInformation;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentDetails;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentIn;
 import uk.gov.hmcts.opal.generated.model.TillsCreatePayerType;
@@ -134,7 +135,6 @@ class CreateTillServiceTest {
         final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
         final TillsCreateRequest request = request(
             TillsCreateAdditionalInformation.builder()
-                .payerType(TillsCreatePayerType.INDIVIDUAL)
                 .paymentReference("reference-123")
                 .build(),
             finesPayment(99L),
@@ -183,7 +183,6 @@ class CreateTillServiceTest {
         final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
         final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
         final TillsCreateAdditionalInformation additionalInformation = TillsCreateAdditionalInformation.builder()
-            .payerType(TillsCreatePayerType.INDIVIDUAL)
             .transferSource(TillsCreateAdditionalInformation.TransferSourceEnum.NAT_WEST)
             .build();
         final ArgumentCaptor<String> additionalInformationCaptor = ArgumentCaptor.forClass(String.class);
@@ -345,8 +344,9 @@ class CreateTillServiceTest {
     void createTill_createsOrganisationPartyWithoutIndividualNames() {
         final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
         final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
-        final TillsCreateRequest request = request(organisationAdditionalInformation(),
-            payment(TillsCreatePaymentDetails.DestinationTypeEnum.COURT_FEE, null));
+        final TillsCreateRequest request = request((TillsCreateAdditionalInformation) null,
+            payment(TillsCreatePaymentDetails.DestinationTypeEnum.COURT_FEE, null,
+                organisationAdditionalInformation()));
         final ArgumentCaptor<PartyEntity> partyCaptor = ArgumentCaptor.forClass(PartyEntity.class);
 
         givenPermission();
@@ -380,18 +380,31 @@ class CreateTillServiceTest {
     }
 
     @Test
-    void createTill_rejectsSuspensePaymentWithUnidentifiedReason() {
+    void createTill_createsUnidentifiedSuspensePaymentWithoutDurablePayerAssociation() {
+        final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
+        final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
         final TillsCreateRequest request = request(
             suspenseAdditionalInformation(TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.UNIDENTIFIED_AMOUNT),
-            payment(TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE, null));
+            payment(TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE, null, null));
 
         givenPermission();
+        givenUserDetails();
+        when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(businessUnit));
+        when(tillRepository.getNextTillNumber(BUSINESS_UNIT_ID)).thenReturn(42L);
+        when(createTillMapper.toTillEntity(any(), anyString(), anyString(), any(), any(), any(), any()))
+            .thenReturn(persistedTill);
+        when(tillRepository.save(persistedTill)).thenReturn(persistedTill);
+        when(createTillMapper.toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), any(), any()))
+            .thenReturn(PaymentInEntity.builder().build());
+        when(createTillMapper.toPaymentReceivedFrom(
+            TillsCreatePaymentDetails.AdditionalInformationEnum.DEFENDANT)).thenReturn(PaymentReceivedFrom.DEFENDANT);
 
-        assertThatThrownBy(() -> service.createTill(request))
-            .isInstanceOf(ResponseStatusException.class)
-            .hasMessageContaining("Only suspense payments with reason OF, FA or MS are supported");
+        service.createTill(request);
 
-        verifyNoPersistence();
+        verify(createTillMapper).toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), eq(null), eq(null));
+        verify(partyRepository, never()).save(any());
+        verify(miscellaneousAccountRepository, never()).save(any());
+        verify(miscellaneousAccountRepository, never()).getNextAccountNumber(any());
     }
 
     @Test
@@ -488,6 +501,17 @@ class CreateTillServiceTest {
 
     private static TillsCreatePaymentIn payment(TillsCreatePaymentDetails.DestinationTypeEnum destinationType,
                                                 Long defendantAccountId) {
+        TillsCreatePaymentAdditionalInformation paymentAdditionalInformation = null;
+        if (destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.COURT_FEE
+            || destinationType == TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE) {
+            paymentAdditionalInformation = individualAdditionalInformation();
+        }
+        return payment(destinationType, defendantAccountId, paymentAdditionalInformation);
+    }
+
+    private static TillsCreatePaymentIn payment(TillsCreatePaymentDetails.DestinationTypeEnum destinationType,
+                                                Long defendantAccountId,
+                                                TillsCreatePaymentAdditionalInformation additionalInformation) {
         return TillsCreatePaymentIn.builder()
             .defendantAccountId(defendantAccountId)
             .paymentDetails(TillsCreatePaymentDetails.builder()
@@ -497,12 +521,32 @@ class CreateTillServiceTest {
                 .allocationType("FULL")
                 .additionalInformation(TillsCreatePaymentDetails.AdditionalInformationEnum.DEFENDANT)
                 .build())
+            .additionalInformation(additionalInformation)
             .build();
     }
 
     private static TillsCreateAdditionalInformation suspenseAdditionalInformation(
         TillsCreateAdditionalInformation.SuspenseReasonCodeEnum suspenseReasonCode) {
         return TillsCreateAdditionalInformation.builder()
+            .suspenseReasonCode(suspenseReasonCode)
+            .build();
+    }
+
+    private static TillsCreatePaymentAdditionalInformation organisationAdditionalInformation() {
+        return TillsCreatePaymentAdditionalInformation.builder()
+            .payerType(TillsCreatePayerType.ORGANISATION)
+            .payerDetails(TillsCreatePayerDetails.builder()
+                .organisation(TillsCreateOrganisationPayer.builder()
+                    .organisationName("Acme Corp")
+                    .build())
+                .addressLine1("20 Example Road")
+                .postcode("CD3 4EF")
+                .build())
+            .build();
+    }
+
+    private static TillsCreatePaymentAdditionalInformation individualAdditionalInformation() {
+        return TillsCreatePaymentAdditionalInformation.builder()
             .payerType(TillsCreatePayerType.INDIVIDUAL)
             .payerDetails(TillsCreatePayerDetails.builder()
                 .individual(TillsCreateIndividualPayer.builder()
@@ -512,20 +556,6 @@ class CreateTillServiceTest {
                     .build())
                 .addressLine1("10 Sample Street")
                 .postcode("AB1 2CD")
-                .build())
-            .suspenseReasonCode(suspenseReasonCode)
-            .build();
-    }
-
-    private static TillsCreateAdditionalInformation organisationAdditionalInformation() {
-        return TillsCreateAdditionalInformation.builder()
-            .payerType(TillsCreatePayerType.ORGANISATION)
-            .payerDetails(TillsCreatePayerDetails.builder()
-                .organisation(TillsCreateOrganisationPayer.builder()
-                    .organisationName("Acme Corp")
-                    .build())
-                .addressLine1("20 Example Road")
-                .postcode("CD3 4EF")
                 .build())
             .build();
     }
