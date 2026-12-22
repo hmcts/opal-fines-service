@@ -24,6 +24,8 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import uk.gov.hmcts.common.exceptions.standard.UnauthorizedException;
 import uk.gov.hmcts.opal.common.controllers.advice.OpalProblemDetailFactory;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
@@ -58,6 +60,20 @@ public class GlobalExceptionHandler {
             String.format("Required request header \"%s\" is missing", ex.getHeaderName()),
             "missing-header", false, ex);
         return responseWithProblemDetail(HttpStatus.BAD_REQUEST, problemDetail);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ProblemDetail> handleMissingRequestPart(MissingServletRequestPartException ex) {
+        ProblemDetail problemDetail = createProblemDetail(HttpStatus.BAD_REQUEST, "Missing Required Part",
+            ex.getBody().getDetail(), "missing-request-part", false, ex);
+        return responseWithProblemDetail(HttpStatus.BAD_REQUEST, problemDetail);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> handleUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+        ProblemDetail problemDetail = createProblemDetail(HttpStatus.CONTENT_TOO_LARGE, "Content Too Large",
+            "The multipart upload exceeds the permitted size", "upload-too-large", false, ex);
+        return responseWithProblemDetail(HttpStatus.CONTENT_TOO_LARGE, problemDetail);
     }
 
     @ExceptionHandler(RequiredPermissionException.class)

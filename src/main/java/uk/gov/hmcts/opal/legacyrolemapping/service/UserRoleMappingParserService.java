@@ -43,7 +43,7 @@ public class UserRoleMappingParserService {
 
                 // --- Skip malformed rows ---
                 if (record.size() != 3) {
-                    log.warn("Skipping malformed CSV row {}: {}", record.getRecordNumber(), record);
+                    log.warn("Skipping malformed CSV row {}", record.getRecordNumber());
                     continue;
                 }
 
@@ -56,7 +56,7 @@ public class UserRoleMappingParserService {
                     && !email.equals(previousEmail)
                     && userMappings.containsKey(email)) {
 
-                    log.warn("Email {} appears non-contiguously - marking as invalid", email);
+                    log.warn("Non-contiguous email at CSV record {}", record.getRecordNumber());
 
                     nonContiguousEmails.add(email);
                     userMappings.remove(email);

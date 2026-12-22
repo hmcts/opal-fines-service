@@ -16,7 +16,10 @@ management:
         include: health, info, prometheus
 
 springdoc:
-  packagesToScan: uk.gov.hmcts.opal.controllers,uk.gov.hmcts.opal.authentication.controller
+  packagesToScan:
+    - uk.gov.hmcts.opal.controllers
+    - uk.gov.hmcts.opal.authentication.controller
+    - uk.gov.hmcts.opal.legacyrolemapping.controller
   writer-with-order-by-keys: true
 
 spring:
