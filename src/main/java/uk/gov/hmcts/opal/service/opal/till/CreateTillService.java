@@ -407,7 +407,8 @@ public class CreateTillService {
         return storedAdditionalInformation;
     }
 
-    private static String toSuspenseReasonCode(TillsCreateAdditionalInformation.SuspenseReasonCodeEnum suspenseReasonCode) {
+    private static String toSuspenseReasonCode(
+        TillsCreateAdditionalInformation.SuspenseReasonCodeEnum suspenseReasonCode) {
         return switch (suspenseReasonCode) {
             case FINES_OVERPAYMENT -> "OF";
             case FINE_PAID_IN_ADVANCE -> "FA";
