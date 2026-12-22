@@ -1,0 +1,11 @@
+NOTICE:  === Setting up test data ===
+NOTICE:  Test data setup completed
+NOTICE:  === TEST 1: Insert a payment with the default flags ===
+NOTICE:  TEST 1 PASSED
+NOTICE:  === TEST 2: Reject a payment for a till that does not exist ===
+NOTICE:  Error in p_insert_payment_in (SQLSTATE 23503)
+NOTICE:  TEST 2 PASSED
+WARNING:  there is no transaction in progress
+ROLLBACK
+
+Query returned successfully in 51 msec.

@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -165,6 +166,36 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
             .andExpect(status().isForbidden());
     }
 
+    @Test
+    @JiraStory("PO-11304")
+    @JiraEpic("PO-11917")
+    @DisplayName("Returns 404 for an authorised caller when the business unit does not exist")
+    void postTills_returns404ForUnknownBusinessUnit() throws Exception {
+        short unknownBusinessUnitId = Short.MAX_VALUE;
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(unknownBusinessUnitId, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        long tillsBefore = tillRepository.count();
+        long paymentsBefore = paymentInRepository.count();
+
+        String request = VALID_REQUEST.replace("\"business_unit_id\": " + BUSINESS_UNIT_ID,
+            "\"business_unit_id\": " + unknownBusinessUnitId);
+        mockMvc.perform(post(URL)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+            .andExpect(status().isNotFound())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/entity-not-found"))
+            .andExpect(result -> assertThat(result.getResolvedException())
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("Business unit not found: " + unknownBusinessUnitId));
+
+        assertThat(tillRepository.count()).isEqualTo(tillsBefore);
+        assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore);
+        verifyNoInteractions(preAllocatedCashTillService);
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
@@ -218,6 +249,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         assertThat(tillRepository.count()).isEqualTo(tillsBefore + 1);
         assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore + 1);
         assertThat(till.getBusinessUnit().getBusinessUnitId()).isEqualTo(BUSINESS_UNIT_ID);
+        assertThat(till.getOwnedBy()).isEqualTo("L010JG");
         assertThat(till.getStatus()).isEqualTo(TillStatusEnum.Created);
         assertThat(till.getTotalAmount()).isEqualByComparingTo("12.34");
         assertThat(till.getPaymentsCount()).isEqualTo((short) 1);

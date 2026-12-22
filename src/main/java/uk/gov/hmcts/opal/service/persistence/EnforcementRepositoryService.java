@@ -1,6 +1,15 @@
 package uk.gov.hmcts.opal.service.persistence;
 
 
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.postgresql.util.PGobject;
@@ -12,16 +21,6 @@ import uk.gov.hmcts.common.exceptions.standard.InternalServerErrorException;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementEntity;
 import uk.gov.hmcts.opal.repository.EnforcementRepository;
-
-import javax.sql.DataSource;
-import java.sql.CallableStatement;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.sql.Types;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
 
 @Service
 @Slf4j(topic = "opal.EnforcementRepositoryService")
@@ -77,7 +76,7 @@ public class EnforcementRepositoryService {
         String sql = """
             CALL p_add_defendant_account_enforcement(
                 ?, ?, ?, CAST(? AS t_associated_record_type_enum), ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS timestamp), ?,
-                CAST(? AS timestamp), ?, CAST(? AS timestamp), ?, ?)
+                CAST(? AS timestamp), ?, CAST(? AS timestamp), ?, ?, ?)
             """;
 
         Connection connection = DataSourceUtils.getConnection(dataSource);
@@ -104,6 +103,7 @@ public class EnforcementRepositoryService {
 
             cs.setLong(18, versionNumber);
             cs.registerOutParameter(19, Types.BIGINT);
+            cs.registerOutParameter(20, Types.ARRAY);
 
             cs.execute();
 

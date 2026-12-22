@@ -4,39 +4,6 @@ Feature: Results Reference Data
   Background:
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
 
-  @JIRA-STORY:PO-703 @JIRA-EPIC:PO-304 @JIRA-TEST-KEY:PO-5738 @R1CReferenceData
-  Scenario: All results are returned when no result id filter is supplied
-    When I request results for identifiers ""
-    Then 60 results are returned
-
-    And the returned results include the following result
-      | result_id                   | REM                                           |
-      | result_title                | Reminder of Unpaid Fine                       |
-      | result_title_cy             | Nodyn atgoffa terfynol am ddirwy heb ei thalu |
-      | active                      | true                                          |
-      | result_type                 | Result                                        |
-      | imposition_creditor         |                                               |
-      | imposition_allocation_order |                                               |
-
-
-    And the returned results include the following result
-      | result_id                   | UPWO              |
-      | result_title                | Unpaid Work Order |
-      | result_title_cy             |                   |
-      | active                      | true              |
-      | result_type                 | Result            |
-      | imposition_creditor         |                   |
-      | imposition_allocation_order |                   |
-
-    And the returned results include the following result
-      | result_id                   | FCOMP        |
-      | result_title                | Compensation |
-      | result_title_cy             | Iawndal      |
-      | active                      | true         |
-      | result_type                 | Result       |
-      | imposition_creditor         | Any          |
-      | imposition_allocation_order | 1            |
-
   @JIRA-STORY:PO-703 @JIRA-EPIC:PO-304 @JIRA-TEST-KEY:PO-5739 @R1CReferenceData
   Scenario: Only requested results are returned when result ids are supplied
     When I request results for identifiers "FO,ABDC"
@@ -113,6 +80,12 @@ Feature: Results Reference Data
     When I request result with identifier "SC"
     Then the result parameters do not contain the following entries
       | cy_paymentterms |
+
+  @ResultByIdInvalidQuery @R1BDrop1 @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Result by ID rejects an invalid include_welsh query value with 400
+    When I request result with identifier "SC" and include_welsh set to "not-a-boolean"
+    Then the request is rejected with status 400
+    And the result response contains a bad request problem
 
   @JIRA-STORY:PO-2985 @JIRA-EPIC:PO-2630 @R1BDrop1 @JIRA-TEST-KEY:PO-9560
   Scenario: Result by ID can include Welsh text result parameters

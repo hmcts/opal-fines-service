@@ -119,19 +119,11 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
     public static final String GET_HEADER_SUMMARY = "getDefendantAccountHeaderSummary";
     public static final String GET_DEFENDANT_ACCOUNT_HISTORY = "getDefendantAccountHistory";
     public static final String SEARCH_DEFENDANT_ACCOUNTS = "searchDefendantAccounts";
-    public static final String GET_PAYMENT_TERMS = "LIBRA.get_payment_terms";
-    public static final String ADD_PAYMENT_TERMS = "LIBRA.add_payment_terms";
     public static final String GET_DEFENDANT_AT_A_GLANCE = "getDefendantAccountAtAGlance";
-    public static final String ADD_ENFORCEMENT = "LIBRA.addEnforcement";
-    public static final String GET_CONSOLIDATED_ACCOUNTS = "LIBRA.get_consolidated_accounts";
-
-    public static final String GET_DEFENDANT_ACCOUNT_PARTY = "LIBRA.get_defendant_account_party";
-    public static final String ADD_DEFENDANT_ACCOUNT_PARTY = "LIBRA.add_defendant_account_party";
-    public static final String REPLACE_DEFENDANT_ACCOUNT_PARTY = "LIBRA.replace_defendant_account_party";
+    public static final String GET_CONSOLIDATED_ACCOUNTS = "getDefendantAccountConsolidated";
     public static final String PATCH_DEFENDANT_ACCOUNT = "updateDefendantAccount";
     public static final String GET_ENFORCEMENT_STATUS = "getDefendantAccountEnforcementStatus";
 
-    public static final String ADD_PAYMENT_CARD_REQUEST = "LIBRA.of_add_defendant_account_pcr";
     private static final String ACCOUNT_NOT_FOUND_ERROR_CODE = "-20013";
 
     private static final String LEGACY_HISTORY_ACCOUNT_NOT_FOUND_ERROR_CODE = "-6502";
@@ -157,27 +149,51 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
         log.debug(":getHeaderSummary: id: {}", defendantAccountId);
 
         try {
-
-            Response<LegacyGetDefendantAccountHeaderSummaryResponse> response = gatewayService.postToGateway(
-                GET_HEADER_SUMMARY, LegacyGetDefendantAccountHeaderSummaryResponse.class,
-                createGetDefendantAccountRequest(defendantAccountId.toString()), null
-            );
-
-            if (response.hasErrorResponse() && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
-                response.responseEntity.getErrorResponse().getErrorCode())) {
-                throw new DefendantAccountNotFoundException(defendantAccountId);
-            }
-            checkResponseForError(response, "getHeaderSummary");
-            // TODO: Add XSD validation of the XML response
-
-
-            return toHeaderSumaryDto(response.responseEntity);
+            return toHeaderSumaryDto(retrieveHeaderSummary(defendantAccountId));
 
         } catch (RuntimeException e) {
             log.error(":getHeaderSummary: problem with call to Legacy: {}", e.getClass().getName());
             log.error(":getHeaderSummary:", e);
             throw e;
         }
+    }
+
+    public BigDecimal getAccountBalanceForPaymentCardRequest(Long defendantAccountId) {
+        LegacyGetDefendantAccountHeaderSummaryResponse response = retrieveHeaderSummary(defendantAccountId);
+        String accountBalance = Optional.ofNullable(response)
+            .map(LegacyGetDefendantAccountHeaderSummaryResponse::getPaymentStateSummary)
+            .map(paymentStateSummary -> paymentStateSummary.getAccountBalance())
+            .orElse(null);
+
+        if (accountBalance == null || accountBalance.isBlank()) {
+            throw createGatewayException(HttpStatus.BAD_GATEWAY,
+                "Legacy account header summary has no account balance", null, null);
+        }
+
+        try {
+            return new BigDecimal(accountBalance.trim());
+        } catch (NumberFormatException exception) {
+            IllegalArgumentException invalidBalance = new IllegalArgumentException(
+                "Legacy account header summary has an invalid account balance", exception);
+            throw createGatewayException(HttpStatus.BAD_GATEWAY,
+                "Legacy account header summary has an invalid account balance", null, invalidBalance);
+        }
+    }
+
+    private LegacyGetDefendantAccountHeaderSummaryResponse retrieveHeaderSummary(Long defendantAccountId) {
+        Response<LegacyGetDefendantAccountHeaderSummaryResponse> response = gatewayService.postToGateway(
+            GET_HEADER_SUMMARY, LegacyGetDefendantAccountHeaderSummaryResponse.class,
+            createGetDefendantAccountRequest(defendantAccountId.toString()), null
+        );
+
+        if (response.hasErrorResponse() && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
+            response.responseEntity.getErrorResponse().getErrorCode())) {
+            throw new DefendantAccountNotFoundException(defendantAccountId);
+        }
+
+        checkResponseForError(response, "getHeaderSummary");
+        // TODO: Add XSD validation of the XML response
+        return response.responseEntity;
     }
 
     @Override
@@ -191,6 +207,19 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
                 createGetDefendantAccountRequest(defendantAccountId.toString()),
                 null
             );
+
+            if (HttpStatus.OK.equals(response.code) && response.hasErrorResponse()
+                && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(
+                response.responseEntity.getErrorResponse().getErrorCode())) {
+                // Legacy also reports "account not found" for an existing account with no children.
+                LegacyGetDefendantAccountHeaderSummaryResponse header = retrieveHeaderSummary(defendantAccountId);
+                if (Boolean.FALSE.equals(header.getHasConsolidatedAccounts()) && header.getVersion() != null) {
+                    return GetDefendantAccountConsolidatedAccountsResult.builder()
+                        .payload(List.of())
+                        .version(header.getVersion())
+                        .build();
+                }
+            }
 
             checkResponseForError(response, "getConsolidatedAccounts");
 

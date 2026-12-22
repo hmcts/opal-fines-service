@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.steps.defendantaccount;
 
+import static net.serenitybdd.rest.SerenityRest.given;
 import static net.serenitybdd.rest.SerenityRest.lastResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -14,9 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
-import static net.serenitybdd.rest.SerenityRest.given;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.BooleanNode;
 import uk.gov.hmcts.opal.steps.BaseStepDef;
 import uk.gov.hmcts.opal.steps.BearerTokenStepDef;
 import uk.gov.hmcts.opal.workflows.defendantaccount.DefendantAccountEnforcementWorkflow;
@@ -29,7 +30,7 @@ public class DefendantAccountHeaderSummaryStepDef extends BaseStepDef {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String BUSINESS_UNIT_ID = "77";
     private static final String LEGACY_SAFE_COURT_ID = "770000000001";
-    private static final String SUBMITTED_BY_NAME = "Laura Clerk";
+    private static final String ADULT_ACCOUNT_FIXTURE = "draftAccounts/accountJson/adultAccount.json";
     private static final String HEADER_SUMMARY_PATH = "/defendant-accounts/%d/header-summary";
     // Keep the missing account in business unit 77 so Legacy can resolve its business unit.
     private static final long NON_EXISTENT_ACCOUNT_ID = 779_999_999_999L;
@@ -47,19 +48,29 @@ public class DefendantAccountHeaderSummaryStepDef extends BaseStepDef {
         new DefendantAccountEnforcementWorkflow();
 
     /**
-     * Creates a defendant account with header-summary data from the supplied submitted-by value and fixture.
+     * Creates a live adult defendant account using the standard fixture.
      *
-     * @param submittedBy submitted-by identifier for the account fixture.
+     * @throws Exception if the account cannot be created.
+     */
+    @Given("a live adult defendant account exists")
+    public void liveAdultDefendantAccountExists() throws Exception {
+        createHeaderSummaryAccount(ADULT_ACCOUNT_FIXTURE);
+    }
+
+    /**
+     * Supports existing scenarios with an explicit fixture path.
+     * Use {@link #liveAdultDefendantAccountExists()} for new scenarios that need a standard adult account.
+     *
+     * @param ignoredSubmittedBy retained for existing step text because Fines derives the submitter from the actor.
      * @param accountFixture account fixture path to create.
      * @throws Exception if the account cannot be created.
      */
     @Given("a defendant account with header summary data exists for submitted by {string} using fixture {string}")
     public void defendantAccountWithHeaderSummaryDataExistsForSubmittedByUsingFixture(
-        String submittedBy,
+        String ignoredSubmittedBy,
         String accountFixture
     ) throws Exception {
-        actAsDefaultUser();
-        enforcementWorkflow.createEnforceableDefendantAccount(headerSummaryAccountData(submittedBy, accountFixture));
+        createHeaderSummaryAccount(accountFixture);
     }
 
     /**
@@ -134,6 +145,16 @@ public class DefendantAccountHeaderSummaryStepDef extends BaseStepDef {
         assertTrue(root.path("originator_type").isString(), "originator_type should be present");
         assertTrue(root.path("originator_name").isString(), "originator_name should be present");
         assertTrue(root.path("collection_order").isBoolean(), "collection_order should be present");
+    }
+
+    /**
+     * Asserts that the header summary contains the Boolean eligibility flag set to true.
+     */
+    @Then("the defendant account header summary confirms write-off eligibility")
+    public void defendantAccountHeaderSummaryConfirmsWriteOffEligibility() {
+        JsonNode root = OBJECT_MAPPER.readTree(lastResponse().getBody().asString());
+        assertEquals(BooleanNode.TRUE, root.path("allow_writeoffs"),
+            "Expected allow_writeoffs to be JSON Boolean true");
     }
 
     /**
@@ -315,15 +336,18 @@ public class DefendantAccountHeaderSummaryStepDef extends BaseStepDef {
             .get(getTestUrl() + HEADER_SUMMARY_PATH.formatted(defendantAccountId));
     }
 
-    private Map<String, String> headerSummaryAccountData(String submittedBy, String accountFixture) {
+    private void createHeaderSummaryAccount(String accountFixture) throws Exception {
+        actAsDefaultUser();
+        enforcementWorkflow.createEnforceableDefendantAccount(headerSummaryAccountData(accountFixture));
+    }
+
+    private Map<String, String> headerSummaryAccountData(String accountFixture) {
         Map<String, String> accountData = new LinkedHashMap<>();
         accountData.put("source", "MAC");
         accountData.put("business_unit_id", BUSINESS_UNIT_ID);
         accountData.put("account", accountFixture);
         accountData.put("account_type", "Fine");
         accountData.put("account_status", "Submitted");
-        accountData.put("submitted_by", submittedBy);
-        accountData.put("submitted_by_name", SUBMITTED_BY_NAME);
         if (isLegacyMode()) {
             accountData.put("account_enforcement_court_id", LEGACY_SAFE_COURT_ID);
         }
