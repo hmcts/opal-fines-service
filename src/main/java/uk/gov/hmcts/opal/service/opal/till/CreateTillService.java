@@ -66,6 +66,9 @@ public class CreateTillService {
     private static final String PAYMENT_RECEIVED_FROM = "payment_received_from";
     private static final String ADDITIONAL_INFORMATION = "additional_information";
     private static final String TRANSFER_SOURCE = "transfer_source";
+    private static final String SUSPENSE_REASON_CODE = "suspense_reason_code";
+    private static final String PAYER_TYPE = "payer_type";
+    private static final String PAYER_DETAILS = "payer_details";
 
     @Transactional
     public void createTill(TillsCreateRequest request) {
@@ -162,6 +165,7 @@ public class CreateTillService {
             dateTimeNow,
             serializeAdditionalInformation(
                 createTillMapper.toPaymentReceivedFrom(details.getAdditionalInformation()),
+                requestPayment,
                 additionalInformation),
             association.associatedRecordType(),
             association.associatedRecordId());
@@ -371,13 +375,13 @@ public class CreateTillService {
     }
 
     private String serializeAdditionalInformation(PaymentReceivedFrom paymentReceivedFrom,
+                                                  TillsCreatePaymentIn requestPayment,
                                                   TillsCreateAdditionalInformation additionalInformation) {
         Map<String, Object> storedInformation = new LinkedHashMap<>();
         storedInformation.put(PAYMENT_RECEIVED_FROM, paymentReceivedFrom.getCode());
 
-        if (additionalInformation != null) {
-            storedInformation.put(ADDITIONAL_INFORMATION, toStoredAdditionalInformation(additionalInformation));
-        }
+        storedInformation.put(ADDITIONAL_INFORMATION,
+            toStoredAdditionalInformation(requestPayment, additionalInformation));
 
         try {
             return objectMapper.writeValueAsString(storedInformation);
@@ -386,19 +390,48 @@ public class CreateTillService {
         }
     }
 
-    private Map<String, Object> toStoredAdditionalInformation(
-        TillsCreateAdditionalInformation additionalInformation) {
-        Map<String, Object> storedAdditionalInformation = objectMapper.convertValue(
-            additionalInformation, new TypeReference<>() {});
+    private Map<String, Object> toStoredAdditionalInformation(TillsCreatePaymentIn requestPayment,
+                                                               TillsCreateAdditionalInformation additionalInformation) {
+        Map<String, Object> storedAdditionalInformation = new LinkedHashMap<>();
 
+        if (additionalInformation != null) {
+            storedAdditionalInformation.putAll(objectMapper.convertValue(additionalInformation, new TypeReference<>() {}));
+        }
 
-        if (additionalInformation.getTransferSource() != null) {
+        TillsCreatePaymentAdditionalInformation perPaymentInformation = requestPayment.getAdditionalInformation();
+        if (perPaymentInformation != null) {
+            Map<String, Object> perPaymentMap = objectMapper.convertValue(perPaymentInformation, new TypeReference<>() {});
+            // Payer identity is persisted through Party/Miscellaneous Account records, not Payment In JSON.
+            perPaymentMap.remove(PAYER_TYPE);
+            perPaymentMap.remove(PAYER_DETAILS);
+            storedAdditionalInformation.putAll(perPaymentMap);
+        }
+
+        if (requestPayment.getPaymentDetails().getDestinationType() == TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE
+            && additionalInformation != null
+            && additionalInformation.getSuspenseReasonCode() != null) {
+            storedAdditionalInformation.put(SUSPENSE_REASON_CODE,
+                toSuspenseReasonCode(additionalInformation.getSuspenseReasonCode()));
+        } else {
+            storedAdditionalInformation.remove(SUSPENSE_REASON_CODE);
+        }
+
+        if (additionalInformation != null && additionalInformation.getTransferSource() != null) {
             storedAdditionalInformation.put(TRANSFER_SOURCE,
                 createTillMapper.toTransferSource(additionalInformation.getTransferSource()).getCode());
         } else {
             storedAdditionalInformation.remove(TRANSFER_SOURCE);
         }
         return storedAdditionalInformation;
+    }
+
+    private static String toSuspenseReasonCode(TillsCreateAdditionalInformation.SuspenseReasonCodeEnum suspenseReasonCode) {
+        return switch (suspenseReasonCode) {
+            case FINES_OVERPAYMENT -> "OF";
+            case FINE_PAID_IN_ADVANCE -> "FA";
+            case MISCELLANEOUS_PAYMENT -> "MS";
+            case UNIDENTIFIED_AMOUNT -> "UN";
+        };
     }
 
     private record TillCreationContext(BusinessUnitEntity businessUnit, UserStateV2 userState,

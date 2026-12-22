@@ -214,6 +214,44 @@ class CreateTillServiceTest {
             .isEqualTo(TillsCreateAdditionalInformation.TransferSourceEnum.NAT_WEST);
     }
 
+    @Test
+    void createTill_storesCodedSuspenseReasonForSuspensePayment() {
+        final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
+        final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
+        final ArgumentCaptor<String> additionalInformationCaptor = ArgumentCaptor.forClass(String.class);
+
+        givenPermission();
+        givenUserDetails();
+        when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(businessUnit));
+        when(tillRepository.getNextTillNumber(BUSINESS_UNIT_ID)).thenReturn(42L);
+        when(createTillMapper.toTillEntity(any(), anyString(), anyString(), any(), any(), any(), any()))
+            .thenReturn(persistedTill);
+        when(tillRepository.save(persistedTill)).thenReturn(persistedTill);
+        when(createTillMapper.toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), any(), any()))
+            .thenReturn(PaymentInEntity.builder().build());
+        when(createTillMapper.toPaymentReceivedFrom(
+            TillsCreatePaymentDetails.AdditionalInformationEnum.DEFENDANT)).thenReturn(PaymentReceivedFrom.DEFENDANT);
+        when(createTillMapper.toIndividualParty(any())).thenReturn(PartyEntity.builder()
+            .organisation(false)
+            .forenames("Jane")
+            .surname("Doe")
+            .build());
+        when(partyRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(miscellaneousAccountRepository.save(any())).thenReturn(
+            MiscellaneousAccountEntity.builder().miscellaneousAccountId(456L).build());
+        when(miscellaneousAccountRepository.getNextAccountNumber(BUSINESS_UNIT_ID)).thenReturn("M123456A");
+
+        service.createTill(request(
+            suspenseAdditionalInformation(TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.FINES_OVERPAYMENT),
+            payment(TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE, null)));
+
+        verify(createTillMapper).toPaymentIn(any(), eq(persistedTill), eq(NOW),
+            additionalInformationCaptor.capture(), any(), any());
+        assertThat(additionalInformationCaptor.getValue())
+            .contains("\"suspense_reason_code\":\"OF\"")
+            .doesNotContain("\"suspense_reason_code\":\"Fines Overpayment\"");
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
