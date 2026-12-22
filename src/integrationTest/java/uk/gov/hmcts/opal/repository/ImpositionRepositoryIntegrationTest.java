@@ -27,6 +27,7 @@ import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountType;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
 import uk.gov.hmcts.opal.entity.projection.DefendantAccountImpositionData;
 import uk.gov.hmcts.opal.entity.projection.DefendantAccountVersionData;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.jpa.ImpositionSpecs;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -42,7 +43,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     scripts = "classpath:db/deleteData/delete_from_impositions_entity_graph.sql",
     executionPhase = AFTER_TEST_METHOD
 )
-class ImpositionRepositoryIntegrationTest extends AbstractIntegrationTest {
+class ImpositionRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long IMPOSITION_ID = 551005L;
     private static final long DEFENDANT_ACCOUNT_ID = 551002L;

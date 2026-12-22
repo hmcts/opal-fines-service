@@ -12,21 +12,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @TestPropertySource(properties = {
     "launchdarkly.default-flag-values.release-1c-payment=false"
 })
 @DisplayName("Interface Jobs Process Feature Toggle Disabled Integration Tests")
 @Tag("ExtendedTest")
-class ProcessInterfaceJobsFlagOffTest extends AbstractIntegrationTest {
+class ProcessInterfaceJobsFlagOffTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs/process";
     private static final String AUTH_HEADER = "Bearer integration-test-token";
@@ -42,7 +43,7 @@ class ProcessInterfaceJobsFlagOffTest extends AbstractIntegrationTest {
         }
         """;
 
-    @MockitoBean
+    @Autowired
     private InterfaceJobService interfaceJobService;
 
     @Test

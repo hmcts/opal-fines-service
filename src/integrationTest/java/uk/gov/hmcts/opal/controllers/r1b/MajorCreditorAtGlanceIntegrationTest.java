@@ -3,9 +3,9 @@ package uk.gov.hmcts.opal.controllers.r1b;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
@@ -36,8 +36,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.HttpServerErrorException;
@@ -48,15 +46,15 @@ import uk.gov.hmcts.opal.controllers.shared.util.UserStateUtil;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.majorcreditor.MajorCreditorAccountAtAGlanceEntity;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.MajorCreditorAccountAtAGlanceRepository;
-import uk.gov.hmcts.opal.service.UserStateService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import org.yaml.snakeyaml.Yaml;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(
     scripts = "classpath:db/insertData/insert_into_major_creditor_at_a_glance_postcode.sql",
     executionPhase = BEFORE_TEST_CLASS
@@ -75,17 +73,14 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 )
 @DisplayName("Major Creditor Account At A Glance Opal Integration Tests")
 @Slf4j(topic = "opal.MajorCreditorAtGlanceIntegrationTest")
-class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
+class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String AUTH_HEADER = "Bearer some_value";
     private static final String URL = "/major-creditor-accounts/{id}/at-a-glance";
     private static final long MJ_ACCOUNT_ID = 10770000000041L;
     private static final long CF_ACCOUNT_ID = 78L;
 
-    @MockitoBean
-    private UserStateService userStateService;
-
-    @MockitoSpyBean
+    @Autowired
     private MajorCreditorAccountAtAGlanceRepository majorCreditorAccountAtAGlanceRepository;
 
     @Autowired
@@ -102,8 +97,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7647")
     void getAtAGlance_majorCreditorSuccessReturnsMappedResponseAndEtag() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         AtAGlanceExpected account = getAtAGlance(MJ_ACCOUNT_ID);
 
@@ -148,8 +143,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7643")
     void getAtAGlance_centralFundSuccessReturnsMappedResponseAndEtag() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         AtAGlanceExpected account = getAtAGlance(CF_ACCOUNT_ID);
 
@@ -187,8 +182,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7649")
     void getAtAGlance_repeatedGetReturnsSamePayloadAndHeaders() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         ResultActions first = mockMvc.perform(get(URL, MJ_ACCOUNT_ID).header(HttpHeaders.AUTHORIZATION, AUTH_HEADER));
         ResultActions second = mockMvc.perform(get(URL, MJ_ACCOUNT_ID).header(HttpHeaders.AUTHORIZATION, AUTH_HEADER));
@@ -207,8 +202,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7641")
     void getAtAGlance_sameBusinessUnitPermissionReturns200() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, MJ_ACCOUNT_ID).header(HttpHeaders.AUTHORIZATION, AUTH_HEADER))
             .andExpect(status().isOk());
@@ -220,8 +215,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7644")
     void getAtAGlance_differentBusinessUnitPermissionReturns200() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 73, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 73, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, MJ_ACCOUNT_ID).header(HttpHeaders.AUTHORIZATION, AUTH_HEADER))
             .andExpect(status().isOk());
@@ -233,8 +228,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7646")
     void getAtAGlance_notFoundReturns404() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
 
         ResultActions actions = mockMvc.perform(get(URL, 999999L)
             .accept(MediaType.APPLICATION_JSON)
@@ -277,7 +272,7 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7640")
     void getAtAGlance_missingPermissionReturns403() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(UserStateUtil.noPermissionsUser());
+        doReturn(UserStateUtil.noPermissionsUser()).when(userStateService).getUserStateV1FromSecurityContext();
 
         mockMvc.perform(get(URL, MJ_ACCOUNT_ID).header(HttpHeaders.AUTHORIZATION, AUTH_HEADER))
             .andExpect(status().isForbidden())
@@ -292,8 +287,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7648")
     void getAtAGlance_queryTimeoutReturns408() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
         doThrow(new QueryTimeoutException("timeout", null, null))
             .when(userStateService).getUserStateV1FromSecurityContext();
 
@@ -309,8 +304,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7645")
     void getAtAGlance_dataAccessFailureReturns503() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
         doThrow(new DataAccessResourceFailureException("db unavailable"))
             .when(majorCreditorAccountAtAGlanceRepository).findById(MJ_ACCOUNT_ID);
 
@@ -326,8 +321,8 @@ class MajorCreditorAtGlanceIntegrationTest extends AbstractIntegrationTest {
     @JiraEpic("PO-1286")
     @JiraTestKey("PO-7642")
     void getAtAGlance_internalServerErrorReturns500() throws Exception {
-        when(userStateService.getUserStateV1FromSecurityContext())
-            .thenReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS));
+        doReturn(UserStateUtil.permissionUser((short) 78, SEARCH_AND_VIEW_ACCOUNTS)).when(userStateService)
+            .getUserStateV1FromSecurityContext();
         doThrow(HttpServerErrorException.create(
             org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR,
             "Internal Server Error",

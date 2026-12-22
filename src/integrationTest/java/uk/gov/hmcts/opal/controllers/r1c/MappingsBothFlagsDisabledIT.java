@@ -10,18 +10,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles("integration")
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1b=false",
-    "launchdarkly.default-flag-values.release-1c-payment=false"
-})
+
 @DisplayName("Mappings with both feature flags disabled")
-class MappingsBothFlagsDisabledIT extends AbstractIntegrationTest {
+class MappingsBothFlagsDisabledIT extends AbstractIntegrationTest implements Release1AEnabled {
 
     @ParameterizedTest
     @ValueSource(strings = {"/mappings", "/mappings/unsupported-type"})

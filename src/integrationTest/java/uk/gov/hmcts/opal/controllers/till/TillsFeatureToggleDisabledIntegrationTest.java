@@ -12,13 +12,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles("integration")
 @TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-payment=false")
 @DisplayName("Tills Feature Toggle Integration Tests")
-class TillsFeatureToggleDisabledIntegrationTest extends AbstractIntegrationTest {
+class TillsFeatureToggleDisabledIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Test
     @JiraStory("PO-3423")

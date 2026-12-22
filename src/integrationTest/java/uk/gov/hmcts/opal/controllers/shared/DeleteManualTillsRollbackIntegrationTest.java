@@ -12,12 +12,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.web.server.ResponseStatusException;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -33,15 +34,15 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     scripts = "classpath:db/deleteData/delete_from_manual_till_rollback_test.sql",
     executionPhase = AFTER_TEST_METHOD
 )
-class DeleteManualTillsRollbackIntegrationTest extends AbstractIntegrationTest {
+class DeleteManualTillsRollbackIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/testing-support/tills";
     private static final long TILL_ID = 99000000836400L;
 
-    @MockitoSpyBean
+    @Autowired
     private TillRepository tillRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private PaymentInRepository paymentInRepository;
 
     @Test

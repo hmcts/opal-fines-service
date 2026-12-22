@@ -2,6 +2,7 @@ package uk.gov.hmcts.opal.service.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -14,7 +15,6 @@ import jakarta.jms.TextMessage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -26,15 +26,14 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.context.TestConstructor;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.Sql.ExecutionPhase;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
 import uk.gov.hmcts.opal.exception.ReportGenerationException;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.ReportInstanceRepository;
-import uk.gov.hmcts.opal.service.blobstore.ReportBlobStore;
 import uk.gov.hmcts.opal.service.messaging.ReportQueueConsumerService;
 import uk.gov.hmcts.opal.service.messaging.ReportQueueListener;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -45,7 +44,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @RequiredArgsConstructor
 @Tag("ExtendedTest")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class CashListReportServiceIntegrationTest extends AbstractIntegrationTest {
+class CashListReportServiceIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long REPORT_INSTANCE_ID = 99000000343000L;
     private static final long TILL_ID = 99000000343100L;
@@ -56,12 +55,6 @@ class CashListReportServiceIntegrationTest extends AbstractIntegrationTest {
     private ReportQueueListener reportQueueListener;
 
     private final ReportInstanceRepository reportInstanceRepository;
-
-    @MockitoBean
-    private ReportBlobStore blobStore;
-
-    @MockitoBean
-    private Clock clock;
 
     @BeforeEach
     void setUp() {
@@ -83,7 +76,7 @@ class CashListReportServiceIntegrationTest extends AbstractIntegrationTest {
         @JiraEpic("PO-2116")
         @JiraTestKey("PO-7808")
         void onMessage_generatesCashListReportData() throws JMSException, IOException {
-            when(blobStore.storeReport(any(InputStream.class))).thenReturn(CASH_LIST_JSON_LOCATION);
+            doReturn(CASH_LIST_JSON_LOCATION).when(blobStore).storeReport(any(InputStream.class));
 
             reportQueueListener.onMessage(textMessage("{\"instanceId\":" + REPORT_INSTANCE_ID + "}"));
 

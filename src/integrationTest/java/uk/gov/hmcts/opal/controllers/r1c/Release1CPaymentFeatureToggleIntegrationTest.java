@@ -17,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.controllers.shared.AbstractFeatureToggleIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -31,7 +32,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @TestPropertySource(properties = {
     "launchdarkly.default-flag-values.release-1c-payment=false"
 })
-class Release1CPaymentFeatureToggleIntegrationTest extends AbstractFeatureToggleIntegrationTest {
+class Release1CPaymentFeatureToggleIntegrationTest extends AbstractFeatureToggleIntegrationTest
+    implements Release1CEnabled {
 
     private static final String OUTSTANDING_AUTO_PAYMENT_PATH = "/business-units/outstanding-auto-payment-count";
     private static final String INTERFACE_JOBS_PATH = "/testing-support/interface-jobs";

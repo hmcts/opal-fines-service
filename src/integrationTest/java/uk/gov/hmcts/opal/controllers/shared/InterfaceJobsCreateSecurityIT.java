@@ -8,17 +8,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1c-payment=true"
-})
+
 @DisplayName("Interface Jobs Create Security Integration Tests")
-class InterfaceJobsCreateSecurityIT extends AbstractIntegrationWithSecurityTest {
+class InterfaceJobsCreateSecurityIT extends AbstractIntegrationWithSecurityTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs";
 

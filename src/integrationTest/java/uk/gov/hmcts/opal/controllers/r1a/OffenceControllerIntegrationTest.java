@@ -21,14 +21,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.repository.OffenceRepository;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -41,7 +42,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @DisplayName("OffenceController Integration Test")
 @Isolated
 @Tag("ExtendedTest")
-class OffenceControllerIntegrationTest extends AbstractIntegrationTest {
+class OffenceControllerIntegrationTest extends AbstractIntegrationTest implements Release1AEnabled {
 
     private static final String GET_OFFENCES_REF_DATA_RESPONSE =
         SchemaPaths.REFERENCE_DATA + "/getOffencesRefDataResponse.json";
@@ -49,10 +50,10 @@ class OffenceControllerIntegrationTest extends AbstractIntegrationTest {
         SchemaPaths.REFERENCE_DATA + "/postOffencesSearchResponse.json";
     private static final String URL_BASE = "/offences";
 
-    @MockitoSpyBean
+    @Autowired
     private JsonSchemaValidationService jsonSchemaValidationService;
 
-    @MockitoSpyBean
+    @Autowired
     private OffenceRepository offenceRepository;
 
     @Test

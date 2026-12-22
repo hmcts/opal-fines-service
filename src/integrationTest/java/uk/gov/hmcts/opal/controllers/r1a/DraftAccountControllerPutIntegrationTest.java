@@ -6,10 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -289,7 +287,6 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
     void testPutDraftAccount_success_and_pdplServiceCalled() throws Exception {
         String validRequestBody = validReplaceRequestBodyForPdpl(0L);
 
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         String ifMatch = getIfMatchForDraftAccount(5L);
         ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/5")
@@ -380,7 +377,6 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
     void testPutDraftAccount_defendantOnly_pdplLogged() throws Exception {
         String validRequestBody = validReplaceRequestBodyDefendantOnly(0L);
 
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         String ifMatch = getIfMatchForDraftAccount(5L);
         ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/5")
@@ -421,7 +417,6 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
     void testPutDraftAccount_parentGuardianOnly_pdplLogged() throws Exception {
         String validRequestBody = validReplaceRequestBodyParentGuardianOnly(0L);
 
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         String ifMatch = getIfMatchForDraftAccount(5L);
         ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/5")
@@ -489,7 +484,6 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
     void testPutDraftAccount_minorCreditorOnly_pdplLogged() throws Exception {
         String validRequestBody = validReplaceRequestBodyMinorCreditorOnly(0L);
 
-        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         String ifMatch = getIfMatchForDraftAccount(5L);
         ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/5")

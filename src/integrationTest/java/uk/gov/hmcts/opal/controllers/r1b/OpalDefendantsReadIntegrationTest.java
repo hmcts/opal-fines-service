@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -22,28 +21,26 @@ import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.dto.ToJsonString;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 
 @Slf4j(topic = "opal.OpalDefendantsReadIntegrationTest")
-class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
     @Autowired
     private ResultLegacyRepository legacyResults;
@@ -126,14 +123,6 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.enforcement_status.enforcement_override.lja.lja_id").value((int) id))
             .andExpect(jsonPath("$.enforcement_status.enforcement_override.lja.lja_name")
                 .value("Opal at-a-glance LJA"));
-    }
-
-    @MockitoBean
-    private LoggingService personalDataloggingService;
-
-    @BeforeEach
-    public void setupLoggingService() {
-        when(personalDataloggingService.personalDataAccessLogAsync(any())).thenReturn(true);
     }
 
     @Test
@@ -345,7 +334,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6076")
     void opalGetAtAGlance_Individual() throws Exception {
-        doNothing().when(loggingService).logAtAGlance(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), any());
         ResultActions resultActions =
             mockMvc.perform(get(URL_BASE + "/77/at-a-glance")
                     .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -383,7 +372,8 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.comments_and_notes.free_text_note_1").exists())
             .andExpect(jsonPath("$.comments_and_notes.free_text_note_2").exists())
             .andExpect(jsonPath("$.comments_and_notes.free_text_note_3").exists());
-        verify(loggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -392,7 +382,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6073")
     void opalGetAtAGlance_Individual_ParentGuardian() throws Exception {
-        doNothing().when(loggingService).logAtAGlance(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), any());
         ResultActions resultActions =
             mockMvc.perform(
                 get(URL_BASE + "/10004/at-a-glance")
@@ -421,7 +411,8 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.enforcement_status").exists())
             .andExpect(jsonPath("$.enforcement_status.last_enforcement_action").exists())
             .andExpect(jsonPath("$.comments_and_notes").doesNotExist());
-        verify(loggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -631,7 +622,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6074")
     void testGetAtAGlance_VerifyAliasesArray_Individual() throws Exception {
-        doNothing().when(loggingService).logAtAGlance(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logAtAGlance(any(), any());
         ResultActions resultActions =
             mockMvc.perform(get(URL_BASE + "/77/at-a-glance")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -665,6 +656,7 @@ class OpalDefendantsReadIntegrationTest extends AbstractOpalDefendantsIntegratio
             .andExpect(jsonPath("$.party_details.individual_details.individual_aliases[2].forenames").value("Ana"))
             .andExpect(jsonPath("$.party_details.individual_details.individual_aliases[2].surname").value("Williams"))
             .andExpect(jsonPath("$.party_details.organisation_details").doesNotExist());
-        verify(loggingService).logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logAtAGlance(any(), eq(userStateStub.getUserState().getUserId()));
     }
 }

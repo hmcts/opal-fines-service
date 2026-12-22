@@ -34,7 +34,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
@@ -46,18 +45,19 @@ import uk.gov.hmcts.opal.entity.alternatepaymentreference.AlternatePaymentRefere
 import uk.gov.hmcts.opal.entity.alternatepaymentreference.Category;
 import uk.gov.hmcts.opal.entity.alternatepaymentreference.Relationship;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.AlternatePaymentReferenceRepository;
 import uk.gov.hmcts.opal.repository.NoteRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-banking-interfaces=true")
+
 @Sql(scripts = "classpath:db/insertData/insert_into_alternate_payment_references.sql",
     executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_alternate_payment_references.sql",
     executionPhase = AFTER_TEST_METHOD)
 @DisplayName("Alternate payment reference controller integration tests")
-class AlternatePaymentReferenceControllerIntegrationTest extends AbstractIntegrationTest {
+class AlternatePaymentReferenceControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String ENDPOINT = "/defendant-accounts/{defendantAccountId}/alternate-payment-references";
     private static final short BUSINESS_UNIT_ID = 10877;

@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaType;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -32,7 +33,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @Slf4j(topic = "opal.OpalDefendantsPatchIntegrationTest")
-class OpalDefendantsPatchIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class OpalDefendantsPatchIntegrationTest extends AbstractOpalDefendantsIntegrationTest implements Release1BEnabled {
 
     @Autowired
     private OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;

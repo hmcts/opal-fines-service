@@ -9,10 +9,10 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.result.ImpositionCreditor;
 import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
@@ -23,9 +23,8 @@ import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
-@ActiveProfiles("opal")
 @Transactional
-class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegrationTest {
+class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
     @Autowired
     private DraftAccountReferenceValidationServiceLocator locator;
     @Autowired

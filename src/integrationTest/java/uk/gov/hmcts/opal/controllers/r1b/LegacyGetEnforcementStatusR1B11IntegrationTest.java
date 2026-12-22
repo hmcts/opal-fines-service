@@ -17,21 +17,20 @@ import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1B11Enabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles({"integration", "legacy"})
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1b-1-1=true"
-})
+
 @Sql(scripts = "classpath:db/insertData/insert_into_defendant_accounts.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.LegacyGetEnforcementStatusR1B11IntegrationTest")
-public class LegacyGetEnforcementStatusR1B11IntegrationTest extends AbstractIntegrationTest {
+public class LegacyGetEnforcementStatusR1B11IntegrationTest extends AbstractIntegrationTest
+    implements Release1B11Enabled {
 
     @Autowired
     private ResultLegacyRepository legacyResults;

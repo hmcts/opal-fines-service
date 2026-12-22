@@ -1,7 +1,8 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
@@ -13,7 +14,7 @@ abstract class AbstractLegacyDefendantsIntegrationTest extends AbstractIntegrati
     protected static final String DEFENDANT_PARTY_RESPONSE_SCHEMA = SchemaPaths.DEFENDANT_ACCOUNT
         + "/getDefendantAccountPartyResponse.json";
 
-    @MockitoSpyBean
+    @Autowired
     protected JsonSchemaValidationService jsonSchemaValidationService;
 
 

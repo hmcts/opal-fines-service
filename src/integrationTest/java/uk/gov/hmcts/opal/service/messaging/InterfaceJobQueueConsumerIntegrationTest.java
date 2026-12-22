@@ -46,6 +46,7 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.InterfaceJobEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
 import uk.gov.hmcts.opal.exception.ReportGenerationException;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -56,7 +57,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     executionPhase = AFTER_TEST_METHOD)
 @DisplayName("Interface Job Queue Consumer Integration Tests")
 @WireMockTest
-class InterfaceJobQueueConsumerIntegrationTest extends AbstractIntegrationTest {
+class InterfaceJobQueueConsumerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final Long INTERFACE_JOB_ID = 99000000401000L;
     private static final Long TRANSFORMED_JSON_INTERFACE_FILE_ID = 140000L;

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.PrisonEntity;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -24,7 +25,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Transactional
 @JiraStory("PO-11025")
 @JiraEpic("PO-10769")
-class PrisonsApiControllerIntegrationTest extends AbstractIntegrationTest {
+class PrisonsApiControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/prisons";
     private long prisonId;

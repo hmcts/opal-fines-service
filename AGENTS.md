@@ -41,6 +41,10 @@ standards and scope.
 - Before adding tests, check what the existing tests already prove. Use
   [Choosing test coverage](docs/TESTING.md#choosing-test-coverage) to decide
   what to update and whether a new case is needed.
+- When adding or changing integration tests, follow
+  [Integration context groups](docs/TESTING.md#integration-context-groups).
+  Reuse shared mocks, spies and properties; add overrides only when the
+  behaviour under test requires them.
 - Follow [Design and planning evidence](docs/CONTRIBUTING.md#design-and-planning-evidence). Check designs and plans against current ticket evidence, the intended implementation baseline, repository standards, and the applicable Definitions of Done; matching a previous spec alone is insufficient. Preserve unresolved conflicts rather than inventing an exception or silently expanding scope.
 - For routine LLD work, follow [Routine LLD documentation](docs/DATABASE_MIGRATIONS.md#routine-lld-documentation), including the distinction between a local draft and verified publication.
 - For OpenAPI work, read [docs/OPENAPI_GUIDELINES.md](docs/OPENAPI_GUIDELINES.md) before adding or moving schemas. Preserve its ownership and generated-name conventions, and verify both bundled and generated output.

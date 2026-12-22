@@ -37,6 +37,7 @@ import uk.gov.hmcts.opal.common.controllers.advice.OpalGlobalExceptionHandler;
 import uk.gov.hmcts.opal.controllers.AbstractWebMvcIntegrationTest;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureDisabledException;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -54,7 +55,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     GlobalExceptionIntegrationTest.ThrowingController.class
 })
 @Tag("ExtendedTest")
-public class GlobalExceptionIntegrationTest extends AbstractWebMvcIntegrationTest {
+public class GlobalExceptionIntegrationTest extends AbstractWebMvcIntegrationTest implements Release1CEnabled {
 
     private static final String AUTHORIZATION = "Bearer integration-test-token";
 

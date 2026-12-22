@@ -24,14 +24,15 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @DisplayName("Major Creditor Account Header Summary Opal Integration Tests")
 @Slf4j(topic = "opal.OpalMajorCreditorHeaderIntegrationTest")
-class OpalMajorCreditorHeaderIntegrationTest extends AbstractIntegrationTest {
+class OpalMajorCreditorHeaderIntegrationTest extends AbstractIntegrationTest implements Release1BEnabled {
 
     private static final String URL = "/major-creditor-accounts/{id}/header-summary";
 

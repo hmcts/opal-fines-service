@@ -11,23 +11,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1c-payment=true"
-})
+
 @DisplayName("Outstanding Auto Payment Security Integration Tests")
 @Sql(scripts = "classpath:db/insertData/insert_into_outstanding_auto_payment_count.sql",
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_outstanding_auto_payment_count.sql",
      executionPhase = AFTER_TEST_METHOD)
-class OutstandingAutoPaymentSecurityIntegrationTest extends AbstractIntegrationWithSecurityTest {
+class OutstandingAutoPaymentSecurityIntegrationTest extends AbstractIntegrationWithSecurityTest
+    implements Release1CEnabled {
 
     private static final String URL = "/business-units/outstanding-auto-payment-count";
 

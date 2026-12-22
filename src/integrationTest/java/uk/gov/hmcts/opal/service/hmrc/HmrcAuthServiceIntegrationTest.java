@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
 import uk.gov.hmcts.opal.AbstractRedisIntegrationTest;
 import uk.gov.hmcts.opal.config.cache.CacheNames;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.hmrc.clients.HmrcAuthCreds;
 import uk.gov.hmcts.opal.service.hmrc.clients.response.HmrcAuthToken;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -33,7 +34,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @Slf4j(topic = "opal.HmrcAuthServiceIntegrationTest")
 @DisplayName("HMRC Auth Service Integration Test")
 @WireMockTest(httpPort = 4455)
-public class HmrcAuthServiceIntegrationTest extends AbstractRedisIntegrationTest {
+public class HmrcAuthServiceIntegrationTest extends AbstractRedisIntegrationTest implements Release1CEnabled {
 
     @Autowired
     private CacheManager cacheManager;

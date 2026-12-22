@@ -22,6 +22,7 @@ import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.configurationitem.ConfigurationItemEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -44,7 +45,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     scripts = "classpath:db/deleteData/delete_from_configuration_items_json_shapes.sql",
     executionPhase = AFTER_TEST_METHOD
 )
-class ConfigurationItemRepositoryIntegrationTest extends AbstractIntegrationTest {
+class ConfigurationItemRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long CONFIGURATION_ITEM_ID = 95001L;
     private static final long ARRAY_CONFIGURATION_ITEM_ID = 95003L;

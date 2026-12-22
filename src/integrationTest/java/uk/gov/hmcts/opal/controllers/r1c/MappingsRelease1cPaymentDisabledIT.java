@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -22,7 +23,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     "launchdarkly.default-flag-values.release-1c-payment=false"
 })
 @DisplayName("Mappings with Release 1C payment disabled")
-class MappingsRelease1cPaymentDisabledIT extends AbstractIntegrationTest {
+class MappingsRelease1cPaymentDisabledIT extends AbstractIntegrationTest implements Release1CEnabled {
 
     @ParameterizedTest
     @ValueSource(strings = {"method-of-payment", "source", "suspense-reason"})

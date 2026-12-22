@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.controllers.r1c;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
@@ -17,33 +18,28 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.TestConstructor;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
-import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @ActiveProfiles({"integration"})
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-payment=true")
+
 @Slf4j(topic = "opal.CourtFeesApiControllerIntegrationTest")
 @Sql(scripts = "classpath:db/insertData/insert_into_court_fees_entity_graph.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "classpath:db/deleteData/delete_from_court_fees_entity_graph.sql", executionPhase = AFTER_TEST_CLASS)
 @DisplayName("CourtFeesApiController Integration Test")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
 @RequiredArgsConstructor
-public class CourtFeesApiControllerIntegrationTest extends AbstractIntegrationTest {
+public class CourtFeesApiControllerIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
     private static final String URL_BASE = "/court-fees";
     private static final short BUSINESS_UNIT_ID = 953;
-
-    @MockitoBean
-    UserStateService userStateService;
 
     @Test
     @JiraStory("PO-3701")
@@ -108,7 +104,7 @@ public class CourtFeesApiControllerIntegrationTest extends AbstractIntegrationTe
         DomainBusinessUnitUsers domainBusinessUnitUsers = mock(DomainBusinessUnitUsers.class);
         BusinessUnitUser businessUnitUser = mock(BusinessUnitUser.class);
 
-        when(userStateService.getUserStateFromSecurityContext()).thenReturn(userState);
+        doReturn(userState).when(userStateService).getUserStateFromSecurityContext();
         when(userState.getDomainBusinessUnitUsers(Domain.FINES)).thenReturn(domainBusinessUnitUsers);
         when(domainBusinessUnitUsers.getBusinessUnitUserForBusinessUnit(businessUnitId))
             .thenReturn(authorised ? Optional.of(businessUnitUser) : Optional.empty());

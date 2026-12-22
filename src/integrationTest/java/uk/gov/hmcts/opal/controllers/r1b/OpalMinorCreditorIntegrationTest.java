@@ -43,7 +43,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -66,6 +65,7 @@ import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.CreditorTransactionRepository;
 import uk.gov.hmcts.opal.repository.ImpositionRepository;
@@ -76,12 +76,13 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
-@ActiveProfiles({"integration", "opal"})
+@ActiveProfiles({"integration"})
 @Sql(scripts = "classpath:db/insertData/insert_into_minor_creditors.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_minor_creditors.sql", executionPhase = AFTER_TEST_METHOD)
 @Tag("ExtendedTest")
 @Slf4j(topic = "opal.OpalMinorCreditorIntegrationTest")
-public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerIntegrationTest {
+public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerIntegrationTest
+    implements Release1BEnabled {
 
     private static final long INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID = 607L;
     private static final long COMPANY_MINOR_CREDITOR_ACCOUNT_ID = 608L;
@@ -313,16 +314,16 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
 
     }
 
-    @MockitoSpyBean
+    @Autowired
     private ImpositionRepository impositionRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private CreditorTransactionRepository creditorTransactionRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private PartyRepository partyRepository;
 
-    @MockitoSpyBean
+    @Autowired
     private CreditorAccountRepository creditorAccountRepository;
 
     @Test

@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -22,7 +23,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 })
 @DisplayName("Interface Jobs Summary Flag Integration Tests")
 @Tag("ExtendedTest")
-class InterfaceJobsSummaryFlagIT extends AbstractIntegrationTest {
+class InterfaceJobsSummaryFlagIT extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs/summary";
 

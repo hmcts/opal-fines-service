@@ -14,11 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 
 @Sql(scripts = "classpath:db/insertData/insert_into_result_entity_graph.sql", executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_result_entity_graph.sql", executionPhase = AFTER_TEST_METHOD)
-class OpalResultEntityGraphIntegrationTest extends AbstractIntegrationTest {
+class OpalResultEntityGraphIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     @Autowired
     private ResultOpalRepository repository;

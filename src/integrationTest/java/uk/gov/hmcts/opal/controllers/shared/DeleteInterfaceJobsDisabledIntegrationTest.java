@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -17,7 +18,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 @TestPropertySource(properties = {"opal.testing-support-endpoints.enabled=false"})
 @DisplayName("Testing Support Interface Jobs Delete Disabled Controller Integration Tests")
 @Tag("ExtendedTest")
-public class DeleteInterfaceJobsDisabledIntegrationTest extends AbstractIntegrationTest {
+public class DeleteInterfaceJobsDisabledIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
     private static final String URL = "/testing-support/interface-jobs";
 
     @Test

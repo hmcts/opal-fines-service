@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.controllers;
 
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,15 +14,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_PAYMENT;
 
 import com.launchdarkly.sdk.LDContext;
-import com.launchdarkly.sdk.server.interfaces.LDClientInterface;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -32,16 +31,10 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
     "launchdarkly.default-flag-values.release-1c-payment=false"
 })
 @DisplayName("Interface Jobs Processed File Summary Feature Toggle Integration Tests")
-class InterfaceJobsProcessedFileSummaryFeatureToggleIT extends AbstractIntegrationTest {
+class InterfaceJobsProcessedFileSummaryFeatureToggleIT extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final long INTERFACE_JOB_ID = 123L;
     private static final String URL = "/interface-jobs/" + INTERFACE_JOB_ID + "/processed-file-summary";
-
-    @MockitoBean
-    private LDClientInterface ldClient;
-
-    @MockitoBean
-    private DynamicConfigService dynamicConfigService;
 
     @Test
     @DisplayName("PO-2576 AC Feature Flags - returns feature disabled response when release-1c-payment is disabled")
@@ -103,7 +96,7 @@ class InterfaceJobsProcessedFileSummaryFeatureToggleIT extends AbstractIntegrati
     void returnsFeatureDisabledResponseOutsideOpalMode() throws Exception {
         when(ldClient.boolVariation(eq(RELEASE_1C_PAYMENT), any(LDContext.class), anyBoolean()))
             .thenReturn(true);
-        when(dynamicConfigService.isLegacyMode()).thenReturn(true);
+        doReturn(true).when(dynamicConfigService).isLegacyMode();
 
         mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isNotFound())

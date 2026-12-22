@@ -22,6 +22,7 @@ import uk.gov.hmcts.opal.common.controllers.advice.OpalGlobalExceptionHandler;
 import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggleAspect;
 import uk.gov.hmcts.opal.common.user.authentication.exception.CommonGlobalExceptionHandler;
 import uk.gov.hmcts.opal.mapper.OutstandingAutoPaymentMapperImpl;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.OutstandingAutoPaymentRepository;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
@@ -46,7 +47,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     OpalGlobalExceptionHandler.class
 })
 @DisplayName("Outstanding Auto Payment Error Integration Tests")
-class OutstandingAutoPaymentErrorIntegrationTest extends AbstractWebMvcIntegrationTest {
+class OutstandingAutoPaymentErrorIntegrationTest extends AbstractWebMvcIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/business-units/outstanding-auto-payment-count";
 

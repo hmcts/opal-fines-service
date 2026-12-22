@@ -32,6 +32,7 @@ import uk.gov.hmcts.opal.controllers.AbstractWebMvcIntegrationTest;
 import uk.gov.hmcts.opal.controllers.DraftAccountController;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountType;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.gov.hmcts.opal.service.DraftAccountService;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -50,7 +51,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     WebConfig.class})
 @DisplayName("DraftAccountController Transient Errors Integration Tests")
 @Tag("ExtendedTest")
-class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
+class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest implements Release1AEnabled {
 
     private static final String URL_BASE = "/draft-accounts";
 

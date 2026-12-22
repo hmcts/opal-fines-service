@@ -17,7 +17,10 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @ActiveProfiles("integration")
-@TestPropertySource(properties = "launchdarkly.default-flag-values.release-1c-write-off=true")
+@TestPropertySource(properties = {
+    "launchdarkly.default-flag-values.release-1c-payment=true",
+    "launchdarkly.default-flag-values.release-1c-write-off=true"
+})
 @DisplayName("Defendant account search release-1b disabled Integration Test")
 @Tag("ExtendedTest")
 class DefendantSearchR1bDisabledTest extends AbstractRelease1bDisabledIntegrationTest {

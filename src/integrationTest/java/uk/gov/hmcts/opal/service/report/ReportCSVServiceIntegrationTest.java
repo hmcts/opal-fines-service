@@ -20,6 +20,7 @@ import uk.gov.hmcts.opal.dto.report.operation.DetailedReportDto;
 import uk.gov.hmcts.opal.dto.report.operation.DetailedReportTransactionRowDto;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
 import uk.gov.hmcts.opal.exception.UnprocessableException;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.report.operation.OperationDetailedReport;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -28,7 +29,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @RequiredArgsConstructor
 @Tag("ExtendedTest")
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-class ReportCSVServiceIntegrationTest extends AbstractIntegrationTest {
+class ReportCSVServiceIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String DETAIL = "DETAIL";
     private static final String TRANSACTION = "TRANSACTION";

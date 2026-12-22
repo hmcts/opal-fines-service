@@ -1,6 +1,6 @@
 package uk.gov.hmcts.opal.controllers.r1a;
 
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,23 +13,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 import uk.gov.hmcts.opal.entity.result.ResultType;
 import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
-import uk.gov.hmcts.opal.service.opal.DynamicConfigService;
 
 @ActiveProfiles("integration")
 @Isolated
-class ResultModeCacheIntegrationTest extends AbstractIntegrationTest {
+class ResultModeCacheIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String RESULT_ID = "MODE01";
-
-    @MockitoBean
-    private DynamicConfigService dynamicConfigService;
 
     @Autowired
     private ResultLegacyRepository legacyRepository;
@@ -57,11 +53,11 @@ class ResultModeCacheIntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-11027")
     @JiraEpic("PO-10769")
     void resultsAndCachedEntriesAreIsolatedByMode() throws Exception {
-        when(dynamicConfigService.isLegacyMode()).thenReturn(true);
+        doReturn(true).when(dynamicConfigService).isLegacyMode();
         assertSingleResult("Legacy title");
         assertResultsList("Legacy title");
 
-        when(dynamicConfigService.isLegacyMode()).thenReturn(false);
+        doReturn(false).when(dynamicConfigService).isLegacyMode();
         assertSingleResult("Opal title");
         assertResultsList("Opal title");
 
@@ -72,7 +68,7 @@ class ResultModeCacheIntegrationTest extends AbstractIntegrationTest {
         opalResult.setResultTitle("Changed opal");
         opalRepository.saveAndFlush(opalResult);
         assertSingleResult("Opal title");
-        when(dynamicConfigService.isLegacyMode()).thenReturn(true);
+        doReturn(true).when(dynamicConfigService).isLegacyMode();
         assertSingleResult("Legacy title");
     }
 

@@ -15,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.opal.controllers.shared.AbstractFeatureToggleIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -30,7 +31,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @TestPropertySource(properties = {
     "launchdarkly.default-flag-values.release-1c-enforcement-operational-reporting=false"
 })
-class EnforcementReportingFlagTest extends AbstractFeatureToggleIntegrationTest {
+class EnforcementReportingFlagTest extends AbstractFeatureToggleIntegrationTest implements Release1CEnabled {
 
     static Stream<Arguments> release1cEnforcementOperationalReportingEndpoints() {
         return Stream.of(

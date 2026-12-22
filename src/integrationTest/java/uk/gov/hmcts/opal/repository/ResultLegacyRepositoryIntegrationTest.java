@@ -17,13 +17,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.ImpositionCategoriesEntity;
 import uk.gov.hmcts.opal.entity.result.ResultLegacyEntity;
 import uk.gov.hmcts.opal.entity.result.ResultType;
 import uk.gov.hmcts.opal.repository.jpa.ResultLegacySpecs;
 
 @Transactional
-class ResultLegacyRepositoryIntegrationTest extends AbstractIntegrationTest {
+class ResultLegacyRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String RESULT_ID = "LRIT01";
     private static final String OTHER_ID = "LRIT02";

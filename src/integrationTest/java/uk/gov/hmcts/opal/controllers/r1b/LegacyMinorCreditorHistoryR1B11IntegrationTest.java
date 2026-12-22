@@ -17,29 +17,23 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
-import uk.gov.hmcts.opal.service.opal.MinorCreditorHistoryPdplLoggingService;
+import uk.gov.hmcts.opal.release.Release1B11Enabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
 @Tag("ExtendedTest")
 @ActiveProfiles({"integration", "legacy"})
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1b-1-1=true"
-})
+
 @DisplayName("Legacy Minor Creditor History R1B11 Integration Test")
 @Slf4j(topic = "opal.LegacyMinorCreditorHistoryR1B11IntegrationTest")
-public class LegacyMinorCreditorHistoryR1B11IntegrationTest extends AbstractIntegrationTest {
+public class LegacyMinorCreditorHistoryR1B11IntegrationTest extends AbstractIntegrationTest
+    implements Release1B11Enabled {
 
     private static final String HISTORY_URL = "/minor-creditor-accounts/{accountId}/history";
 
     private static final long MINOR_CREDITOR_ID = 99000000000808L;
-
-    @MockitoBean
-    private MinorCreditorHistoryPdplLoggingService historyPdplLoggingService;
 
     @Test
     @JiraEpic("PO-2653")

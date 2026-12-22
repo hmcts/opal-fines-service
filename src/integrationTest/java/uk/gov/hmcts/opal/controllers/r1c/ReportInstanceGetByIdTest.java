@@ -27,6 +27,7 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.generated.model.ReportReferenceReports.SupportedFileTypesEnum;
 import uk.gov.hmcts.opal.generated.model.StatusReports.CodeEnum;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 
 @ActiveProfiles({"integration"})
 @Sql(
@@ -37,7 +38,7 @@ import uk.gov.hmcts.opal.generated.model.StatusReports.CodeEnum;
     executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.ReportInstanceGetByIdTest")
 @DisplayName("ReportInstancesApiController GET By Id Integration Tests")
-public class ReportInstanceGetByIdTest extends AbstractIntegrationTest {
+public class ReportInstanceGetByIdTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String REPORT_INSTANCE_URL_BASE = "/report-instances";
     private static final int REPORT_INSTANCE_ID_READY = 123;

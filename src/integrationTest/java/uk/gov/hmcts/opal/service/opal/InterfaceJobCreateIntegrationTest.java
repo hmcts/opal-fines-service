@@ -3,7 +3,7 @@ package uk.gov.hmcts.opal.service.opal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 
@@ -16,7 +16,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
@@ -29,10 +28,10 @@ import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateItem;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateRequest;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsCreateResponse;
 import uk.gov.hmcts.opal.generated.model.InterfaceJobsFileSource;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.InterfaceFileRepository;
 import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
-import uk.gov.hmcts.opal.service.UserStateService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -43,7 +42,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
      executionPhase = BEFORE_TEST_METHOD)
 @Sql(scripts = "classpath:db/deleteData/delete_from_interface_jobs_create.sql",
      executionPhase = AFTER_TEST_METHOD)
-class InterfaceJobCreateIntegrationTest extends AbstractIntegrationTest {
+class InterfaceJobCreateIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final Short BUSINESS_UNIT_ID = 2577;
     private static final Short MISSING_BUSINESS_UNIT_ID = 9999;
@@ -55,9 +54,6 @@ class InterfaceJobCreateIntegrationTest extends AbstractIntegrationTest {
     private final InterfaceFileRepository interfaceFileRepository;
 
     private final TillRepository tillRepository;
-
-    @MockitoBean
-    private UserStateService userStateService;
 
     @Autowired
     public InterfaceJobCreateIntegrationTest(InterfaceJobRepository interfaceJobRepository,
@@ -169,8 +165,8 @@ class InterfaceJobCreateIntegrationTest extends AbstractIntegrationTest {
     private void stubPermission(Short... businessUnitIds) {
         for (Short businessUnitId : businessUnitIds) {
             List<Short> businessUnitIdList = List.of(businessUnitId);
-            when(userStateService.getPermittedBusinessUnitIds(
-                businessUnitIdList, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS)).thenReturn(businessUnitIdList);
+            doReturn(businessUnitIdList).when(userStateService).getPermittedBusinessUnitIds(
+                businessUnitIdList, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
         }
     }
 

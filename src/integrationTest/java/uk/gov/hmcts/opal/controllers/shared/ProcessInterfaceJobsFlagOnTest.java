@@ -3,6 +3,7 @@ package uk.gov.hmcts.opal.controllers.shared;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,14 +15,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1C_PAYMENT;
 
 import com.launchdarkly.sdk.LDContext;
-import com.launchdarkly.sdk.server.interfaces.LDClientInterface;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.service.opal.InterfaceJobService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -34,7 +35,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 })
 @DisplayName("Interface Jobs Process Feature Toggle Enabled Integration Tests")
 @Tag("ExtendedTest")
-class ProcessInterfaceJobsFlagOnTest extends AbstractIntegrationTest {
+class ProcessInterfaceJobsFlagOnTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String URL = "/interface-jobs/process";
     private static final String AUTH_HEADER = "Bearer integration-test-token";
@@ -50,10 +51,7 @@ class ProcessInterfaceJobsFlagOnTest extends AbstractIntegrationTest {
         }
         """;
 
-    @MockitoBean
-    private LDClientInterface ldClient;
-
-    @MockitoBean
+    @Autowired
     private InterfaceJobService interfaceJobService;
 
     @Test
@@ -63,6 +61,7 @@ class ProcessInterfaceJobsFlagOnTest extends AbstractIntegrationTest {
     void processJobs_proceedsWhenRelease1cPaymentIsEnabledAndEvaluatesOnce() throws Exception {
         when(ldClient.boolVariation(eq(RELEASE_1C_PAYMENT), any(LDContext.class), anyBoolean()))
             .thenReturn(true);
+        doNothing().when(interfaceJobService).process(any());
 
         mockMvc.perform(post(URL)
                 .header(AUTHORIZATION, AUTH_HEADER)

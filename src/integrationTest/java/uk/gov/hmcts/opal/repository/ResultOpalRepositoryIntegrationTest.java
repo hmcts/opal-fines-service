@@ -22,11 +22,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 import uk.gov.hmcts.opal.entity.result.ResultType;
 import uk.gov.hmcts.opal.repository.jpa.ResultOpalSpecs;
 
-class ResultOpalRepositoryIntegrationTest extends AbstractIntegrationTest {
+class ResultOpalRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final String RESULT_ID = "ORIT01";
     private static final String OTHER_ID = "ORIT02";

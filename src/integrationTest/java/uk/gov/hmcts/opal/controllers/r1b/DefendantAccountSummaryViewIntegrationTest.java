@@ -28,20 +28,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.ResultMatcher;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
-import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
-import uk.gov.hmcts.opal.service.persistence.DefendantAccountHeaderViewRepositoryService;
+import uk.gov.hmcts.opal.release.Release1BEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @DisplayName("Defendant Account Summary View Integration Tests")
-class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
+class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsIntegrationTest
+    implements Release1BEnabled {
 
     private static final String HEADER_SUMMARY_URL = "/defendant-accounts/{id}/header-summary";
     private static final long ACCOUNT_ID = 77L;
@@ -49,17 +48,11 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     private static final String ELIGIBILITY_FIELD = "allow_writeoffs";
     private static final String INTERNAL_READ_FAILURE = "Synthetic internal header read failure";
 
-    @MockitoSpyBean
-    private FeatureToggleApi featureToggleApi;
-
-    @MockitoSpyBean
-    private DefendantAccountHeaderViewRepositoryService headerViewRepositoryService;
-
     @Test
     @JiraStory("PO-12510")
     @JiraEpic("PO-12491")
     void returnsWriteOffEligibilityForStoredValues() throws Exception {
-        doNothing().when(loggingService).logHeaderSummary(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), any());
         authorise(OTHER_BUSINESS_UNIT_ID, SEARCH_AND_VIEW_ACCOUNTS);
         assertThat(jdbcTemplate.queryForObject("""
             SELECT data_type FROM information_schema.columns
@@ -103,7 +96,7 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
         assertProblem(requestHeader(ACCOUNT_ID, TEXT_PLAIN_VALUE), HttpStatus.NOT_ACCEPTABLE,
             "The requested media type cannot be produced by the server", "not-acceptable");
         verify(headerViewRepositoryService, never()).getHeaderViewById(ACCOUNT_ID);
-        verify(loggingService, never()).logHeaderSummary(any(), any());
+        verify(defendantAccountSummaryPdplLoggingService, never()).logHeaderSummary(any(), any());
     }
 
     @Test
@@ -145,7 +138,7 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     @DisplayName("PO-2334 INT.01 - Get header summary returns has consolidated accounts true")
     @JiraTestKey("PO-8761")
     void int01_getHeaderSummary_returnsHasConsolidatedAccountsTrue() throws Exception {
-        doNothing().when(loggingService).logHeaderSummary(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), any());
         ResultActions resultActions = mockMvc.perform(
             get("/defendant-accounts/990001/header-summary")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -168,7 +161,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.parent_guardian_party_id").value("990002"))
             .andExpect(jsonPath("$.fixed_penalty_ticket_number").value("FPN990001"))
             .andExpect(jsonPath("$.prosecutor_case_reference").value("PCR990001"));
-        verify(loggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -177,7 +171,7 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     @DisplayName("PO-2334 INT.02 - Get header summary returns has consolidated accounts false")
     @JiraTestKey("PO-8763")
     void int02_getHeaderSummary_returnsHasConsolidatedAccountsFalse() throws Exception {
-        doNothing().when(loggingService).logHeaderSummary(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), any());
 
         ResultActions resultActions = mockMvc.perform(
             get("/defendant-accounts/77/header-summary")
@@ -204,7 +198,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.parent_guardian_party_id").isEmpty())
             .andExpect(jsonPath("$.fixed_penalty_ticket_number").value("888"))
             .andExpect(jsonPath("$.prosecutor_case_reference").value("090A"));
-        verify(loggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -212,7 +207,7 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     @JiraStory("PO-2969")
     @DisplayName("PO-2969 INT.03 - Get header summary returns TFO originator fields and collection order")
     void int03_getHeaderSummary_returnsTfoOriginatorFieldsAndCollectionOrder() throws Exception {
-        doNothing().when(loggingService).logHeaderSummary(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), any());
         ResultActions resultActions = mockMvc.perform(
             get("/defendant-accounts/77/header-summary")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -228,7 +223,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.prosecutor_case_reference").value("090A"))
             .andExpect(jsonPath("$.payment_state_summary").exists())
             .andExpect(jsonPath("$.party_details").exists());
-        verify(loggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test
@@ -236,7 +232,7 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
     @JiraStory("PO-2969")
     @DisplayName("PO-2969 INT.04 - Get header summary returns NEW originator fields and collection order")
     void int04_getHeaderSummary_returnsNewOriginatorFieldsAndCollectionOrder() throws Exception {
-        doNothing().when(loggingService).logHeaderSummary(any(), any());
+        doNothing().when(defendantAccountSummaryPdplLoggingService).logHeaderSummary(any(), any());
         ResultActions resultActions = mockMvc.perform(
             get("/defendant-accounts/990001/header-summary")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -250,7 +246,8 @@ class DefendantAccountSummaryViewIntegrationTest extends AbstractOpalDefendantsI
             .andExpect(jsonPath("$.originator_name").value("Header Summary New Originator"))
             .andExpect(jsonPath("$.collection_order").value(false))
             .andExpect(jsonPath("$.has_consolidated_accounts").value(true));
-        verify(loggingService).logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
+        verify(defendantAccountSummaryPdplLoggingService)
+            .logHeaderSummary(any(), eq(userStateStub.getUserState().getUserId()));
     }
 
     @Test

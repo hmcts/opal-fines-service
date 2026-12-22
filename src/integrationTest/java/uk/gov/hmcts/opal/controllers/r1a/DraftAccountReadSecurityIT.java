@@ -10,10 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
-import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.release.Release1AEnabled;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -22,15 +20,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
  * The functional tests check the deployed API returns 401. Valid list requests in shared staging
  * can produce audit records containing a draft ID from another scenario.
  */
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1a=true",
-    "launchdarkly.default-flag-values.is-legacy-mode=false"
-})
 @DisplayName("Draft account read security and PDPO logging")
-class DraftAccountReadSecurityIT extends AbstractIntegrationWithSecurityTest {
-
-    @MockitoBean
-    private LoggingService loggingService;
+class DraftAccountReadSecurityIT extends AbstractIntegrationWithSecurityTest implements Release1AEnabled {
 
     @Test
     @JiraStory("PO-2361")

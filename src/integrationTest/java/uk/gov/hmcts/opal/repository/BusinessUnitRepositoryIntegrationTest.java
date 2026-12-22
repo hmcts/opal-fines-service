@@ -15,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
+import uk.gov.hmcts.opal.release.Release1CEnabled;
 import uk.gov.hmcts.opal.repository.jpa.BusinessUnitSpecs;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -37,7 +38,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
     scripts = "classpath:db/deleteData/delete_from_business_units_entity_graph.sql",
     executionPhase = AFTER_TEST_METHOD
 )
-class BusinessUnitRepositoryIntegrationTest extends AbstractIntegrationTest {
+class BusinessUnitRepositoryIntegrationTest extends AbstractIntegrationTest implements Release1CEnabled {
 
     private static final short BUSINESS_UNIT_ID = 501;
     private static final short PARENT_BUSINESS_UNIT_ID = 599;
