@@ -114,6 +114,7 @@ paths:
                   $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
                 pay_by_bacs:
                   $ref: './common.yaml#/components/schemas/payByBacs'
+                  description: When pay_by_bacs is provided and true, full payment account details must be provided and non-blank in the same request
                 payment_hold:
                   $ref: './common.yaml#/components/schemas/paymentHold'
       responses:
