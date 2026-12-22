@@ -32,6 +32,8 @@ public class DefendantAccountPartyAddStepDef extends BaseStepDef {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String BUSINESS_UNIT_ID = "77";
+    // Use a BU 77 account ID within the 12-digit range accepted by Legacy.
+    private static final String NON_EXISTENT_ACCOUNT_ID = "770000999999";
 
     private final DefendantAccountEnforcementsActions enforcementActions = new DefendantAccountEnforcementsActions();
 
@@ -96,7 +98,7 @@ public class DefendantAccountPartyAddStepDef extends BaseStepDef {
      */
     @When("I submit a valid add-party request for a non-existent defendant account")
     public void addPartyToUnknownAccount() {
-        postParty(authorisedJsonRequest(), getTestUrl() + "/defendant-accounts/" + Long.MAX_VALUE,
+        postParty(authorisedJsonRequest(), getTestUrl() + "/defendant-accounts/" + NON_EXISTENT_ACCOUNT_ID,
             "\"1\"", nonPayingParentGuardianRequest());
     }
 

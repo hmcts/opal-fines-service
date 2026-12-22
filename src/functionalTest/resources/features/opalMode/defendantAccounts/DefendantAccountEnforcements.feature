@@ -1,7 +1,7 @@
 @Opal @JIRA-LABEL:account-enquiry
 Feature: Defendant Account Enforcements
 
-  @R1BDrop1 @DefendantEnforcementStatusErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @R1BDrop1 @DefendantEnforcementStatusErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13094
   Scenario: Defendant account enforcement status returns 404 for an unknown account
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     When I request enforcement status for a non-existent defendant account

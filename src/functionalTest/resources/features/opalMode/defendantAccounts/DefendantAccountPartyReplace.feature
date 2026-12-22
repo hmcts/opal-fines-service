@@ -42,21 +42,21 @@ Feature: Defendant account party replacement
     Then the request is rejected with status 403
     And the replace-party response is a problem of type "forbidden"
 
-  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13095
   Scenario: Replacing a party for an unknown defendant account returns 404
     Given an auditable defendant account exists for submitted by "PUT404A"
     When I submit a valid replace-party request for a non-existent defendant account
     Then the request is rejected with status 404
     And the replace-party response is a problem of type "entity-not-found"
 
-  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13095
   Scenario: Replacing an unknown party on an existing defendant account returns 404
     Given an auditable defendant account exists for submitted by "PUT404P"
     When I submit a valid replace-party request for a non-existent party on the created account
     Then the request is rejected with status 404
     And the replace-party response is a problem of type "entity-not-found"
 
-  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @cleanUpData @DefendantPartyReplaceErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13096
   Scenario: Replacing a defendant account party with a non-matching If-Match returns 409
     Given an auditable defendant account exists for submitted by "PUT409"
     When I submit the replace-party request with a non-matching If-Match
