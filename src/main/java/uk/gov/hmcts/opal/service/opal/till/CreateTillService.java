@@ -271,6 +271,10 @@ public class CreateTillService {
         }
 
         PartyEntity party = partyRepository.save(toPartyEntity(requestPayment.getAdditionalInformation()));
+        return createMiscellaneousAssociation(businessUnit, party);
+    }
+
+    private PaymentAssociation createMiscellaneousAssociation(BusinessUnitEntity businessUnit, PartyEntity party) {
         MiscellaneousAccountEntity miscellaneousAccount = miscellaneousAccountRepository.save(
             MiscellaneousAccountEntity.builder()
             .businessUnit(businessUnit)
@@ -283,6 +287,7 @@ public class CreateTillService {
         return new PaymentAssociation(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS,
             miscellaneousAccountId.toString());
     }
+
 
     private PartyEntity toPartyEntity(TillsCreatePaymentAdditionalInformation additionalInformation) {
         if (additionalInformation == null) {

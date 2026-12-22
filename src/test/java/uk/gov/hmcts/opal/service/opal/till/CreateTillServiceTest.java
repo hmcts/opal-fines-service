@@ -262,9 +262,12 @@ class CreateTillServiceTest {
             .surname("Doe")
             .build());
         when(partyRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(miscellaneousAccountRepository.save(any())).thenReturn(
-            MiscellaneousAccountEntity.builder().miscellaneousAccountId(456L).build());
-        when(miscellaneousAccountRepository.getNextAccountNumber(BUSINESS_UNIT_ID)).thenReturn("M123456A");
+        when(miscellaneousAccountRepository.save(any()))
+            .thenReturn(MiscellaneousAccountEntity.builder().miscellaneousAccountId(456L).build())
+            .thenReturn(MiscellaneousAccountEntity.builder().miscellaneousAccountId(789L).build());
+        when(miscellaneousAccountRepository.getNextAccountNumber(BUSINESS_UNIT_ID))
+            .thenReturn("M123456A")
+            .thenReturn("M123457A");
 
         service.createTill(request);
 
@@ -305,7 +308,7 @@ class CreateTillServiceTest {
     }
 
     @Test
-    void createTill_associatesCourtFeeAndOverpaymentPairToSameMiscellaneousAccount() {
+    void createTill_createsDurableAssociationsForCourtFeeAndQualifyingSuspensePayments() {
         final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
         final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
         final TillsCreateRequest request = request(
@@ -330,14 +333,22 @@ class CreateTillServiceTest {
             .surname("Doe")
             .build());
         when(partyRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(miscellaneousAccountRepository.save(any())).thenReturn(
-            MiscellaneousAccountEntity.builder().miscellaneousAccountId(456L).build());
-        when(miscellaneousAccountRepository.getNextAccountNumber(BUSINESS_UNIT_ID)).thenReturn("M123456A");
+        when(miscellaneousAccountRepository.save(any()))
+            .thenReturn(MiscellaneousAccountEntity.builder().miscellaneousAccountId(456L).build())
+            .thenReturn(MiscellaneousAccountEntity.builder().miscellaneousAccountId(789L).build());
+        when(miscellaneousAccountRepository.getNextAccountNumber(BUSINESS_UNIT_ID))
+            .thenReturn("M123456A")
+            .thenReturn("M123457A");
 
         service.createTill(request);
 
-        verify(createTillMapper, times(2)).toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(),
+        verify(createTillMapper).toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(),
             eq(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS), eq("456"));
+        verify(createTillMapper).toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(),
+            eq(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS), eq("789"));
+        verify(partyRepository, times(2)).save(any(PartyEntity.class));
+        verify(miscellaneousAccountRepository, times(2)).save(any(MiscellaneousAccountEntity.class));
+        verify(miscellaneousAccountRepository, times(2)).getNextAccountNumber(BUSINESS_UNIT_ID);
     }
 
     @Test
@@ -405,6 +416,45 @@ class CreateTillServiceTest {
         verify(partyRepository, never()).save(any());
         verify(miscellaneousAccountRepository, never()).save(any());
         verify(miscellaneousAccountRepository, never()).getNextAccountNumber(any());
+    }
+
+    @Test
+    void createTill_doesNotCreateUnidentifiedSuspenseAssociationInMixedTill() {
+        final BusinessUnitEntity businessUnit = BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build();
+        final TillEntity persistedTill = TillEntity.builder().tillId(123L).businessUnit(businessUnit).build();
+        final TillsCreateRequest request = request(
+            suspenseAdditionalInformation(TillsCreateAdditionalInformation.SuspenseReasonCodeEnum.UNIDENTIFIED_AMOUNT),
+            payment(TillsCreatePaymentDetails.DestinationTypeEnum.COURT_FEE, null, individualAdditionalInformation()),
+            payment(TillsCreatePaymentDetails.DestinationTypeEnum.SUSPENSE, null, null));
+
+        givenPermission();
+        givenUserDetails();
+        when(businessUnitRepository.findById(BUSINESS_UNIT_ID)).thenReturn(Optional.of(businessUnit));
+        when(tillRepository.getNextTillNumber(BUSINESS_UNIT_ID)).thenReturn(42L);
+        when(createTillMapper.toTillEntity(any(), anyString(), anyString(), any(), any(), any(), any()))
+            .thenReturn(persistedTill);
+        when(tillRepository.save(persistedTill)).thenReturn(persistedTill);
+        when(createTillMapper.toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), any(), any()))
+            .thenReturn(PaymentInEntity.builder().build());
+        when(createTillMapper.toPaymentReceivedFrom(
+            TillsCreatePaymentDetails.AdditionalInformationEnum.DEFENDANT)).thenReturn(PaymentReceivedFrom.DEFENDANT);
+        when(createTillMapper.toIndividualParty(any())).thenReturn(PartyEntity.builder()
+            .organisation(false)
+            .forenames("Jane")
+            .surname("Doe")
+            .build());
+        when(partyRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(miscellaneousAccountRepository.save(any())).thenReturn(
+            MiscellaneousAccountEntity.builder().miscellaneousAccountId(456L).build());
+        when(miscellaneousAccountRepository.getNextAccountNumber(BUSINESS_UNIT_ID)).thenReturn("M123456A");
+
+        service.createTill(request);
+
+        verify(createTillMapper).toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(),
+            eq(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS), eq("456"));
+        verify(createTillMapper).toPaymentIn(any(), eq(persistedTill), eq(NOW), anyString(), eq(null), eq(null));
+        verify(partyRepository, times(1)).save(any(PartyEntity.class));
+        verify(miscellaneousAccountRepository, times(1)).save(any(MiscellaneousAccountEntity.class));
     }
 
     @Test
