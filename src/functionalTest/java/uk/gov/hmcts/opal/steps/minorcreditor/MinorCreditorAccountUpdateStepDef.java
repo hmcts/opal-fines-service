@@ -133,7 +133,7 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
         payment.remove("sort_code");
         payment.remove("account_number");
         boolean bacs = !"none".equals(accountNumber);
-        payment.put("pay_by_bacs", bacs);
+        ((ObjectNode) maximumLengthRequest.path("pay_by_bacs")).put("pay_by_bacs", bacs);
         if (bacs) {
             assertTrue(accountNumber.matches("[0-9]{6,8}"), "Expected a 6-8 digit BACS account number");
             payment.put("account_number", accountNumber);
@@ -161,7 +161,7 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
             assertEquals(maximumLengthRequest.at(path), persisted.at(path), "Changed content at " + path);
             assertEquals(length.intValue(), persisted.at(path).asString().length(), "Changed length at " + path);
         });
-        assertEquals(maximumLengthRequest.at("/payment/pay_by_bacs"), persisted.at("/payment/pay_by_bacs"));
+        assertEquals(maximumLengthRequest.at("/pay_by_bacs/pay_by_bacs"), persisted.at("/payment/pay_by_bacs"));
         assertEquals(maximumLengthRequest.at("/payment_hold/hold_payment"),
             persisted.at("/payment/hold_payment"));
     }
@@ -216,6 +216,8 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
             request.set(field, account.path(field).deepCopy());
         }
         JsonNode payment = request.path("payment");
+        request.putObject("pay_by_bacs").set("pay_by_bacs", payment.path("pay_by_bacs").deepCopy());
+        ((ObjectNode) payment).remove("pay_by_bacs");
         request.putObject("payment_hold").set("hold_payment", payment.path("hold_payment").deepCopy());
         ((ObjectNode) payment).remove("hold_payment");
         return request;
