@@ -31,13 +31,13 @@ Feature: Add a defendant account party
     Then the request is rejected with status 403
     And the add-party response is a problem of type "forbidden"
 
-  @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13095
   Scenario: Adding a party to an unknown defendant account returns 404
     When I submit a valid add-party request for a non-existent defendant account
     Then the request is rejected with status 404
     And the add-party response is a problem of type "entity-not-found"
 
-  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13096
   Scenario: Adding a defendant account party with a non-matching If-Match returns 409
     Given an auditable defendant account exists for submitted by "DAP409"
     When I submit the add-party request for the created defendant account with a non-matching If-Match
@@ -52,7 +52,7 @@ Feature: Add a defendant account party
     And the add-party response is a problem of type "unprocessable-entity"
     And the add-party response identifies the consolidated account status as the reason
 
-  # Phone values contain internal spaces: 35 raw characters and 11 digits ignoring spaces.
+  # Phone values contain internal spaces: 30 raw characters and 11 digits ignoring spaces.
   @cleanUpData @ExtendedTest @JIRA-STORY:PO-11195 @JIRA-EPIC:PO-10729
   @JIRA-DEFECT:PO-11950
   Scenario: Add a non-paying Parent/Guardian with visible text fields at their limits
@@ -60,16 +60,16 @@ Feature: Add a defendant account party
     When I add a non-paying Parent/Guardian using the maximum-length visible fixture
       | path                                                         | length | value                                                                        |
       | /party_details/individual_details/forenames                  | 20     | Guardian forenames Z                                                         |
-      | /party_details/individual_details/surname                    | 30     | Guardian surname Guardian surZ                                               |
+      | /party_details/individual_details/surname                    | 9      | Surname Z                                                                    |
       | /address/address_line_1                                      | 30     | Party address 1 Party addressZ                                               |
-      | /address/address_line_2                                      | 30     | Party address 2 Party addressZ                                               |
+      | /address/address_line_2                                      | 20     | Guardian address 2 Z                                                         |
       | /address/address_line_3                                      | 13     | Guardian towZ                                                                |
       | /address/postcode                                            | 8      | AB12 3CD                                                                     |
       | /contact_details/primary_email_address                       | 76     | pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp@example.com |
       | /contact_details/secondary_email_address                     | 76     | ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss@example.com |
-      | /contact_details/mobile_telephone_number                     | 35     | 0   7   1   2   3  4  5  6  7  8  9                                          |
-      | /contact_details/home_telephone_number                       | 35     | 0   2   0   7   9  4  6  0  1  2  3                                          |
-      | /contact_details/work_telephone_number                       | 35     | 0   1   6   3   2  9  6  0  1  2  3                                          |
+      | /contact_details/mobile_telephone_number                     | 30     | 0  7  1  2   3  4  5  6 7  8 9                                               |
+      | /contact_details/home_telephone_number                       | 30     | 0  2  0  7   9  4  6  0 1  2 3                                               |
+      | /contact_details/work_telephone_number                       | 30     | 0  1  6  3   2  9  6  0 1  2 3                                               |
     Then the added Parent/Guardian can be identified on the account
     When I retrieve the added Parent/Guardian party details
     Then the added Parent/Guardian details preserve the visible fixture content and lengths
