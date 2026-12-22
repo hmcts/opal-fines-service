@@ -66,6 +66,7 @@ public class CreateTillService {
     private static final String PAYMENT_RECEIVED_FROM = "payment_received_from";
     private static final String ADDITIONAL_INFORMATION = "additional_information";
     private static final String TRANSFER_SOURCE = "transfer_source";
+    private static final String SUSPENSE_REASON_CODE = "suspense_reason_code";
 
     @Transactional
     public void createTill(TillsCreateRequest request) {
@@ -391,6 +392,11 @@ public class CreateTillService {
         Map<String, Object> storedAdditionalInformation = objectMapper.convertValue(
             additionalInformation, new TypeReference<>() {});
 
+        if (additionalInformation.getSuspenseReasonCode() != null) {
+            storedAdditionalInformation.put(SUSPENSE_REASON_CODE,
+                toSuspenseReasonCode(additionalInformation.getSuspenseReasonCode()));
+        }
+
 
         if (additionalInformation.getTransferSource() != null) {
             storedAdditionalInformation.put(TRANSFER_SOURCE,
@@ -399,6 +405,15 @@ public class CreateTillService {
             storedAdditionalInformation.remove(TRANSFER_SOURCE);
         }
         return storedAdditionalInformation;
+    }
+
+    private static String toSuspenseReasonCode(TillsCreateAdditionalInformation.SuspenseReasonCodeEnum suspenseReasonCode) {
+        return switch (suspenseReasonCode) {
+            case FINES_OVERPAYMENT -> "OF";
+            case FINE_PAID_IN_ADVANCE -> "FA";
+            case MISCELLANEOUS_PAYMENT -> "MS";
+            case UNIDENTIFIED_AMOUNT -> "UN";
+        };
     }
 
     private record TillCreationContext(BusinessUnitEntity businessUnit, UserStateV2 userState,
