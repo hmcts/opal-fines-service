@@ -43,6 +43,7 @@ import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderEntity;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
 import uk.gov.hmcts.opal.mapper.document.DocumentAccountMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentDebtorMapper;
+import uk.gov.hmcts.opal.mapper.document.DocumentDefendantMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentHeaderMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentImpositionMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
@@ -75,6 +76,8 @@ class CreditorDocumentElementsMappingServiceTest {
     private DocumentDebtorMapper debtorMapper;
     @Mock
     private DocumentAccountMapper accountMapper;
+    @Mock
+    private DocumentDefendantMapper defendantMapper;
     @Mock
     private ImpositionService impositionService;
 
@@ -199,12 +202,13 @@ class CreditorDocumentElementsMappingServiceTest {
         }
 
         @Test
-        void mapsAccountFromAssociatedImpositionOnly() {
+        void mapsAccountFromAssociatedDefendantAccountAndDebtorDetails() {
             Account account = Account.builder()
-                .number("CR123")
+                .accountNumber("CR123")
                 .build();
             when(impositionService.getImpositionById(123L)).thenReturn(imposition);
-            when(accountMapper.toAccount(imposition)).thenReturn(account);
+            when(debtorDetailRepositoryService.findByPartyIdOrThrow(111L)).thenReturn(debtorDetail);
+            when(accountMapper.toAccount(defendantAccount, debtorDetail)).thenReturn(account);
 
             GeneratedDocumentData result = service.generateDocumentData(instance(DocumentElement.ACCOUNT));
 
@@ -212,7 +216,7 @@ class CreditorDocumentElementsMappingServiceTest {
                 .account(account)
                 .impositions(List.of())
                 .build());
-            verifyNoInteractions(headerRepositoryService, debtorDetailRepositoryService,
+            verifyNoInteractions(headerRepositoryService,
                 headerMapper, instanceMapper, debtorMapper, impositionMapper);
         }
 
@@ -271,7 +275,7 @@ class CreditorDocumentElementsMappingServiceTest {
             when(headerRepositoryService.getDocumentHeaderByBusinessUnitId((short) 55)).thenReturn(headerEntity);
             when(headerMapper.toHeader(headerEntity)).thenReturn(header);
             when(impositionService.getImpositionById(123L)).thenReturn(imposition);
-            when(accountMapper.toAccount(imposition)).thenReturn(account);
+            when(accountMapper.toAccount(defendantAccount, debtorDetail)).thenReturn(account);
             when(debtorDetailRepositoryService.findByPartyIdOrThrow(111L)).thenReturn(debtorDetail);
             when(debtorMapper.toDebtor(eq(defendantAccount), eq(debtorParty), eq(debtorDetail), eq(defendantParty),
                 any(PDPLInformation.class))).thenAnswer(call -> {
@@ -309,16 +313,19 @@ class CreditorDocumentElementsMappingServiceTest {
         void doesNotReuseFetchedDataAcrossGenerationCalls() {
             DocumentInstanceEntity instance = instance(DocumentElement.ACCOUNT);
             ImpositionEntity updated = ImpositionTestData.builder()
+                .defendantAccount(DefendantAccountTestData.builder()
+                    .debtorParty(debtorParty).defendantParty(defendantParty).build())
                 .build();
+            when(debtorDetailRepositoryService.findByPartyIdOrThrow(111L)).thenReturn(debtorDetail);
             Account first = Account.builder()
-                .number("First")
+                .accountNumber("First")
                 .build();
             Account second = Account.builder()
-                .number("Second")
+                .accountNumber("Second")
                 .build();
             when(impositionService.getImpositionById(123L)).thenReturn(imposition, updated);
-            when(accountMapper.toAccount(same(imposition))).thenReturn(first);
-            when(accountMapper.toAccount(same(updated))).thenReturn(second);
+            when(accountMapper.toAccount(same(defendantAccount), same(debtorDetail))).thenReturn(first);
+            when(accountMapper.toAccount(same(updated.getDefendantAccount()), same(debtorDetail))).thenReturn(second);
 
             GeneratedDocumentData firstResult = service.generateDocumentData(instance);
             GeneratedDocumentData secondResult = service.generateDocumentData(instance);
@@ -330,7 +337,7 @@ class CreditorDocumentElementsMappingServiceTest {
         }
 
         @ParameterizedTest
-        @EnumSource(value = DocumentElement.class, names = {"ACCOUNT", "DEBTOR", "IMPOSITIONS"})
+        @EnumSource(value = DocumentElement.class, names = {"ACCOUNT", "DEBTOR", "DEFENDANT", "IMPOSITIONS"})
         void propagatesAssociatedImpositionLookupFailure(DocumentElement element) {
             IllegalArgumentException failure = new IllegalArgumentException("Imposition not found for id: 123");
             when(impositionService.getImpositionById(123L)).thenThrow(failure);
@@ -357,6 +364,6 @@ class CreditorDocumentElementsMappingServiceTest {
 
     private void verifyNoCollaboratorInteractions() {
         verifyNoInteractions(headerRepositoryService, debtorDetailRepositoryService, impositionService,
-            headerMapper, instanceMapper, debtorMapper, impositionMapper, accountMapper);
+            headerMapper, instanceMapper, debtorMapper, impositionMapper, accountMapper, defendantMapper);
     }
 }

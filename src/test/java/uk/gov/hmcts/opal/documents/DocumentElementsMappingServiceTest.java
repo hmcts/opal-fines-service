@@ -16,6 +16,7 @@ import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
 import uk.gov.hmcts.opal.mapper.document.DocumentAccountMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentDebtorMapper;
+import uk.gov.hmcts.opal.mapper.document.DocumentDefendantMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentHeaderMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentImpositionMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
@@ -42,7 +43,8 @@ class DocumentElementsMappingServiceTest {
             mock(DocumentHeaderRepositoryService.class), mock(DebtorDetailRepositoryService.class),
             Mappers.getMapper(DocumentHeaderMapper.class), Mappers.getMapper(DocumentInstanceMapper.class),
             Mappers.getMapper(DocumentImpositionMapper.class), Mappers.getMapper(DocumentDebtorMapper.class),
-            Mappers.getMapper(DocumentAccountMapper.class), impositionService));
+            Mappers.getMapper(DocumentAccountMapper.class), Mappers.getMapper(DocumentDefendantMapper.class),
+            impositionService));
         imposition = ImpositionTestData.builder()
             .result(ResultLegacyTestData.builder().build())
             .creditorAccount(CreditorAccountTestData.builder()

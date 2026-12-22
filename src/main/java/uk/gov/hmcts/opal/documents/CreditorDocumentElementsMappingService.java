@@ -3,15 +3,14 @@ package uk.gov.hmcts.opal.documents;
 import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.opal.documents.model.Account;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
-import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
 import uk.gov.hmcts.opal.entity.DocumentSubject;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
 import uk.gov.hmcts.opal.mapper.document.DocumentAccountMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentDebtorMapper;
+import uk.gov.hmcts.opal.mapper.document.DocumentDefendantMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentHeaderMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentImpositionMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
@@ -25,28 +24,17 @@ public class CreditorDocumentElementsMappingService
 
     private final Set<AssociatedRecordType> supportedAssociatedRecordTypes = Set.of(AssociatedRecordType.IMPOSITIONS);
 
-    private final DocumentAccountMapper documentAccountMapper;
     private final ImpositionService impositionService;
 
     public CreditorDocumentElementsMappingService(DocumentHeaderRepositoryService documentHeaderRepositoryService,
         DebtorDetailRepositoryService debtorDetailRepositoryService, DocumentHeaderMapper documentHeaderMapper,
         DocumentInstanceMapper documentInstanceMapper, DocumentImpositionMapper documentImpositionMapper,
         DocumentDebtorMapper documentDebtorMapper, DocumentAccountMapper documentAccountMapper,
-        ImpositionService impositionService) {
+        DocumentDefendantMapper documentDefendantMapper, ImpositionService impositionService) {
         super(documentHeaderRepositoryService, debtorDetailRepositoryService, documentHeaderMapper,
-            documentInstanceMapper, documentImpositionMapper, documentDebtorMapper);
-        this.documentAccountMapper = documentAccountMapper;
+            documentInstanceMapper, documentImpositionMapper, documentDebtorMapper, documentAccountMapper,
+            documentDefendantMapper);
         this.impositionService = impositionService;
-    }
-
-
-    @Override
-    protected Account getAccount(DocumentContext context) {
-        if (context.doesNotHasDocumentElement(DocumentElement.ACCOUNT)) {
-            return null;
-        }
-        ImpositionEntity impositionEntity = getOrFetchAssociatedImposition(context);
-        return documentAccountMapper.toAccount(impositionEntity);
     }
 
     @Override

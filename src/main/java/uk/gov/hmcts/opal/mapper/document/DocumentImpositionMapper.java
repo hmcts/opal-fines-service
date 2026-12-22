@@ -57,6 +57,7 @@ public interface DocumentImpositionMapper extends DocumentElementMapperSupport {
         }
     }
 
+    @Mapping(target = "accountNumberSuffix", source = "creditorAccount.businessUnit.accountNumberSuffix")
     @Mapping(target = "name", source = "majorCreditor.name")
     @Mapping(target = "address.line1", source = "majorCreditor.addressLine1")
     @Mapping(target = "address.line2", source = "majorCreditor.addressLine2")
@@ -70,6 +71,7 @@ public interface DocumentImpositionMapper extends DocumentElementMapperSupport {
     Creditor toCreditor(MajorCreditorEntity majorCreditor, CreditorAccountEntity creditorAccount);
 
 
+    @Mapping(target = "accountNumberSuffix", source = "creditorAccount.businessUnit.accountNumberSuffix")
     @Mapping(target = "name", source = "partyEntity.fullName")
     @Mapping(target = "address.line1", source = "partyEntity.addressLine1")
     @Mapping(target = "address.line2", source = "partyEntity.addressLine2")

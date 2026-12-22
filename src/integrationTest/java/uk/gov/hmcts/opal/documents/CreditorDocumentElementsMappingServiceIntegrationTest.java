@@ -8,11 +8,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.annotation.Rollback;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,16 +22,24 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.documents.model.Account;
 import uk.gov.hmcts.opal.documents.model.Address;
 import uk.gov.hmcts.opal.documents.model.Debtor;
+import uk.gov.hmcts.opal.documents.model.Defendant;
 import uk.gov.hmcts.opal.documents.model.Document;
 import uk.gov.hmcts.opal.documents.model.DocumentData;
 import uk.gov.hmcts.opal.documents.model.DocumentImposition;
 import uk.gov.hmcts.opal.documents.model.Header;
 import uk.gov.hmcts.opal.documents.model.LocalisedText;
 import uk.gov.hmcts.opal.documents.model.PDPLInformation;
+import uk.gov.hmcts.opal.entity.AccountTransferEntity;
 import uk.gov.hmcts.opal.entity.DocumentElement;
 import uk.gov.hmcts.opal.entity.DocumentInstanceEntity;
+import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
+import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaType;
+import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitType;
+import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
+import uk.gov.hmcts.opal.entity.debtordetail.Language;
+import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderAddress;
 import uk.gov.hmcts.opal.testdata.BusinessUnitTestData;
 import uk.gov.hmcts.opal.testdata.CreditorDocumentScenario;
@@ -159,6 +169,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
                 .offenceTitle(new LocalisedText("Imposition Graph Offence", "Welsh offence title"))
                 .creditor(DocumentImposition.Creditor.builder()
                     .name("Graph Major Creditor")
+                    .accountNumber("IG551004")
                     .address(Address.builder()
                         .line1("2 Creditor Road")
                         .line2("Major line 2")
@@ -178,29 +189,120 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
     @Transactional
     class AccountElementTests {
 
-        @ParameterizedTest(name = "Major creditor: {0}, creditor account {1}")
-        @CsvSource({
-            "true, IG551004, -250.00, 25.00, -225.00",
-            "false, IG551007, -80.00, 30.00, -50.00"
-        })
-        @DisplayName("Generate only Account using the associated imposition and creditor business unit")
-        void generateDocumentData_withOnlyAccountElement_mapsCreditorAccountOnly(
-            boolean majorCreditor, String accountNumber, BigDecimal amountImposed, BigDecimal amountPaid,
-            BigDecimal balance) {
+        @ParameterizedTest(name = "Guardian is debtor: {0}")
+        @ValueSource(booleans = {false, true})
+        @DisplayName("Generate Account from defendant totals, its BU, debtor languages and latest transfer")
+        void mapsDefendantAccountAndLatestTransfer(boolean guardianIsDebtor) {
             CreditorDocumentScenario scenario = persistScenario(false);
-            long generatedImpositionId = majorCreditor
-                ? scenario.majorImposition().getImpositionId() : scenario.minorImposition().getImpositionId();
-            DocumentInstanceEntity documentInstance = creditorDocumentInstance(DocumentElement.ACCOUNT)
-                .associatedRecordId(generatedImpositionId)
-                .businessUnit(scenario.businessUnit())
-                .build();
+            DefendantAccountEntity selected = entityManager.find(DefendantAccountEntity.class,
+                (guardianIsDebtor ? scenario.guardianAccount() : scenario.defendantAccount()).getDefendantAccountId());
+            TestData data = new TestData(new EntityManagerTestDataPersistence(entityManager));
+            BusinessUnitEntity accountUnit = data.save(BusinessUnitTestData.builder()
+                .businessUnitName("Defendant account unit").businessUnitCode("DA").accountNumberSuffix("DF")
+                .businessUnitType(BusinessUnitType.AREA).welshLanguage(false).build());
+            selected.setBusinessUnit(accountUnit);
+            selected.setAccountNumber("DEF-ACCOUNT");
+            selected.setAmountImposed(new BigDecimal("500.00"));
+            selected.setAmountPaid(new BigDecimal("125.00"));
+            selected.setAccountBalance(new BigDecimal("350.00"));
+            selected.setAccountNote1("Account note 1");
+            selected.setAccountNote2("Account note 2");
+            selected.setAccountNote3("Account note 3");
+            selected.setSuspendedCommittalDate(LocalDate.of(2026, 3, 12));
+            selected.setImposedHearingDate(LocalDate.of(2026, 2, 5));
+            selected.setProsecutorCaseReference("TEST-CASE");
+            DebtorDetailEntity detail = entityManager.find(DebtorDetailEntity.class,
+                selected.getDebtorParty().getPartyId());
+            detail.setDocumentLanguage(Language.WELSH_AND_ENGLISH);
+            detail.setHearingLanguage(Language.ENGLISH);
+            OpalLocalJusticeAreaEntity destination = data.save(OpalLocalJusticeAreaEntity.builder()
+                .localJusticeAreaId(accountUnit.getBusinessUnitId()).name("Test destination")
+                .addressLine1("Test address").ljaType(OpalLocalJusticeAreaType.LJA).build());
+            persistTransfer(data, selected, destination, LocalDateTime.of(2026, 4, 1, 10, 0));
+            persistTransfer(data, selected, destination, LocalDateTime.of(2026, 6, 5, 9, 30));
+            persistTransfer(data, selected, destination, null);
+            persistTransfer(data, selected, destination, LocalDateTime.of(2026, 5, 3, 18, 0));
+            DefendantAccountEntity other = entityManager.find(DefendantAccountEntity.class,
+                (guardianIsDebtor ? scenario.defendantAccount() : scenario.guardianAccount()).getDefendantAccountId());
+            persistTransfer(data, other, destination, LocalDateTime.of(2026, 12, 1, 12, 0));
+            entityManager.flush();
+            entityManager.clear();
+            DefendantAccountEntity reloaded = entityManager.find(DefendantAccountEntity.class,
+                selected.getDefendantAccountId());
+            assertThat(Hibernate.isInitialized(reloaded.getAccountTransfers())).isFalse();
+            DocumentInstanceEntity instance = creditorDocumentInstance(DocumentElement.ACCOUNT)
+                .associatedRecordId((guardianIsDebtor ? scenario.minorImposition() : scenario.majorImposition())
+                    .getImpositionId())
+                .businessUnit(scenario.businessUnit()).build();
 
-            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(documentInstance);
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(instance);
 
-            assertThat(result.getDocumentData().getAccount())
-                .isEqualTo(expectedAccount(scenario.businessUnit().getBusinessUnitId(), accountNumber,
-                    amountImposed, amountPaid, balance));
+            assertThat(result.getDocumentData().getAccount()).isEqualTo(Account.builder()
+                .buId(accountUnit.getBusinessUnitId()).buName("Defendant account unit").buCode("DA")
+                .accountNumber("DEF-ACCOUNT").accountNumberSuffix("DF")
+                .amountImposed(new BigDecimal("500.00")).amountPaid(new BigDecimal("125.00"))
+                .balance(new BigDecimal("350.00"))
+                .notes1("Account note 1").notes2("Account note 2").notes3("Account note 3")
+                .suspendedCommittalDate(LocalDate.of(2026, 3, 12)).imposedHearingDate(LocalDate.of(2026, 2, 5))
+                .prosecutorCaseReference("TEST-CASE").dateOfTransfer(LocalDate.of(2026, 6, 5))
+                .documentLanguagePreference("CY").documentHearingPreference("EN").build());
+            assertThat(Hibernate.isInitialized(reloaded.getAccountTransfers())).isTrue();
             assertOnlyElementPopulated(result, DocumentElement.ACCOUNT, new PDPLInformation());
+        }
+
+        private void persistTransfer(TestData data, DefendantAccountEntity account,
+            OpalLocalJusticeAreaEntity destination, LocalDateTime initiatedDate) {
+            data.save(AccountTransferEntity.builder().defendantAccount(account).businessUnit(account.getBusinessUnit())
+                .destinationLjaId(destination.getLocalJusticeAreaId()).initiatedDate(initiatedDate).build());
+        }
+    }
+
+    @Nested
+    @DisplayName("Defendant element")
+    @Transactional
+    class DefendantElementTests {
+
+        @ParameterizedTest(name = "Guardian debtor: {0}, organisation: {1}")
+        @CsvSource({"false, false", "true, false", "false, true"})
+        void mapsOnlyTheDefendantParty(boolean guardianIsDebtor, boolean organisation) {
+            CreditorDocumentScenario scenario = persistScenario(organisation);
+            DefendantAccountEntity account = entityManager.find(DefendantAccountEntity.class,
+                (guardianIsDebtor ? scenario.guardianAccount() : scenario.defendantAccount()).getDefendantAccountId());
+            PartyEntity party = account.getDefendantParty();
+            party.setTitle(organisation ? null : "Dr");
+            party.setForenames(organisation ? null : "Test");
+            party.setSurname(organisation ? null : "Defendant");
+            party.setOrganisation(organisation);
+            party.setOrganisationName(organisation ? "Test Defendant Organisation" : null);
+            party.setBirthDate(organisation ? null : LocalDate.of(1985, 4, 6));
+            party.setAddressLine1("Defendant line 1");
+            party.setAddressLine2("Defendant line 2");
+            party.setAddressLine3("Defendant line 3");
+            party.setAddressLine4("Defendant line 4");
+            party.setAddressLine5("Defendant line 5");
+            party.setPostcode("TE2 2ST");
+            entityManager.flush();
+            entityManager.clear();
+            // Verify the persisted enum contract introduced by V1_5003.
+            assertThat(entityManager.createNativeQuery(
+                "SELECT CAST(CAST('DEFENDANT' AS t_document_element_enum) AS text)").getSingleResult())
+                .isEqualTo("DEFENDANT");
+            DocumentInstanceEntity instance = creditorDocumentInstance(DocumentElement.DEFENDANT)
+                .associatedRecordId((guardianIsDebtor ? scenario.minorImposition() : scenario.majorImposition())
+                    .getImpositionId()).build();
+
+            GeneratedDocumentData result = documentElementsMappingService.generateDocumentData(instance);
+
+            assertThat(result.getDocumentData().getDefendant()).isEqualTo(Defendant.builder()
+                .organisation(organisation)
+                .name(Defendant.Name.builder().title(organisation ? null : "Dr")
+                    .forenames(organisation ? null : "Test").surname(organisation ? null : "Defendant")
+                    .organisationName(organisation ? "Test Defendant Organisation" : null).build())
+                .address(address("Defendant", "TE2 2ST"))
+                .dateOfBirth(organisation ? null : LocalDate.of(1985, 4, 6)).build());
+            PDPLInformation expectedPdpl = new PDPLInformation();
+            expectedPdpl.addDefendantAccountId(account.getDefendantAccountId());
+            assertOnlyElementPopulated(result, DocumentElement.DEFENDANT, expectedPdpl);
         }
     }
 
@@ -275,7 +377,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
             LocalDateTime downloadedAt = LocalDateTime.of(2026, 11, 3, 11, 20, 45);
             DocumentInstanceEntity documentInstance = creditorDocumentInstance(
                 DocumentElement.DOCUMENT, DocumentElement.HEADER, DocumentElement.ACCOUNT,
-                DocumentElement.IMPOSITIONS, DocumentElement.DEBTOR)
+                DocumentElement.IMPOSITIONS, DocumentElement.DEBTOR, DocumentElement.DEFENDANT)
                 .associatedRecordId(scenario.minorImposition().getImpositionId())
                 .businessUnit(scenario.businessUnit())
                 .generatedAt(generatedAt)
@@ -288,10 +390,15 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
                 .document(Document.builder().generatedDate(generatedAt).downloadedDate(downloadedAt).build())
                 .header(expectedHeader())
                 .account(expectedAccount(scenario.businessUnit().getBusinessUnitId(),
-                    "IG551007", new BigDecimal("-80.00"),
+                    "IG551008", new BigDecimal("-80.00"),
                     new BigDecimal("30.00"), new BigDecimal("-50.00")))
                 .impositions(List.of(expectedMinorCreditorImposition()))
                 .debtor(expectedGuardianDebtor())
+                .defendant(Defendant.builder()
+                    .name(Defendant.Name.builder().title("Mr").forenames("Test").surname("Defendant").build())
+                    .address(Address.builder().line1("Line 1").line2("Line 2").line3("Line 3")
+                        .line4("Line 4").line5("Line 5").postcode("TE1 1ST").build())
+                    .dateOfBirth(LocalDate.of(2010, 4, 5)).build())
                 .build());
             PDPLInformation expectedPdpl = new PDPLInformation();
             expectedPdpl.addDefendantAccountId(scenario.guardianAccount().getDefendantAccountId());
@@ -355,6 +462,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
             .offenceTitle(new LocalisedText("Stored offence title", "Stored offence title"))
             .creditor(DocumentImposition.Creditor.builder()
                 .name("Ms Creditor Minor")
+                .accountNumber("IG551007")
                 .address(Address.builder()
                     .line1("4 Minor Street")
                     .line2("Minor line 2")
@@ -444,7 +552,7 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
             .buName("Graph Test Business Unit")
             .buId(businessUnitId)
             .buCode("GT")
-            .number(accountNumber)
+            .accountNumber(accountNumber)
             .amountImposed(amountImposed)
             .amountPaid(amountPaid)
             .balance(balance)
@@ -473,6 +581,9 @@ class CreditorDocumentElementsMappingServiceIntegrationTest extends AbstractInte
         }
         if (element != DocumentElement.DEBTOR) {
             assertThat(documentData.getDebtor()).isNull();
+        }
+        if (element != DocumentElement.DEFENDANT) {
+            assertThat(documentData.getDefendant()).isNull();
         }
         if (element != DocumentElement.IMPOSITIONS) {
             assertThat(documentData.getImpositions()).isEmpty();

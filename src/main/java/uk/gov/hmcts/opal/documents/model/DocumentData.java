@@ -18,6 +18,8 @@ public class DocumentData {
 
     private Debtor debtor;
 
+    private Defendant defendant;
+
     private List<DocumentImposition> impositions;
 
     private Document document;

@@ -37,6 +37,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.JoinFormula;
 import org.hibernate.annotations.OptimisticLock;
+import uk.gov.hmcts.opal.entity.AccountTransferEntity;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
@@ -209,6 +210,12 @@ public class DefendantAccountEntity implements Versioned, HasAssociatedRecordTyp
     @OneToMany(mappedBy = "defendantAccount", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OptimisticLock(excluded = false)
     private List<DefendantAccountPartiesEntity> parties;
+
+    @JsonIgnore
+    @XmlTransient
+    @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "defendantAccount", fetch = FetchType.LAZY)
+    private List<AccountTransferEntity> accountTransfers;
 
     /**
      * Read-only debtor lookup; multiple debtor associations indicate invalid account data.

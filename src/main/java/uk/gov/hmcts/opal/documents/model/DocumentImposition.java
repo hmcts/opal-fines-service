@@ -42,6 +42,10 @@ public class DocumentImposition {
 
         private Address address;
 
+        private String accountNumber;
+
+        private String accountNumberSuffix;
+
         @JsonProperty("bank_sort_code")
         private String bankSortCode;
 

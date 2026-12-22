@@ -8,18 +8,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.common.exceptions.bespoke.BusinessRuleViolationException;
 import uk.gov.hmcts.opal.documents.model.Account;
 import uk.gov.hmcts.opal.documents.model.Debtor;
+import uk.gov.hmcts.opal.documents.model.Defendant;
 import uk.gov.hmcts.opal.documents.model.Document;
 import uk.gov.hmcts.opal.documents.model.DocumentData;
 import uk.gov.hmcts.opal.documents.model.DocumentImposition;
@@ -33,7 +37,9 @@ import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.documentheader.DocumentHeaderEntity;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
+import uk.gov.hmcts.opal.mapper.document.DocumentAccountMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentDebtorMapper;
+import uk.gov.hmcts.opal.mapper.document.DocumentDefendantMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentHeaderMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentImpositionMapper;
 import uk.gov.hmcts.opal.mapper.document.DocumentInstanceMapper;
@@ -63,6 +69,10 @@ class AbstractDocumentElementsMappingServiceTest {
     private DocumentImpositionMapper impositionMapper;
     @Mock
     private DocumentDebtorMapper debtorMapper;
+    @Mock
+    private DocumentAccountMapper accountMapper;
+    @Mock
+    private DocumentDefendantMapper defendantMapper;
 
     private DocumentContext context;
     private TestMappingService service;
@@ -150,8 +160,8 @@ class AbstractDocumentElementsMappingServiceTest {
             ImpositionEntity imposition = ImpositionTestData.builder()
                 .build();
             final DocumentImposition mapped = new DocumentImposition();
-            service.account = account;
             service.impositions = List.of(imposition);
+            when(accountMapper.toAccount(service.defendantAccount, detail)).thenReturn(account);
             when(headerRepositoryService.getDocumentHeaderByBusinessUnitId((short) 55)).thenReturn(headerEntity);
             when(headerMapper.toHeader(headerEntity)).thenReturn(header);
             when(instanceMapper.toDocument(context.getDocumentInstanceEntity())).thenReturn(document);
@@ -181,6 +191,74 @@ class AbstractDocumentElementsMappingServiceTest {
             expected.addDefendantAccountId(333L);
             expected.addMinorCreditorId(444L);
             assertThat(result.getPdplInformation()).usingRecursiveComparison().isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    class DefendantElement {
+
+        @Test
+        void mapsAssociatedDefendantWithoutFetchingDebtorDetails() {
+            select(DocumentElement.DEFENDANT);
+            Defendant mapped = Defendant.builder().dateOfBirth(LocalDate.of(1985, 4, 6)).build();
+            when(defendantMapper.toDefendant(defendantParty)).thenReturn(mapped);
+
+            GeneratedDocumentData result = generate();
+
+            assertThat(result.getDocumentData()).isEqualTo(DocumentData.builder()
+                .defendant(mapped).impositions(List.of()).build());
+            PDPLInformation expected = new PDPLInformation();
+            expected.addDefendantAccountId(333L);
+            assertThat(result.getPdplInformation()).usingRecursiveComparison().isEqualTo(expected);
+            assertThat(context.getDefendantPartyEntity()).isSameAs(defendantParty);
+            assertThat(service.impositionLookupCount).isZero();
+            verifyNoInteractions(debtorDetailRepositoryService, debtorMapper, accountMapper, impositionMapper);
+        }
+
+        @Test
+        void reusesPreloadedDefendantParty() {
+            select(DocumentElement.DEFENDANT);
+            PartyEntity cached = PartyTestData.organisationBuilder().build();
+            context.setDefendantPartyEntity(cached);
+            Defendant mapped = new Defendant();
+            when(defendantMapper.toDefendant(cached)).thenReturn(mapped);
+
+            assertThat(generate().getDocumentData().getDefendant()).isSameAs(mapped);
+            assertThat(service.defendantLookupCount).isEqualTo(1);
+            verifyNoInteractions(debtorDetailRepositoryService);
+        }
+    }
+
+    @Nested
+    class AccountElement {
+
+        @Test
+        void mapsDefendantAccountAndFetchesItsDebtorDetailWithoutImpositions() {
+            select(DocumentElement.ACCOUNT);
+            Account mapped = Account.builder().accountNumber("DEF123").build();
+            when(debtorDetailRepositoryService.findByPartyIdOrThrow(111L)).thenReturn(detail);
+            when(accountMapper.toAccount(service.defendantAccount, detail)).thenReturn(mapped);
+
+            GeneratedDocumentData result = generate();
+
+            assertThat(result.getDocumentData()).isEqualTo(DocumentData.builder()
+                .account(mapped).impositions(List.of()).build());
+            assertThat(result.getPdplInformation()).usingRecursiveComparison().isEqualTo(new PDPLInformation());
+            assertThat(service.impositionLookupCount).isZero();
+            assertThat(context.getDebtorDetailEntity()).isSameAs(detail);
+            verifyNoInteractions(headerRepositoryService, headerMapper, instanceMapper, debtorMapper, impositionMapper);
+        }
+
+        @Test
+        void reusesPreloadedDebtorDetail() {
+            select(DocumentElement.ACCOUNT);
+            context.setDebtorDetailEntity(detail);
+            Account mapped = Account.builder().accountNumber("DEF123").build();
+            when(accountMapper.toAccount(service.defendantAccount, detail)).thenReturn(mapped);
+
+            assertThat(generate().getDocumentData().getAccount()).isSameAs(mapped);
+            assertThat(service.defendantLookupCount).isEqualTo(1);
+            verifyNoInteractions(debtorDetailRepositoryService);
         }
     }
 
@@ -322,14 +400,15 @@ class AbstractDocumentElementsMappingServiceTest {
             assertThat(service.defendantLookupCount).isEqualTo(firstLookupCount + 1);
         }
 
-        @Test
-        void propagatesDebtorDetailFailureWithoutInvokingMapper() {
-            select(DocumentElement.DEBTOR);
+        @ParameterizedTest
+        @EnumSource(value = DocumentElement.class, names = {"ACCOUNT", "DEBTOR"})
+        void propagatesDebtorDetailFailureWithoutInvokingMapper(DocumentElement element) {
+            select(element);
             IllegalArgumentException failure = new IllegalArgumentException("Debtor detail missing");
             when(debtorDetailRepositoryService.findByPartyIdOrThrow(111L)).thenThrow(failure);
 
             assertThatThrownBy(() -> generate()).isSameAs(failure);
-            verifyNoInteractions(debtorMapper);
+            verifyNoInteractions(debtorMapper, accountMapper);
         }
     }
 
@@ -343,13 +422,12 @@ class AbstractDocumentElementsMappingServiceTest {
 
     private void verifyNoCollaboratorInteractions() {
         verifyNoInteractions(headerRepositoryService, debtorDetailRepositoryService,
-            headerMapper, instanceMapper, impositionMapper, debtorMapper);
+            headerMapper, instanceMapper, impositionMapper, debtorMapper, accountMapper, defendantMapper);
     }
 
     private class TestMappingService extends AbstractDocumentElementsMappingService<DocumentContext> {
 
         private boolean supported = true;
-        private Account account;
         private List<ImpositionEntity> impositions = List.of();
         private DefendantAccountEntity defendantAccount;
         private int contextBuildCount;
@@ -358,7 +436,7 @@ class AbstractDocumentElementsMappingServiceTest {
 
         private TestMappingService() {
             super(headerRepositoryService, debtorDetailRepositoryService,
-                headerMapper, instanceMapper, impositionMapper, debtorMapper);
+                headerMapper, instanceMapper, impositionMapper, debtorMapper, accountMapper, defendantMapper);
         }
 
         @Override
@@ -370,11 +448,6 @@ class AbstractDocumentElementsMappingServiceTest {
         protected DocumentContext buildContext(DocumentInstanceEntity instance) {
             contextBuildCount++;
             return context;
-        }
-
-        @Override
-        protected Account getAccount(DocumentContext documentContext) {
-            return account;
         }
 
         @Override

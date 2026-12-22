@@ -17,7 +17,11 @@ public class Account {
     @JsonProperty("bu_name")
     private String buName;
 
-    private String number;
+    @JsonProperty("account_number")
+    private String accountNumber;
+
+    @JsonProperty("account_number_suffix")
+    private String accountNumberSuffix;
 
     private BigDecimal balance;
 

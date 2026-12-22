@@ -3,6 +3,7 @@ package uk.gov.hmcts.opal.testdata;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.springframework.test.context.transaction.TestTransaction;
+import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
@@ -26,7 +27,10 @@ public final class EntityManagerTestDataPersistence implements TestDataPersisten
         if (!TestTransaction.isActive() || !TestTransaction.isFlaggedForRollback()) {
             throw new IllegalStateException("Test data inserts require an active rollback-enabled test transaction");
         }
-        if (entity instanceof CreditorAccountEntity creditor) {
+        if (entity instanceof BusinessUnitEntity businessUnit) {
+            entityManager.flush();
+            insertBusinessUnit(businessUnit);
+        } else if (entity instanceof CreditorAccountEntity creditor) {
             entityManager.flush();
             creditor.setCreditorAccountId(insertCreditor(creditor));
         } else if (entity instanceof ImpositionEntity imposition) {
@@ -53,6 +57,19 @@ public final class EntityManagerTestDataPersistence implements TestDataPersisten
     public void flushAndClear() {
         entityManager.flush();
         entityManager.clear();
+    }
+
+    private void insertBusinessUnit(BusinessUnitEntity entity) {
+        execute("""
+                INSERT INTO business_units
+                    (business_unit_id, business_unit_name, business_unit_code, business_unit_type,
+                     account_number_prefix, account_number_suffix, opal_domain, welsh_language, parent_business_unit_id)
+                VALUES (?1, ?2, ?3, CAST(?4 AS t_business_unit_type_enum), ?5, ?6, ?7, ?8, ?9)
+                """, entity.getBusinessUnitId(), entity.getBusinessUnitName(), entity.getBusinessUnitCode(),
+            entity.getBusinessUnitType() == null ? null : entity.getBusinessUnitType().getLabel(),
+            entity.getAccountNumberPrefix(), entity.getAccountNumberSuffix(), entity.getOpalDomain(),
+            entity.getWelshLanguage(), entity.getParentBusinessUnit() == null
+                ? null : entity.getParentBusinessUnit().getBusinessUnitId());
     }
 
     // Paired reference rows use negative IDs to avoid independent current-table sequence allocations.
@@ -99,9 +116,10 @@ public final class EntityManagerTestDataPersistence implements TestDataPersisten
         long id = insert("""
                 INSERT INTO offences_legacy
                     (offence_id, business_unit_id, cjs_code, offence_title, offence_title_cy, date_used_from)
-                VALUES (nextval('offence_id_seq'), ?1, ?2, ?3, ?4, ?5)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                 RETURNING offence_id
-                """, entity.getBusinessUnitId(), entity.getCjsCode(), entity.getOffenceTitle(),
+                """, AssignedTestDataKeys.offenceId(), entity.getBusinessUnitId(), entity.getCjsCode(),
+            entity.getOffenceTitle(),
             entity.getOffenceTitleCy(),
             entity.getDateUsedFrom());
         execute("""
@@ -119,9 +137,10 @@ public final class EntityManagerTestDataPersistence implements TestDataPersisten
                     (result_id, result_title, result_title_cy, result_type, active, imposition, imposition_accruing,
                      enforcement, enforcement_override, further_enforcement_warn, further_enforcement_disallow,
                      enforcement_hold, requires_enforcer, generates_hearing, generates_warrant, collection_order,
-                     extend_ttp_disallow, extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies)
+                     extend_ttp_disallow, extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies,
+                     manual_enforcement)
                 VALUES (?1, ?2, ?3, CAST(?4 AS t_result_type_enum), ?5, ?6, ?7,
-                        ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)
+                        ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)
                 """, entity.getResultId(), entity.getResultTitle(), entity.getResultTitleCy(),
             entity.getResultType().getLabel(),
             entity.isActive(), entity.isImposition(), entity.getImpositionAccruing(), entity.isEnforcement(),
@@ -129,17 +148,19 @@ public final class EntityManagerTestDataPersistence implements TestDataPersisten
             entity.isEnforcementHold(), entity.isRequiresEnforcer(), entity.isGeneratesHearing(),
             entity.isGeneratesWarrant(),
             entity.isCollectionOrder(), entity.isExtendTtpDisallow(), entity.isExtendTtpPreserveLastEnf(),
-            entity.isPreventPaymentCard(), entity.isListsMonies());
+            entity.isPreventPaymentCard(), entity.isListsMonies(), entity.isManualEnforcement());
         execute("""
             INSERT INTO results
                 (result_id, result_title, result_title_cy, result_type, active, imposition, imposition_accruing,
                  enforcement, enforcement_override, further_enforcement_warn, further_enforcement_disallow,
                  enforcement_hold, requires_enforcer, generates_hearing, generates_warrant, collection_order,
-                 extend_ttp_disallow, extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies)
+                 extend_ttp_disallow, extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies,
+                 manual_enforcement)
             SELECT result_id, result_title, result_title_cy, result_type, active, imposition, imposition_accruing,
                    enforcement, enforcement_override, further_enforcement_warn, further_enforcement_disallow,
                    enforcement_hold, requires_enforcer, generates_hearing, generates_warrant, collection_order,
-                   extend_ttp_disallow, extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies
+                   extend_ttp_disallow, extend_ttp_preserve_last_enf, prevent_payment_card, lists_monies,
+                   manual_enforcement
             FROM results_legacy WHERE result_id = ?1
             """, entity.getResultId());
     }

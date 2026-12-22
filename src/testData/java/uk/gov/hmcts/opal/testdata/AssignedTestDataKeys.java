@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.testdata;
 
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Allocates assigned keys across threads in the test JVM, which owns its disposable database.
@@ -8,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class AssignedTestDataKeys {
 
     private static final AtomicInteger NEXT_BUSINESS_UNIT_ID = new AtomicInteger(-1);
+    private static final AtomicLong NEXT_OFFENCE_ID = new AtomicLong(-1);
     private static final AtomicInteger NEXT_RESULT_ID = new AtomicInteger(1);
 
     private AssignedTestDataKeys() {
@@ -19,6 +21,10 @@ final class AssignedTestDataKeys {
             throw new IllegalStateException("Test business-unit key range exhausted");
         }
         return (short) id;
+    }
+
+    static long offenceId() {
+        return NEXT_OFFENCE_ID.getAndDecrement();
     }
 
     static String resultId() {

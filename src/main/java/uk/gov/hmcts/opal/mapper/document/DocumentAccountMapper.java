@@ -1,37 +1,50 @@
 package uk.gov.hmcts.opal.mapper.document;
 
-import org.mapstruct.AfterMapping;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
+import org.mapstruct.Named;
 import uk.gov.hmcts.opal.documents.model.Account;
-import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
+import uk.gov.hmcts.opal.entity.AccountTransferEntity;
+import uk.gov.hmcts.opal.entity.debtordetail.DebtorDetailEntity;
+import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 
 @Mapper(componentModel = "spring")
-public interface DocumentAccountMapper extends DocumentElementMapperSupport {
+public interface DocumentAccountMapper {
 
+    @Mapping(target = "buName", source = "account.businessUnit.businessUnitName")
+    @Mapping(target = "buId", source = "account.businessUnit.businessUnitId")
+    @Mapping(target = "buCode", source = "account.businessUnit.businessUnitCode")
+    @Mapping(target = "accountNumber", source = "account.accountNumber")
+    @Mapping(target = "accountNumberSuffix", source = "account.businessUnit.accountNumberSuffix")
+    @Mapping(target = "balance", source = "account.accountBalance")
+    @Mapping(target = "notes1", source = "account.accountNote1")
+    @Mapping(target = "notes2", source = "account.accountNote2")
+    @Mapping(target = "notes3", source = "account.accountNote3")
+    @Mapping(target = "suspendedCommittalDate", source = "account.suspendedCommittalDate")
+    @Mapping(target = "imposedHearingDate", source = "account.imposedHearingDate")
+    @Mapping(target = "prosecutorCaseReference", source = "account.prosecutorCaseReference")
+    @Mapping(target = "amountImposed", source = "account.amountImposed")
+    @Mapping(target = "amountPaid", source = "account.amountPaid")
+    @Mapping(target = "documentLanguagePreference", source = "debtorDetail.documentLanguage.code")
+    @Mapping(target = "documentHearingPreference", source = "debtorDetail.hearingLanguage.code")
+    @Mapping(target = "dateOfTransfer", source = "account.accountTransfers", qualifiedByName = "latestTransferDate")
+    Account toAccount(DefendantAccountEntity account, DebtorDetailEntity debtorDetail);
 
-    @Mapping(target = "buName", source = "source.creditorAccount.businessUnit.businessUnitName")
-    @Mapping(target = "buId", source = "creditorAccount.businessUnit.businessUnitId")
-    @Mapping(target = "buCode", source = "creditorAccount.businessUnit.businessUnitCode")
-    @Mapping(target = "number", source = "creditorAccount.accountNumber")
-    @Mapping(target = "balance", ignore = true)
-    @Mapping(target = "amountImposed", source = "source.imposedAmount")
-    @Mapping(target = "amountPaid", source = "source.paidAmount")
-    @Mapping(target = "suspendedCommittalDate", ignore = true)
-    @Mapping(target = "prosecutorCaseReference", ignore = true)
-    @Mapping(target = "notes3", ignore = true)
-    @Mapping(target = "notes2", ignore = true)
-    @Mapping(target = "notes1", ignore = true)
-    @Mapping(target = "imposedHearingDate", ignore = true)
-    @Mapping(target = "documentLanguagePreference", ignore = true)
-    @Mapping(target = "documentHearingPreference", ignore = true)
-    @Mapping(target = "dateOfTransfer", ignore = true)
-    Account toAccount(ImpositionEntity source);
-
-    @AfterMapping
-    default void mapDerived(ImpositionEntity source, @MappingTarget Account target) {
-        target.setBalance(toBigDecimalOrZero(source.getImposedAmount())
-            .add(toBigDecimalOrZero(source.getPaidAmount())));
+    @Named("latestTransferDate")
+    default LocalDate latestTransferDate(List<AccountTransferEntity> transfers) {
+        if (transfers == null) {
+            return null;
+        }
+        return transfers.stream()
+            .map(AccountTransferEntity::getInitiatedDate)
+            .filter(Objects::nonNull)
+            .max(Comparator.naturalOrder())
+            .map(LocalDateTime::toLocalDate)
+            .orElse(null);
     }
 }

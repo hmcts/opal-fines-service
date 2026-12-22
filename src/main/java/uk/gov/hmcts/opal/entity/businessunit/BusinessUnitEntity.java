@@ -18,16 +18,15 @@ import jakarta.persistence.Table;
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
-import uk.gov.hmcts.opal.entity.converter.BusinessUnitTypeConverter;
 import uk.gov.hmcts.opal.entity.configurationitem.ConfigurationItemEntity;
-
-import java.util.List;
+import uk.gov.hmcts.opal.entity.converter.BusinessUnitTypeConverter;
 
 @Getter
 @Setter
@@ -75,6 +74,9 @@ public class BusinessUnitEntity {
 
     @Column(name = "account_number_prefix", length = 2)
     private String accountNumberPrefix;
+
+    @Column(name = "account_number_suffix", length = 2)
+    private String accountNumberSuffix;
 
     @Column(name = "opal_domain", length = 30)
     private String opalDomain;

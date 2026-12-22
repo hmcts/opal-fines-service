@@ -18,6 +18,7 @@ import uk.gov.hmcts.opal.documents.model.PDPLInformation;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountEntity;
 import uk.gov.hmcts.opal.entity.creditoraccount.CreditorAccountType;
 import uk.gov.hmcts.opal.entity.imposition.ImpositionEntity;
+import uk.gov.hmcts.opal.testdata.BusinessUnitTestData;
 import uk.gov.hmcts.opal.testdata.CreditorAccountTestData;
 import uk.gov.hmcts.opal.testdata.ImpositionTestData;
 import uk.gov.hmcts.opal.testdata.MajorCreditorTestData;
@@ -35,6 +36,8 @@ class DocumentImpositionMapperTest {
     @BeforeEach
     void setUp() {
         creditor = CreditorAccountTestData.builder()
+            .accountNumber("00000123")
+            .businessUnit(BusinessUnitTestData.builder().accountNumberSuffix("AB").build())
             .minorCreditorParty(PartyTestData.builder()
                 .build())
             .build();
@@ -73,6 +76,17 @@ class DocumentImpositionMapperTest {
 
         assertThat(mapper.toImposition(source, pdpl).getCreditor()).isEqualTo(expectedCreditor("Test Major Creditor"));
         assertThat(pdpl).usingRecursiveComparison().isEqualTo(new PDPLInformation());
+    }
+
+    @Test
+    void toImposition_leavesMajorCreditorAccountNumberSuffixEmptyWhenBusinessUnitIsAbsent() {
+        creditor.setCreditorAccountType(CreditorAccountType.MJ);
+        creditor.setMajorCreditorOpal(MajorCreditorTestData.builder().build());
+        creditor.setBusinessUnit(null);
+
+        DocumentImposition.Creditor expected = expectedCreditor("Test Major Creditor");
+        expected.setAccountNumberSuffix(null);
+        assertThat(mapper.toImposition(source, pdpl).getCreditor()).isEqualTo(expected);
     }
 
     @Test
@@ -149,6 +163,8 @@ class DocumentImpositionMapperTest {
     private DocumentImposition.Creditor expectedCreditor(String name) {
         return DocumentImposition.Creditor.builder()
             .name(name)
+            .accountNumber("00000123")
+            .accountNumberSuffix("AB")
             .address(Address.builder()
                 .line1("Line 1")
                 .line2("Line 2")
