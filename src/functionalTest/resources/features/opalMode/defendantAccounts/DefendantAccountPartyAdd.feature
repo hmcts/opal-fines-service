@@ -31,13 +31,13 @@ Feature: Add a defendant account party
     Then the request is rejected with status 403
     And the add-party response is a problem of type "forbidden"
 
-  @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13095
   Scenario: Adding a party to an unknown defendant account returns 404
     When I submit a valid add-party request for a non-existent defendant account
     Then the request is rejected with status 404
     And the add-party response is a problem of type "entity-not-found"
 
-  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @cleanUpData @DefendantPartyAddErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13096
   Scenario: Adding a defendant account party with a non-matching If-Match returns 409
     Given an auditable defendant account exists for submitted by "DAP409"
     When I submit the add-party request for the created defendant account with a non-matching If-Match
