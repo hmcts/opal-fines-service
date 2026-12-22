@@ -312,10 +312,6 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         final long miscellaneousAccountsBefore = miscellaneousAccountRepository.count();
 
         String request = requestWithPayerDetails(destinationType);
-        if ("Suspense".equals(destinationType)) {
-            request = request.replace("\"payer_type\": \"Individual\"", "\"payer_type\": \"Individual\",\n"
-                + "            \"suspense_reason_code\": \"Fines Overpayment\"");
-        }
 
         mockMvc.perform(post(URL)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -352,19 +348,21 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
             {
               "business_unit_id": 10,
               "additional_information": {
-                "payer_type": "Individual",
-                "suspense_reason_code": "Fines Overpayment",
-                "payer_details": {
-                  "address_line_1": "10 Sample Street",
-                  "postcode": "AB1 2CD",
-                  "individual": {
-                    "forenames": "Jane",
-                    "surname": "Doe"
-                  }
-                }
+                "suspense_reason_code": "Fines Overpayment"
               },
               "payments_in": [
                 {
+                  "additional_information": {
+                    "payer_type": "Individual",
+                    "payer_details": {
+                      "address_line_1": "10 Sample Street",
+                      "postcode": "AB1 2CD",
+                      "individual": {
+                        "forenames": "Jane",
+                        "surname": "Doe"
+                      }
+                    }
+                  },
                   "payment_details": {
                     "amount": 10.00,
                     "method": "Notes & Coins",
@@ -374,6 +372,17 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
                   }
                 },
                 {
+                  "additional_information": {
+                    "payer_type": "Individual",
+                    "payer_details": {
+                      "address_line_1": "10 Sample Street",
+                      "postcode": "AB1 2CD",
+                      "individual": {
+                        "forenames": "Jane",
+                        "surname": "Doe"
+                      }
+                    }
+                  },
                   "payment_details": {
                     "amount": 2.34,
                     "method": "Notes & Coins",
@@ -400,13 +409,13 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
             paymentInRepository.findByTillEntity_TillIdOrderByPaymentDateAscPaymentInIdAsc(tillIdCaptor.getValue());
 
         assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore + 2);
-        assertThat(miscellaneousAccountRepository.count()).isEqualTo(miscellaneousAccountsBefore + 1);
+        assertThat(miscellaneousAccountRepository.count()).isEqualTo(miscellaneousAccountsBefore + 2);
         assertThat(payments).hasSize(2);
         assertThat(payments).extracting(PaymentInEntity::getAssociatedRecordType)
             .containsOnly(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS);
         assertThat(payments).extracting(PaymentInEntity::getAssociatedRecordId)
             .doesNotContainNull()
-            .containsOnly(payments.getFirst().getAssociatedRecordId());
+            .doesNotHaveDuplicates();
     }
 
     @Test
@@ -420,9 +429,64 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
         long partiesBefore = partyRepository.count();
         long miscellaneousAccountsBefore = miscellaneousAccountRepository.count();
 
+        String suspenseRequest = """
+            {
+              "business_unit_id": 10,
+              "additional_information": {
+                "suspense_reason_code": "Unidentified amount"
+              },
+              "payments_in": [
+                {
+                  "payment_details": {
+                    "amount": 12.34,
+                    "method": "Notes & Coins",
+                    "destination_type": "Suspense",
+                    "allocation_type": "FULL",
+                    "additional_information": "Defendant"
+                  }
+                }
+              ]
+            }
+            """;
+
+        mockMvc.perform(post(URL)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(suspenseRequest))
+            .andExpect(status().isCreated())
+            .andExpect(content().string(""));
+
+        ArgumentCaptor<Long> tillIdCaptor = ArgumentCaptor.forClass(Long.class);
+        verify(preAllocatedCashTillService).createPreAllocatedReportInstance(
+            tillIdCaptor.capture(), anyLong(), anyString());
+
+        List<PaymentInEntity> payments =
+            paymentInRepository.findByTillEntity_TillIdOrderByPaymentDateAscPaymentInIdAsc(tillIdCaptor.getValue());
+
+        assertThat(tillRepository.count()).isEqualTo(tillsBefore + 1);
+        assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore + 1);
+        assertThat(partyRepository.count()).isEqualTo(partiesBefore);
+        assertThat(miscellaneousAccountRepository.count()).isEqualTo(miscellaneousAccountsBefore);
+        assertThat(payments).singleElement().satisfies(payment -> {
+            assertThat(payment.getAssociatedRecordType()).isNull();
+            assertThat(payment.getAssociatedRecordId()).isNull();
+        });
+    }
+
+    @Test
+    @JiraStory("PO-3630")
+    @JiraEpic("PO-2439")
+    void postTills_rejectsUnidentifiedSuspenseWhenPayerInformationIsSupplied() throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(BUSINESS_UNIT_ID, FinesPermission.PROCESS_AND_ALLOCATE_PAYMENTS);
+        long tillsBefore = tillRepository.count();
+        long paymentsBefore = paymentInRepository.count();
+        long partiesBefore = partyRepository.count();
+        long miscellaneousAccountsBefore = miscellaneousAccountRepository.count();
+
         String suspenseRequest = requestWithPayerDetails("Suspense")
-            .replace("\"payer_type\": \"Individual\"", "\"payer_type\": \"Individual\",\n"
-                + "            \"suspense_reason_code\": \"Unidentified amount\"");
+            .replace("\"suspense_reason_code\": \"Fines Overpayment\"",
+                "\"suspense_reason_code\": \"Unidentified amount\"");
 
         mockMvc.perform(post(URL)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -431,7 +495,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail")
-                .value("Only suspense payments with reason OF, FA or MS are supported when creating a till"));
+                .value("additional_information.payer_type and payer_details must not be supplied for suspense reason UN"));
 
         assertThat(tillRepository.count()).isEqualTo(tillsBefore);
         assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore);
@@ -528,17 +592,42 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
     }
 
     private static String requestWithPayerDetails(String destinationType) {
-        return VALID_REQUEST
-            .replace("\"Fines\"", "\"" + destinationType + "\"")
-            .replace("\"payer_type\": \"Individual\"", """
-                "payer_type": "Individual",
-                            "payer_details": {
-                              "address_line_1": "10 Sample Street",
-                              "postcode": "AB1 2CD",
-                              "individual": {
-                                "forenames": "Jane",
-                                "surname": "Doe"
-                              }
-                            }""");
+        String topLevelAdditionalInformation = "";
+        if ("Suspense".equals(destinationType)) {
+            topLevelAdditionalInformation = """
+              "additional_information": {
+                "suspense_reason_code": "Fines Overpayment"
+              },
+            """;
+        }
+
+        return """
+            {
+              "business_unit_id": 10,
+              %s
+              "payments_in": [
+                {
+                  "additional_information": {
+                    "payer_type": "Individual",
+                    "payer_details": {
+                      "address_line_1": "10 Sample Street",
+                      "postcode": "AB1 2CD",
+                      "individual": {
+                        "forenames": "Jane",
+                        "surname": "Doe"
+                      }
+                    }
+                  },
+                  "payment_details": {
+                    "amount": 12.34,
+                    "method": "Notes & Coins",
+                    "destination_type": "%s",
+                    "allocation_type": "FULL",
+                    "additional_information": "Defendant"
+                  }
+                }
+              ]
+            }
+            """.formatted(topLevelAdditionalInformation, destinationType);
     }
 }
