@@ -519,12 +519,12 @@ BEGIN
     ASSERT v_transfer.payment_method IS NULL, 'XFER must have no payment method';
     ASSERT v_transfer.payment_reference IS NULL, 'XFER must have no payment reference';
     ASSERT v_transfer.source IS NULL, 'XFER must have no source';
-    ASSERT v_transfer.text = 'Third Party', 'XFER must retain the third-party payer name from the receipt';
+    ASSERT v_transfer.text IS NULL, 'XFER must have no transaction text';
     SELECT * INTO STRICT v_suspense
       FROM suspense_transactions
      WHERE associated_record_id = v_transfer.defendant_transaction_id::TEXT;
-    ASSERT v_suspense.associated_record_type = 'defendant_accounts',
-        'Suspense must retain the incoming defendant account association type';
+    ASSERT v_suspense.associated_record_type IS NOT DISTINCT FROM 'defendant_transactions',
+        'Suspense must identify the XFER as a defendant transaction';
     ASSERT v_suspense.amount = 20.00, 'Only the excess 20.00 must reach suspense';
     ASSERT v_suspense.transaction_type = 'OF', 'Excess must be a fines overpayment';
     ASSERT NOT EXISTS (
@@ -602,8 +602,8 @@ BEGIN
     SELECT * INTO STRICT v_suspense
       FROM suspense_transactions
      WHERE associated_record_id = v_transfer.defendant_transaction_id::TEXT;
-    ASSERT v_suspense.associated_record_type = 'defendant_accounts',
-        'Suspense must retain the incoming defendant account association type';
+    ASSERT v_suspense.associated_record_type IS NOT DISTINCT FROM 'defendant_transactions',
+        'Suspense must identify the XFER as a defendant transaction';
     ASSERT v_suspense.amount = 20.00, 'Second payment excess must reach suspense';
     ASSERT v_suspense.transaction_type = 'OF', 'Second payment excess must be a fines overpayment';
 
@@ -661,6 +661,7 @@ END $$;
 DO LANGUAGE 'plpgsql' $$
 DECLARE
     v_payment_transaction defendant_transactions%ROWTYPE;
+    v_transfer            defendant_transactions%ROWTYPE;
 BEGIN
     RAISE NOTICE '=== TEST 8: A zero-balance account records PAYMNT and sends the full receipt to suspense ===';
     CALL p_allocate_till(9999003417014, 'PO3417UT', 'Unit Test User', 9417::SMALLINT);
@@ -669,11 +670,12 @@ BEGIN
      WHERE associated_record_type = 'payments_in' AND associated_record_id = '9999003417014'
        AND transaction_type = 'PAYMNT';
     ASSERT v_payment_transaction.transaction_amount = 25.00, 'PAYMNT must record the full receipt';
-    ASSERT NOT EXISTS (
-        SELECT 1 FROM defendant_transactions
-         WHERE associated_record_type = 'payments_in' AND associated_record_id = '9999003417014'
-           AND transaction_type = 'XFER'
-    ), 'A zero imposition allocation must leave no XFER';
+    SELECT * INTO STRICT v_transfer FROM defendant_transactions
+     WHERE associated_record_type = 'payments_in' AND associated_record_id = '9999003417014'
+       AND transaction_type = 'XFER';
+    ASSERT v_transfer.transaction_amount = -25.00, 'XFER must debit the full receipt';
+    ASSERT v_transfer.defendant_account_id = v_payment_transaction.defendant_account_id,
+        'XFER must debit the paid account';
     ASSERT (SELECT account_balance FROM defendant_accounts WHERE defendant_account_id = 9999003417014) = 0.00,
         'The account balance must stay at zero';
     ASSERT NOT EXISTS (
@@ -681,10 +683,10 @@ BEGIN
     ), 'No amount is available for impositions';
     ASSERT EXISTS (
         SELECT 1 FROM suspense_transactions
-         WHERE associated_record_type = 'defendant_accounts'
-           AND associated_record_id = v_payment_transaction.defendant_transaction_id::TEXT
+         WHERE associated_record_type = 'defendant_transactions'
+           AND associated_record_id = v_transfer.defendant_transaction_id::TEXT
            AND transaction_type = 'OF' AND amount = 25.00
-    ), 'The full receipt must reach suspense with the PAYMNT ID';
+    ), 'The full receipt must reach suspense with the XFER ID';
     ASSERT (SELECT allocated FROM payments_in WHERE payment_in_id = 9999003417014),
         'The payment must be allocated';
     RAISE NOTICE 'TEST 8 PASSED';
@@ -709,6 +711,7 @@ BEGIN
     ASSERT v_suspense.amount = 25.00, 'The whole 25.00 payment must reach suspense';
     ASSERT v_suspense.transaction_type = 'UN', 'Rejected payment must be unidentified suspense';
     ASSERT v_suspense.associated_record_id IS NULL, 'An unknown account has no transfer to link';
+    ASSERT v_suspense.associated_record_type IS NULL, 'An unknown account has no transfer type';
     SELECT * INTO STRICT v_item FROM suspense_items WHERE suspense_item_id = v_suspense.suspense_item_id;
     ASSERT v_item.suspense_item_type = 'UN', 'Rejected payment must create an unidentified suspense item';
     ASSERT v_item.payment_method IS NULL, 'The suspense item must have no payment method';
@@ -2014,7 +2017,7 @@ BEGIN
 END $$;
 
 ----------------------------------------------------------------------------------------------------------------------
--- Test 42: Reconcile totals with the zero-balance PAYMNT and full court fee receipts
+-- Test 42: Reconcile totals including zero-balance transfers and full court fee receipts
 ----------------------------------------------------------------------------------------------------------------------
 DO LANGUAGE 'plpgsql' $$
 DECLARE
@@ -2023,7 +2026,7 @@ DECLARE
     v_suspense    NUMERIC;
     v_allocations NUMERIC;
 BEGIN
-    RAISE NOTICE '=== TEST 42: Reconcile totals with the zero-balance PAYMNT and full court fee receipts ===';
+    RAISE NOTICE '=== TEST 42: Reconcile totals including zero-balance transfers and full court fee receipts ===';
 
     SELECT SUM(payment_amount) INTO v_received FROM payments_in
      WHERE till_id BETWEEN 9999003417001 AND 9999003417083
@@ -2044,9 +2047,8 @@ BEGIN
 
     ASSERT v_received = v_allocations + v_suspense,
         'Receipts must reconcile to allocations and suspense';
-    -- Test 8 records a 25.00 PAYMNT with no imposition allocation or XFER.
-    ASSERT v_defendant = v_allocations + 25.00,
-        'Net defendant transactions must equal imposition allocations plus the 25.00 zero-balance PAYMNT';
+    ASSERT v_defendant = v_allocations,
+        'Net defendant transactions must equal imposition allocations';
 
     RAISE NOTICE 'TEST 42 PASSED';
 EXCEPTION

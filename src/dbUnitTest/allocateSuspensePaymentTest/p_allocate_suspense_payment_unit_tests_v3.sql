@@ -1675,7 +1675,7 @@ BEGIN
         RAISE;      
     WHEN OTHERS  THEN
         RAISE NOTICE 'TEST 21 FAILED: % - %', SQLSTATE, SQLERRM;
-        RAISE NOTICE 'Expected error caught: % - %', SQLSTATE, SQLERRM;
+        RAISE;
 END $$;
 
 ----------------------------------------------------------------------------------------------------------------------

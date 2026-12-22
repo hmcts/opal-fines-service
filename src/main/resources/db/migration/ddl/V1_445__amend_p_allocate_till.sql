@@ -10,10 +10,10 @@ AS $procedure$
  * OPAL Program
  *
 * MODULE      : create_p_allocate_till.sql
-*
-* DESCRIPTION : Allocate the unallocated payments in a till to defendant accounts,
-*               court fees and suspense.
-*
+ *
+ * DESCRIPTION : Allocate the unallocated payments in a till to defendant accounts,
+ *               court fees and suspense.
+ *
 * PARAMETERS  : pi_till_id          - Till to allocate
 *               pi_posted_by        - User identifier posting the allocation
 *               pi_posted_by_name   - Name of the user posting the allocation
@@ -38,6 +38,7 @@ DECLARE
     v_source                     defendant_transactions.source%TYPE;
     v_defendant_account_id       defendant_accounts.defendant_account_id%TYPE;
     v_defendant_transaction_id   defendant_transactions.defendant_transaction_id%TYPE;
+    v_transfer_transaction_id    defendant_transactions.defendant_transaction_id%TYPE;
     v_inhibited                  BOOLEAN;
     v_payment_amount             payments_in.payment_amount%TYPE;
     v_imposition_balance         payments_in.payment_amount%TYPE;
@@ -151,6 +152,7 @@ BEGIN
         ) END;
         v_payment_amount := 0;
         v_suspense_amount := 0;
+        v_transfer_transaction_id := NULL;
         v_suspense_destination := r_payment.destination_type;
         v_associated_record_id:= r_payment.associated_record_id::varchar;
         v_associated_record_type:= r_payment.associated_record_type;
@@ -325,21 +327,6 @@ BEGIN
                         RAISE EXCEPTION 'Payment % was not fully allocated to impositions', r_payment.payment_in_id
                             USING ERRCODE = 'P4114', DETAIL = 'p_allocate_till: imposition allocations must equal the defendant transaction amount';
                     END IF;
-                    IF v_suspense_amount > 0 THEN
-                     CALL p_insert_defendant_transactions(
-	                            pi_defendant_account_id := v_defendant_account_id,
-	                            pi_posted_by := pi_posted_by,
-	                            pi_posted_by_name := pi_posted_by_name,
-	                            pi_transaction_type := 'XFER'::t_defendant_transaction_type_enum,
-	                            pi_payment_amount := -v_suspense_amount,
-	                            pi_payment_method := NULL,
-	                            pi_payment_reference := NULL,
-	                            pi_third_party_payer_name := r_payment.third_party_payer_name,
-	                            pi_associated_record_id := r_payment.payment_in_id::TEXT,
-	                            pi_source := NULL,
-	                            po_defendant_transaction_id := v_defendant_transaction_id
-	                        );
-	                 END IF;
                 END IF;
                 ELSE
                       v_suspense_destination := 'S';
@@ -351,28 +338,40 @@ BEGIN
                     USING ERRCODE = 'P4115', DETAIL = 'p_allocate_till: destination_type must be C, S or F';
         END CASE;
 
-        -- This will not be called when processing a court fee payment since 
-        -- v_suspense_amount won’t be touched, and we will be processing the exact amount being paid and p_allocate_suspense_payment will be called
-        -- and if there happens to be an overpayment then it will also be processed later and p_allocate_suspense_payment will be called as we LOOP.
-        IF v_suspense_amount > 0  THEN
+        IF v_suspense_amount > 0 THEN
+            -- Offset the part of the fine receipt moved to suspense, including on a settled account.
+            IF v_suspense_destination = 'F' THEN
+                CALL p_insert_defendant_transactions(
+                    pi_defendant_account_id := v_defendant_account_id,
+                    pi_posted_by := pi_posted_by,
+                    pi_posted_by_name := pi_posted_by_name,
+                    pi_transaction_type := 'XFER'::t_defendant_transaction_type_enum,
+                    pi_payment_amount := -v_suspense_amount,
+                    pi_payment_method := NULL,
+                    pi_payment_reference := NULL,
+                    pi_third_party_payer_name := NULL,
+                    pi_associated_record_id := r_payment.payment_in_id::TEXT,
+                    pi_source := NULL,
+                    po_defendant_transaction_id := v_transfer_transaction_id
+                );
+            END IF;
+
             CALL p_allocate_suspense_payment(
-			                pi_posted_by := pi_posted_by,
-			                pi_posted_by_name := pi_posted_by_name,
-			                pi_business_unit_id := pi_business_unit_id,
-			                pi_suspense_amount := v_suspense_amount,
-			                pi_destination_type := v_suspense_destination,
-			                pi_suspense_item_type := v_suspense_item_type,
-			                pi_payment_method := NULL,
-			                pi_payment_in_id := r_payment.payment_in_id,
-			                pi_additional_information := r_payment.additional_information--to_json(v_source)
-			                ,
-			                pi_court_fee_received_id := NULL,
-			                pi_associated_record_id := v_defendant_transaction_id::VARCHAR,
-			                pi_associated_record_type := v_associated_record_type,
-			                po_suspense_item_id:=vo_suspense_item_id
-
+                pi_posted_by := pi_posted_by,
+                pi_posted_by_name := pi_posted_by_name,
+                pi_business_unit_id := pi_business_unit_id,
+                pi_suspense_amount := v_suspense_amount,
+                pi_destination_type := v_suspense_destination,
+                pi_suspense_item_type := v_suspense_item_type,
+                pi_payment_method := NULL,
+                pi_payment_in_id := r_payment.payment_in_id,
+                pi_additional_information := r_payment.additional_information,
+                pi_court_fee_received_id := NULL,
+                pi_associated_record_id := v_transfer_transaction_id::VARCHAR,
+                pi_associated_record_type := CASE WHEN v_transfer_transaction_id IS NOT NULL
+                    THEN 'defendant_transactions'::t_associated_record_type_enum END,
+                po_suspense_item_id := vo_suspense_item_id
             );
-
         END IF;
 
         UPDATE payments_in

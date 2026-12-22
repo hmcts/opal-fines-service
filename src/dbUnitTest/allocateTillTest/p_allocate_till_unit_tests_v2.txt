@@ -267,11 +267,11 @@ NOTICE:  Control Total Type: CT
 NOTICE:  Item Number: 8
 NOTICE:  Amount: 25.00
 NOTICE:  TEST 41 PASSED
-NOTICE:  === TEST 42: Reconcile totals with the zero-balance PAYMNT and full court fee receipts ===
+NOTICE:  === TEST 42: Reconcile totals including zero-balance transfers and full court fee receipts ===
 NOTICE:  TEST 42 PASSED
 NOTICE:  === Cleanup data after tests ===
 NOTICE:  Cleanup completed
 NOTICE:  All p_allocate_till unit tests passed
 DO
 
-Query returned successfully in 206 msec.
+Query returned successfully in 207 msec.
