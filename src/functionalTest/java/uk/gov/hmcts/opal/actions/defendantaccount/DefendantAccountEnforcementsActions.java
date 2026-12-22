@@ -72,6 +72,7 @@ public class DefendantAccountEnforcementsActions extends BaseStepDef {
                 .put("enforcement_override_result_id", data.get("enforcement_override_result_id")));
 
         addLongObjectIfPresent(enforcementOverride, data, "enforcer_id", "enforcer");
+        addIntObjectIfPresent(enforcementOverride, data, "enforcer_code", "enforcer");
         addIntObjectIfPresent(enforcementOverride, data, "lja_id", "lja");
 
         JSONObject requestBody = new JSONObject().put("enforcement_override", enforcementOverride);

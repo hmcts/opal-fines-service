@@ -1,6 +1,5 @@
 package uk.gov.hmcts.opal.service.opal;
 
-import jakarta.persistence.EntityNotFoundException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -21,7 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.dto.EnforcementStatus;
-import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalEnforcerEntity;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
 import uk.gov.hmcts.opal.generated.model.AddEnforcementRequestDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.AddEnforcementResponseDefendantAccount;
@@ -39,7 +39,6 @@ import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountPartiesEntity;
 import uk.gov.hmcts.opal.entity.enforcement.EnforcementEntity;
 import uk.gov.hmcts.opal.repository.CourtRepository;
-import uk.gov.hmcts.opal.repository.EnforcerRepository;
 import uk.gov.hmcts.opal.service.AccountNoteContext;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.gov.hmcts.opal.exception.ResourceConflictException;
@@ -47,7 +46,7 @@ import uk.gov.hmcts.opal.service.iface.DefendantAccountEnforcementServiceInterfa
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DefendantAccountRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.EnforcementRepositoryService;
-import uk.gov.hmcts.opal.service.persistence.EnforcerRepositoryService;
+import uk.gov.hmcts.opal.service.persistence.OpalEnforcerRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.OpalLocalJusticeAreaRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.ResultOpalRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.OpalLocalJusticeAreaRepositoryService;
@@ -70,6 +69,7 @@ public class OpalDefendantAccountEnforcementService
     private static final String JAIL_DAYS = "jail_days";
     private static final String DAYS_IN_DEFAULT = "daysindefault";
     private static final String ENFORCER_ID = "enforcer_id";
+    private static final String ENFORCER_CODE = "enforcer_code";
     private static final String ENFORCER = "enforcer";
     private static final String EARLIEST_RELEASE_DATE = "earliest_release_date";
     private static final String EARLIESTRELEASEDATE = "earliestreleasedate";
@@ -80,7 +80,7 @@ public class OpalDefendantAccountEnforcementService
 
     private final OpalLocalJusticeAreaRepositoryService opalLocalJusticeAreaRepositoryService;
 
-    private final EnforcerRepositoryService enforcerRepositoryService;
+    private final OpalEnforcerRepositoryService enforcerRepositoryService;
 
     private final EnforcementRepositoryService enforcementRepositoryService;
 
@@ -106,7 +106,6 @@ public class OpalDefendantAccountEnforcementService
 
     private final CourtRepository courtRepository;
 
-    private final EnforcerRepository enforcerRepository;
 
     private final FeatureToggleApi featureToggleApi;
 
@@ -131,11 +130,17 @@ public class OpalDefendantAccountEnforcementService
         Set<String> resultParameterNames = enforcementResultResponses.stream()
             .map(EnforcementResultResponseDefendantAccount::getParameterName)
             .collect(Collectors.toSet());
+        if (resultParameterNames.contains(ENFORCER_ID)) {
+            throw new InvalidReferenceValidationException("Use enforcer_code instead of enforcer_id in Opal mode");
+        }
         for (EnforcementResultResponseDefendantAccount result : enforcementResultResponses) {
+            if (ENFORCER_CODE.equals(result.getParameterName()) || ENFORCER.equals(result.getParameterName())) {
+                enforcerCode = resolveEnforcerCode(result.getResponse());
+                continue;
+            }
             if (featureToggleApi.isFeatureEnabledWithPropertyValueDefault(
                 RELEASE_1B_1_1, RELEASE_1B_1_1_ENABLED_PROPERTY, false)) {
                 if ((result.getParameterName().equals(JAIL_DAYS) && resultParameterNames.contains(DAYS_IN_DEFAULT))
-                    || (result.getParameterName().equals(ENFORCER_ID) && resultParameterNames.contains(ENFORCER))
                     || (result.getParameterName().equals(EARLIEST_RELEASE_DATE)
                     && resultParameterNames.contains(EARLIESTRELEASEDATE))) {
                     log.info("Skipping {} result response parameter, multiple params found", result.getParameterName());
@@ -143,22 +148,6 @@ public class OpalDefendantAccountEnforcementService
                     switch (result.getParameterName()) {
                         case REASON -> reason = result.getResponse();
                         case JAIL_DAYS, DAYS_IN_DEFAULT -> jailDays = Integer.valueOf(result.getResponse());
-                        case ENFORCER_ID -> enforcerCode = enforcerRepositoryService
-                            .findById(Long.valueOf(result.getResponse()))
-                            .map(EnforcerLegacyEntity::getEnforcerCode)
-                            .orElseThrow(() -> new EntityNotFoundException(
-                                "Enforcer not found with id: " + result.getResponse()));
-                        case ENFORCER -> {
-                            Optional<EnforcerLegacyEntity> enforcer = enforcerRepository
-                                .findByEnforcerCodeAndBusinessUnit_businessUnitId(Short.valueOf(
-                                    result.getResponse()), businessUnitId);
-                            if (enforcer.isPresent()) {
-                                enforcerCode = enforcer.get().getEnforcerCode();
-                            } else {
-                                log.warn("Enforcer code {} doesn't exist for business unit {}",
-                                    result.getResponse(), businessUnitId);
-                            }
-                        }
                         case EARLIEST_RELEASE_DATE, EARLIESTRELEASEDATE ->
                             earliestReleaseDate = LocalDateTime.parse(result.getResponse());
                         case COURT_CODE -> {
@@ -180,12 +169,6 @@ public class OpalDefendantAccountEnforcementService
                 }
                 if (Objects.equals(result.getParameterName(), JAIL_DAYS)) {
                     jailDays = Integer.valueOf(result.getResponse());
-                }
-                if (Objects.equals(result.getParameterName(), ENFORCER_ID)) {
-                    enforcerCode = enforcerRepositoryService.findById(Long.valueOf(result.getResponse()))
-                        .map(EnforcerLegacyEntity::getEnforcerCode)
-                        .orElseThrow(() -> new EntityNotFoundException(
-                            "Enforcer not found with id: " + result.getResponse()));
                 }
                 if (Objects.equals(result.getParameterName(), EARLIEST_RELEASE_DATE)) {
                     earliestReleaseDate = LocalDateTime.parse(result.getResponse());
@@ -362,6 +345,17 @@ public class OpalDefendantAccountEnforcementService
         return AddNoteRequestNotes.builder().activityNote(note).build();
     }
 
+    private Short resolveEnforcerCode(String response) {
+        final Short code;
+        try {
+            code = Short.valueOf(response);
+        } catch (NumberFormatException ex) {
+            throw new InvalidReferenceValidationException("Invalid enforcer_code", ex);
+        }
+        return enforcerRepositoryService.findByCode(code).map(OpalEnforcerEntity::getEnforcerCode)
+            .orElseThrow(() -> new InvalidReferenceValidationException("Unknown enforcer_code"));
+    }
+
     EnforcementOverride buildEnforcementOverride(DefendantAccountEntity entity) {
         if (entity.getEnforcementOverrideResultId() == null
             && entity.getEnforcementOverrideEnforcerCode() == null
@@ -373,11 +367,10 @@ public class OpalDefendantAccountEnforcementService
                     buildEnforcementOverrideResult(
                         resultRepositoryService.getResultById(entity.getEnforcementOverrideResultId()).orElse(null)))
                 .enforcer(OpalDefendantAccountBuilders.buildEnforcer(
-                    enforcerRepositoryService.findByCode(entity.getEnforcementOverrideEnforcerCode(),
-                        entity.getBusinessUnit().getBusinessUnitId()).orElse(null)))
+                    enforcerRepositoryService.findByCode(entity.getEnforcementOverrideEnforcerCode()).orElse(null)))
                 .lja(OpalDefendantAccountBuilders.buildLja(
-                    opalLocalJusticeAreaRepositoryService.getLjaById(entity.getEnforcementOverrideTfoLjaId())
-                        .orElse(null)))
+                    Optional.ofNullable(entity.getEnforcementOverrideTfoLjaId())
+                        .flatMap(opalLocalJusticeAreaRepositoryService::getLjaById).orElse(null)))
                 .build();
         }
     }
@@ -404,8 +397,7 @@ public class OpalDefendantAccountEnforcementService
             buildEnforcementAction(
                 recentEnforcement,
                 recentEnforcement != null && recentEnforcement.getEnforcerCode() != null
-                    ? enforcerRepositoryService.findByCode(recentEnforcement.getEnforcerCode(),
-                        defendantEntity.getBusinessUnit().getBusinessUnitId()).orElse(null)
+                    ? enforcerRepositoryService.findByCode(recentEnforcement.getEnforcerCode()).orElse(null)
                     : null));
     }
 }

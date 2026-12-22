@@ -34,7 +34,6 @@ class EnforcementRepositoryIntegrationTest extends AbstractIntegrationTest {
 
     private static final long ENFORCEMENT_ID = 910001L;
     private static final long DEFENDANT_ACCOUNT_ID = 910002L;
-    private static final long ENFORCER_ID = 910003L;
     private static final long HEARING_COURT_ID = 910004L;
 
     @Autowired
@@ -80,7 +79,8 @@ class EnforcementRepositoryIntegrationTest extends AbstractIntegrationTest {
         assertEquals("ER9100", enforcement.getResult().getResultId());
         assertEquals(DEFENDANT_ACCOUNT_ID, enforcement.getDefendantAccount().getDefendantAccountId());
         assertEquals((short) 910, enforcement.getEnforcerCode());
-        assertEquals(ENFORCER_ID, enforcement.getEnforcer().getEnforcerId());
+        assertEquals((short) 910, enforcement.getEnforcer().getEnforcerCode());
+        assertEquals("Entity Graph Opal Enforcer", enforcement.getEnforcer().getName());
         assertEquals(HEARING_COURT_ID, enforcement.getHearingCourt().getCourtId());
     }
 

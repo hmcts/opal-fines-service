@@ -99,16 +99,15 @@ public class DefendantAccountControlValidator {
         String requestedResultId = enforcementOverride.getEnforcementOverrideResult() == null
             ? null
             : enforcementOverride.getEnforcementOverrideResult().getEnforcementOverrideResultId();
-        Long requestedEnforcerId = enforcementOverride.getEnforcer() == null
+        Short requestedEnforcerCode = enforcementOverride.getEnforcer() == null
             ? null
-            : enforcementOverride.getEnforcer().getEnforcerId();
+            : enforcementOverride.getEnforcer().getEnforcerCode();
         Short requestedLjaId = enforcementOverride.getLja() == null
             ? null
             : enforcementOverride.getLja().getLjaId();
 
         return !Objects.equals(requestedResultId, account.getEnforcementOverrideResultId())
-            || !Objects.equals(requestedEnforcerId, Optional.ofNullable(account.getEnforcementOverrideEnforcerCode())
-                .map(Short::longValue).orElse(null))
+            || !Objects.equals(requestedEnforcerCode, account.getEnforcementOverrideEnforcerCode())
             || !Objects.equals(requestedLjaId, account.getEnforcementOverrideTfoLjaId());
     }
 

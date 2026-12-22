@@ -25,6 +25,19 @@ class OpalReferenceDataSourceIntegrationTest extends ReferenceDataSourceIntegrat
 
     @Override
     @Test
+    @DisplayName("Enforcer reference data includes rows held only in the Opal table")
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    void enforcerReferenceDataExcludesOpalOnlyRows() throws Exception {
+        mockMvc.perform(get("/enforcers").param("q", "OPAL_ONLY"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.count").value(1))
+            .andExpect(jsonPath("$.refData[0].enforcer_code").exists())
+            .andExpect(jsonPath("$.refData[0].enforcer_id").doesNotExist());
+    }
+
+    @Override
+    @Test
     @DisplayName("Prosecutor reference data includes rows held only in the Opal table")
     @JiraStory("PO-10741")
     @JiraEpic("PO-9031")

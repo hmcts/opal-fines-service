@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
-import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalEnforcerEntity;
 import uk.gov.hmcts.opal.generated.model.EnforcerDefendantAccount;
 
 class EnforcerDefendantAccountMapperTest {
@@ -14,16 +14,16 @@ class EnforcerDefendantAccountMapperTest {
     private final EnforcerDefendantAccountMapper mapper = Mappers.getMapper(EnforcerDefendantAccountMapper.class);
 
     @Test
-    void toDto_shouldMapEnforcerCodeToCurrentApiField() {
-        EnforcerLegacyEntity entity = EnforcerLegacyEntity.builder()
-            .enforcerId(780000000022L)
+    void toDto_shouldMapEnforcerCodeWithoutLegacyId() {
+        OpalEnforcerEntity entity = OpalEnforcerEntity.builder()
             .enforcerCode((short) 22)
             .build();
 
         EnforcerDefendantAccount dto = mapper.toDto(entity);
 
         assertNotNull(dto);
-        assertEquals(22L, dto.getEnforcerId());
+        assertEquals((short) 22, dto.getEnforcerCode());
+        assertNull(dto.getEnforcerId());
     }
 
     @Test

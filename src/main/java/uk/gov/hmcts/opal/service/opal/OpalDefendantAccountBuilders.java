@@ -53,7 +53,7 @@ import uk.gov.hmcts.opal.dto.common.VehicleDetails.VehicleDetailsBuilder;
 import uk.gov.hmcts.opal.dto.search.AliasDto;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.AliasEntity;
-import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalEnforcerEntity;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.AssociationType;
@@ -361,13 +361,14 @@ public class OpalDefendantAccountBuilders {
 
         Enforcer enforcer = (entity.getEnforcerCode() != null)
             ? Enforcer.builder()
-            .enforcerId(entity.getEnforcerCode().longValue())
+            .enforcerCode(entity.getEnforcerCode())
             .enforcerName(entity.getEnforcerName())
             .build()
             : null;
 
-        LJA lja = LJA.builder()
-            .ljaId(safeParseShort(entity.getLjaId()))
+        Short ljaId = safeParseShort(entity.getLjaId());
+        LJA lja = ljaId == null ? null : LJA.builder()
+            .ljaId(ljaId)
             .ljaName(entity.getLjaName())
             .build();
 
@@ -719,9 +720,9 @@ public class OpalDefendantAccountBuilders {
             .build();
     }
 
-    static Enforcer buildEnforcer(EnforcerLegacyEntity enforcer) {
+    static Enforcer buildEnforcer(OpalEnforcerEntity enforcer) {
         return Optional.ofNullable(enforcer).map(enf -> Enforcer.builder()
-                .enforcerId(enf.getEnforcerCode() == null ? null : enf.getEnforcerCode().longValue())
+                .enforcerCode(enf.getEnforcerCode())
                 .enforcerName(enf.getName())
                 .build())
             .orElse(null);
@@ -729,7 +730,7 @@ public class OpalDefendantAccountBuilders {
 
     static EnforcerReferenceCommon buildEnforcer(Enforcer enforcer) {
         return Optional.ofNullable(enforcer).map(e -> EnforcerReferenceCommon.builder()
-                .enforcerId(e.getEnforcerId())
+                .enforcerCode(e.getEnforcerCode())
                 .enforcerName(e.getEnforcerName())
                 .build())
             .orElse(null);
@@ -798,7 +799,7 @@ public class OpalDefendantAccountBuilders {
     }
 
     static EnforcementActionDefendantAccount buildEnforcementAction(EnforcementEntity recentEnforcement,
-        EnforcerLegacyEntity recentEnforcer) {
+        OpalEnforcerEntity recentEnforcer) {
         if (recentEnforcement == null) {
             return null;
         }
@@ -811,8 +812,7 @@ public class OpalDefendantAccountBuilders {
                 .resultTitle(recentResult != null ? recentResult.getResultTitle() : null)
                 .build())
             .enforcer(EnforcerReferenceCommon.builder()
-                .enforcerId(recentEnforcement.getEnforcerCode() == null
-                    ? null : recentEnforcement.getEnforcerCode().longValue())
+                .enforcerCode(recentEnforcement.getEnforcerCode())
                 .enforcerName(recentEnforcer != null ? recentEnforcer.getName() : null)
                 .build())
             .dateAdded(recentEnforcement.getPostedDate())
@@ -1219,7 +1219,7 @@ public class OpalDefendantAccountBuilders {
         }
 
         return EnforcerReferenceCommon.builder()
-            .enforcerId(source.getEnforcerId())
+            .enforcerCode(source.getEnforcerCode())
             .enforcerName(source.getEnforcerName())
             .build();
     }
@@ -1230,7 +1230,7 @@ public class OpalDefendantAccountBuilders {
         }
 
         return EnforcerReferenceCommonStrict.builder()
-            .enforcerId(source.getEnforcerId())
+            .enforcerCode(source.getEnforcerCode())
             .enforcerName(source.getEnforcerName())
             .build();
     }
@@ -1330,11 +1330,11 @@ public class OpalDefendantAccountBuilders {
         String resultId = override.getEnforcementOverrideResult() == null
             ? null
             : override.getEnforcementOverrideResult().getEnforcementOverrideResultId();
-        Long enforcerId = override.getEnforcer() == null ? null : override.getEnforcer().getEnforcerId();
+        Short enforcerCode = override.getEnforcer() == null ? null : override.getEnforcer().getEnforcerCode();
         Short ljaId = override.getLja() == null ? null : override.getLja().getLjaId();
 
         entity.setEnforcementOverrideResultId(resultId);
-        entity.setEnforcementOverrideEnforcerCode(enforcerId == null ? null : Short.valueOf(enforcerId.toString()));
+        entity.setEnforcementOverrideEnforcerCode(enforcerCode);
         entity.setEnforcementOverrideTfoLjaId(ljaId);
     }
 

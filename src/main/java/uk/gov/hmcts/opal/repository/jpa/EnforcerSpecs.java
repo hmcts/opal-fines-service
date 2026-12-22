@@ -5,6 +5,7 @@ import jakarta.persistence.criteria.Join;
 import org.springframework.data.jpa.domain.Specification;
 import uk.gov.hmcts.opal.dto.search.EnforcerSearchDto;
 import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity_;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 
@@ -15,6 +16,7 @@ import static uk.gov.hmcts.opal.repository.jpa.BusinessUnitSpecs.equalsBusinessU
 public class EnforcerSpecs extends AddressCySpecs<EnforcerLegacyEntity> {
 
     public Specification<EnforcerLegacyEntity> findBySearchCriteria(EnforcerSearchDto criteria) {
+        validateNumericCriteria(criteria);
         return Specification.allOf(specificationList(
             findByAddressCyCriteria(criteria),
             notBlank(criteria.getEnforcerId()).map(EnforcerSpecs::equalsEnforcerId),
@@ -24,6 +26,22 @@ public class EnforcerSpecs extends AddressCySpecs<EnforcerLegacyEntity> {
         ));
     }
 
+    public static void validateNumericCriteria(EnforcerSearchDto criteria) {
+        try {
+            if (criteria.getEnforcerId() != null && !criteria.getEnforcerId().isBlank()) {
+                Long.valueOf(criteria.getEnforcerId());
+            }
+            if (criteria.getEnforcerCode() != null && !criteria.getEnforcerCode().isBlank()) {
+                Short.valueOf(criteria.getEnforcerCode());
+            }
+            if (criteria.getWarrantRegisterSequence() != null && !criteria.getWarrantRegisterSequence().isBlank()) {
+                Integer.valueOf(criteria.getWarrantRegisterSequence());
+            }
+        } catch (NumberFormatException ex) {
+            throw new InvalidReferenceValidationException("Invalid numeric enforcer search criterion", ex);
+        }
+    }
+
     public Specification<EnforcerLegacyEntity> referenceDataFilter(Optional<String> filter) {
         return Specification.allOf(specificationList(
             filter.filter(s -> !s.isBlank()).map(this::likeAnyEnforcer)
@@ -31,7 +49,8 @@ public class EnforcerSpecs extends AddressCySpecs<EnforcerLegacyEntity> {
     }
 
     public static Specification<EnforcerLegacyEntity> equalsEnforcerId(String enforcerId) {
-        return (root, query, builder) -> builder.equal(root.get(EnforcerLegacyEntity_.enforcerId), enforcerId);
+        return (root, query, builder) ->
+            builder.equal(root.get(EnforcerLegacyEntity_.enforcerId), Long.valueOf(enforcerId));
     }
 
     public static Specification<EnforcerLegacyEntity> equalsBusinessUnitId(Short businessUnitId) {
@@ -40,7 +59,8 @@ public class EnforcerSpecs extends AddressCySpecs<EnforcerLegacyEntity> {
     }
 
     public static Specification<EnforcerLegacyEntity> equalsEnforcerCode(String enforcerCode) {
-        return (root, query, builder) -> builder.equal(root.get(EnforcerLegacyEntity_.enforcerCode), enforcerCode);
+        return (root, query, builder) ->
+            builder.equal(root.get(EnforcerLegacyEntity_.enforcerCode), Short.valueOf(enforcerCode));
     }
 
     public static Specification<EnforcerLegacyEntity> equalsWarrantReferenceSequence(String warrantReferenceSequence) {
@@ -50,7 +70,7 @@ public class EnforcerSpecs extends AddressCySpecs<EnforcerLegacyEntity> {
 
     public static Specification<EnforcerLegacyEntity> equalsWarrantRegisterSequence(String warrantRegisterSequence) {
         return (root, query, builder) -> builder.equal(root.get(EnforcerLegacyEntity_.warrantRegisterSequence),
-                                                       warrantRegisterSequence);
+                                                       Integer.valueOf(warrantRegisterSequence));
     }
 
     public Specification<EnforcerLegacyEntity> likeAnyEnforcer(String filter) {

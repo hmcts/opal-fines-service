@@ -13,6 +13,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import jakarta.persistence.EntityManager;
@@ -35,7 +36,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import uk.gov.hmcts.opal.dto.UpdateDefendantAccountRequest;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
-import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalEnforcerEntity;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
@@ -54,7 +56,7 @@ import uk.gov.hmcts.opal.generated.model.UpdateDefendantAccountRequestPayload;
 import uk.gov.hmcts.opal.mapper.common.EnforcerDefendantAccountMapper;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
-import uk.gov.hmcts.opal.repository.EnforcerRepository;
+import uk.gov.hmcts.opal.repository.OpalEnforcerRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.repository.NoteRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
@@ -76,7 +78,7 @@ class OpalDefendantAccountUpdateTest {
     private OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
 
     @Mock
-    private EnforcerRepository enforcerRepo;
+    private OpalEnforcerRepository enforcerRepo;
 
     @Mock
     private AmendmentService amendmentService;
@@ -102,6 +104,23 @@ class OpalDefendantAccountUpdateTest {
     // Service under test
     @InjectMocks
     private OpalDefendantAccountService service;
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"55,", "55,21", ","})
+    void updateRejectsLegacyOrMissingEnforcerIdentifiers(Long id, Short code) {
+        var account = DefendantAccountEntity.builder().defendantAccountId(77L).versionNumber(0L)
+            .businessUnit(BusinessUnitEntity.builder().businessUnitId((short) 78).build()).build();
+        when(defendantAccountRepositoryService.findById(77L)).thenReturn(account);
+        var request = UpdateDefendantAccountRequest.builder().version(BigInteger.ZERO)
+            .payload(UpdateDefendantAccountRequestPayload.builder()
+                .enforcementOverride(EnforcementOverrideDefendantAccount.builder()
+                    .enforcer(EnforcerDefendantAccount.builder().enforcerId(id).enforcerCode(code).build()).build())
+                .build()).build();
+
+        assertThrows(InvalidReferenceValidationException.class,
+            () -> service.updateDefendantAccount(77L, "78", request, "tester", "Test User"));
+        verifyNoInteractions(enforcerRepo, amendmentService, defendantAccountRepository);
+    }
 
     @Test
     void updateDefendantAccount_happyPath_updatesAllGroups_andReturnsRepresentation() {
@@ -136,12 +155,13 @@ class OpalDefendantAccountUpdateTest {
         ResultOpalEntity eor = ResultOpalEntity.builder().resultId("EO-1").build();
         when(resultRepo.findById("EO-1")).thenReturn(Optional.of(eor));
 
-        EnforcerLegacyEntity enforcer = EnforcerLegacyEntity.builder()
-            .enforcerId(780000000022L).enforcerCode((short) 22).build();
-        when(enforcerRepo.findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 22, (short) 10))
+        OpalEnforcerEntity enforcer = OpalEnforcerEntity.builder()
+            .enforcerCode((short) 22).build();
+        when(enforcerRepo.existsById((short) 22)).thenReturn(true);
+        when(enforcerRepo.findById((short) 22))
             .thenReturn(Optional.of(enforcer));
         when(enforcerDefendantAccountMapper.toDto(enforcer)).thenReturn(EnforcerDefendantAccount.builder()
-            .enforcerId(22L)
+            .enforcerCode((short) 22)
             .build());
 
         OpalLocalJusticeAreaEntity lja = mock(OpalLocalJusticeAreaEntity.class);
@@ -172,7 +192,7 @@ class OpalDefendantAccountUpdateTest {
                         .enforcementOverrideResultId("EO-1")
                         .build())
                     .enforcer(EnforcerDefendantAccount.builder()
-                        .enforcerId(22L)
+                        .enforcerCode((short) 22)
                         .build())
                     .lja(LocalJusticeAreaDefendantAccount.builder()
                         .ljaId((short) 33)
@@ -209,7 +229,7 @@ class OpalDefendantAccountUpdateTest {
         assertNotNull(enforcementOverride.getEnforcementOverrideResult());
         assertEquals("EO-1", enforcementOverride.getEnforcementOverrideResult().getEnforcementOverrideResultId());
         assertNotNull(enforcementOverride.getEnforcer());
-        assertEquals(22, enforcementOverride.getEnforcer().getEnforcerId());
+        assertEquals((short) 22, enforcementOverride.getEnforcer().getEnforcerCode());
         assertNotNull(enforcementOverride.getLja());
         assertEquals((short) 33, enforcementOverride.getLja().getLjaId());
 
@@ -416,7 +436,7 @@ class OpalDefendantAccountUpdateTest {
     }
 
     @Test
-    void updateDefendantAccount_enforcementOverrideLookupsMissing_areNull() {
+    void updateDefendantAccount_unknownEnforcerCodeIsRejectedBeforeMutation() {
         var bu = BusinessUnitEntity.builder()
             .businessUnitId((short) 78)
             .build();
@@ -428,7 +448,6 @@ class OpalDefendantAccountUpdateTest {
             .build();
 
         when(defendantAccountRepositoryService.findById(77L)).thenReturn(entity);
-        doNothing().when(entityManager).lock(any(), any());
 
         var req = UpdateDefendantAccountRequest.builder()
             .payload(UpdateDefendantAccountRequestPayload.builder()
@@ -437,7 +456,7 @@ class OpalDefendantAccountUpdateTest {
                         .enforcementOverrideResultId("NOPE")
                         .build())
                     .enforcer(EnforcerDefendantAccount.builder()
-                        .enforcerId(32767L)
+                        .enforcerCode((short) 32767)
                         .build())
                     .lja(LocalJusticeAreaDefendantAccount.builder()
                         .ljaId((short) 9999)
@@ -447,8 +466,10 @@ class OpalDefendantAccountUpdateTest {
             .version(BigInteger.ZERO)
             .build();
 
-        var resp = service.updateDefendantAccount(77L, "78", req, "tester", "Tester Name");
-        assertNotNull(resp.getPayload().getEnforcementOverride());
+        assertThrows(InvalidReferenceValidationException.class,
+            () -> service.updateDefendantAccount(77L, "78", req, "tester", "Tester Name"));
+        verify(defendantAccountRepository, never()).save(any());
+        verifyNoInteractions(amendmentService);
     }
 
     void updateDefendantAccount_collectionOrderDefaultsDateWhenFlagTrueAndDateMissing() {

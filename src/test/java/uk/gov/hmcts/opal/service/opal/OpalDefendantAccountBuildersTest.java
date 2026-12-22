@@ -65,6 +65,35 @@ import uk.gov.hmcts.opal.generated.model.ResultResponsesCommon;
 class OpalDefendantAccountBuildersTest {
 
     @Test
+    void buildEnforcementStatusSummary_omitsLjaWhenNoLjaIsSelected() {
+        var entity = DefendantAccountSummaryViewEntity.builder()
+            .enforcerCode((short) 21)
+            .enforcerName("National enforcer")
+            .lastMovementDate(LocalDateTime.of(2026, 1, 1, 0, 0))
+            .build();
+
+        var override = OpalDefendantAccountBuilders.buildEnforcementStatusSummary(entity).getEnforcementOverride();
+
+        assertEquals((short) 21, override.getEnforcer().getEnforcerCode());
+        assertNull(override.getLja());
+        assertFalse(OpalDefendantAccountBuilders.toStrictEnforcementOverride(override).getLja().isPresent());
+    }
+
+    @Test
+    void buildEnforcementStatusSummary_preservesSelectedLja() {
+        var entity = DefendantAccountSummaryViewEntity.builder()
+            .ljaId("12")
+            .ljaName("Central LJA")
+            .lastMovementDate(LocalDateTime.of(2026, 1, 1, 0, 0))
+            .build();
+
+        var lja = OpalDefendantAccountBuilders.buildEnforcementStatusSummary(entity).getEnforcementOverride().getLja();
+
+        assertEquals((short) 12, lja.getLjaId());
+        assertEquals("Central LJA", lja.getLjaName());
+    }
+
+    @Test
     void testNzHelper() {
         assertEquals(BigDecimal.valueOf(10), OpalDefendantAccountBuilders.nz(BigDecimal.valueOf(10)));
         assertEquals(BigDecimal.ZERO, OpalDefendantAccountBuilders.nz(null));
@@ -874,7 +903,7 @@ class OpalDefendantAccountBuildersTest {
                 .enforcementOverrideTitle("Manual override")
                 .build())
             .enforcer(Enforcer.builder()
-                .enforcerId(11L)
+                .enforcerCode((short) 11)
                 .enforcerName("Enforcer Name")
                 .build())
             .lja(LJA.builder()
@@ -888,7 +917,7 @@ class OpalDefendantAccountBuildersTest {
         assertTrue(strictOverride.getEnforcementOverrideResult().isPresent());
         assertEquals("EO1", strictOverride.getEnforcementOverrideResult().get().getEnforcementOverrideResultId());
         assertTrue(strictOverride.getEnforcer().isPresent());
-        assertEquals(11L, strictOverride.getEnforcer().get().getEnforcerId());
+        assertEquals((short) 11, strictOverride.getEnforcer().get().getEnforcerCode());
         assertTrue(strictOverride.getLja().isPresent());
         assertTrue(strictOverride.getLja().get().getLjaCode().isPresent());
         assertNull(strictOverride.getLja().get().getLjaCode().get());

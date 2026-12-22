@@ -26,7 +26,7 @@ INSERT INTO business_units (
     'Accounting Division'
 );
 
--- The same legacy code in another business unit must not match this account's enforcer.
+-- A legacy row with the same code must not supply the Opal association.
 INSERT INTO business_units (business_unit_id, business_unit_name, business_unit_code, business_unit_type)
 VALUES (911, 'Other Entity Graph BU', '0911', 'Accounting Division');
 
@@ -65,28 +65,9 @@ INSERT INTO courts
 SELECT * FROM courts_legacy WHERE court_id = 910004
 ON CONFLICT (court_id) DO NOTHING;
 
-INSERT INTO enforcers_legacy (
-    enforcer_id,
-    business_unit_id,
-    enforcer_code,
-    name
-) VALUES (
-    910003,
-    910,
-    910,
-    'Entity Graph Enforcer'
-);
-
-INSERT INTO enforcers (
-    enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
-    address_line_1_cy, address_line_2_cy, address_line_3_cy,
-    postcode, warrant_reference_sequence, warrant_register_sequence
-)
-SELECT enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
-       address_line_1_cy, address_line_2_cy, address_line_3_cy,
-       postcode, warrant_reference_sequence, warrant_register_sequence
-FROM enforcers_legacy WHERE enforcer_id = 910003
-ON CONFLICT (enforcer_code) DO NOTHING;
+-- No matching legacy enforcer exists in the account's business unit.
+INSERT INTO enforcers (enforcer_code, name)
+VALUES (910, 'Entity Graph Opal Enforcer');
 
 INSERT INTO results_legacy (
     result_id,

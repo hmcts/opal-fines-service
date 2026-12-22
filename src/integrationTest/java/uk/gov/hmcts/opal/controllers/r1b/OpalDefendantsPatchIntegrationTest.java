@@ -7,15 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -23,9 +29,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.entity.OpalEnforcerEntity;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaType;
 import uk.gov.hmcts.opal.repository.LocalJusticeAreaLegacyRepository;
+import uk.gov.hmcts.opal.repository.OpalEnforcerRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -35,10 +43,55 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 class OpalDefendantsPatchIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
 
     @Autowired
+    private OpalEnforcerRepository opalEnforcerRepository;
+
+    @Autowired
     private OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
 
     @Autowired
     private LocalJusticeAreaLegacyRepository localJusticeAreaLegacyRepository;
+
+    @Test
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    @Transactional
+    @DisplayName("Opal override without an LJA is readable in status and at-a-glance")
+    void enforcerOnlyOverrideIsReadableInEnforcementStatusAndAtAGlance() throws Exception {
+        doNothing().when(loggingService).logAtAGlance(any(), any());
+        opalEnforcerRepository.saveAndFlush(OpalEnforcerEntity.builder()
+            .enforcerCode((short) 32022).name("National enforcer without LJA").build());
+        var headers = authorisedHeaders(userStateStub.getBearerToken(), "78", "\"" + versionFor(77L) + "\"");
+        mockMvc.perform(patch(URL_BASE + "/77").headers(headers)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"enforcement_override": {
+                      "enforcement_override_result": {"enforcement_override_result_id": "FWEC"},
+                      "enforcer": {"enforcer_code": 32022}
+                    }}
+                    """))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(get(URL_BASE + "/77/enforcement-status")
+                .header("Authorization", userStateStub.getBearerToken())
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_code").value(32022))
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_name")
+                .value("National enforcer without LJA"))
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_id").doesNotExist());
+
+        String response = mockMvc.perform(get(URL_BASE + "/77/at-a-glance")
+                .header("Authorization", userStateStub.getBearerToken())
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.enforcement_status.enforcement_override.enforcer.enforcer_code").value(32022))
+            .andExpect(jsonPath("$.enforcement_status.enforcement_override.enforcer.enforcer_name")
+                .value("National enforcer without LJA"))
+            .andExpect(jsonPath("$.enforcement_status.enforcement_override.enforcer.enforcer_id").doesNotExist())
+            .andReturn().getResponse().getContentAsString();
+        assertGet200JsonResponseMatchesBundledSpec(objectMapper.readTree(response),
+            "/defendant-accounts/{id}/at-a-glance");
+    }
 
     @Test
     @DisplayName("OPAL: PATCH Update Defendant Account - account controls return 422 for protected field change")
@@ -348,6 +401,11 @@ class OpalDefendantsPatchIntegrationTest extends AbstractOpalDefendantsIntegrati
     @JiraEpic("PO-9031")
     void patch_updatesEnforcementOverride() throws Exception {
         short opalLjaId = 32020;
+        short enforcerCode = 32021;
+        assertEquals(0, jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM enforcers_legacy WHERE enforcer_code = ?", Integer.class, enforcerCode));
+        opalEnforcerRepository.saveAndFlush(OpalEnforcerEntity.builder()
+            .enforcerCode(enforcerCode).name("Opal-only enforcer").build());
         assertFalse(localJusticeAreaLegacyRepository.existsById(opalLjaId));
         assertFalse(opalLocalJusticeAreaRepository.existsById(opalLjaId));
         opalLocalJusticeAreaRepository.saveAndFlush(OpalLocalJusticeAreaEntity.builder()
@@ -368,8 +426,8 @@ class OpalDefendantsPatchIntegrationTest extends AbstractOpalDefendantsIntegrati
                   "enforcement_override_result_title": "WITNESS EXPENSES - CENTRAL FUNDS"
                 },
                 "enforcer": {
-                  "enforcer_id": 21,
-                  "enforcer_name": "North East Enforcement"
+                  "enforcer_code": 32021,
+                  "enforcer_name": "Opal-only enforcer"
                 },
                 "lja": {
                   "lja_id": 32020,
@@ -393,8 +451,12 @@ class OpalDefendantsPatchIntegrationTest extends AbstractOpalDefendantsIntegrati
             .andExpect(jsonPath("$.id").value(77))
             .andExpect(jsonPath("$.enforcement_override.enforcement_override_result.enforcement_override_result_id")
                 .value("FWEC"))
-            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_id").value(21))
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_code").value(32021))
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_id").doesNotExist())
             .andExpect(jsonPath("$.enforcement_override.lja.lja_id").value((int) opalLjaId));
+        assertEquals(enforcerCode, jdbcTemplate.queryForObject(
+            "SELECT enf_override_enforcer_code FROM defendant_accounts WHERE defendant_account_id = 77",
+            Short.class));
     }
 
     @Test
@@ -509,4 +571,30 @@ class OpalDefendantsPatchIntegrationTest extends AbstractOpalDefendantsIntegrati
             .andExpect(jsonPath("$.status").value(HttpStatus.BAD_REQUEST.value()))
             .andExpect(jsonPath("$.retriable").value(false));
     }
+
+    @ParameterizedTest
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    @ValueSource(strings = {"{\"enforcer_id\":780000000021}", "{\"enforcer_code\":32767}"})
+    @DisplayName("Opal override rejects invalid identifiers without changing the account")
+    void invalidOverrideEnforcerReturns400WithoutChangingAccount(String enforcer) throws Exception {
+        var before = jdbcTemplate.queryForMap("""
+            SELECT version_number, enf_override_enforcer_code, enf_override_result_id
+            FROM defendant_accounts WHERE defendant_account_id = 77
+            """);
+        mockMvc.perform(patch(URL_BASE + "/77")
+                .headers(authorisedHeaders(userStateStub.getBearerToken(), "78", "\"" + versionFor(77L) + "\""))
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enforcement_override\":{\"enforcer\":" + enforcer + "}}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/invalid-reference-validation"));
+        assertEquals(before, jdbcTemplate.queryForMap("""
+            SELECT version_number, enf_override_enforcer_code, enf_override_result_id
+            FROM defendant_accounts WHERE defendant_account_id = 77
+            """));
+    }
+
 }

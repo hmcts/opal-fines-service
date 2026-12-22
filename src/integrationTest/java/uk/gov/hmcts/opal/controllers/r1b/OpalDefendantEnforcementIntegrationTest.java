@@ -1,10 +1,17 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -89,4 +96,30 @@ public class OpalDefendantEnforcementIntegrationTest extends DefendantEnforcemen
         throws Exception {
         super.postEnforcementImpl_colloWithPaymentTerms_preservesLastEnforcementAndReturnsResponses(log);
     }
+
+    @Test
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    @DisplayName("Opal enforcement rejects a legacy enforcer ID without changing persisted state")
+    void legacyEnforcerIdReturns400WithoutCreatingEnforcement() throws Exception {
+        var version = defendantAccountVersionFor(78L);
+        var count = jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM enforcements WHERE defendant_account_id = 78", Integer.class);
+        mockMvc.perform(post(URL_BASE + "/78/enforcements")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("Authorization", userStateStub.getBearerToken())
+                .header("Business-Unit-Id", "78").header("If-Match", version.toString())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"result_id":"ABDC","enforcement_result_responses":[
+                      {"parameter_name":"enforcer_id","response":"780000000021"}]}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/invalid-reference-validation"));
+        assertEquals(version, defendantAccountVersionFor(78L));
+        assertEquals(count, jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM enforcements WHERE defendant_account_id = 78", Integer.class));
+    }
+
 }

@@ -319,7 +319,7 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
             .andExpect(ignoreForLegacy(jsonPath("$.enforcement_override.enforcement_override_result"
                 + ".enforcement_override_result_name")
                 .value("WITNESS EXPENSES - CENTRAL FUNDS"), isLegacy))
-            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_id")
+            .andExpect(jsonPath("$.enforcement_override.enforcer." + (isLegacy ? "enforcer_id" : "enforcer_code"))
                 .value(isLegacy ? 780000000021L : 21L))
             .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_name").value("North East Enforcement"))
             .andExpect(jsonPath("$.enforcement_override.lja.lja_id").value(240))
@@ -331,7 +331,8 @@ abstract class AbstractCommonDefendantsIntegrationTest extends AbstractIntegrati
             .andExpect(jsonPath("$.last_enforcement_action.enforcement_action.result_id").value("MPSO"))
             .andExpect(jsonPath("$.last_enforcement_action.enforcement_action.result_title")
                 .value("Money Payment Supervision Order"))
-            .andExpect(jsonPath("$.last_enforcement_action.enforcer.enforcer_id").value("21"))
+            .andExpect(jsonPath("$.last_enforcement_action.enforcer." + (isLegacy ? "enforcer_id" : "enforcer_code"))
+                .value("21"))
             .andExpect(jsonPath("$.last_enforcement_action.enforcer.enforcer_name").value("North East Enforcement"))
             .andExpect(jsonPath("$.last_enforcement_action.result_responses[0].parameter_name").value("reason"))
             .andExpect(jsonPath("$.last_enforcement_action.result_responses[0].response").value("Evasion of Prison"))

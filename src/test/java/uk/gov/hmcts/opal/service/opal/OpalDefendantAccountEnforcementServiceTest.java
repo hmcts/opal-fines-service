@@ -25,7 +25,6 @@ import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B_1_1;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import jakarta.persistence.EntityNotFoundException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -57,7 +56,8 @@ import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.dto.EnforcementStatus;
 import uk.gov.hmcts.opal.dto.common.EnforcementOverride;
-import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalEnforcerEntity;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
@@ -85,13 +85,12 @@ import uk.gov.hmcts.opal.generated.model.EnforcementResultIdCommonStrict;
 import uk.gov.hmcts.opal.generated.model.EnforcementResultResponseDefendantAccount;
 import uk.gov.hmcts.opal.mapper.EnforcementPaymentTermsMapper;
 import uk.gov.hmcts.opal.repository.CourtRepository;
-import uk.gov.hmcts.opal.repository.EnforcerRepository;
 import uk.gov.hmcts.opal.service.AccountNoteContext;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DefendantAccountRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.EnforcementRepositoryService;
-import uk.gov.hmcts.opal.service.persistence.EnforcerRepositoryService;
+import uk.gov.hmcts.opal.service.persistence.OpalEnforcerRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.OpalLocalJusticeAreaRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.ResultOpalRepositoryService;
 import uk.gov.hmcts.opal.service.proxy.NotesProxy;
@@ -125,7 +124,7 @@ class OpalDefendantAccountEnforcementServiceTest {
     private ResultOpalRepositoryService resultRepositoryService;
 
     @Mock
-    private EnforcerRepositoryService enforcerRepositoryService;
+    private OpalEnforcerRepositoryService enforcerRepositoryService;
 
     @Mock
     private OpalLocalJusticeAreaRepositoryService opalLocalJusticeAreaRepositoryService;
@@ -142,8 +141,6 @@ class OpalDefendantAccountEnforcementServiceTest {
     @Mock
     private CourtRepository courtRepository;
 
-    @Mock
-    private EnforcerRepository enforcerRepository;
 
     @Mock
     private OpalDefendantAccountPaymentTermsService defendantAccountPaymentTermsService;
@@ -170,6 +167,18 @@ class OpalDefendantAccountEnforcementServiceTest {
     @InjectMocks
     private OpalDefendantAccountEnforcementService service;
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"unknown", "32768", "32767"})
+    void addEnforcementRejectsInvalidOrUnknownEnforcerCodesBeforePersistence(String response) {
+        var request = AddEnforcementRequestDefendantAccount.builder()
+            .resultId(EnforcementResultIdCommonStrict.ABDC)
+            .enforcementResultResponses(List.of(new EnforcementResultResponseDefendantAccount()
+                .parameterName("enforcer_code").response(response))).build();
+        assertThrows(InvalidReferenceValidationException.class, () -> service.addEnforcement(
+            DEFENDANT_ACCOUNT_ID, BUSINESS_UNIT_ID, BUSINESS_UNIT_USER_ID, IF_MATCH, request));
+        verifyNoInteractions(enforcementRepositoryService, defendantAccountRepositoryService);
+    }
+
     @Test
     void buildEnforcementOverride_whenOverrideIdsPresent_buildsMappedOverride() {
         DefendantAccountEntity entity = DefendantAccountEntity.builder()
@@ -184,8 +193,8 @@ class OpalDefendantAccountEnforcementServiceTest {
             .resultTitle("Witness Expenses")
             .build();
 
-        EnforcerLegacyEntity enforcer = EnforcerLegacyEntity.builder()
-            .enforcerId(55L).enforcerCode((short) 21)
+        OpalEnforcerEntity enforcer = OpalEnforcerEntity.builder()
+            .enforcerCode((short) 21)
             .name("North East Enforcement")
             .build();
 
@@ -195,7 +204,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             .build();
 
         when(resultRepositoryService.getResultById("FWEC")).thenReturn(java.util.Optional.of(result));
-        when(enforcerRepositoryService.findByCode((short) 21, BUSINESS_UNIT_ID))
+        when(enforcerRepositoryService.findByCode((short) 21))
             .thenReturn(java.util.Optional.of(enforcer));
         when(opalLocalJusticeAreaRepositoryService.getLjaById((short) 66))
             .thenReturn(java.util.Optional.of(lja));
@@ -206,9 +215,23 @@ class OpalDefendantAccountEnforcementServiceTest {
         assertNotNull(override.getEnforcementOverrideResult());
         assertEquals("FWEC", override.getEnforcementOverrideResult().getEnforcementOverrideId());
         assertNotNull(override.getEnforcer());
-        assertEquals(21L, override.getEnforcer().getEnforcerId());
+        assertEquals((short) 21, override.getEnforcer().getEnforcerCode());
         assertNotNull(override.getLja());
         assertEquals((short) 66, override.getLja().getLjaId());
+    }
+
+    @Test
+    void buildEnforcementOverride_withOnlyEnforcerCodeDoesNotRequireAnLjaOrBusinessUnit() {
+        var entity = DefendantAccountEntity.builder().enforcementOverrideEnforcerCode((short) 21).build();
+        when(enforcerRepositoryService.findByCode((short) 21)).thenReturn(Optional.of(
+            OpalEnforcerEntity.builder().enforcerCode((short) 21).name("National enforcer").build()));
+
+        var override = service.buildEnforcementOverride(entity);
+
+        assertEquals((short) 21, override.getEnforcer().getEnforcerCode());
+        assertEquals("National enforcer", override.getEnforcer().getEnforcerName());
+        assertNull(override.getLja());
+        verifyNoInteractions(opalLocalJusticeAreaRepositoryService);
     }
 
     @Test
@@ -297,13 +320,13 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockCreatedEnforcement();
         whenFeatureIsEnabled(false);
 
-        when(enforcerRepositoryService.findById(55L)).thenReturn(Optional.of(
-            EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
+        when(enforcerRepositoryService.findByCode((short) 21)).thenReturn(Optional.of(
+            OpalEnforcerEntity.builder().enforcerCode((short) 21).build()));
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
             new EnforcementResultResponseDefendantAccount().parameterName("reason").response("test reason"),
             new EnforcementResultResponseDefendantAccount().parameterName("jail_days").response("14"),
-            new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("55"),
+            new EnforcementResultResponseDefendantAccount().parameterName("enforcer_code").response("21"),
             new EnforcementResultResponseDefendantAccount().parameterName("earliest_release_date")
                 .response("2026-05-01T00:00:00"),
             new EnforcementResultResponseDefendantAccount().parameterName("courtcode").response("123"),
@@ -328,7 +351,7 @@ class OpalDefendantAccountEnforcementServiceTest {
         String responsesJson = objectMapper.writeValueAsString(resultResponsesMap(
             "reason", "test reason",
             "jail_days", "14",
-            "enforcer_id", "55",
+            "enforcer_code", "21",
             "earliest_release_date", "2026-05-01T00:00:00",
             "courtcode", "123",
             "hearingdate", "2026-06-01"
@@ -510,15 +533,14 @@ class OpalDefendantAccountEnforcementServiceTest {
     }
 
     @Test
-    void testAddEnforcement_whenLegacyEnforcerIsMissing_rejectsRequest() {
-        whenFeatureIsEnabled(false);
+    void testAddEnforcement_whenLegacyEnforcerIdIsProvided_rejectsRequest() {
         AddEnforcementRequestDefendantAccount request = AddEnforcementRequestDefendantAccount.builder()
             .resultId(EnforcementResultIdCommonStrict.ABDC)
             .enforcementResultResponses(List.of(
                 new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("999")))
             .build();
 
-        assertThrows(EntityNotFoundException.class, () -> service.addEnforcement(
+        assertThrows(InvalidReferenceValidationException.class, () -> service.addEnforcement(
             DEFENDANT_ACCOUNT_ID, BUSINESS_UNIT_ID, BUSINESS_UNIT_USER_ID, IF_MATCH, request));
 
         verifyNoInteractions(enforcementRepositoryService);
@@ -553,13 +575,12 @@ class OpalDefendantAccountEnforcementServiceTest {
             nullable(LocalDateTime.class),
             anyLong()
         )).thenReturn(ENFORCEMENT_ID);
-        whenFeatureIsEnabled(false);
 
-        when(enforcerRepositoryService.findById(55L)).thenReturn(Optional.of(
-            EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
+        when(enforcerRepositoryService.findByCode((short) 21)).thenReturn(Optional.of(
+            OpalEnforcerEntity.builder().enforcerCode((short) 21).build()));
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
-            new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("55")
+            new EnforcementResultResponseDefendantAccount().parameterName("enforcer_code").response("21")
         );
 
         AddEnforcementRequestDefendantAccount request = AddEnforcementRequestDefendantAccount.builder()
@@ -577,7 +598,7 @@ class OpalDefendantAccountEnforcementServiceTest {
         );
 
         String responsesJson = objectMapper.writeValueAsString(resultResponsesMap(
-            "enforcer_id", "55"
+            "enforcer_code", "21"
         ));
 
         verify(enforcementRepositoryService).addDefendantAccountEnforcement(
@@ -609,8 +630,8 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockDefendantAccount();
         mockCreatedEnforcement();
         whenFeatureIsEnabled(true);
-        when(enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 21, BUSINESS_UNIT_ID))
-            .thenReturn(Optional.of(EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
+        when(enforcerRepositoryService.findByCode((short) 21))
+            .thenReturn(Optional.of(OpalEnforcerEntity.builder().enforcerCode((short) 21).build()));
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
             EnforcementResultResponseDefendantAccount.builder().parameterName("reason").response("test reason").build(),
@@ -660,7 +681,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             VersionUtils.extractBigInteger(IF_MATCH).longValue()
         );
 
-        verify(enforcerRepository).findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 21, BUSINESS_UNIT_ID);
+        verify(enforcerRepositoryService).findByCode((short) 21);
         assertCommonResponse(response);
     }
 
@@ -748,13 +769,12 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockDefendantAccount();
         mockCreatedEnforcement();
         whenFeatureIsEnabled(true);
-        when(enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 21, BUSINESS_UNIT_ID))
-            .thenReturn(Optional.of(EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
+        when(enforcerRepositoryService.findByCode((short) 21))
+            .thenReturn(Optional.of(OpalEnforcerEntity.builder().enforcerCode((short) 21).build()));
         when(courtRepository.findByCourtCodeAndBusinessUnitId((short) 123, BUSINESS_UNIT_ID))
             .thenReturn(Optional.of(CourtLegacyEntity.builder().courtId(654L).build()));
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
-            new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("999"),
             new EnforcementResultResponseDefendantAccount().parameterName("enforcer").response("21"),
             new EnforcementResultResponseDefendantAccount().parameterName("earliest_release_date")
                 .response("2026-05-01T00:00:00"),
@@ -788,7 +808,6 @@ class OpalDefendantAccountEnforcementServiceTest {
             null,
             (short) 21,
             objectMapper.writeValueAsString(resultResponsesMap(
-                "enforcer_id", "999",
                 "enforcer", "21",
                 "earliest_release_date", "2026-05-01T00:00:00",
                 "earliestreleasedate", "2026-05-02T00:00:00",
@@ -807,19 +826,16 @@ class OpalDefendantAccountEnforcementServiceTest {
     }
 
     @Test
-    void addEnforcement_whenRelease1b11Enabled_andLookupsFail_persistsResponsesWithoutMappedValues()
+    void addEnforcement_whenRelease1b11Enabled_andCourtLookupFails_persistsResponsesWithoutMappedValues()
         throws JacksonException {
         mockAuthorisedUser();
         mockDefendantAccount();
         mockCreatedEnforcement();
         whenFeatureIsEnabled(true);
-        when(enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 21, BUSINESS_UNIT_ID))
-            .thenReturn(Optional.empty());
         when(courtRepository.findByCourtCodeAndBusinessUnitId((short) 123, BUSINESS_UNIT_ID))
             .thenReturn(Optional.empty());
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
-            new EnforcementResultResponseDefendantAccount().parameterName("enforcer").response("21"),
             new EnforcementResultResponseDefendantAccount().parameterName("courtcode").response("123"),
             new EnforcementResultResponseDefendantAccount().parameterName("unrecognised").response("value")
         );
@@ -848,7 +864,6 @@ class OpalDefendantAccountEnforcementServiceTest {
             null,
             null,
             objectMapper.writeValueAsString(resultResponsesMap(
-                "enforcer", "21",
                 "courtcode", "123",
                 "unrecognised", "value"
             )),
@@ -869,13 +884,13 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockCreatedEnforcement();
         whenFeatureIsEnabled(true);
 
-        when(enforcerRepositoryService.findById(55L)).thenReturn(Optional.of(
-            EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
+        when(enforcerRepositoryService.findByCode((short) 21)).thenReturn(Optional.of(
+            OpalEnforcerEntity.builder().enforcerCode((short) 21).build()));
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
             new EnforcementResultResponseDefendantAccount().parameterName("reason").response("test reason"),
             new EnforcementResultResponseDefendantAccount().parameterName("jail_days").response("14"),
-            new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("55"),
+            new EnforcementResultResponseDefendantAccount().parameterName("enforcer_code").response("21"),
             new EnforcementResultResponseDefendantAccount().parameterName("earliest_release_date")
                 .response("2026-05-01T00:00:00")
         );
@@ -906,7 +921,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             objectMapper.writeValueAsString(resultResponsesMap(
                 "reason", "test reason",
                 "jail_days", "14",
-                "enforcer_id", "55",
+                "enforcer_code", "21",
                 "earliest_release_date", "2026-05-01T00:00:00"
             )),
             LocalDateTime.of(2026, 5, 1, 0, 0),

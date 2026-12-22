@@ -49,6 +49,7 @@ public class DefendantAccountHistoryStepDef extends BaseStepDef {
     private static final String SEEDED_ENFORCEMENT_OVERRIDE_RESULT_ID = "FWEC";
     private static final String LEGACY_ENFORCEMENT_OVERRIDE_RESULT_ID = "ABDC";
     private static final String SEEDED_ENFORCER_ID = "770000000001";
+    private static final String SEEDED_ENFORCER_CODE = "1";
     private static final String SEEDED_ENFORCEMENT_ACTION = "NOENF";
     private static final String HISTORY_TEST_USER = "opal-test@dev.platform.hmcts.net";
     private static final String HISTORY_ACCOUNT_FIXTURE = "draftAccounts/accountJson/historyAccount.json";
@@ -673,7 +674,7 @@ public class DefendantAccountHistoryStepDef extends BaseStepDef {
         return Map.of(
             "business_unit_id", HISTORY_BUSINESS_UNIT_ID,
             "enforcement_override_result_id", SEEDED_ENFORCEMENT_OVERRIDE_RESULT_ID,
-            "enforcer_id", SEEDED_ENFORCER_ID
+            "enforcer_code", SEEDED_ENFORCER_CODE
         );
     }
 

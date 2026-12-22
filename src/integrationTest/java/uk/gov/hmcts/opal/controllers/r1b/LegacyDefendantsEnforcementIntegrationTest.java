@@ -1,36 +1,47 @@
 package uk.gov.hmcts.opal.controllers.r1b;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.absent;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertJsonResponseMatchesBundledSpec;
+import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertJsonRequestMatchesBundledSpec;
 import static uk.gov.hmcts.opal.service.legacy.LegacyDefendantAccountEnforcementService.REMOVE_ENFORCEMENT_HOLD;
 
 import com.github.tomakehurst.wiremock.client.WireMock;
 import java.math.BigInteger;
-
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.repository.OpalEnforcerRepository;
+import uk.gov.hmcts.opal.service.legacy.LegacyDefendantAccountEnforcementService;
+import uk.gov.hmcts.opal.service.legacy.LegacyDefendantAccountService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
@@ -40,6 +51,9 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 @Sql(scripts = "classpath:db/deleteData/delete_from_defendant_accounts.sql", executionPhase = AFTER_TEST_CLASS)
 @Slf4j(topic = "opal.LegacyDefendantsEnforcementIntegrationTest")
 class LegacyDefendantsEnforcementIntegrationTest extends AbstractLegacyDefendantsIntegrationTest {
+
+    @MockitoSpyBean
+    private OpalEnforcerRepository opalEnforcerRepository;
 
     private static final String ENFORCEMENT_REQUEST = """
         {
@@ -364,4 +378,133 @@ class LegacyDefendantsEnforcementIntegrationTest extends AbstractLegacyDefendant
             .andExpect(jsonPath("$.last_enforcement_action").doesNotExist())
             .andExpect(jsonPath("$.next_enforcement_action_data").doesNotExist());
     }
+
+    @Test
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    @DisplayName("Legacy override preserves the enforcer ID through the gateway")
+    void patchEnforcerOverridePreservesLegacyIdThroughGateway() throws Exception {
+        stubOverrideResponse("""
+            <enforcer><enforcer_id>780000000021</enforcer_id><enforcer_name>Legacy enforcer</enforcer_name></enforcer>
+            """);
+        clearInvocations(opalEnforcerRepository);
+        var result = patchOverride("""
+            {"enforcement_override_result":{"enforcement_override_result_id":"FWEC"},
+             "enforcer":{"enforcer_id":780000000021}}
+            """);
+        result.andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_id").value(780000000021L))
+            .andExpect(jsonPath("$.enforcement_override.enforcer.enforcer_code").doesNotExist());
+        verify(1, postRequestedFor(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(LegacyDefendantAccountService.PATCH_DEFENDANT_ACCOUNT))
+            .withRequestBody(matchingJsonPath("$.defendant_account_id", equalTo("77")))
+            .withRequestBody(matchingJsonPath("$.business_unit_id", equalTo("78")))
+            .withRequestBody(matchingJsonPath("$.enforcement_override.enforcer.enforcer_id",
+                equalTo("780000000021")))
+            .withRequestBody(matchingJsonPath("$.enforcement_override.enforcer.enforcer_code", absent())));
+        verifyNoInteractions(opalEnforcerRepository);
+        assertJsonRequestMatchesBundledSpec(objectMapper.readTree(result.andReturn().getRequest().getContentAsString()),
+            "/defendant-accounts/{id}", "PATCH", "application/json");
+    }
+
+    @ParameterizedTest
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    @ValueSource(strings = {
+        "{\"enforcement_override_result\":{\"enforcement_override_result_id\":\"FWEC\"},\"enforcer\":null}",
+        "{\"enforcement_override_result\":{\"enforcement_override_result_id\":\"FWEC\"}}"
+    })
+    @DisplayName("Legacy override accepts a null or omitted enforcer")
+    void patchOverrideAllowsNullOrOmittedEnforcer(String override) throws Exception {
+        stubOverrideResponse("");
+        clearInvocations(opalEnforcerRepository);
+        patchOverride(override).andExpect(status().isOk())
+            .andExpect(jsonPath("$.enforcement_override.enforcer").doesNotExist());
+        verify(1, postRequestedFor(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(LegacyDefendantAccountService.PATCH_DEFENDANT_ACCOUNT))
+            .withRequestBody(matchingJsonPath("$.enforcement_override.enforcement_override_result"
+                + ".enforcement_override_result_id", equalTo("FWEC")))
+            .withRequestBody(matchingJsonPath("$.enforcement_override.enforcer", absent())));
+        verifyNoInteractions(opalEnforcerRepository);
+    }
+
+    @ParameterizedTest
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    @ValueSource(strings = {"{\"enforcer_code\":21}",
+        "{\"enforcer_id\":780000000021,\"enforcer_code\":21}", "{}"})
+    @DisplayName("Legacy override rejects invalid identifiers without calling the gateway")
+    void patchRejectsInvalidEnforcerIdentifiersWithoutCallingGateway(String enforcer) throws Exception {
+        clearInvocations(opalEnforcerRepository);
+        patchOverride("{\"enforcer\":" + enforcer + "}")
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/invalid-reference-validation"));
+        verify(0, postRequestedFor(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(LegacyDefendantAccountService.PATCH_DEFENDANT_ACCOUNT)));
+        verifyNoInteractions(opalEnforcerRepository);
+    }
+
+    @Test
+    @JiraStory("PO-12567")
+    @JiraEpic("PO-10229")
+    @DisplayName("Legacy enforcement creation forwards the enforcer ID unchanged")
+    void addEnforcementPassesLegacyEnforcerIdToGatewayUnchanged() throws Exception {
+        stubFor(WireMock.post(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(LegacyDefendantAccountEnforcementService.ADD_ENFORCEMENT))
+            .willReturn(aResponse().withHeader("Content-Type", MediaType.APPLICATION_XML_VALUE)
+                .withBody("""
+                    <response><defendant_account_id>77</defendant_account_id><version>2</version>
+                      <enforcement_id>123</enforcement_id></response>
+                    """)));
+        clearInvocations(opalEnforcerRepository);
+        var response = mockMvc.perform(post(URL_BASE + "/77/enforcements")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+                .header("Business-Unit-Id", "78").header(HttpHeaders.IF_MATCH, "1")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"result_id":"ABDC","enforcement_result_responses":[
+                      {"parameter_name":"enforcer_id","response":"780000000021"}]}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.enforcement_id").value("123"))
+            .andReturn().getResponse().getContentAsString();
+        verify(1, postRequestedFor(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(LegacyDefendantAccountEnforcementService.ADD_ENFORCEMENT))
+            .withRequestBody(matchingJsonPath("$.enforcement_result_responses",
+                equalToJson("""
+                    [{"parameter_name":"enforcer_id","response":"780000000021"}]
+                    """))));
+        verifyNoInteractions(opalEnforcerRepository);
+        assertJsonResponseMatchesBundledSpec(objectMapper.readTree(response),
+            "/defendant-accounts/{defendantAccountId}/enforcements", "POST", 200, "application/json");
+    }
+
+    private ResultActions patchOverride(String override) throws Exception {
+        return mockMvc.perform(patch(URL_BASE + "/77")
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+            .header("Business-Unit-Id", "78").header(HttpHeaders.IF_MATCH, "1")
+            .contentType(MediaType.APPLICATION_JSON).content("{\"enforcement_override\":" + override + "}"));
+    }
+
+    private void stubOverrideResponse(String enforcer) {
+        stubFor(WireMock.post(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo(LegacyDefendantAccountService.PATCH_DEFENDANT_ACCOUNT))
+            .willReturn(aResponse().withHeader("Content-Type", MediaType.APPLICATION_XML_VALUE)
+                .withBody("""
+                    <response><defendant_account_id>77</defendant_account_id><version>2</version>
+                      <enforcement_override>
+                        <enforcement_override_result>
+                        <enforcement_override_result_id>FWEC</enforcement_override_result_id>
+                          <enforcement_override_result_name>Override</enforcement_override_result_name>
+                        </enforcement_override_result>
+                        %s
+                      </enforcement_override>
+                    </response>
+                    """.formatted(enforcer))));
+    }
+
 }

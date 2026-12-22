@@ -37,7 +37,7 @@ import uk.gov.hmcts.opal.repository.DefendantAccountSummaryViewRepository;
 import uk.gov.hmcts.opal.service.persistence.DebtorDetailRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.DefendantAccountRepositoryService;
 import uk.gov.hmcts.opal.service.persistence.EnforcementRepositoryService;
-import uk.gov.hmcts.opal.service.persistence.EnforcerRepositoryService;
+import uk.gov.hmcts.opal.service.persistence.OpalEnforcerRepositoryService;
 
 @ExtendWith(MockitoExtension.class)
 class OpalDefendantAccountServiceCoreTest {
@@ -58,7 +58,7 @@ class OpalDefendantAccountServiceCoreTest {
     private DefendantAccountSummaryViewRepository dasvRepository;
 
     @Mock
-    private EnforcerRepositoryService enforcerRepoService;
+    private OpalEnforcerRepositoryService enforcerRepoService;
 
     @Mock
     private DebtorDetailRepositoryService debtorDetailRepoService;
@@ -132,7 +132,7 @@ class OpalDefendantAccountServiceCoreTest {
         when(defendantAccountRepositoryService.findById(anyLong())).thenReturn(defAccount);
         when(enforcementRepositoryService.getEnforcementMostRecent(
             any(), any())).thenReturn(Optional.of(enforcementEntity));
-        lenient().when(enforcerRepoService.findById(any())).thenReturn(Optional.empty());
+        lenient().when(enforcerRepoService.findByCode(any())).thenReturn(Optional.empty());
         when(debtorDetailRepoService.findByPartyId(any())).thenReturn(Optional.empty());
 
         // Act
@@ -167,7 +167,7 @@ class OpalDefendantAccountServiceCoreTest {
         when(defendantAccountRepositoryService.findById(anyLong())).thenReturn(defAccount);
         when(enforcementRepositoryService.getEnforcementMostRecent(
             any(), any())).thenReturn(Optional.of(enforcementEntity));
-        lenient().when(enforcerRepoService.findById(any())).thenReturn(Optional.empty());
+        lenient().when(enforcerRepoService.findByCode(any())).thenReturn(Optional.empty());
         when(debtorDetailRepoService.findByPartyId(any())).thenReturn(Optional.empty());
 
         // Act
