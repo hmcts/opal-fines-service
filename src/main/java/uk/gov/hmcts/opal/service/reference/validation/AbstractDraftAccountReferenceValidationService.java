@@ -19,7 +19,6 @@ import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
-import uk.gov.hmcts.opal.repository.OffenceRepository;
 import uk.gov.hmcts.opal.util.JsonPathUtil;
 
 abstract class AbstractDraftAccountReferenceValidationService implements DraftAccountReferenceValidationService {
@@ -66,7 +65,14 @@ abstract class AbstractDraftAccountReferenceValidationService implements DraftAc
 
     abstract CourtLiteRepository courtLiteRepository();
 
-    abstract OffenceRepository offenceRepository();
+    abstract String offenceIdentifierField();
+
+    String readOffenceIdentifier(JsonPathUtil.DocContext docContext, String offencePath) {
+        return safeReadString(docContext, offencePath + "." + offenceIdentifierField(), null);
+    }
+
+    abstract Optional<String> validateOffenceReference(String identifier, Short businessUnitId,
+                                                       String offenceDisplayPath);
 
     abstract CreditorAccountRepository creditorAccountRepository();
 
@@ -90,10 +96,12 @@ abstract class AbstractDraftAccountReferenceValidationService implements DraftAc
             String offencePath = ROOT_PATH + ".offences[" + offenceIndex + "]";
             String offenceDisplayPath = "account.offences[" + offenceIndex + "]";
 
-            Long offenceId = safeReadLong(docContext, offencePath + ".offence_id");
-            if (offenceId != null
-                && !offenceRepository().existsByOffenceIdAvailableToBusinessUnit(offenceId, businessUnitId)) {
-                failures.add(offenceDisplayPath + ".offence_id: offence id " + offenceId + DOES_NOT_EXIST);
+            String identifierPath = offencePath + "." + offenceIdentifierField();
+            String identifier = readOffenceIdentifier(docContext, offencePath);
+            if (docContext.readOrNull(identifierPath) == null) {
+                failures.add(offenceDisplayPath + "." + offenceIdentifierField() + ": is required");
+            } else if (identifier != null) {
+                validateOffenceReference(identifier, businessUnitId, offenceDisplayPath).ifPresent(failures::add);
             }
 
             Long imposingCourtId = safeReadLong(docContext, offencePath + ".imposing_court_id");

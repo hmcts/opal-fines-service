@@ -857,13 +857,13 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
     }
 
     @Test
-    @DisplayName("PO-5746: Create draft account - Should return 400 for an invalid offence ID")
+    @DisplayName("PO-5746: Create draft account - Should return 400 for an invalid offence CJS code")
     @JiraStory("PO-5746")
     @JiraEpic("PO-2219")
     @JiraTestKey("PO-11255")
-    void shouldReturn400WhenOffenceIdIsInvalid() throws Exception {
+    void shouldReturn400WhenOffenceCjsCodeIsInvalid() throws Exception {
         String request = validCreateRequestBody()
-            .replace("\"offence_id\": 35014", "\"offence_id\": 999998");
+            .replace("\"cjs_code\": \"CW96023\"", "\"cjs_code\": \"INVALID-CJS\"");
 
         mockMvc.perform(post(URL_BASE)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -875,7 +875,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .andExpect(expectBadRequestWithoutStatus(
                 """
                 Draft account reference validation failed with 1 error(s):
-                 - account.offences[0].offence_id: offence id 999998 does not exist
+                 - account.offences[0].cjs_code: offence cjs code INVALID-CJS does not exist
                 """.stripIndent().stripTrailing(),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
@@ -912,14 +912,14 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
     }
 
     @Test
-    @DisplayName("Post draft account - Should Return 400 For Offences Belonging To Another Business Unit")
+    @DisplayName("Post draft account - Should accept an Opal offence for another business unit")
     @JiraStory("PO-5746")
     @JiraEpic("PO-8248")
     @JiraTestKey("PO-11256")
-    void testPostDraftAccount_reject_offence_for_another_business_unit() throws Exception {
+    void testPostDraftAccount_acceptsOpalOffenceForAnotherBusinessUnit() throws Exception {
         String request = validCreateRequestBody()
-            .replace("\"business_unit_id\": 78", "\"business_unit_id\": 65")
-            .replace("\"offence_id\": 35014", "\"offence_id\": 999999");
+            .replace("\"business_unit_id\": 78", "\"business_unit_id\": 65");
+        long countBefore = draftAccountRepository.count();
 
         ResultActions result = mockMvc.perform(post(URL_BASE)
             .header("authorization", userStateStub.getBearerToken())
@@ -927,11 +927,15 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
             .contentType(MediaType.APPLICATION_JSON)
             .content(request));
 
-        result.andExpect(status().isBadRequest()).andExpect(expectBadRequestWithoutStatus("""
-                Draft account reference validation failed with 1 error(s):
-                 - account.offences[0].offence_id: offence id 999999 does not exist
-                """.stripIndent().stripTrailing(),
-                "https://hmcts.gov.uk/problems/invalid-reference-validation"));
+        String response = result.andExpect(status().isCreated())
+            .andExpect(jsonPath("$.business_unit_id").value(65))
+            .andExpect(jsonPath("$.account.offences[0].cjs_code").value("CW96023"))
+            .andReturn().getResponse().getContentAsString();
+        long draftAccountId = objectMapper.readTree(response).get("draft_account_id").asLong();
+
+        assertEquals(countBefore + 1, draftAccountRepository.count());
+        assertEquals("CW96023", objectMapper.readTree(getDraftAccount(draftAccountId).getAccount())
+            .at("/offences/0/cjs_code").asText());
     }
 
     @Test
@@ -1240,6 +1244,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",
@@ -1282,7 +1287,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         return validCreateRequestBody()
             .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"", "\"originator_id\": \"999995\"")
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999")
-            .replace("\"offence_id\": 35014", "\"offence_id\": 999998")
+            .replace("\"cjs_code\": \"CW96023\"", "\"cjs_code\": \"INVALID-CJS\"")
             .replace("\"imposing_court_id\": 260000000048", "\"imposing_court_id\": 999997")
             .replace("\"result_id\": \"FO\"", "\"result_id\": \"NOT-A-RESULT\"")
             .replace("\"major_creditor_id\": null", "\"major_creditor_id\": 999996");
@@ -1297,7 +1302,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
         return """
             Draft account reference validation failed with 5 error(s):
              - account.enforcement_court_id: court id 999999 does not exist
-             - account.offences[0].offence_id: offence id 999998 does not exist
+             - account.offences[0].cjs_code: offence cjs code INVALID-CJS does not exist
              - $.offences[0].imposing_court_id: court id 999997 does not exist
              - $.offences[0].impositions[0].result_id: result id NOT-A-RESULT does not exist
              - $.originator_id: local justice area id 999995 does not exist
@@ -1438,6 +1443,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                     "date_of_sentence": "2025-10-01",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",
@@ -1587,6 +1593,7 @@ class DraftAccountControllerPostIntegrationTest extends CommonDraftAccountContro
                         "date_of_sentence":"2026-06-02",
                         "imposing_court_id":null,
                         "offence_id":33369,
+                        "cjs_code":"HY35014",
                         "impositions":[
                            {
                               "result_id":"FO",

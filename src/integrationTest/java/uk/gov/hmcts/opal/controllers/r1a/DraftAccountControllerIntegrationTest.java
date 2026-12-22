@@ -239,6 +239,7 @@ class DraftAccountControllerIntegrationTest extends CommonDraftAccountController
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",

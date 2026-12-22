@@ -137,7 +137,8 @@ class LegacyDraftAccountResultValidationIntegrationTest extends AbstractIntegrat
     }
 
     private String impositionAccount(String resultId, String extra) {
-        return "{\"offences\":[{\"impositions\":[{\"result_id\":\"" + resultId + "\"" + extra + "}]}]}";
+        return "{\"offences\":[{\"offence_id\":32767,\"impositions\":[{\"result_id\":\""
+            + resultId + "\"" + extra + "}]}]}";
     }
 
     private String enforcementAccount(String resultId) {

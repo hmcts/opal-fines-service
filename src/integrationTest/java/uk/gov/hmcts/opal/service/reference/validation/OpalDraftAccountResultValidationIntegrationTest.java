@@ -148,7 +148,7 @@ class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegratio
         InvalidReferenceValidationException ex = assertThrows(InvalidReferenceValidationException.class,
             () -> service().validateReferences((short) 920, account));
         assertTrue(ex.getMessage().contains("3 error(s)"), ex.getMessage());
-        assertTrue(ex.getMessage().contains("account.offences[0].offence_id"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("account.offences[0].cjs_code"), ex.getMessage());
         assertTrue(ex.getMessage().contains("$.offences[0].impositions[0].result_id"), ex.getMessage());
         assertTrue(ex.getMessage().contains("$.payment_terms.enforcements[0].result_id"), ex.getMessage());
     }
@@ -158,7 +158,8 @@ class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegratio
     }
 
     private String impositionAccount(String resultId, String extra) {
-        return "{\"offences\":[{\"impositions\":[{\"result_id\":\"" + resultId + "\"" + extra + "}]}]}";
+        return "{\"offences\":[{\"cjs_code\":\"CW96023\",\"impositions\":[{\"result_id\":\""
+            + resultId + "\"" + extra + "}]}]}";
     }
 
     private String enforcementAccount(String resultId) {

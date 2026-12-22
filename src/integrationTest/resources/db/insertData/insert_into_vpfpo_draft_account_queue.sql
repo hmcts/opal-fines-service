@@ -51,6 +51,12 @@ VALUES ('9213', 'VPFPO IT CTO', '10 Example Street');
 INSERT INTO offences_legacy (offence_id, cjs_code, offence_title, date_used_from)
 VALUES (10322001, 'VQ10322001', 'VPFPO IT Fixed Penalty Offence', TIMESTAMP '2020-01-01 00:00:00');
 
+INSERT INTO offences (cjs_code, offence_title, date_used_from)
+SELECT cjs_code, offence_title, date_used_from
+FROM offences_legacy
+WHERE offence_id = 10322001
+ON CONFLICT (cjs_code) DO NOTHING;
+
 INSERT INTO results_legacy (
     result_id, result_title, result_title_cy, result_type, active, imposition, imposition_category,
     imposition_allocation_priority, imposition_accruing, imposition_creditor, enforcement,
