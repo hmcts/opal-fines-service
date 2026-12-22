@@ -30,7 +30,7 @@ Feature: Activity Notes
     And I request minor creditor account history for the created minor creditor account
     Then the account history contains the submitted activity note with exactly 1000 characters
 
-  @R1BDrop1 @ActivityNoteErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @R1BDrop1 @ActivityNoteErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13067
   Scenario: Adding an activity note to an unknown defendant account returns 404
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And a valid activity-note fixture containing exactly 1000 characters
@@ -38,7 +38,7 @@ Feature: Activity Notes
     Then the request is rejected with status 404
     And the activity-note response is a problem of type "entity-not-found"
 
-  @R1BDrop1 @ActivityNoteErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  @R1BDrop1 @ActivityNoteErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917 @JIRA-DEFECT:PO-13067
   Scenario: Adding an activity note with a non-matching If-Match returns 409
     Given I am testing as the "opal-test@dev.platform.hmcts.net" user
     And an auditable defendant account exists for submitted by "NOTE409"

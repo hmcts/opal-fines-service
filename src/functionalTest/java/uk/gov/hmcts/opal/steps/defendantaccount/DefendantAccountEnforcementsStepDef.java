@@ -30,6 +30,9 @@ import java.util.List;
  * Defines Cucumber steps for defendant-account enforcement scenarios.
  */
 public class DefendantAccountEnforcementsStepDef extends BaseStepDef {
+    // Use a BU 77 account ID within the 12-digit range accepted by Legacy.
+    private static final String NON_EXISTENT_ACCOUNT_ID = "770000999999";
+
     private final DefendantAccountEnforcementWorkflow workflow = new DefendantAccountEnforcementWorkflow();
     private final CommonResponseAssertions responseAssertions = new CommonResponseAssertions();
     private final DefendantAccountEnforcementsActions enforcementActions = new DefendantAccountEnforcementsActions();
@@ -105,7 +108,7 @@ public class DefendantAccountEnforcementsStepDef extends BaseStepDef {
      */
     @When("I request enforcement status for a non-existent defendant account")
     public void requestUnknownDefendantEnforcementStatus() {
-        enforcementActions.getDefendantAccountEnforcementStatus(Long.toString(Long.MAX_VALUE));
+        enforcementActions.getDefendantAccountEnforcementStatus(NON_EXISTENT_ACCOUNT_ID);
     }
 
     /**
