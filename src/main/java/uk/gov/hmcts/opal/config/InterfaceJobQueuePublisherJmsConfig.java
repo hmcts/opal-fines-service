@@ -38,11 +38,10 @@ public class InterfaceJobQueuePublisherJmsConfig {
         return cachingFactory;
     }
 
-    @Bean({
-        "interfaceJobPublisherJmsTemplate",
-        "transactionalPublisherJmsTemplate",
-        "publishDraftAccountPublisherTemplate"
-    })
+    @Bean({"interfaceJobPublisherJmsTemplate",
+           "transactionalPublisherJmsTemplate",
+           "publishDraftAccountPublisherTemplate",
+           "paymentCardRequestPublisherJmsTemplate"})
     public JmsTemplate interfaceJobPublisherJmsTemplate(
         @Qualifier("interfaceJobPublisherConnectionFactory") ConnectionFactory connectionFactory) {
         JmsTemplate jmsTemplate = new JmsTemplate(connectionFactory);
