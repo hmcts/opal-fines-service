@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
 import uk.gov.hmcts.opal.entity.result.ImpositionCreditor;
@@ -21,6 +22,9 @@ import uk.gov.hmcts.opal.repository.ResultLegacyRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
+
+import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
+import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
 
 @ActiveProfiles("legacy")
 @Transactional
@@ -130,6 +134,24 @@ class LegacyDraftAccountResultValidationIntegrationTest extends AbstractIntegrat
         assertTrue(ex.getMessage().contains("account.offences[0].offence_id"), ex.getMessage());
         assertTrue(ex.getMessage().contains("$.offences[0].impositions[0].result_id"), ex.getMessage());
         assertTrue(ex.getMessage().contains("$.payment_terms.enforcements[0].result_id"), ex.getMessage());
+    }
+
+    @Test
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-5741")
+    @Sql(scripts = "classpath:db/insertData/draft_account_offence_source_data.sql",
+        executionPhase = BEFORE_TEST_METHOD)
+    @Sql(scripts = "classpath:db/deleteData/draft_account_offence_source_data.sql",
+        executionPhase = AFTER_TEST_METHOD)
+    void validatesOffencesOnlyAgainstLegacyReferenceData() {
+        assertDoesNotThrow(() -> service().validateReferences((short) 920,
+            "{\"offences\":[{\"offence_id\":9876543200}]}"));
+
+        InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
+            () -> service().validateReferences((short) 920,
+                "{\"offences\":[{\"offence_id\":9876543201}]}"));
+        assertTrue(exception.getMessage().contains(
+            "account.offences[0].offence_id: offence id 9876543201 does not exist"), exception.getMessage());
     }
 
     private DraftAccountReferenceValidationService service() {
