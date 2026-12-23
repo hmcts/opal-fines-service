@@ -1109,21 +1109,51 @@ class MinorCreditorServiceTest {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .payment(new CreditorAccountPaymentDetailsCommon())
             .payByBacs(new PayByBacsCommon().payByBacs(true));
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(false));
 
         assertThrows(UnprocessableException.class,
             () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
-        verifyNoInteractions(userStateService, minorCreditorSearchProxy);
+        verify(minorCreditorSearchProxy, never()).updateMinorCreditorAccount(
+            any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void updateMinorCreditorAccount_enablingBacsRequiresPaymentDetailsInRequest() {
+    void updateMinorCreditorAccount_enablingBacsRequiresCompleteResultingPaymentDetails() {
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .payByBacs(new PayByBacsCommon().payByBacs(true));
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
+        currentAccount.getPayment().setAccountNumber(null);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
 
         assertThrows(UnprocessableException.class,
             () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
 
-        verifyNoInteractions(userStateService, minorCreditorSearchProxy);
+        verify(minorCreditorSearchProxy, never()).updateMinorCreditorAccount(
+            any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void updateMinorCreditorAccount_clearingBankDetailsWhileBacsRemainsEnabled_isRejected() {
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .payment(new CreditorAccountPaymentDetailsCommon());
+        UserState userState = UserStateUtil.permissionUser((short) 10,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
+        when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
+        when(minorCreditorSearchProxy.getMinorCreditorAccount(1L))
+            .thenReturn(currentMinorCreditorAccount(false));
+
+        assertThrows(UnprocessableException.class,
+            () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
+
+        verify(minorCreditorSearchProxy, never()).updateMinorCreditorAccount(
+            any(), any(), any(), any(), any(), any());
     }
 
 }

@@ -80,11 +80,10 @@ paths:
       tags:
         - Minor Creditor
       summary: Update Minor Creditor Account
-      description: The Update Minor Creditor Account will be used to update individual attributes of a Minor Creditor Account.
+      description: Updates individual attributes of a Minor Creditor Account. For the business unit supplied in Business-Unit-Id, party_details, address, payment, and pay_by_bacs require the Account Maintenance - Minor Creditor permission. payment_hold requires the Add and Remove Payment Hold permission. A request that includes sections from both groups requires both permissions.
       operationId: patchMinorCreditorAccount
       security:
-        - permissions:
-            - Account Maintenance - Minor Creditor (in the business unit supplied in Business-Unit-Id)
+        - bearerAuth: []
       parameters:
         - in: path
           name: id

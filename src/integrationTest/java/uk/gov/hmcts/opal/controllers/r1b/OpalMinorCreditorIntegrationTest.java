@@ -687,6 +687,63 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
     }
 
     @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_clearingBankDetailsWhileBacsRemainsEnabled_returns422WithoutMutation()
+        throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(
+            MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
+        );
+
+        CreditorAccountEntity accountBefore = creditorAccountRepository
+            .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+            .orElseThrow();
+        assertTrue(accountBefore.isPayByBacs());
+        String accountNameBefore = accountBefore.getBankAccountName();
+        String sortCodeBefore = accountBefore.getBankSortCode();
+        String accountNumberBefore = accountBefore.getBankAccountNumber();
+        String accountReferenceBefore = accountBefore.getBankAccountReference();
+        Long versionBefore = accountBefore.getVersionNumber();
+        assertAll(
+            () -> assertTrue(accountNameBefore != null && !accountNameBefore.isBlank()),
+            () -> assertTrue(sortCodeBefore != null && !sortCodeBefore.isBlank()),
+            () -> assertTrue(accountNumberBefore != null && !accountNumberBefore.isBlank()),
+            () -> assertTrue(accountReferenceBefore != null && !accountReferenceBefore.isBlank())
+        );
+
+        ResultActions result = mockMvc.perform(
+            patch(URL_BASE + "/" + INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header(HttpHeaders.IF_MATCH, "\"" + versionBefore + "\"")
+                .header("Business-Unit-Id", String.valueOf(MINOR_CREDITOR_BUSINESS_UNIT_ID))
+                .content("""
+                    {"payment":{}}
+                    """));
+
+        result
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.detail").value(
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank"));
+
+        CreditorAccountEntity accountAfter = creditorAccountRepository
+            .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+            .orElseThrow();
+        assertAll(
+            () -> assertEquals(accountNameBefore, accountAfter.getBankAccountName()),
+            () -> assertEquals(sortCodeBefore, accountAfter.getBankSortCode()),
+            () -> assertEquals(accountNumberBefore, accountAfter.getBankAccountNumber()),
+            () -> assertEquals(accountReferenceBefore, accountAfter.getBankAccountReference()),
+            () -> assertTrue(accountAfter.isPayByBacs()),
+            () -> assertEquals(versionBefore, accountAfter.getVersionNumber())
+        );
+    }
+
+    @Test
     @JiraStory("PO-11669")
     @JiraEpic("PO-11478")
     void patchMinorCreditor_holdOnlyWithPaymentHoldPermission_returns200() throws Exception {

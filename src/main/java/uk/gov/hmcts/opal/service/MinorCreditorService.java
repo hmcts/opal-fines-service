@@ -20,6 +20,7 @@ import uk.gov.hmcts.opal.exception.ResourceConflictException;
 import uk.gov.hmcts.opal.exception.UnprocessableException;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
+import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountResponseMinorCreditorPayment;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountSearchCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
@@ -145,16 +146,6 @@ public class MinorCreditorService {
             throw new IllegalArgumentException("At least one update section must be provided");
         }
 
-        if (request.getPayByBacs() != null && Boolean.TRUE.equals(request.getPayByBacs().getPayByBacs())
-            && (request.getPayment() == null
-                || !hasText(request.getPayment().getAccountName())
-                || !hasText(request.getPayment().getSortCode())
-                || !hasText(request.getPayment().getAccountNumber())
-                || !hasText(request.getPayment().getAccountReference()))) {
-            throw new UnprocessableException(
-                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank");
-        }
-
         UserState userState = userStateService.getUserStateV1FromSecurityContext();
         if (businessUnitId == null) {
             throw new PermissionNotAllowedException(
@@ -181,6 +172,8 @@ public class MinorCreditorService {
             request
         );
 
+        validateResultingBacsDetails(currentAccount, request);
+
         String postedBy = userState.getBusinessUnitUserForBusinessUnit(businessUnitIdShort)
             .map(uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser::getBusinessUnitUserId)
             .filter(id -> !id.isBlank())
@@ -188,6 +181,55 @@ public class MinorCreditorService {
 
         return minorCreditorSearchProxy.updateMinorCreditorAccount(minorCreditorId, request, ifMatch, postedBy,
             userState.getUserName(), businessUnitIdShort);
+    }
+
+    private void validateResultingBacsDetails(
+        MinorCreditorAccountResponse currentAccount,
+        PatchMinorCreditorAccountRequest request
+    ) {
+        MinorCreditorAccountResponseMinorCreditorPayment currentPaymentDetails = currentAccount.getPayment();
+        boolean payByBacsAfterUpdate;
+        if (request.getPayByBacs() != null) {
+            payByBacsAfterUpdate = Boolean.TRUE.equals(request.getPayByBacs().getPayByBacs());
+        } else {
+            payByBacsAfterUpdate = currentPaymentDetails != null
+                && Boolean.TRUE.equals(currentPaymentDetails.getPayByBacs());
+        }
+
+        if (!payByBacsAfterUpdate) {
+            return;
+        }
+
+        boolean hasCompletePaymentDetails;
+        if (request.getPayment() != null) {
+            hasCompletePaymentDetails = hasCompleteBankDetails(
+                request.getPayment().getAccountName(),
+                request.getPayment().getSortCode(),
+                request.getPayment().getAccountNumber(),
+                request.getPayment().getAccountReference()
+            );
+        } else {
+            hasCompletePaymentDetails = currentPaymentDetails != null && hasCompleteBankDetails(
+                currentPaymentDetails.getAccountName(),
+                currentPaymentDetails.getSortCode(),
+                currentPaymentDetails.getAccountNumber(),
+                currentPaymentDetails.getAccountReference()
+            );
+        }
+
+        if (!hasCompletePaymentDetails) {
+            throw new UnprocessableException(
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank");
+        }
+    }
+
+    private boolean hasCompleteBankDetails(
+        String accountName,
+        String sortCode,
+        String accountNumber,
+        String accountReference
+    ) {
+        return hasText(accountName) && hasText(sortCode) && hasText(accountNumber) && hasText(accountReference);
     }
 
     private void validateUpdatePermissions(
