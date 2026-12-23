@@ -42,12 +42,21 @@ public class DefendantAccountEnforcementsActions extends BaseStepDef {
      * scenario and remembers the returned ETag for later update requests.
      */
     public Response getCreatedDefendantAccountEnforcementStatus() {
-        Response response = authorisedJsonRequest()
-            .when()
-            .get(getTestUrl() + "/defendant-accounts/" + createdDefendantAccountIdOrFail() + "/enforcement-status");
-
+        Response response = getDefendantAccountEnforcementStatus(createdDefendantAccountIdOrFail());
         scenarioContext().setDefendantAccountEtag(response.getHeader("ETag"));
         return response;
+    }
+
+    /**
+     * Requests enforcement status for the supplied defendant account identifier.
+     *
+     * @param defendantAccountId account identifier to request.
+     * @return the API response.
+     */
+    public Response getDefendantAccountEnforcementStatus(String defendantAccountId) {
+        return authorisedJsonRequest()
+            .when()
+            .get(getTestUrl() + "/defendant-accounts/{id}/enforcement-status", defendantAccountId);
     }
 
     /**

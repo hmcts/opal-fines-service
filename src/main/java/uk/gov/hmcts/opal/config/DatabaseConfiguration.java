@@ -1,6 +1,20 @@
 package uk.gov.hmcts.opal.config;
 
+import java.util.List;
+import javax.sql.DataSource;
+import org.hibernate.boot.Metadata;
+import org.hibernate.boot.spi.BootstrapContext;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
+import org.hibernate.integrator.spi.Integrator;
+import org.hibernate.jpa.boot.spi.IntegratorProvider;
+import org.hibernate.type.BasicArrayType;
+import org.hibernate.type.StandardBasicTypes;
+import org.hibernate.type.descriptor.java.ArrayJavaType;
+import org.hibernate.type.descriptor.java.LongJavaType;
+import org.hibernate.type.descriptor.jdbc.ArrayJdbcType;
+import org.hibernate.type.descriptor.jdbc.BigIntJdbcType;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,10 +23,27 @@ import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import javax.sql.DataSource;
-
 @Configuration
 public class DatabaseConfiguration {
+
+    @Bean
+    public HibernatePropertiesCustomizer documentInstanceArrayType() {
+        return properties -> properties.put("hibernate.integrator_provider", (IntegratorProvider) () -> List.of(
+            new Integrator() {
+                @Override
+                public void integrate(Metadata metadata, BootstrapContext bootstrapContext,
+                    SessionFactoryImplementor sessionFactory) {
+                    // Named procedure parameters need this mapping registered before their metadata is resolved.
+                    var types = bootstrapContext.getTypeConfiguration();
+                    types.getBasicTypeRegistry().register(new BasicArrayType<>(
+                        types.getBasicTypeRegistry().resolve(StandardBasicTypes.LONG),
+                        new ArrayJdbcType(BigIntJdbcType.INSTANCE),
+                        new ArrayJavaType<>(LongJavaType.INSTANCE)
+                    ));
+                }
+            }
+        ));
+    }
 
     @Bean
     @Primary

@@ -37,13 +37,14 @@ public class DefendantAccountConsolidatedAccountsStepDef extends BaseStepDef {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String CONSOLIDATED_ACCOUNTS_PATH = "/defendant-accounts/%d/consolidated-accounts";
-    private static final long NON_EXISTENT_ACCOUNT_ID = 90_000_000_000_000L;
+    // Use a BU 77 account ID within the 12-digit range accepted by Legacy.
+    private static final long NON_EXISTENT_ACCOUNT_ID = 779_999_999_999L;
 
     // Cucumber creates a new step-definition instance for each scenario.
     private Map<String, String> expectedConsolidatedChild;
 
     /**
-     * Publishes a fresh account through the existing draft-account workflow in the target mode.
+     * Publishes a fresh account and verifies it is readable through header-summary in the target mode.
      * No consolidation is performed, so the account must have no consolidated children.
      *
      * @throws Exception if mode detection or draft publication fails.
@@ -66,6 +67,13 @@ public class DefendantAccountConsolidatedAccountsStepDef extends BaseStepDef {
             accountData.put("account_enforcement_court_id", "770000000001");
         }
         new DefendantAccountEnforcementWorkflow().createEnforceableDefendantAccount(accountData);
+        String accountId = scenarioContext().getCreatedDefendantAccountIdOrFail();
+        Response headerResponse = authorisedJsonRequest()
+            .when()
+            .get(getTestUrl() + "/defendant-accounts/" + accountId + "/header-summary");
+        assertEquals(200, headerResponse.statusCode(),
+            "Published account " + accountId + " is not readable through header-summary; "
+                + "consolidated-accounts retrieval has not been attempted");
     }
 
     /**

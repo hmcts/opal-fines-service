@@ -15,6 +15,20 @@ Feature: Report Definition Reference Data
     When get the report with report_id "cash_till"
     Then the cash till report definition contains the migrated report parameters and retention period
 
+  @ReportDefinitionErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: An unknown report definition returns 404
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When get the report with report_id "non_existent_report"
+    Then the request is rejected with status 404
+    And the report definition response is an entity not found problem
+
+  @ReportDefinitionErrors @ReportDefinitionNotAcceptable @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: A report definition request with an unsupported Accept header returns 406
+    Given I am testing as the "opal-test@dev.platform.hmcts.net" user
+    When I request report definition "cash_till" with Accept "application/xml"
+    Then the request is rejected with status 406
+    And the report definition response is a not acceptable problem
+
   @JIRA-STORY:PO-2250 @JIRA-EPIC:PO-2248 @JIRA-TEST-KEY:PO-7859
   Scenario: Report definition requests without a token are rejected by the security layer
     When I call GET on the seeded report definition api with "no token"
