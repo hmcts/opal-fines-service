@@ -26,7 +26,6 @@ public record DefendantAccountImpositionData(
     LocalDateTime imposedDate,
     BigDecimal imposedAmount,
     BigDecimal paidAmount,
-    Long offenceId,
     String impositionOffenceCode,
     String impositionOffenceTitle,
     String offenceCode,

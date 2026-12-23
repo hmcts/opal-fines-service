@@ -142,7 +142,7 @@ class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegratio
     @JiraEpic("PO-5741")
     void aggregatesFailures() {
         String account = """
-            {"offences":[{"offence_id":999999999,"impositions":[{"result_id":"MISSING1"}]}],
+            {"offences":[{"cjs_code":"INVALID-CJS","impositions":[{"result_id":"MISSING1"}]}],
              "payment_terms":{"enforcements":[{"result_id":"MISSING2"}]}}
             """;
         InvalidReferenceValidationException ex = assertThrows(InvalidReferenceValidationException.class,

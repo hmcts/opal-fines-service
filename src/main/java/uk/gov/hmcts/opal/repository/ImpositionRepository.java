@@ -62,7 +62,6 @@ public interface ImpositionRepository extends JpaRepository<ImpositionEntity, Lo
             imposition.imposedDate,
             imposition.imposedAmount,
             imposition.paidAmount,
-            offence.cjsCode,
             imposition.offenceCode,
             imposition.offenceTitle,
             offence.cjsCode,

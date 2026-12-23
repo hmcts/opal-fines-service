@@ -153,7 +153,6 @@ class ImpositionRepositoryIntegrationTest extends AbstractIntegrationTest {
         assertEquals(LocalDateTime.of(2026, 4, 16, 9, 30), imposition.imposedDate());
         assertEquals(new BigDecimal("250.00"), imposition.imposedAmount());
         assertEquals(new BigDecimal("25.00"), imposition.paidAmount());
-        assertEquals(5510L, imposition.offenceId());
         assertNull(imposition.impositionOffenceCode());
         assertNull(imposition.impositionOffenceTitle());
         assertEquals("IG5510", imposition.offenceCode());

@@ -97,7 +97,6 @@ public interface DefendantAccountImpositionMapper {
             return null;
         }
         return new OffenceReferenceCommon()
-            .offenceId(imposition.offenceId())
             .cjsCode(firstNonBlank(imposition.impositionOffenceCode(), imposition.offenceCode()))
             .offenceTitle(firstNonBlank(imposition.impositionOffenceTitle(), imposition.offenceTitle()));
     }

@@ -96,11 +96,8 @@ abstract class AbstractDraftAccountReferenceValidationService implements DraftAc
             String offencePath = ROOT_PATH + ".offences[" + offenceIndex + "]";
             String offenceDisplayPath = "account.offences[" + offenceIndex + "]";
 
-            String identifierPath = offencePath + "." + offenceIdentifierField();
             String identifier = readOffenceIdentifier(docContext, offencePath);
-            if (docContext.readOrNull(identifierPath) == null) {
-                failures.add(offenceDisplayPath + "." + offenceIdentifierField() + ": is required");
-            } else if (identifier != null) {
+            if (identifier != null) {
                 validateOffenceReference(identifier, businessUnitId, offenceDisplayPath).ifPresent(failures::add);
             }
 
