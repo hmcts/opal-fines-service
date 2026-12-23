@@ -2,7 +2,9 @@ package uk.gov.hmcts.opal.service.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
 
@@ -26,6 +28,7 @@ import uk.gov.hmcts.opal.dto.DraftAccountMapping;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
+import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.repository.DraftAccountRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -59,6 +62,9 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @MockitoBean
     private SystemUserAuthenticationService systemUserAuthenticationService;
 
+    @MockitoBean
+    private LoggingService loggingService;
+
     @BeforeEach
     void stubSystemUserAuthentication() {
         userStateStub.setupWithNoPermissions();
@@ -84,6 +90,7 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
     @JiraEpic("PO-7459")
     @JiraStory("PO-10322")
     void consume_createsDraftAccountForValidPayload() {
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         assertThat(draftAccountRepository.existsBySourceAndSourceReference(
             DraftAccountSource.VPFPO, NEW_SOURCE_REFERENCE)).isFalse();
         assertThat(opalLocalJusticeAreaRepository.findDraftAccountMappingByLjaCode(LJA_CODE))
