@@ -437,7 +437,7 @@ Common examples:
   ./gradlew functionalOpalTagsR1AAndR1BOnly
   ./gradlew functionalOpalTagsR1BOffOnly
   ./gradlew functionalOpalTagsAllFlagsOff
-  TAGS='(@R1AOff or @R1BOff or @R1CWriteOffOff or @R1CEnforcementOperationalReportingOff or @R1CAdministrationOff or @R1CFinancialMovementsOff) and not @Ignore' ./gradlew functionalOpalTags
+  TAGS='(@R1BOff or @R1CWriteOffOff or @R1CEnforcementOperationalReportingOff or @R1CAdministrationOff or @R1CFinancialMovementsOff) and not @Ignore' ./gradlew functionalOpalTags
   TAGS='@R1BOff and not @Ignore' ./gradlew functionalOpalTags
   TAGS='@R1BDrop1 and @R1C and not @Ignore' ./gradlew functionalWithTags
   TAGS='@JIRA-LABEL:manual-account-creation and not @Ignore' ./gradlew functionalOpalTags

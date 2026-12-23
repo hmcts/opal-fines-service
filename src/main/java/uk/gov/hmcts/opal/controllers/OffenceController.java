@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggle;
 import uk.gov.hmcts.opal.dto.reference.OffenceReferenceData;
 import uk.gov.hmcts.opal.dto.reference.OffenceReferenceDataResults;
 import uk.gov.hmcts.opal.dto.reference.OffenceSearchData;
@@ -25,7 +24,6 @@ import uk.gov.hmcts.opal.dto.reference.OffenceSearchDataResults;
 import uk.gov.hmcts.opal.dto.search.OffenceSearchDto;
 import uk.gov.hmcts.opal.entity.offence.OffenceLegacyEntity;
 import uk.gov.hmcts.opal.service.opal.OffenceService;
-import uk.gov.hmcts.opal.util.FeatureFlags;
 
 
 @RestController
@@ -42,7 +40,6 @@ public class OffenceController {
 
     @GetMapping(value = "/{offenceId}")
     @Operation(summary = "Returns the Offence for the given offenceId.")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<OffenceLegacyEntity> getOffenceById(@PathVariable Long offenceId) {
 
         log.debug(":GET:getOffenceById: offenceId: {}", offenceId);
@@ -56,7 +53,6 @@ public class OffenceController {
 
     @PostMapping(value = "/search", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Searches Offences based upon criteria in request body")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<OffenceSearchDataResults> postOffencesSearch(@RequestBody OffenceSearchDto criteria) {
         log.debug(":POST:postOffencesSearch: query: \n{}", criteria.toPrettyJson());
 
@@ -70,7 +66,6 @@ public class OffenceController {
     @Operation(summary = "Returns 'global' Offences as reference data with an optional filter applied. "
         + "If the business unit is provided, then that is used to return only 'local' offences "
         + "for that business unit, or ALL local offences if the business unit provided is zero.")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<OffenceReferenceDataResults> getOffenceRefData(
         @RequestParam("q") Optional<String> filter,
         @RequestParam("business_unit_id") Optional<Short> businessUnit,

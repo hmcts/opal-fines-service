@@ -121,7 +121,6 @@ launchdarkly:
   file:
     - ${LAUNCH_DARKLY_FILE:bin/utils/launchdarkly-flags.json}
   default-flag-values:
-    release-1a: ${RELEASE_1A_ENABLED:false}
     release-1b: ${RELEASE_1B_ENABLED:false}
     release-1b-1-1: ${RELEASE_1B_1_1_ENABLED:false}
     release-1c: ${RELEASE_1C_ENABLED:false}

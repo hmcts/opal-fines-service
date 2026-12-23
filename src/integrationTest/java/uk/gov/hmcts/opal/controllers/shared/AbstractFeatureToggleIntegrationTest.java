@@ -8,7 +8,6 @@ import uk.gov.hmcts.opal.AbstractIntegrationTest;
 /**
  * Base class for feature-toggle integration tests.
  * Provides shared constants and the withAuth() helper.
- * Each release gets its own subclass (Release1AFeatureToggleIntegrationTest, etc.).
  */
 public abstract class AbstractFeatureToggleIntegrationTest extends AbstractIntegrationTest {
 

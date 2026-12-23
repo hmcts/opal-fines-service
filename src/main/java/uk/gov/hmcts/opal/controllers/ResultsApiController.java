@@ -48,10 +48,6 @@ public class ResultsApiController implements ResultsApi {
     }
 
     @Override
-    @FeatureToggle(
-        feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY
-    )
     public ResponseEntity<ResultsRefDataResponse> getResults(
         List<String> resultIds,
         Boolean active,

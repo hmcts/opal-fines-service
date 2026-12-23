@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.annotation.CheckAcceptHeader;
 import uk.gov.hmcts.opal.annotation.JsonSchemaValidated;
-import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggle;
 import uk.gov.hmcts.opal.dto.AddDraftAccountRequestDto;
 import uk.gov.hmcts.opal.dto.DraftAccountResponseDto;
 import uk.gov.hmcts.opal.dto.DraftAccountsResponseDto;
@@ -34,7 +33,6 @@ import uk.gov.hmcts.opal.entity.draft.DraftAccountSource;
 import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.exception.JsonSchemaValidationException;
 import uk.gov.hmcts.opal.service.DraftAccountService;
-import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @RestController
 @RequestMapping("/draft-accounts")
@@ -53,8 +51,6 @@ public class DraftAccountController {
     @GetMapping(value = "/{draftAccountId}")
     @CheckAcceptHeader
     @Operation(summary = "Returns the Draft Account for the given draftAccountId.")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<DraftAccountResponseDto> getDraftAccountById(
         @PathVariable Long draftAccountId) {
 
@@ -67,8 +63,6 @@ public class DraftAccountController {
     @CheckAcceptHeader
     @Operation(summary = "Returns a collection of draft accounts summaries for the given user.",
         description = "Returns HTTP 503 if the required personal data audit records cannot be queued.")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<DraftAccountsResponseDto> getDraftAccountSummaries(
         @RequestParam(value = "business_unit") Optional<List<Short>> optionalBusinessUnitIds,
         @RequestParam(value = "status") Optional<List<DraftAccountStatus>> optionalStatus,
@@ -112,8 +106,6 @@ public class DraftAccountController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Creates a Draft Account Entity in the DB based upon data in request body")
     @CheckAcceptHeader
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<DraftAccountResponseDto> postDraftAccount(
         @JsonSchemaValidated(schemaPath = SchemaPaths.DRAFT_ACCOUNT + "/addDraftAccountRequest.json")
         @RequestBody AddDraftAccountRequestDto dto) {
@@ -128,8 +120,6 @@ public class DraftAccountController {
     @PutMapping(value = "/{draftAccountId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Replaces an existing Draft Account Entity in the DB with data in request body")
     @CheckAcceptHeader
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<DraftAccountResponseDto> putDraftAccount(
         @PathVariable Long draftAccountId,
         @JsonSchemaValidated(schemaPath = SchemaPaths.DRAFT_ACCOUNT + "/replaceDraftAccountRequest.json")
@@ -145,8 +135,6 @@ public class DraftAccountController {
     @PatchMapping(value = "/{draftAccountId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Updates an existing Draft Account Entity in the DB with data in request body")
     @CheckAcceptHeader
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<DraftAccountResponseDto> patchDraftAccount(
         @PathVariable Long draftAccountId,
         @JsonSchemaValidated(schemaPath = SchemaPaths.DRAFT_ACCOUNT + "/updateDraftAccountRequest.json")

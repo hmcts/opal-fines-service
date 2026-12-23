@@ -25,10 +25,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
  * Verifies that rejected draft-account writes never reach the PDPO publisher.
  * The functional tests verify the HTTP responses against the deployed API.
  */
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1a=true",
-    "launchdarkly.default-flag-values.is-legacy-mode=false"
-})
+@TestPropertySource(properties = "launchdarkly.default-flag-values.is-legacy-mode=false")
 @DisplayName("Draft account write security and PDPO logging")
 class DraftAccountWriteSecurityIT extends AbstractIntegrationWithSecurityTest {
 

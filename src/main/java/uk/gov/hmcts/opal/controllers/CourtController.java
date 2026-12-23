@@ -16,14 +16,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggle;
 import uk.gov.hmcts.opal.dto.reference.CourtReferenceData;
 import uk.gov.hmcts.opal.dto.reference.CourtReferenceDataResults;
 import uk.gov.hmcts.opal.dto.response.SearchDataResponse;
 import uk.gov.hmcts.opal.dto.search.CourtSearchDto;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
 import uk.gov.hmcts.opal.service.opal.CourtService;
-import uk.gov.hmcts.opal.util.FeatureFlags;
 
 @RestController
 @RequestMapping("/courts")
@@ -39,7 +37,6 @@ public class CourtController {
 
     @GetMapping(value = "/{courtId}")
     @Operation(summary = "Returns the court for the given courtId.")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<CourtLegacyEntity> getCourtById(
         @PathVariable Long courtId) {
 
@@ -52,7 +49,6 @@ public class CourtController {
 
     @PostMapping(value = "/search", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Searches courts based upon criteria in request body")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<SearchDataResponse<CourtLegacyEntity>> postCourtsSearch(
         @RequestBody CourtSearchDto criteria) {
 
@@ -67,7 +63,6 @@ public class CourtController {
 
     @GetMapping
     @Operation(summary = "Returns courts as reference data with an optional filter applied")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<CourtReferenceDataResults> getCourtRefData(
         @RequestParam("q") Optional<String> filter, @RequestParam("business_unit") Optional<Short> businessUnit) {
         log.debug(":GET:getCourtRefData: business unit: {}, filter string: {}", businessUnit, filter);

@@ -42,10 +42,6 @@ public class MajorCreditorApiController implements MajorCreditorApi {
     private final MajorCreditorMapper majorCreditorMapper;
 
     @Override
-    @FeatureToggle(
-        feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY
-    )
     public ResponseEntity<MajorCreditorObject> getMajorCreditorById(Long majorCreditorId) {
 
         MajorCreditorLegacyEntity entity = majorCreditorService.getMajorCreditorById(majorCreditorId);
@@ -118,10 +114,6 @@ public class MajorCreditorApiController implements MajorCreditorApi {
     }
 
     @Override
-    @FeatureToggle(
-        feature = FeatureFlags.RELEASE_1A,
-        defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY
-    )
     @SuppressWarnings({"unchecked", "rawtypes"})
     public ResponseEntity<GetMajorCreditorRefData200Response> getMajorCreditorRefData(
         @Nullable String q,
