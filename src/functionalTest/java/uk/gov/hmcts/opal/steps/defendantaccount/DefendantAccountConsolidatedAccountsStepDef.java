@@ -37,7 +37,8 @@ public class DefendantAccountConsolidatedAccountsStepDef extends BaseStepDef {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String CONSOLIDATED_ACCOUNTS_PATH = "/defendant-accounts/%d/consolidated-accounts";
-    private static final long NON_EXISTENT_ACCOUNT_ID = 90_000_000_000_000L;
+    // Use a BU 77 account ID within the 12-digit range accepted by Legacy.
+    private static final long NON_EXISTENT_ACCOUNT_ID = 779_999_999_999L;
 
     // Cucumber creates a new step-definition instance for each scenario.
     private Map<String, String> expectedConsolidatedChild;

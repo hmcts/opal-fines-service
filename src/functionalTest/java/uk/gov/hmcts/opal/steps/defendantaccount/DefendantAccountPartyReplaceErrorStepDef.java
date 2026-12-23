@@ -26,7 +26,10 @@ public class DefendantAccountPartyReplaceErrorStepDef extends BaseStepDef {
     private static final String BUSINESS_UNIT_ID = "77";
     private static final String ACCOUNT_PATH = "/defendant-accounts/{accountId}";
     private static final String PARTY_PATH = ACCOUNT_PATH + "/defendant-account-parties/{partyId}";
-    private static final long UNKNOWN_ID = Long.MAX_VALUE;
+    // Use a BU 77 account ID within the 12-digit range accepted by Legacy.
+    private static final long NON_EXISTENT_ACCOUNT_ID = 770_000_999_999L;
+    // Match Legacy's 14-digit defendant account-party IDs, using an unknown account component.
+    private static final long NON_EXISTENT_PARTY_ID = 10_770_000_999_999L;
     private static final String VALID_REPLACEMENT = """
         {
           "defendant_account_party_type": "Defendant",
@@ -86,8 +89,10 @@ public class DefendantAccountPartyReplaceErrorStepDef extends BaseStepDef {
     @When("I submit a valid replace-party request for a non-existent defendant account")
     public void replacePartyForUnknownAccount() {
         ReplacementTarget target = createdDefendantParty();
-        putParty(authorisedJsonRequest(), new ReplacementTarget(UNKNOWN_ID, target.partyId(), target.etag()),
-            VALID_REPLACEMENT);
+        Response party = authorisedJsonRequest().get(getTestUrl() + PARTY_PATH, target.accountId(), target.partyId());
+        assertEquals(200, party.statusCode(), "Expected the fixture party ID to exist before changing the account ID");
+        putParty(authorisedJsonRequest(),
+            new ReplacementTarget(NON_EXISTENT_ACCOUNT_ID, target.partyId(), target.etag()), VALID_REPLACEMENT);
     }
 
     /**
@@ -96,8 +101,8 @@ public class DefendantAccountPartyReplaceErrorStepDef extends BaseStepDef {
     @When("I submit a valid replace-party request for a non-existent party on the created account")
     public void replaceUnknownParty() {
         ReplacementTarget target = createdDefendantParty();
-        putParty(authorisedJsonRequest(), new ReplacementTarget(target.accountId(), UNKNOWN_ID, target.etag()),
-            VALID_REPLACEMENT);
+        putParty(authorisedJsonRequest(),
+            new ReplacementTarget(target.accountId(), NON_EXISTENT_PARTY_ID, target.etag()), VALID_REPLACEMENT);
     }
 
     /**
