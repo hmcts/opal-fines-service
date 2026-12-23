@@ -495,7 +495,8 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
             .andExpect(status().isBadRequest())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail")
-                .value("additional_information.payer_type and payer_details must not be supplied for suspense reason UN"));
+                .value("additional_information.payer_type and payer_details must not be supplied for "
+                    + "suspense reason UN"));
 
         assertThat(tillRepository.count()).isEqualTo(tillsBefore);
         assertThat(paymentInRepository.count()).isEqualTo(paymentsBefore);
@@ -598,7 +599,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationTest {
               "additional_information": {
                 "suspense_reason_code": "Fines Overpayment"
               },
-            """;
+                """;
         }
 
         return """
