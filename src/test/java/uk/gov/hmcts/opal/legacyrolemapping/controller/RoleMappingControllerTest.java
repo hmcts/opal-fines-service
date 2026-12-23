@@ -101,6 +101,19 @@ class RoleMappingControllerTest {
     }
 
     @Test
+    void uploadRoleMapping_returnsNotFoundOutsideLegacyMode() throws Exception {
+        authenticateWith(Set.of(new Permission(35L, "Role Mapping")));
+        when(dynamicConfigService.isLegacyMode()).thenReturn(false);
+
+        mvc(controller).perform(multipart(UPLOAD_PATH).file(file))
+            .andExpect(status().isNotFound())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.title").value("Feature Disabled"));
+
+        verifyNoInteractions(userRoleUploadService);
+    }
+
+    @Test
     void uploadRoleMapping_returnsBadRequestWhenFileIsMissing() throws Exception {
         mvc(controller).perform(multipart(UPLOAD_PATH))
             .andExpect(status().isBadRequest())
