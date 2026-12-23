@@ -1,6 +1,10 @@
 package uk.gov.hmcts.opal.steps.minorcreditor;
 
+import static org.hamcrest.Matchers.blankOrNullString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,11 +14,13 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.json.JSONException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -35,6 +41,7 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
     private boolean company;
     private BigInteger initialVersion;
     private Response updateResponse;
+    private Response accountBeforeRejectedAmendment;
     private ObjectNode maximumLengthRequest;
     private final Map<String, Integer> expectedLengths = new LinkedHashMap<>();
 
@@ -108,6 +115,76 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
     }
 
     /**
+     * Uses the fixture's request data and business unit to amend an ID outside the test data range.
+     */
+    @When("I submit a minor creditor amendment for a non-existent account")
+    public void amendUnknownAccount() {
+        Response current = getAccount();
+        updateResponse = patchAccount(Long.MAX_VALUE, individualSurnameAmendment(current),
+            current.getHeader(HttpHeaders.ETAG));
+    }
+
+    /**
+     * Uses the version from before the successful amendment to submit a second change.
+     */
+    @When("I submit a minor creditor amendment with the original If-Match value")
+    public void amendWithStaleVersion() {
+        assertEquals(200, updateResponse.statusCode(), "Expected the first amendment to succeed");
+        accountBeforeRejectedAmendment = getAccount();
+        String originalEtag = "\"" + initialVersion + "\"";
+        assertNotEquals(originalEtag, accountBeforeRejectedAmendment.getHeader(HttpHeaders.ETAG),
+            "Expected the first amendment to supersede the original ETag");
+        updateResponse = patchAccount(individualSurnameAmendment(accountBeforeRejectedAmendment), originalEtag);
+    }
+
+    /**
+     * Sends an otherwise valid amendment without an If-Match header.
+     */
+    @When("I submit a minor creditor amendment without If-Match")
+    public void amendWithoutIfMatch() {
+        accountBeforeRejectedAmendment = getAccount();
+        updateResponse = patchAccount(individualSurnameAmendment(accountBeforeRejectedAmendment), null);
+    }
+
+    /**
+     * Checks the response media type and the problem body returned by the amendment.
+     *
+     * @param problemType final segment of the expected problem type URI.
+     */
+    @Then("the minor creditor amendment returns a problem of type {string}")
+    public void assertAmendmentProblem(String problemType) {
+        updateResponse.then()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+            .body("status", equalTo(updateResponse.statusCode()))
+            .body("type", equalTo("https://hmcts.gov.uk/problems/" + problemType))
+            .body("title", not(blankOrNullString()))
+            .body("detail", not(blankOrNullString()));
+    }
+
+    /**
+     * Checks which required header was absent from the amendment request.
+     *
+     * @param headerName expected missing header name.
+     */
+    @Then("the minor creditor amendment problem identifies {string} as the missing header")
+    public void assertMissingAmendmentHeader(String headerName) {
+        updateResponse.then()
+            .body("detail", equalTo("Required request header \"" + headerName + "\" is missing"));
+    }
+
+    /**
+     * Reads the fixture back to ensure a rejected amendment did not alter its data or version.
+     */
+    @Then("the rejected minor creditor amendment leaves the account details and version unchanged")
+    public void assertRejectedAmendmentWasNotPersisted() {
+        Response persisted = getAccount();
+        assertEquals(updateRequest(accountBeforeRejectedAmendment), updateRequest(persisted),
+            "A rejected amendment must leave the account details unchanged");
+        assertEquals(accountBeforeRejectedAmendment.getHeader(HttpHeaders.ETAG), persisted.getHeader(HttpHeaders.ETAG),
+            "A rejected amendment must leave the ETag unchanged");
+    }
+
+    /**
      * Submits an amendment or conversion with the applicable values from the boundary fixture.
      *
      * @param targetType individual or company after the update.
@@ -169,7 +246,7 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
     /**
      * Removes all fixture data, including amendments produced by the update.
      */
-    @After("@MinorCreditorUpdatePdpo or @MinorCreditorMaximumLength")
+    @After("@MinorCreditorUpdatePdpo or @MinorCreditorMaximumLength or @MinorCreditorAmendmentErrors")
     public void cleanUpMinorCreditor() {
         if (accountId != null) {
             Response response = fixtureActions.deleteFixture(accountId);
@@ -223,12 +300,25 @@ public class MinorCreditorAccountUpdateStepDef extends BaseStepDef {
         return request;
     }
 
+    private ObjectNode individualSurnameAmendment(Response current) {
+        ObjectNode request = updateRequest(current);
+        ObjectNode individual = (ObjectNode) request.at("/party_details/individual_details");
+        individual.put("surname", "Amended Surname");
+        return request;
+    }
+
     private Response patchAccount(ObjectNode request, String etag) {
-        return authorisedJsonRequest()
+        return patchAccount(accountId, request, etag);
+    }
+
+    private Response patchAccount(long targetAccountId, ObjectNode request, String etag) {
+        RequestSpecification patch = authorisedJsonRequest()
             .header("Business-Unit-Id", businessUnitId)
-            .header(HttpHeaders.IF_MATCH, etag)
-            .body(request.toString())
-            .when().patch(getTestUrl() + "/minor-creditor-accounts/" + accountId);
+            .body(request.toString());
+        if (etag != null) {
+            patch.header(HttpHeaders.IF_MATCH, etag);
+        }
+        return patch.when().patch(getTestUrl() + "/minor-creditor-accounts/{id}", targetAccountId);
     }
 
     private void assertUpdatedDetails(JsonNode response) {

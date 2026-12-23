@@ -11,5 +11,6 @@ public interface StoredProcedureNames {
     String POSTED_BY_NAME = "pi_posted_by_name";
     String DEF_ACC_NO = "po_account_number";
     String DEF_ACC_ID = "po_defendant_account_id";
+    String DOCUMENT_INSTANCE_IDS = "po_document_instance_ids";
 
 }

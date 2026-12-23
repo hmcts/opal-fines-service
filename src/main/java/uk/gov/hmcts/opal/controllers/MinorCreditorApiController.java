@@ -72,9 +72,9 @@ public class MinorCreditorApiController implements MinorCreditorApi {
     @FeatureToggle(feature = RELEASE_1B, defaultValueProperty = RELEASE_1B_ENABLED_PROPERTY)
     public ResponseEntity<MinorCreditorAccountUpdateResponseMinorCreditor> patchMinorCreditorAccount(
         Long id,
+        String ifMatch,
         String businessUnitId,
-        PatchMinorCreditorAccountRequest patchMinorCreditorAccountRequest,
-        String ifMatch) {
+        PatchMinorCreditorAccountRequest patchMinorCreditorAccountRequest) {
 
         log.debug(":PATCH:patchMinorCreditorAccount: id={}", id);
 

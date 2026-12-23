@@ -93,6 +93,7 @@ class LegacyMinorCreditorServiceTest {
     private static final String GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY = "getMinorCreditorAccountHeaderSummary";
     private static final String GET_MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE = "getMinorCreditorAccountAtAGlance";
     private static final String GET_MINOR_CREDITOR_ACCOUNT_HISTORY = "getMinorCreditorAccountHistory";
+    private static final BigInteger HISTORY_VERSION = new BigInteger("123456789012345678901234567890");
 
     @Mock
     private GatewayService gatewayService;
@@ -164,9 +165,11 @@ class LegacyMinorCreditorServiceTest {
 
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(HISTORY_VERSION).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -175,7 +178,7 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         )).thenReturn(gatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(legacyResponse)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(legacyResponse, HISTORY_VERSION)).thenReturn(mappedResponse);
 
         // Act
         GetMinorCreditorHistoryResponse result = legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
@@ -189,7 +192,8 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         );
-        verify(minorCreditorHistoryMapper).toOpal(legacyResponse);
+        verify(minorCreditorHistoryMapper).toOpal(legacyResponse, HISTORY_VERSION);
+        verifyNoInteractions(headerSummaryResponseMapper, creditorAccountRepository, legacyBusinessUnitCodeResolver);
     }
 
     @Test
@@ -229,12 +233,14 @@ class LegacyMinorCreditorServiceTest {
 
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, legacyResponse, null, null);
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of(
                 MinorCreditorHistoryItemHistory.builder().type(TypeEnum.AMENDMENT).build(),
                 MinorCreditorHistoryItemHistory.builder().type(TypeEnum.FINANCIAL).build(),
                 MinorCreditorHistoryItemHistory.builder().type(TypeEnum.NOTE).build())))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(BigInteger.ONE).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -243,7 +249,7 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         )).thenReturn(gatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(legacyResponse)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(legacyResponse, BigInteger.ONE)).thenReturn(mappedResponse);
 
         // Act
         GetMinorCreditorHistoryResponse result = legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
@@ -257,7 +263,7 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         );
-        verify(minorCreditorHistoryMapper).toOpal(legacyResponse);
+        verify(minorCreditorHistoryMapper).toOpal(legacyResponse, BigInteger.ONE);
     }
 
     @Test
@@ -293,7 +299,10 @@ class LegacyMinorCreditorServiceTest {
         // Assert
         assertEquals("500 Gateway error", exception.getMessage());
         verify(minorCreditorHistoryMapper).toLegacyRequest(101L, filters);
-        verify(minorCreditorHistoryMapper, never()).toOpal(any());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
+        verify(gatewayService, never()).postToGateway(eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class), any(), any());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
     }
 
@@ -314,9 +323,6 @@ class LegacyMinorCreditorServiceTest {
                 "<legacy-failure/>",
                 null
             );
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
-            .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
-            .build();
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -335,8 +341,11 @@ class LegacyMinorCreditorServiceTest {
         // Assert
         assertEquals("500 Legacy gateway returned failure", exception.getMessage());
         verify(minorCreditorHistoryMapper).toLegacyRequest(101L, filters);
-        verify(minorCreditorHistoryMapper, never()).toOpal(any());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, exception.getStatusCode());
+        verify(minorCreditorHistoryMapper, never()).toOpal(any(), any());
+        verify(gatewayService, never()).postToGateway(eq(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY),
+            eq(GetMinorCreditorAccountHeaderSummaryLegacyResponse.class), any(), any());
     }
 
     @Test
@@ -349,9 +358,11 @@ class LegacyMinorCreditorServiceTest {
                 .build();
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, null, null, null);
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(HISTORY_VERSION).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -360,14 +371,14 @@ class LegacyMinorCreditorServiceTest {
             request,
             null
         )).thenReturn(gatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(null)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(null, HISTORY_VERSION)).thenReturn(mappedResponse);
 
         // Act
         GetMinorCreditorHistoryResponse result = legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
 
         // Assert
         assertSame(mappedResponse, result);
-        verify(minorCreditorHistoryMapper).toOpal(null);
+        verify(minorCreditorHistoryMapper).toOpal(null, HISTORY_VERSION);
     }
 
     @Test
@@ -1215,12 +1226,14 @@ class LegacyMinorCreditorServiceTest {
                 .creditorAccountId(101L)
                 .build();
 
-        GatewayService.Response<LegacyGetMinorCreditorAccountAtAGlanceResponse> glanceGatewayResponse =
+        final GatewayService.Response<LegacyGetMinorCreditorAccountAtAGlanceResponse> glanceGatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, glanceEntity, null, null);
 
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(HISTORY_VERSION).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -1235,7 +1248,7 @@ class LegacyMinorCreditorServiceTest {
             any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
             isNull()
         )).thenReturn(glanceGatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(historyResponse)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(historyResponse, HISTORY_VERSION)).thenReturn(mappedResponse);
 
         GetMinorCreditorHistoryResponse result =
             legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
@@ -1247,7 +1260,7 @@ class LegacyMinorCreditorServiceTest {
             any(LegacyGetMinorCreditorAccountAtAGlanceRequest.class),
             isNull()
         );
-        verify(minorCreditorHistoryMapper).toOpal(historyResponse);
+        verify(minorCreditorHistoryMapper).toOpal(historyResponse, HISTORY_VERSION);
     }
 
     @Test
@@ -1271,9 +1284,11 @@ class LegacyMinorCreditorServiceTest {
         GatewayService.Response<MinorCreditorHistoryLegacyResponse> gatewayResponse =
             new GatewayService.Response<>(HttpStatus.OK, historyResponse, null, null);
 
-        GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
+        final GetMinorCreditorHistoryResponse mappedResponse = GetMinorCreditorHistoryResponse.builder()
             .payload(new GetMinorCreditorHistory200Response().historyItems(List.of()))
             .build();
+        stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse.builder()
+            .creditor(CreditorHeaderLegacy.builder().accountVersion(HISTORY_VERSION).build()).build());
 
         when(minorCreditorHistoryMapper.toLegacyRequest(101L, filters)).thenReturn(request);
         when(gatewayService.postToGateway(
@@ -1282,13 +1297,13 @@ class LegacyMinorCreditorServiceTest {
             eq(request),
             isNull()
         )).thenReturn(gatewayResponse);
-        when(minorCreditorHistoryMapper.toOpal(historyResponse)).thenReturn(mappedResponse);
+        when(minorCreditorHistoryMapper.toOpal(historyResponse, HISTORY_VERSION)).thenReturn(mappedResponse);
 
         GetMinorCreditorHistoryResponse result =
             legacyMinorCreditorService.getMinorCreditorHistory(101L, filters);
 
         assertSame(mappedResponse, result);
-        verify(minorCreditorHistoryMapper).toOpal(historyResponse);
+        verify(minorCreditorHistoryMapper).toOpal(historyResponse, HISTORY_VERSION);
         verify(gatewayService, never()).postToGateway(
             eq(GET_MINOR_CREDITOR_ACCOUNT_AT_A_GLANCE),
             eq(LegacyGetMinorCreditorAccountAtAGlanceResponse.class),
@@ -1458,6 +1473,13 @@ class LegacyMinorCreditorServiceTest {
         assertEquals("87654321", request.getPayment().getAccountNumber());
         assertEquals("Existing Ref", request.getPayment().getAccountReference());
         assertEquals(true, request.getPayByBacs().getPayByBacs());
+    }
+
+    private void stubHistoryHeaderSummary(GetMinorCreditorAccountHeaderSummaryLegacyResponse header) {
+        when(gatewayService.postToGateway(GET_MINOR_CREDITOR_ACCOUNT_HEADER_SUMMARY,
+            GetMinorCreditorAccountHeaderSummaryLegacyResponse.class,
+            GetMinorCreditorAccountHeaderSummaryLegacyRequest.builder().creditorAccountId("101").build(),
+            null)).thenReturn(new Response<>(HttpStatus.OK, header, null, null));
     }
 
     private void stubSearchResults(CreditorAccount... accounts) {

@@ -18,6 +18,31 @@ Feature: Minor creditor account amendments and conversions
     When I update the created minor creditor account details
     Then the minor creditor update returns its ID and new version ETag, and GET returns the changed details
 
+  @MinorCreditorAmendmentErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Amending an unknown minor creditor account returns 404
+    Given an individual minor creditor account exists for amendment
+    When I submit a minor creditor amendment for a non-existent account
+    Then the request is rejected with status 404
+    And the minor creditor amendment returns a problem of type "entity-not-found"
+
+  @MinorCreditorAmendmentErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Amending a minor creditor account with a stale If-Match returns 409
+    Given an individual minor creditor account exists for amendment
+    And I update the created minor creditor account details
+    When I submit a minor creditor amendment with the original If-Match value
+    Then the request is rejected with status 409
+    And the minor creditor amendment returns a problem of type "optimistic-locking"
+    And the rejected minor creditor amendment leaves the account details and version unchanged
+
+  @MinorCreditorAmendmentErrors @JIRA-STORY:PO-11304 @JIRA-EPIC:PO-11917
+  Scenario: Amending a minor creditor account without If-Match returns 400
+    Given an individual minor creditor account exists for amendment
+    When I submit a minor creditor amendment without If-Match
+    Then the request is rejected with status 400
+    And the minor creditor amendment returns a problem of type "missing-header"
+    And the minor creditor amendment problem identifies "If-Match" as the missing header
+    And the rejected minor creditor amendment leaves the account details and version unchanged
+
   @MinorCreditorMaximumLength @R1BDrop2 @JIRA-STORY:11192 @JIRA-EPIC:PO-50
   Scenario Outline: Maximum-length <source> to <target> amendment with BACS account number <account_number>
     Given a <source> minor creditor account exists for amendment

@@ -5,6 +5,7 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
+import org.springframework.http.MediaType;
 import uk.gov.hmcts.opal.service.opal.JsonSchemaValidationService;
 
 import java.util.LinkedHashMap;
@@ -12,7 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 import static net.serenitybdd.rest.SerenityRest.then;
+import static org.hamcrest.Matchers.blankOrNullString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -99,10 +102,33 @@ public class GetResultsStepDef extends BaseStepDef {
      */
     @When("I request result with identifier {string} including Welsh parameters")
     public void getResultByIdIncludingWelshParameters(String resultId) {
+        getResultByIdWithWelshValue(resultId, "true");
+    }
+
+    /**
+     * Sends the raw query value so the API can validate its Boolean format.
+     *
+     * @param resultId result identifier to request.
+     * @param includeWelsh query value to send.
+     */
+    @When("I request result with identifier {string} and include_welsh set to {string}")
+    public void getResultByIdWithWelshValue(String resultId, String includeWelsh) {
         authorisedJsonRequest()
-            .param("include_welsh", true)
+            .queryParam("include_welsh", includeWelsh)
             .when()
             .get(getTestUrl() + RESULTS_URI + "/" + resultId);
+    }
+
+    /**
+     * Verifies the problem media type and required fields after the HTTP status assertion.
+     */
+    @Then("the result response contains a bad request problem")
+    public void assertResultBadRequestProblem() {
+        then()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+            .body("status", equalTo(400))
+            .body("title", not(blankOrNullString()))
+            .body("detail", not(blankOrNullString()));
     }
 
     /**
