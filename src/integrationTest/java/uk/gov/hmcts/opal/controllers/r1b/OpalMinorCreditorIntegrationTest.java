@@ -181,7 +181,7 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             "Permission, 403",
             "Not found, 404",
             "Stale version, 409",
-            "Missing version, 409",
+            "Missing version, 400",
             "Party mismatch, 400"
         })
         @JiraStory("PO-10765")

@@ -1,0 +1,29 @@
+Timing is on.
+BEGIN
+Time: 0.487 ms
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  === TEST 1: Verify the procedure exists ===
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  TEST 1 passed
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  === TEST 2: Insert and verify a Document Instance ===
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  TEST 2 passed
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  === TEST 3: Verify a missing Document raises P0002 ===
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error in p_insert_document_instances_common: P0002 - query returned no rows
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error details: 
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  TEST 3 passed
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  === TEST 4: Reject NULL for a NOT NULL field ===
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error in p_insert_document_instances_common: 23502 - null value in column "business_unit_id" of relation "document_instances" violates not-null constraint
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error details: Failing row contains (99000000012029, FINOT, null, 2026-12-03 10:30:00, PO11361-TEST, defendant_accounts, 99000000000001, New, null, CR-OPL-ENN-ENG-FINOT-v1.docx, null, null, Document Instance Unit Test, null, null, null, null, null, null, NOT_ENFORCEMENT).
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  TEST 4 passed
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  === TEST 5: Reject an associated record type excluded by the check constraint ===
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error in p_insert_document_instances_common: 23514 - new row for relation "document_instances" violates check constraint "di_ass_record_type_cc"
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error details: Failing row contains (99000000012030, FINOT, 5, 2026-12-03 10:30:00, PO11361-TEST, creditor_accounts, 99000000000001, New, null, CR-OPL-ENN-ENG-FINOT-v1.docx, null, null, Document Instance Unit Test, null, null, null, null, null, null, NOT_ENFORCEMENT).
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  TEST 5 passed
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  === TEST 6: Reject an unknown business unit foreign key ===
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error in p_insert_document_instances_common: 23503 - insert or update on table "document_instances" violates foreign key constraint "di_business_unit_fk"
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  Error details: Key (business_unit_id)=(-32768) is not present in table "business_units".
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  TEST 6 passed
+psql:p_insert_document_instances_common_unit_tests.sql:328: NOTICE:  All p_insert_document_instances_common unit tests passed
+DO
+Time: 32.499 ms
+ROLLBACK
+Time: 0.377 ms
+p_insert_document_instances_common tests completed and rolled back

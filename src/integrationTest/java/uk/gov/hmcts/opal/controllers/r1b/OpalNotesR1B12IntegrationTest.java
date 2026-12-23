@@ -32,6 +32,7 @@ import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.NoteTypeEnum;
 import uk.gov.hmcts.opal.generated.model.NoteCommon.RecordTypeEnum;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
+import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.NoteRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -60,6 +61,9 @@ public class OpalNotesR1B12IntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private NoteRepository noteRepository;
+
+    @Autowired
+    private CreditorAccountRepository creditorAccountRepository;
 
     @MockitoBean
     private LoggingService loggingService;
@@ -111,6 +115,8 @@ public class OpalNotesR1B12IntegrationTest extends AbstractIntegrationTest {
     @JiraStory("PO-11203")
     @DisplayName("Add Note Stores BusinessUnitUserId In PostedBy For Creditor Accounts")
     void addNote_storesBusinessUnitUserIdInPostedByForCreditorAccounts() throws Exception {
+        final long initialVersion = creditorAccountRepository.findById(100000000001L)
+            .orElseThrow().getVersionNumber();
         AddNoteRequestNotes requestNotes = createAddNoteRequestNotes(100000000001L, RecordTypeEnum.CREDITOR_ACCOUNTS);
 
         MvcResult result = mockMvc.perform(post("/notes")
@@ -128,6 +134,8 @@ public class OpalNotesR1B12IntegrationTest extends AbstractIntegrationTest {
         assertThat(savedNote.getAssociatedRecordType()).isEqualTo(AssociatedRecordType.CREDITOR_ACCOUNTS);
         assertThat(savedNote.getAssociatedRecordId()).isEqualTo(Long.toString(100000000001L));
         assertThat(savedNote.getBusinessUnitUserId()).isEqualTo("L078JG").isNotEqualTo("78");
+        assertThat(creditorAccountRepository.findById(100000000001L).orElseThrow().getVersionNumber())
+            .isEqualTo(initialVersion + 1);
     }
 
     private AddNoteRequestNotes createAddNoteRequestNotes(long recordId, RecordTypeEnum recordType) {
