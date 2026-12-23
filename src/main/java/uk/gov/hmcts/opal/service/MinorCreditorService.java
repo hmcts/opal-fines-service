@@ -172,7 +172,9 @@ public class MinorCreditorService {
             request
         );
 
-        validateResultingBacsDetails(currentAccount, request);
+        if (request.getPayment() != null || request.getPayByBacs() != null) {
+            validateResultingBacsDetails(currentAccount, request);
+        }
 
         String postedBy = userState.getBusinessUnitUserForBusinessUnit(businessUnitIdShort)
             .map(uk.gov.hmcts.opal.common.user.authorisation.model.BusinessUnitUser::getBusinessUnitUserId)

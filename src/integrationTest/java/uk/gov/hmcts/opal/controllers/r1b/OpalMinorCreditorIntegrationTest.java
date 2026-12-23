@@ -758,6 +758,10 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             .orElseThrow();
 
         assertFalse(accountBefore.isHoldPayout());
+        accountBefore.setBankAccountName(null);
+        accountBefore = creditorAccountRepository.saveAndFlush(accountBefore);
+        assertTrue(accountBefore.isPayByBacs());
+        assertNull(accountBefore.getBankAccountName());
 
         String accountNameBefore = accountBefore.getBankAccountName();
         String sortCodeBefore = accountBefore.getBankSortCode();

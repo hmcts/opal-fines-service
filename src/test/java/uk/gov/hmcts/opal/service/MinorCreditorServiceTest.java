@@ -724,6 +724,7 @@ class MinorCreditorServiceTest {
             FinesPermission.ADD_AND_REMOVE_PAYMENT_HOLD
         );
         MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
+        currentAccount.getPayment().setAccountName(null);
         final PatchMinorCreditorAccountRequest request = holdOnlyPatchRequest(true);
 
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
