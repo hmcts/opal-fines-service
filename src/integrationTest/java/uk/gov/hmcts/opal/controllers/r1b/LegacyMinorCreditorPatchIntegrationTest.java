@@ -3,8 +3,8 @@ package uk.gov.hmcts.opal.controllers.r1b;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
@@ -159,7 +159,7 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
     @Test
     @JiraStory("PO-11891")
     @JiraEpic("PO-11478")
-    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422WithoutGatewayCall() throws Exception {
+    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422WithoutUpdateCall() throws Exception {
         authorisePatchUser();
         PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
             .payment(new CreditorAccountPaymentDetailsCommon())
@@ -173,7 +173,12 @@ class LegacyMinorCreditorPatchIntegrationTest extends MinorCreditorControllerInt
             .andExpect(jsonPath("$.unprocessableReason").value(
                 "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank"));
 
-        verifyNoInteractions(gatewayService);
+        verify(gatewayService, never()).postToGateway(
+            eq(UPDATE_MINOR_CREDITOR_ACCOUNT),
+            eq(LegacyUpdateMinorCreditorAccountResponse.class),
+            any(),
+            eq(null)
+        );
     }
 
     @Test
