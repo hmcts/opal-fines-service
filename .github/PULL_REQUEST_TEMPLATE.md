@@ -1,3 +1,10 @@
+### Useful links
+
+**Environment guide**
+https://hmcts.atlassian.net/wiki/spaces/PO/pages/407109813/GitHub+preview+PR+environment
+**Definition of Done**
+https://tools.hmcts.net/confluence/spaces/PO/pages/1904121384/Definition+of+Done+%E2%80%93+Backend+BE+Tickets
+
 ### Jira link
 
 <!-- Provide the Jira key and link, or explain why this work has no Jira ticket. -->
