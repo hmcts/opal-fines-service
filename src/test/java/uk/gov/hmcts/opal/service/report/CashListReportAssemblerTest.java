@@ -173,7 +173,7 @@ class CashListReportAssemblerTest {
     }
 
     @Test
-    void toReportData_throwsWhenDestinationTypeIsUnsupported() {
+    void toReportData_throwsWhenCourtFeeIsLinkedToDefendantAccount() {
         PaymentInEntity payment = payment(
             1L, DestinationType.C, AssociatedRecordType.DEFENDANT_ACCOUNTS,
             String.valueOf(DEFENDANT_ACCOUNT_ID),
@@ -181,7 +181,27 @@ class CashListReportAssemblerTest {
 
         assertThatThrownBy(() -> assembler.toReportData(till, businessUnit, List.of(payment)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Payment 1 has unsupported destination_type: C");
+            .hasMessage("Court fee payment 1 must be allocated and linked to a suspense item for the Cash List report");
+    }
+
+    @Test
+    void toReportData_mapsAllocatedCourtFeeToSuspenseEntry() {
+        PaymentInEntity payment = payment(1L, DestinationType.C, AssociatedRecordType.SUSPENSE_ITEMS,
+            String.valueOf(SUSPENSE_ITEM_ID), null);
+        SuspenseItemEntity item = suspenseItem();
+        item.setSuspenseItemType(SuspenseItemType.CF);
+        item.setSuspenseItemNumber(4401L);
+        when(cashListPaymentLinkService.getSuspenseItem(payment)).thenReturn(item);
+
+        CashListReportData data = assembler.toReportData(till, businessUnit, List.of(payment));
+
+        assertThat(data.getEntries()).singleElement().satisfies(entry -> {
+            assertThat(entry.getType()).isEqualTo("SA");
+            assertThat(entry.getSuspense()).isEqualTo("CF");
+            assertThat(entry.getAccountNumber()).isEqualTo("Suspense Ref");
+            assertThat(entry.getName()).isEqualTo("4401");
+            assertThat(entry.getAmount()).isEqualByComparingTo("125.50");
+        });
     }
 
     @Test

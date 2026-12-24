@@ -1,6 +1,7 @@
 package uk.gov.hmcts.opal.service.messaging;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -40,10 +42,16 @@ import uk.gov.hmcts.opal.entity.TillStatusEnum;
 import uk.gov.hmcts.opal.service.opal.till.AllocateTillsStatusService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import uk.gov.hmcts.opal.AbstractIntegrationTest;
+import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
+import uk.gov.hmcts.opal.repository.SuspenseItemRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
+import uk.gov.hmcts.opal.service.report.CashListReportData;
+import uk.gov.hmcts.opal.service.report.CashTillDestinationType;
+import uk.gov.hmcts.opal.service.report.CashTillReportData;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -71,6 +79,7 @@ class AllocateTillsConsumerIntegrationTest extends AbstractIntegrationTest {
     private final AllocateTillsQueueConsumerService consumer;
     private final PaymentInRepository paymentInRepository;
     private final ReportInstanceRepository reportInstanceRepository;
+    private final SuspenseItemRepository suspenseItemRepository;
 
     @MockitoSpyBean
     private TillRepository tillRepository;
@@ -105,6 +114,52 @@ class AllocateTillsConsumerIntegrationTest extends AbstractIntegrationTest {
             assertThat(report.getLocation()).isNotNull();
         });
         verify(blobStore, times(2)).storeReport(any(InputStream.class));
+    }
+
+    @Test
+    @JiraEpic("PO-2116")
+    @JiraStory("PO-3432")
+    @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
+    @Sql("classpath:db/insertData/insert_court_fee_for_allocate_tills_consumer.sql")
+    void onMessage_allocatesCourtFeeAndGeneratesBothReports() {
+        // Arrange
+        when(blobStore.storeReport(any(InputStream.class))).thenReturn(CASH_TILL_LOCATION, CASH_LIST_LOCATION);
+
+        // Act
+        listen(TILL_PAYLOAD);
+
+        // Assert
+        assertThat(tillRepository.findById(TILL_ID).orElseThrow().getStatus()).isEqualTo(Allocated);
+        PaymentInEntity payment = paymentInRepository.findById(PAYMENT_IN_ID).orElseThrow();
+        assertThat(payment.isAllocated()).isTrue();
+        assertThat(payment.getAssociatedRecordType()).isEqualTo(AssociatedRecordType.SUSPENSE_ITEMS);
+        final String suspenseReference = suspenseItemRepository.findById(Long.valueOf(payment.getAssociatedRecordId()))
+            .orElseThrow().getSuspenseItemNumber().toString();
+        verifySettlement(false);
+        assertThat(reports()).extracting(
+                report -> report.getReport().getReportId(), ReportInstanceEntity::getLocation,
+                ReportInstanceEntity::getGenerationStatus)
+            .containsExactlyInAnyOrder(
+                tuple("cash_till", CASH_TILL_LOCATION, ReportInstanceGenerationStatus.READY),
+                tuple("cash_list", CASH_LIST_LOCATION, ReportInstanceGenerationStatus.READY));
+
+        ArgumentCaptor<InputStream> reportCaptor = ArgumentCaptor.forClass(InputStream.class);
+        verify(blobStore, times(2)).storeReport(reportCaptor.capture());
+        List<InputStream> storedReports = reportCaptor.getAllValues();
+        CashTillReportData cashTill = objectMapper.treeToValue(
+            objectMapper.readTree(storedReports.getFirst()).required("reportData"), CashTillReportData.class);
+        assertThat(cashTill.getRows()).singleElement().satisfies(row -> {
+            assertThat(row.getDestinationType()).isEqualTo(CashTillDestinationType.SA);
+            assertThat(row.getDetails()).isEqualTo(suspenseReference);
+        });
+
+        CashListReportData cashList = objectMapper.treeToValue(
+            objectMapper.readTree(storedReports.getLast()).required("reportData"), CashListReportData.class);
+        assertThat(cashList.getEntries()).singleElement().satisfies(entry -> {
+            assertThat(entry.getType()).isEqualTo("SA");
+            assertThat(entry.getSuspense()).isEqualTo("CF");
+            assertThat(entry.getName()).isEqualTo(suspenseReference);
+        });
     }
 
     @ParameterizedTest

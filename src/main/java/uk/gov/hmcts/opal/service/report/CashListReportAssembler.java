@@ -1,5 +1,7 @@
 package uk.gov.hmcts.opal.service.report;
 
+import static uk.gov.hmcts.opal.entity.AssociatedRecordType.SUSPENSE_ITEMS;
+
 import jakarta.persistence.EntityNotFoundException;
 import java.math.BigDecimal;
 import java.util.List;
@@ -60,9 +62,14 @@ public class CashListReportAssembler {
         return switch (payment.getDestinationType()) {
             case F -> toFineEntry(entryNumber, payment);
             case S -> toSuspenseEntry(entryNumber, payment);
-            default -> throw new IllegalArgumentException(
-                "Payment " + payment.getPaymentInId() + " has unsupported destination_type: "
-                    + payment.getDestinationType());
+            case C -> {
+                if (!payment.isAllocated() || payment.getAssociatedRecordType() != SUSPENSE_ITEMS) {
+                    throw new IllegalArgumentException(
+                        "Court fee payment " + payment.getPaymentInId()
+                            + " must be allocated and linked to a suspense item for the Cash List report");
+                }
+                yield toSuspenseEntry(entryNumber, payment);
+            }
         };
     }
 
