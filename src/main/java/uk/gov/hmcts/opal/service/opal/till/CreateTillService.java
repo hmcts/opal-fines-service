@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.CourtFeeEntity;
 import uk.gov.hmcts.opal.entity.MiscellaneousAccountEntity;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
 import uk.gov.hmcts.opal.entity.TillEntity;
@@ -38,6 +40,7 @@ import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentIn;
 import uk.gov.hmcts.opal.generated.model.TillsCreateRequest;
 import uk.gov.hmcts.opal.mapper.till.CreateTillMapper;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
+import uk.gov.hmcts.opal.repository.CourtFeeRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
@@ -58,6 +61,7 @@ public class CreateTillService {
     private final Clock clock;
     private final DefendantAccountRepository defendantAccountRepository;
     private final CreateTillPayerService createTillPayerService;
+    private final CourtFeeRepository courtFeeRepository;
 
     @Transactional
     public void createTill(TillsCreateRequest request) {
@@ -69,9 +73,13 @@ public class CreateTillService {
 
         TillCreationContext context = resolveCreationContext(businessUnitId);
         validateDefendantAccounts(requestPayments, businessUnitId);
-        TillEntity till = buildTill(requestPayments, context);
-        List<PaymentInEntity> payments = requestPayments.stream()
-            .map(payment -> toPaymentIn(payment, till, context.createdDate()))
+        List<TillPayment> tillPayments = preparePayments(requestPayments, context.businessUnit());
+        int paymentCount = requestPayments.size() + (int) tillPayments.stream().filter(TillPayment::hasExcess).count();
+        validatePaymentCount(paymentCount);
+
+        TillEntity till = buildTill(requestPayments, (short) paymentCount, context);
+        List<PaymentInEntity> payments = tillPayments.stream()
+            .flatMap(payment -> toPaymentInRows(payment, till, context.createdDate()))
             .toList();
         tillRepository.save(till);
         paymentInRepository.saveAll(payments);
@@ -105,14 +113,15 @@ public class CreateTillService {
         return businessUnitUserId;
     }
 
-    private TillEntity buildTill(List<TillsCreatePaymentIn> requestPayments, TillCreationContext context) {
+    private TillEntity buildTill(List<TillsCreatePaymentIn> requestPayments, short paymentCount,
+                                 TillCreationContext context) {
         return createTillMapper.toTillEntity(
             context.businessUnit(),
             resolveOwnedBy(context.userState(), context.businessUnit().getBusinessUnitId()),
             context.userState().getName(),
             nextTillNumber(context.businessUnit().getBusinessUnitId()),
             calculateTotalPaymentAmount(requestPayments),
-            (short) requestPayments.size(),
+            paymentCount,
             context.createdDate());
     }
 
@@ -136,8 +145,46 @@ public class CreateTillService {
             .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    private PaymentInEntity toPaymentIn(TillsCreatePaymentIn requestPayment, TillEntity till,
-                                        LocalDateTime paymentDate) {
+    private List<TillPayment> preparePayments(List<TillsCreatePaymentIn> payments, BusinessUnitEntity businessUnit) {
+        Set<String> courtFeeCodes = payments.stream()
+            .map(payment -> payment.getAdditionalInformation().getCourtFeeCode())
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        Map<String, List<CourtFeeEntity>> courtFees = courtFeeCodes.isEmpty() ? Map.of()
+            : courtFeeRepository.findAllByBusinessUnitAndCourtFeeCodeIn(businessUnit, courtFeeCodes).stream()
+                .collect(Collectors.groupingBy(CourtFeeEntity::getCourtFeeCode));
+
+        return payments.stream()
+            .map(payment -> new TillPayment(payment, calculateCourtFeeExcess(payment, courtFees,
+                businessUnit.getBusinessUnitId())))
+            .toList();
+    }
+
+    private static BigDecimal calculateCourtFeeExcess(TillsCreatePaymentIn payment,
+                                                      Map<String, List<CourtFeeEntity>> courtFees,
+                                                      Short businessUnitId) {
+        TillsCreateAdditionalInformation information = payment.getAdditionalInformation();
+        String code = information.getCourtFeeCode();
+        if (code == null) {
+            return BigDecimal.ZERO;
+        }
+        List<CourtFeeEntity> matches = courtFees.getOrDefault(code, List.of());
+        if (matches.size() != 1) {
+            throw badRequest("court_fee_code " + code
+                + " must identify exactly one Court Fee in business_unit_id " + businessUnitId);
+        }
+        BigDecimal unitFee = matches.getFirst().getAmount();
+        if (unitFee.signum() <= 0) {
+            throw badRequest("Court Fee " + code + " must have a positive configured amount");
+        }
+        BigDecimal feeAmount = unitFee.multiply(BigDecimal.valueOf(information.getNumberOfItems()));
+        return payment.getPaymentDetails().getAmount().subtract(feeAmount).max(BigDecimal.ZERO);
+    }
+
+    private Stream<PaymentInEntity> toPaymentInRows(TillPayment tillPayment, TillEntity till,
+                                                  LocalDateTime paymentDate) {
+        TillsCreatePaymentIn requestPayment = tillPayment.request();
+        TillsCreateAdditionalInformation information = requestPayment.getAdditionalInformation();
         AssociatedRecordType type = null;
         String id = null;
         if (requestPayment.getPaymentDetails().getDestinationType()
@@ -146,14 +193,24 @@ public class CreateTillService {
             id = requestPayment.getDefendantAccountId().toString();
         } else {
             MiscellaneousAccountEntity account = createTillPayerService.createPayerAccount(
-                requestPayment.getAdditionalInformation(), till.getBusinessUnit());
+                information, till.getBusinessUnit());
             if (account != null) {
                 type = AssociatedRecordType.MISCELLANEOUS_ACCOUNTS;
                 id = account.getMiscellaneousAccountId().toString();
             }
         }
-        return createTillMapper.toPaymentIn(requestPayment, till, paymentDate,
-            serializeAdditionalInformation(requestPayment.getAdditionalInformation()), type, id);
+        PaymentInEntity firstPayment = createTillMapper.toPaymentIn(requestPayment, till, paymentDate,
+            serializeAdditionalInformation(information, information.getNumberOfItems()), type, id);
+        if (!tillPayment.hasExcess()) {
+            return Stream.of(firstPayment);
+        }
+
+        PaymentInEntity excess = createTillMapper.toPaymentIn(requestPayment, till, paymentDate,
+            serializeAdditionalInformation(information, (short) 0), type, id);
+        firstPayment.setPaymentAmount(firstPayment.getPaymentAmount().subtract(tillPayment.excessAmount()));
+        excess.setPaymentAmount(tillPayment.excessAmount());
+        // Allocation processes Payment In IDs in order and matches the excess to the preceding fee.
+        return Stream.of(firstPayment, excess);
     }
 
     private void validateDefendantAccounts(List<TillsCreatePaymentIn> payments, Short businessUnitId) {
@@ -184,14 +241,14 @@ public class CreateTillService {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
     }
 
-    private String serializeAdditionalInformation(TillsCreateAdditionalInformation information) {
+    private String serializeAdditionalInformation(TillsCreateAdditionalInformation information, Short numberOfItems) {
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("payment_received_from", information.getPaymentReceivedFrom().getValue());
         putIfSupplied(metadata, "payment_reference", information.getPaymentReference());
         putIfSupplied(metadata, "transfer_source",
             information.getTransferSource() == null ? null : information.getTransferSource().getValue());
         putIfSupplied(metadata, "court_fee_code", information.getCourtFeeCode());
-        putIfSupplied(metadata, "number_of_items", information.getNumberOfItems());
+        putIfSupplied(metadata, "number_of_items", numberOfItems);
         putIfSupplied(metadata, "suspense_reason_code",
             information.getSuspenseReasonCode() == null ? null : information.getSuspenseReasonCode().getValue());
         putIfSupplied(metadata, "suspense_reason_detail", information.getSuspenseReasonDetail());
@@ -211,5 +268,11 @@ public class CreateTillService {
 
     private record TillCreationContext(BusinessUnitEntity businessUnit, UserStateV2 userState,
                                        LocalDateTime createdDate) {
+    }
+
+    private record TillPayment(TillsCreatePaymentIn request, BigDecimal excessAmount) {
+        boolean hasExcess() {
+            return excessAmount.signum() > 0;
+        }
     }
 }

@@ -20,8 +20,10 @@ paths:
         payments require only third_party_payer_name for the payer; structured payer information is prohibited.
         Court Fee and identified Suspense payments (OF, FA, MS) require a payer type and matching name structure.
         Unidentified Suspense (UN) permits an absent payer. Payer addresses are optional in every permitted shape.
-        Credit Transfer requires transfer_source; payment_reference is optional for every method.
+        Credit Transfer requires transfer_source. Payment reference is optional for every method.
         Payer identity is persisted in a Party through a Miscellaneous Account, separately from allocation metadata.
+        A Court Fee overpayment creates one Payment In record for the fee and a second for the excess.
+        Both records use the same payer account and the receipt contributes its original amount to the till total.
       operationId: post_tills
       security:
         - permissions:
@@ -36,9 +38,9 @@ paths:
         "201":
           description: Till created
         "400":
-          description: Bad request
+          description: Invalid Add Till request or payment scenario
           content:
-            application/json+problem:
+            application/problem+json:
               schema:
                 $ref: './common.yaml#/components/schemas/ProblemDetail'
         "401":

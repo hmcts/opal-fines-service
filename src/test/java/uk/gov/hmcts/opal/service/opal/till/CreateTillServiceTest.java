@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.opal.service.opal.till.TillRequestTestData.payment;
 import static uk.gov.hmcts.opal.service.opal.till.TillRequestTestData.request;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -18,6 +19,7 @@ import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +45,7 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.DomainBusinessUnitUsers
 import uk.gov.hmcts.opal.common.user.authorisation.model.UserStateV2;
 import uk.gov.hmcts.opal.common.util.SecurityUtil;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
+import uk.gov.hmcts.opal.entity.CourtFeeEntity;
 import uk.gov.hmcts.opal.entity.MiscellaneousAccountEntity;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
 import uk.gov.hmcts.opal.entity.TillEntity;
@@ -53,6 +56,7 @@ import uk.gov.hmcts.opal.generated.model.TillsCreatePaymentIn;
 import uk.gov.hmcts.opal.generated.model.TillsCreateRequest;
 import uk.gov.hmcts.opal.mapper.till.CreateTillMapper;
 import uk.gov.hmcts.opal.repository.BusinessUnitRepository;
+import uk.gov.hmcts.opal.repository.CourtFeeRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
@@ -66,6 +70,7 @@ class CreateTillServiceTest {
     @Mock private PaymentInRepository paymentInRepository;
     @Mock private BusinessUnitRepository businessUnitRepository;
     @Mock private DefendantAccountRepository defendantAccountRepository;
+    @Mock private CourtFeeRepository courtFeeRepository;
     @Mock private PreAllocatedCashTillService reportService;
     @Mock private UserStateService userStateService;
     @Mock private CreateTillPayerService payerService;
@@ -85,7 +90,7 @@ class CreateTillServiceTest {
         service = new CreateTillService(tillRepository, paymentInRepository, businessUnitRepository, reportService,
             userStateService, Mappers.getMapper(CreateTillMapper.class), objectMapper,
             Clock.fixed(Instant.parse("2026-09-14T10:30:00Z"), ZoneOffset.UTC),
-            defendantAccountRepository, payerService);
+            defendantAccountRepository, payerService, courtFeeRepository);
     }
 
     @AfterEach
@@ -101,6 +106,9 @@ class CreateTillServiceTest {
         if (destination.equals("F")) {
             givenAccount((short) 10);
         } else {
+            if (destination.equals("C")) {
+                givenCourtFees(courtFee("6.25"));
+            }
             when(payerService.createPayerAccount(payment.getAdditionalInformation(), businessUnit))
                 .thenReturn(reason != null && reason.equals("UN") ? null
                     : MiscellaneousAccountEntity.builder().miscellaneousAccountId(500L).build());
@@ -156,6 +164,9 @@ class CreateTillServiceTest {
     void retainsAllocationMetadata(String destination, String reason) {
         TillsCreatePaymentIn payment = payment(destination, reason);
         payment.getAdditionalInformation().setPaymentReference("reference");
+        if (destination.equals("C")) {
+            givenCourtFees(courtFee("6.25"));
+        }
         if ("UN".equals(reason)) {
             payment.getAdditionalInformation().setSuspenseReasonDetail("Unidentified receipt");
         }
@@ -169,6 +180,64 @@ class CreateTillServiceTest {
         } else {
             assertThat(json).contains("\"suspense_reason_code\":\"UN\"", "Unidentified receipt");
         }
+    }
+
+    @Test
+    void preservesPartialCourtFeeAsOnePayment() {
+        TillsCreatePaymentIn payment = payment("C", null);
+        payment.getPaymentDetails().setAmount(new BigDecimal("10.00"));
+        givenContext();
+        givenCourtFees(courtFee("6.25"));
+        when(payerService.createPayerAccount(payment.getAdditionalInformation(), businessUnit))
+            .thenReturn(MiscellaneousAccountEntity.builder().miscellaneousAccountId(500L).build());
+
+        service.createTill(request(payment));
+
+        PaymentInEntity stored = capturedPayment();
+        assertThat(stored.getPaymentAmount()).isEqualByComparingTo("10.00");
+        assertThat(stored.getTillEntity().getTotalAmount()).isEqualByComparingTo("10.00");
+        assertThat(stored.getTillEntity().getPaymentsCount()).isEqualTo((short) 1);
+        assertThat(objectMapper.readTree(stored.getAdditionalInformation()).path("number_of_items").asInt())
+            .isEqualTo(2);
+    }
+
+    @Test
+    void rejectsAmbiguousCourtFeeBeforePersistence() {
+        givenBusinessUnitAndUser("Test User");
+        givenCourtFees(courtFee("6.25"), courtFee("7.25"));
+
+        assertThatThrownBy(() -> service.createTill(request(payment("C", null))))
+            .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(exception.getReason())
+                    .isEqualTo("court_fee_code FEE must identify exactly one Court Fee in business_unit_id 10");
+            });
+        verifyNoPersistence();
+    }
+
+    @Test
+    void rejectsNonPositiveCourtFeeBeforePersistence() {
+        givenBusinessUnitAndUser("Test User");
+        givenCourtFees(courtFee("0.00"));
+
+        assertThatThrownBy(() -> service.createTill(request(payment("C", null))))
+            .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                assertThat(exception.getReason()).isEqualTo("Court Fee FEE must have a positive configured amount");
+            });
+        verifyNoPersistence();
+    }
+
+    @Test
+    void rejectsExpandedPaymentCountOverflowBeforeCreatingPayers() {
+        givenBusinessUnitAndUser("Test User");
+        givenCourtFees(courtFee("5.00"));
+        TillsCreateRequest request = TillsCreateRequest.builder().businessUnitId((short) 10)
+            .paymentsIn(Collections.nCopies(Short.MAX_VALUE / 2 + 1, payment("C", null))).build();
+
+        assertThatThrownBy(() -> service.createTill(request)).isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("cannot contain more than");
+        verifyNoPersistence();
     }
 
     @Test
@@ -239,6 +308,7 @@ class CreateTillServiceTest {
     private PaymentInEntity capturedPayment() {
         ArgumentCaptor<List<PaymentInEntity>> payments = ArgumentCaptor.captor();
         verify(paymentInRepository).saveAll(payments.capture());
+        assertThat(payments.getValue()).hasSize(1);
         return payments.getValue().getFirst();
     }
 
@@ -271,6 +341,15 @@ class CreateTillServiceTest {
         when(defendantAccountRepository.findAllById(any())).thenReturn(List.of(DefendantAccountEntity.builder()
             .defendantAccountId(99L).businessUnit(BusinessUnitEntity.builder().businessUnitId(businessUnitId).build())
             .build()));
+    }
+
+    private void givenCourtFees(CourtFeeEntity... fees) {
+        when(courtFeeRepository.findAllByBusinessUnitAndCourtFeeCodeIn(businessUnit, Set.of("FEE")))
+            .thenReturn(List.of(fees));
+    }
+
+    private static CourtFeeEntity courtFee(String amount) {
+        return CourtFeeEntity.builder().courtFeeCode("FEE").amount(new BigDecimal(amount)).build();
     }
 
     private void verifyNoPersistence() {

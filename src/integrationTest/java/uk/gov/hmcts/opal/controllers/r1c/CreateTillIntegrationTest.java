@@ -11,11 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertJsonRequestMatchesBundledSpec;
+import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertJsonResponseMatchesBundledSpec;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.PersistenceContext;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -177,6 +180,45 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
             Arguments.of("S", "D", "OF", "Individual"), Arguments.of("S", "A", "FA", "Organisation"),
             Arguments.of("S", "T", "MS", "Individual"), Arguments.of("S", "D", "UN", null),
             Arguments.of("S", "A", "UN", "Individual"), Arguments.of("S", "T", "UN", "Organisation"));
+    }
+
+    @Test
+    @JiraStory("PO-11365")
+    @JiraEpic("PO-2439")
+    @Transactional
+    void allocatesSeparateCourtFeeAndExcessWithOneDurablePayer() throws Exception {
+        ObjectNode request = courtFeeOverpaymentRequest();
+        assertJsonRequestMatchesBundledSpec(request, "/tills", "POST", "application/json");
+        final long partiesBefore = partyRepository.count();
+        final long accountsBefore = accountRepository.count();
+
+        postRequest(request).andExpect(status().isCreated());
+
+        List<PaymentInEntity> payments = storedPayments();
+        assertThat(payments).hasSize(2);
+        PaymentInEntity fee = payments.getFirst();
+        PaymentInEntity excess = payments.getLast();
+        assertThat(fee.getPaymentInId()).isLessThan(excess.getPaymentInId());
+        assertThat(fee.getPaymentAmount()).isEqualByComparingTo("12.50");
+        assertThat(excess.getPaymentAmount()).isEqualByComparingTo("7.50");
+        assertThat(fee.getTillEntity().getTotalAmount()).isEqualByComparingTo("20.00");
+        assertThat(fee.getTillEntity().getPaymentsCount()).isEqualTo((short) 2);
+        assertThat(excess.getAssociatedRecordType()).isEqualTo(AssociatedRecordType.MISCELLANEOUS_ACCOUNTS);
+        assertThat(excess.getAssociatedRecordId()).isEqualTo(fee.getAssociatedRecordId());
+        assertParty(fee, "Individual", information(request).path("payer_details"));
+        assertThat(partyRepository.count()).isEqualTo(partiesBefore + 1);
+        assertThat(accountRepository.count()).isEqualTo(accountsBefore + 1);
+
+        ObjectNode metadata = information(request).deepCopy();
+        metadata.remove(List.of("payer_type", "payer_details"));
+        assertThat(objectMapper.readTree(fee.getAdditionalInformation())).isEqualTo(metadata);
+        assertThat(objectMapper.readTree(excess.getAdditionalInformation()))
+            .isEqualTo(metadata.deepCopy().put("number_of_items", 0));
+
+        long tillId = fee.getTillEntity().getTillId();
+        jdbcTemplate.update("CALL p_allocate_till(?, ?, ?, ?)", tillId, "L010JG", "Test User", (short) 10);
+        assertThat(jdbcTemplate.update("DELETE FROM payments_in WHERE till_id = ? AND allocated", tillId)).isEqualTo(2);
+        assertDurableCourtFeeTransactions(fee, excess);
     }
 
     @ParameterizedTest
@@ -342,6 +384,25 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
                 .value("defendant_account_id 11365002 must identify an existing account in business_unit_id 10"));
     }
 
+    @ParameterizedTest
+    @JiraStory("PO-11365")
+    @JiraEpic("PO-2439")
+    @ValueSource(strings = {"MISSING", "OTHERFEE"})
+    void rejectsCourtFeeCodeUnavailableInTheTillBusinessUnit(String courtFeeCode) throws Exception {
+        ObjectNode request = courtFeeOverpaymentRequest();
+        ObjectNode invalid = request("C", "A", null, "Organisation");
+        information(invalid).put("court_fee_code", courtFeeCode);
+        request.withArray("payments_in").add(payment(invalid));
+        assertJsonRequestMatchesBundledSpec(request, "/tills", "POST", "application/json");
+
+        MvcResult response = assertRejectedWithoutPartialData(request)
+            .andExpect(jsonPath("$.detail").value(
+                "court_fee_code " + courtFeeCode + " must identify exactly one Court Fee in business_unit_id 10"))
+            .andReturn();
+        assertJsonResponseMatchesBundledSpec(objectMapper.readTree(response.getResponse().getContentAsString()),
+            "/tills", "POST", 400, MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    }
+
     @Test
     @JiraStory("PO-11365")
     @JiraEpic("PO-2439")
@@ -349,7 +410,7 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
         long[] before = counts();
         when(reportService.createPreAllocatedReportInstance(anyLong(), anyLong(), anyString()))
             .thenThrow(new ReportGenerationException("Report failed", new RuntimeException()));
-        postRequest(request("C", "A", null, "Individual")).andExpect(status().isInternalServerError());
+        postRequest(courtFeeOverpaymentRequest()).andExpect(status().isInternalServerError());
         assertThat(counts()).containsExactly(before);
     }
 
@@ -385,6 +446,46 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
         });
     }
 
+    private void assertDurableCourtFeeTransactions(PaymentInEntity fee, PaymentInEntity excess) {
+        List<Map<String, Object>> transactions = jdbcTemplate.queryForList("""
+            SELECT st.transaction_type::text AS transaction_type, st.amount, st.suspense_item_id,
+                   st.additional_information::text AS metadata, p.party_id, cfr.overpayment,
+                   cfr.number_of_items::integer AS number_of_items, cf.court_fee_code, n.note_text
+              FROM suspense_transactions st
+              JOIN miscellaneous_accounts ma ON st.associated_record_type = 'miscellaneous_accounts'
+                   AND st.associated_record_id = ma.miscellaneous_account_id::text
+              JOIN parties p ON p.party_id = ma.party_id
+              JOIN court_fees_received cfr ON cfr.suspense_transaction_id = st.suspense_transaction_id
+              LEFT JOIN court_fees cf ON cf.court_fee_id = cfr.court_fee_id
+              JOIN notes n ON n.associated_record_type = 'suspense_items'
+                   AND n.associated_record_id = st.suspense_item_id::text
+             WHERE st.additional_information ->> 'payment_in_id' IN (?, ?)
+               AND ma.miscellaneous_account_id = ?
+             ORDER BY st.transaction_type::text
+            """, fee.getPaymentInId().toString(), excess.getPaymentInId().toString(),
+            Long.valueOf(fee.getAssociatedRecordId()));
+
+        assertThat(transactions).satisfiesExactly(
+            row -> assertThat(row).containsEntry("transaction_type", "CF")
+                .containsEntry("amount", new BigDecimal("12.50")).containsEntry("court_fee_code", "FEE")
+                .containsEntry("overpayment", false).containsEntry("number_of_items", 2),
+            row -> assertThat(row).containsEntry("transaction_type", "OC")
+                .containsEntry("amount", new BigDecimal("7.50")).containsEntry("court_fee_code", null)
+                .containsEntry("overpayment", true).containsEntry("number_of_items", 0));
+        assertThat(transactions).extracting(row -> row.get("suspense_item_id")).doesNotContainNull()
+            .containsOnly(transactions.getFirst().get("suspense_item_id"));
+        assertThat(transactions).extracting(row -> row.get("party_id")).doesNotContainNull()
+            .containsOnly(transactions.getFirst().get("party_id"));
+        assertThat(transactions).allSatisfy(row -> {
+            assertThat(row.get("note_text")).isEqualTo("Payment note");
+            JsonNode metadata = objectMapper.readTree((String) row.get("metadata"));
+            assertThat(metadata.path("payment_received_from").asString()).isEqualTo("A");
+            assertThat(metadata.path("payment_reference").asString()).isEqualTo("reference-123");
+            assertThat(metadata.path("transfer_source").asString()).isEqualTo("NATWEST");
+            assertThat(metadata.path("payer_details").path("individual").path("surname").isNull()).isTrue();
+        });
+    }
+
     private List<PaymentInEntity> storedPayments() {
         ArgumentCaptor<Long> id = ArgumentCaptor.forClass(Long.class);
         verify(reportService).createPreAllocatedReportInstance(id.capture(), anyLong(), anyString());
@@ -417,6 +518,12 @@ class CreateTillIntegrationTest extends AbstractIntegrationWithSecurityTest {
                                       Consumer<ObjectNode> change) {
         ObjectNode request = request(destination, receivedFrom, reason, payer);
         change.accept(request);
+        return request;
+    }
+
+    private static ObjectNode courtFeeOverpaymentRequest() {
+        ObjectNode request = request("C", "A", null, "Individual");
+        ((ObjectNode) payment(request).path("payment_details")).put("amount", 20);
         return request;
     }
 
