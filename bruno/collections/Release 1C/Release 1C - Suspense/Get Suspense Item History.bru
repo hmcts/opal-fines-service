@@ -1,0 +1,33 @@
+meta {
+  name: Get Suspense Item History
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}/suspense-items/{{suspenseItemId}}/history
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+  Business-Unit-Id: {{businessUnitId}}
+}
+
+vars:pre-request {
+  businessUnitId:
+  suspenseItemId:
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Set businessUnitId and suspenseItemId to an existing item in the selected environment.
+  suspenseItemId is the primary key, not the displayed suspense item number.
+  Requires View Suspense Items or Manage Suspense Items permission in that business unit.
+  The release-1c-suspense feature flag must be enabled.
+}
