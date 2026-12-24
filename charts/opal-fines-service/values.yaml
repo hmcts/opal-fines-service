@@ -47,6 +47,8 @@ java:
           alias: SERVICEBUS_PAYMENT_CARD_REQUEST_QUEUE_NAME
         - name: storage-connection-string
           alias: AZURE_STORAGE_CONNECTION_STRING
+        - name: role-mapping-storage-container-name
+          alias: ROLE_MAPPING_STORAGE_CONTAINER_NAME
         - name: reports-storage-container-name
           alias: REPORTS_AZURE_STORAGE_CONTAINER
         - name: managed-redis-connection-string

@@ -1,0 +1,21 @@
+meta {
+  name: Role mapping upload csv
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseURL}}/users/role-mapping/upload
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  file:
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

@@ -79,6 +79,11 @@ the [PeekSbEmulator test helper](../src/test/java/uk/gov/hmcts/opal/support/Peek
 to inspect local queue messages. Use a Blob Storage client configured for
 Azurite to inspect local blobs.
 
+For Legacy role-mapping uploads, provision the `role-mapping` container in
+Azurite or set `ROLE_MAPPING_STORAGE_CONTAINER_NAME` to the existing container
+used by User Service. Both services must use the same account, container and
+filename. `ROLE_MAPPING_FILE_NAME` defaults to `role-mapping.csv`.
+
 ## Standalone Compose
 
 The legacy [standalone Compose file](../docker-compose.yml) starts Fines,

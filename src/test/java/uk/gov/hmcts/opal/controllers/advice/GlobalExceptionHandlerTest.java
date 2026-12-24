@@ -37,6 +37,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import uk.gov.hmcts.common.exceptions.standard.UnauthorizedException;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.user.authorisation.exception.PermissionNotAllowedException;
@@ -61,6 +62,18 @@ import uk.gov.hmcts.opal.exception.UnsupportedMappingTypeException;
 class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler globalExceptionHandler = new GlobalExceptionHandler();
+
+    @Test
+    void handleUploadSizeExceeded_returnsContentTooLargeProblemDetail() {
+        ResponseEntity<ProblemDetail> response = globalExceptionHandler.handleUploadSizeExceeded(
+            new MaxUploadSizeExceededException(1024 * 1024));
+
+        assertAll(
+            () -> assertEquals(HttpStatus.CONTENT_TOO_LARGE, response.getStatusCode()),
+            () -> assertEquals(MediaType.APPLICATION_PROBLEM_JSON, response.getHeaders().getContentType()),
+            () -> assertEquals(413, response.getBody().getStatus())
+        );
+    }
 
     // ---------- Simple false (non-retriable) buckets ----------
 
