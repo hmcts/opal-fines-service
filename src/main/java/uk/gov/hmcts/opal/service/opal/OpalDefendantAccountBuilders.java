@@ -359,9 +359,9 @@ public class OpalDefendantAccountBuilders {
             .enforcementOverrideTitle(entity.getEnforcementOverrideTitle())
             .build();
 
-        Enforcer enforcer = (entity.getEnforcerId() != null)
+        Enforcer enforcer = (entity.getEnforcerCode() != null)
             ? Enforcer.builder()
-            .enforcerId(entity.getEnforcerId())
+            .enforcerId(entity.getEnforcerCode().longValue())
             .enforcerName(entity.getEnforcerName())
             .build()
             : null;
@@ -721,7 +721,7 @@ public class OpalDefendantAccountBuilders {
 
     static Enforcer buildEnforcer(EnforcerLegacyEntity enforcer) {
         return Optional.ofNullable(enforcer).map(enf -> Enforcer.builder()
-                .enforcerId(enf.getEnforcerId())
+                .enforcerId(enf.getEnforcerCode() == null ? null : enf.getEnforcerCode().longValue())
                 .enforcerName(enf.getName())
                 .build())
             .orElse(null);
@@ -811,7 +811,8 @@ public class OpalDefendantAccountBuilders {
                 .resultTitle(recentResult != null ? recentResult.getResultTitle() : null)
                 .build())
             .enforcer(EnforcerReferenceCommon.builder()
-                .enforcerId(recentEnforcer != null ? recentEnforcer.getEnforcerId() : null)
+                .enforcerId(recentEnforcement.getEnforcerCode() == null
+                    ? null : recentEnforcement.getEnforcerCode().longValue())
                 .enforcerName(recentEnforcer != null ? recentEnforcer.getName() : null)
                 .build())
             .dateAdded(recentEnforcement.getPostedDate())
@@ -1333,7 +1334,7 @@ public class OpalDefendantAccountBuilders {
         Short ljaId = override.getLja() == null ? null : override.getLja().getLjaId();
 
         entity.setEnforcementOverrideResultId(resultId);
-        entity.setEnforcementOverrideEnforcerId(enforcerId);
+        entity.setEnforcementOverrideEnforcerCode(enforcerId == null ? null : Short.valueOf(enforcerId.toString()));
         entity.setEnforcementOverrideTfoLjaId(ljaId);
     }
 

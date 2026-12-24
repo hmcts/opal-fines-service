@@ -38,7 +38,3 @@ VALUES
 , NULL, NULL, NULL
 , 'EF1 1EF', '101/09/00000', 666
 );
-
-INSERT INTO enforcers
-SELECT * FROM enforcers_legacy WHERE enforcer_id = 1
-ON CONFLICT (enforcer_id) DO NOTHING;

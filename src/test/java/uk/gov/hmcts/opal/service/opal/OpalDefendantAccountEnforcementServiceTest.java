@@ -25,6 +25,7 @@ import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B_1_1;
 import static uk.gov.hmcts.opal.util.FeatureFlags.RELEASE_1B_1_1_ENABLED_PROPERTY;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.persistence.EntityNotFoundException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -57,6 +58,7 @@ import uk.gov.hmcts.opal.common.user.authorisation.model.UserState;
 import uk.gov.hmcts.opal.dto.EnforcementStatus;
 import uk.gov.hmcts.opal.dto.common.EnforcementOverride;
 import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.result.ResultOpalEntity;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.generated.model.RemoveEnforcementHoldRequestDefendantAccount;
@@ -172,7 +174,8 @@ class OpalDefendantAccountEnforcementServiceTest {
     void buildEnforcementOverride_whenOverrideIdsPresent_buildsMappedOverride() {
         DefendantAccountEntity entity = DefendantAccountEntity.builder()
             .enforcementOverrideResultId("FWEC")
-            .enforcementOverrideEnforcerId(55L)
+            .enforcementOverrideEnforcerCode((short) 21)
+            .businessUnit(BusinessUnitEntity.builder().businessUnitId(BUSINESS_UNIT_ID).build())
             .enforcementOverrideTfoLjaId((short) 66)
             .build();
 
@@ -182,7 +185,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             .build();
 
         EnforcerLegacyEntity enforcer = EnforcerLegacyEntity.builder()
-            .enforcerId(55L)
+            .enforcerId(55L).enforcerCode((short) 21)
             .name("North East Enforcement")
             .build();
 
@@ -192,7 +195,8 @@ class OpalDefendantAccountEnforcementServiceTest {
             .build();
 
         when(resultRepositoryService.getResultById("FWEC")).thenReturn(java.util.Optional.of(result));
-        when(enforcerRepositoryService.findById(55L)).thenReturn(java.util.Optional.of(enforcer));
+        when(enforcerRepositoryService.findByCode((short) 21, BUSINESS_UNIT_ID))
+            .thenReturn(java.util.Optional.of(enforcer));
         when(opalLocalJusticeAreaRepositoryService.getLjaById((short) 66))
             .thenReturn(java.util.Optional.of(lja));
 
@@ -202,7 +206,7 @@ class OpalDefendantAccountEnforcementServiceTest {
         assertNotNull(override.getEnforcementOverrideResult());
         assertEquals("FWEC", override.getEnforcementOverrideResult().getEnforcementOverrideId());
         assertNotNull(override.getEnforcer());
-        assertEquals(55L, override.getEnforcer().getEnforcerId());
+        assertEquals(21L, override.getEnforcer().getEnforcerId());
         assertNotNull(override.getLja());
         assertEquals((short) 66, override.getLja().getLjaId());
     }
@@ -293,6 +297,9 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockCreatedEnforcement();
         whenFeatureIsEnabled(false);
 
+        when(enforcerRepositoryService.findById(55L)).thenReturn(Optional.of(
+            EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
+
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
             new EnforcementResultResponseDefendantAccount().parameterName("reason").response("test reason"),
             new EnforcementResultResponseDefendantAccount().parameterName("jail_days").response("14"),
@@ -337,7 +344,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             BUSINESS_UNIT_USER_ID,
             USER_NAME,
             "test reason",
-            55L,
+            (short) 21,
             responsesJson,
             LocalDateTime.of(2026, 5, 1, 0, 0, 0),
             654L,
@@ -370,7 +377,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyString(),
             anyString(),
             nullable(String.class),
-            nullable(Long.class),
+            nullable(Short.class),
             anyString(),
             nullable(LocalDateTime.class),
             nullable(Long.class),
@@ -446,7 +453,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyString(),
             anyString(),
             nullable(String.class),
-            nullable(Long.class),
+            nullable(Short.class),
             anyString(),
             nullable(LocalDateTime.class),
             nullable(Long.class),
@@ -503,6 +510,21 @@ class OpalDefendantAccountEnforcementServiceTest {
     }
 
     @Test
+    void testAddEnforcement_whenLegacyEnforcerIsMissing_rejectsRequest() {
+        whenFeatureIsEnabled(false);
+        AddEnforcementRequestDefendantAccount request = AddEnforcementRequestDefendantAccount.builder()
+            .resultId(EnforcementResultIdCommonStrict.ABDC)
+            .enforcementResultResponses(List.of(
+                new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("999")))
+            .build();
+
+        assertThrows(EntityNotFoundException.class, () -> service.addEnforcement(
+            DEFENDANT_ACCOUNT_ID, BUSINESS_UNIT_ID, BUSINESS_UNIT_USER_ID, IF_MATCH, request));
+
+        verifyNoInteractions(enforcementRepositoryService);
+    }
+
+    @Test
     void testAddEnforcement_whenOnlyGivenEnforcer_createsEnforcement() throws JacksonException {
         UserState userState = mock(UserState.class);
         when(userState.getUserName()).thenReturn(USER_NAME);
@@ -522,7 +544,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyString(),
             anyString(),
             nullable(String.class),
-            nullable(Long.class),
+            nullable(Short.class),
             anyString(),
             nullable(LocalDateTime.class),
             nullable(Long.class),
@@ -532,6 +554,9 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyLong()
         )).thenReturn(ENFORCEMENT_ID);
         whenFeatureIsEnabled(false);
+
+        when(enforcerRepositoryService.findById(55L)).thenReturn(Optional.of(
+            EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
             new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("55")
@@ -565,7 +590,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             BUSINESS_UNIT_USER_ID,
             USER_NAME,
             null,
-            55L,
+            (short) 21,
             responsesJson,
             null,
             null,
@@ -585,7 +610,7 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockCreatedEnforcement();
         whenFeatureIsEnabled(true);
         when(enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 21, BUSINESS_UNIT_ID))
-            .thenReturn(Optional.of(EnforcerLegacyEntity.builder().enforcerId(55L).build()));
+            .thenReturn(Optional.of(EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
 
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
             EnforcementResultResponseDefendantAccount.builder().parameterName("reason").response("test reason").build(),
@@ -625,7 +650,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             BUSINESS_UNIT_USER_ID,
             USER_NAME,
             "test reason",
-            55L,
+            (short) 21,
             responsesJson,
             null,
             null,
@@ -659,7 +684,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyString(),
             anyString(),
             nullable(String.class),
-            nullable(Long.class),
+            nullable(Short.class),
             anyString(),
             nullable(LocalDateTime.class),
             nullable(Long.class),
@@ -724,7 +749,7 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockCreatedEnforcement();
         whenFeatureIsEnabled(true);
         when(enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 21, BUSINESS_UNIT_ID))
-            .thenReturn(Optional.of(EnforcerLegacyEntity.builder().enforcerId(55L).build()));
+            .thenReturn(Optional.of(EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
         when(courtRepository.findByCourtCodeAndBusinessUnitId((short) 123, BUSINESS_UNIT_ID))
             .thenReturn(Optional.of(CourtLegacyEntity.builder().courtId(654L).build()));
 
@@ -761,7 +786,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             BUSINESS_UNIT_USER_ID,
             USER_NAME,
             null,
-            55L,
+            (short) 21,
             objectMapper.writeValueAsString(resultResponsesMap(
                 "enforcer_id", "999",
                 "enforcer", "21",
@@ -844,6 +869,9 @@ class OpalDefendantAccountEnforcementServiceTest {
         mockCreatedEnforcement();
         whenFeatureIsEnabled(true);
 
+        when(enforcerRepositoryService.findById(55L)).thenReturn(Optional.of(
+            EnforcerLegacyEntity.builder().enforcerId(55L).enforcerCode((short) 21).build()));
+
         List<EnforcementResultResponseDefendantAccount> responses = List.of(
             new EnforcementResultResponseDefendantAccount().parameterName("reason").response("test reason"),
             new EnforcementResultResponseDefendantAccount().parameterName("jail_days").response("14"),
@@ -874,7 +902,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             BUSINESS_UNIT_USER_ID,
             USER_NAME,
             "test reason",
-            55L,
+            (short) 21,
             objectMapper.writeValueAsString(resultResponsesMap(
                 "reason", "test reason",
                 "jail_days", "14",
@@ -955,7 +983,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyString(),
             anyString(),
             nullable(String.class),
-            nullable(Long.class),
+            nullable(Short.class),
             anyString(),
             nullable(LocalDateTime.class),
             nullable(Long.class),
@@ -1412,7 +1440,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyString(),
             anyString(),
             nullable(String.class),
-            nullable(Long.class),
+            nullable(Short.class),
             anyString(),
             nullable(LocalDateTime.class),
             nullable(Long.class),

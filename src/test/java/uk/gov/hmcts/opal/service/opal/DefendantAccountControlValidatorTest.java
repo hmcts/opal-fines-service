@@ -19,6 +19,8 @@ import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountStatus;
 import uk.gov.hmcts.opal.exception.UnprocessableException;
 import uk.gov.hmcts.opal.generated.model.CollectionOrderCommon;
 import uk.gov.hmcts.opal.generated.model.CommentsAndNotesCommon;
+import uk.gov.hmcts.opal.generated.model.EnforcementOverrideDefendantAccount;
+import uk.gov.hmcts.opal.generated.model.EnforcerDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.UpdateDefendantAccountRequestPayload;
 
 class DefendantAccountControlValidatorTest {
@@ -118,11 +120,15 @@ class DefendantAccountControlValidatorTest {
     void isProtectedUpdate_returnsFalseWhenProtectedFieldIsUnchanged() {
         DefendantAccountEntity account = DefendantAccountEntity.builder()
             .enforcingCourt(CourtLegacyEntity.builder().courtId(100L).build())
+            .enforcementOverrideEnforcerCode((short) 21)
             .collectionOrder(true)
             .collectionOrderEffectiveDate(LocalDate.of(2025, Month.JANUARY, 1))
             .build();
         UpdateDefendantAccountRequest request = UpdateDefendantAccountRequest.builder()
             .payload(UpdateDefendantAccountRequestPayload.builder()
+                .enforcementOverride(EnforcementOverrideDefendantAccount.builder()
+                    .enforcer(EnforcerDefendantAccount.builder().enforcerId(21L).build())
+                    .build())
                 .collectionOrder(CollectionOrderCommon.builder()
                     .collectionOrderFlag(true)
                     .collectionOrderDate(LocalDate.of(2025, Month.JANUARY, 1))

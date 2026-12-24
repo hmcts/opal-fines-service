@@ -18,6 +18,12 @@ public class EnforcerRepositoryService {
     private final EnforcerRepository enforcerRepository;
 
     @Transactional(readOnly = true)
+    public Optional<EnforcerLegacyEntity> findByCode(Short enforcerCode, Short businessUnitId) {
+        return Optional.ofNullable(enforcerCode)
+            .flatMap(code -> enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId(code, businessUnitId));
+    }
+
+    @Transactional(readOnly = true)
     public Optional<EnforcerLegacyEntity> findById(Long enforcerId) {
         return Optional.ofNullable(enforcerId)
             .flatMap(enforcerRepository::findById)

@@ -136,9 +136,10 @@ class OpalDefendantAccountUpdateTest {
         ResultOpalEntity eor = ResultOpalEntity.builder().resultId("EO-1").build();
         when(resultRepo.findById("EO-1")).thenReturn(Optional.of(eor));
 
-        EnforcerLegacyEntity enforcer = mock(EnforcerLegacyEntity.class);
-        when(enforcer.getEnforcerId()).thenReturn(22L);
-        when(enforcerRepo.findById(22L)).thenReturn(Optional.of(enforcer));
+        EnforcerLegacyEntity enforcer = EnforcerLegacyEntity.builder()
+            .enforcerId(780000000022L).enforcerCode((short) 22).build();
+        when(enforcerRepo.findByEnforcerCodeAndBusinessUnit_businessUnitId((short) 22, (short) 10))
+            .thenReturn(Optional.of(enforcer));
         when(enforcerDefendantAccountMapper.toDto(enforcer)).thenReturn(EnforcerDefendantAccount.builder()
             .enforcerId(22L)
             .build());
@@ -217,7 +218,7 @@ class OpalDefendantAccountUpdateTest {
         assertTrue(entity.getCollectionOrder());
         assertEquals(LocalDate.parse("2025-01-01"), entity.getCollectionOrderEffectiveDate());
         assertEquals("EO-1", entity.getEnforcementOverrideResultId());
-        assertEquals(Long.valueOf(22), entity.getEnforcementOverrideEnforcerId());
+        assertEquals((short) 22, entity.getEnforcementOverrideEnforcerCode());
         assertEquals(Short.valueOf((short) 33), entity.getEnforcementOverrideTfoLjaId());
 
         ArgumentCaptor<NoteEntity> noteCaptor = ArgumentCaptor.forClass(NoteEntity.class);
@@ -436,7 +437,7 @@ class OpalDefendantAccountUpdateTest {
                         .enforcementOverrideResultId("NOPE")
                         .build())
                     .enforcer(EnforcerDefendantAccount.builder()
-                        .enforcerId(999999L)
+                        .enforcerId(32767L)
                         .build())
                     .lja(LocalJusticeAreaDefendantAccount.builder()
                         .ljaId((short) 9999)
@@ -493,7 +494,7 @@ class OpalDefendantAccountUpdateTest {
             .versionNumber(0L)
             .build();
         entity.setEnforcementOverrideResultId("FWEC");
-        entity.setEnforcementOverrideEnforcerId(21L);
+        entity.setEnforcementOverrideEnforcerCode((short) 21);
         entity.setEnforcementOverrideTfoLjaId((short) 240);
 
         when(defendantAccountRepositoryService.findById(77L)).thenReturn(entity);
@@ -511,7 +512,7 @@ class OpalDefendantAccountUpdateTest {
 
         assertNull(resp.getPayload().getEnforcementOverride());
         assertNull(entity.getEnforcementOverrideResultId());
-        assertNull(entity.getEnforcementOverrideEnforcerId());
+        assertNull(entity.getEnforcementOverrideEnforcerCode());
         assertNull(entity.getEnforcementOverrideTfoLjaId());
     }
 

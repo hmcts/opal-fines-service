@@ -70,9 +70,16 @@ INSERT INTO enforcers_legacy (
     'Result Graph Enforcer'
 );
 
-INSERT INTO enforcers
-SELECT * FROM enforcers_legacy WHERE enforcer_id = 920003
-ON CONFLICT (enforcer_id) DO NOTHING;
+INSERT INTO enforcers (
+    enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
+    address_line_1_cy, address_line_2_cy, address_line_3_cy,
+    postcode, warrant_reference_sequence, warrant_register_sequence
+)
+SELECT enforcer_code, name, name_cy, address_line_1, address_line_2, address_line_3,
+       address_line_1_cy, address_line_2_cy, address_line_3_cy,
+       postcode, warrant_reference_sequence, warrant_register_sequence
+FROM enforcers_legacy WHERE enforcer_id = 920003
+ON CONFLICT (enforcer_code) DO NOTHING;
 
 INSERT INTO results_legacy (
     result_id,
@@ -189,7 +196,7 @@ INSERT INTO enforcements (
     posted_by,
     result_id,
     reason,
-    enforcer_id,
+    enforcer_code,
     jail_days,
     warrant_reference,
     case_reference,
@@ -205,7 +212,7 @@ INSERT INTO enforcements (
     'result.graph',
     'RG9200',
     'Result graph reason',
-    920003,
+    920,
     14,
     'WAR-920001',
     'CASE-920001',

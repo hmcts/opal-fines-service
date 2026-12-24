@@ -62,7 +62,7 @@ INSERT INTO defendant_accounts (defendant_account_id, business_unit_id, account_
                                 originator_name, originator_id, originator_type,
                                 allow_writeoffs, allow_cheques, cheque_clearance_period,
                                 credit_trans_clearance_period,
-                                enf_override_result_id, enf_override_enforcer_id,
+                                enf_override_result_id, enf_override_enforcer_code,
                                 enf_override_tfo_lja_id,
                                 unit_fine_detail, unit_fine_value, collection_order,
                                 collection_order_date,
