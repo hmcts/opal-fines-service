@@ -169,6 +169,35 @@ class CashTillReportServiceTest {
     }
 
     @Test
+    void generateReportData_mapsAllocatedSuspensePayment() {
+        TillEntity till = till();
+        PaymentInEntity payment = PaymentInEntity.builder()
+            .paymentInId(1003L)
+            .paymentAmount(money("12.30"))
+            .paymentMethod(PaymentMethod.NC)
+            .destinationType(DestinationType.S)
+            .associatedRecordType(AssociatedRecordType.SUSPENSE_ITEMS)
+            .associatedRecordId("33")
+            .allocated(true)
+            .build();
+        ReportInstanceEntity reportInstance = reportInstance("""
+            {"till_id":321,"allocated_report":true}
+            """);
+
+        when(tillRepository.findById(321L)).thenReturn(Optional.of(till));
+        when(paymentInRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(payment));
+
+        CashTillReportData reportData = service.generateReportData(reportInstance);
+
+        assertThat(reportData.getRows()).singleElement().satisfies(row -> {
+            assertThat(row.getDestinationType()).isEqualTo(CashTillDestinationType.SA);
+            assertThat(row.getDetails()).isEqualTo("Suspense");
+            assertThat(row.getAllocated()).isTrue();
+        });
+        assertThat(reportData.getReportMetaData().getPdpoPartyIds()).isEmpty();
+    }
+
+    @Test
     void generateReportData_whenParametersCannotBeParsed_throwsException() {
         ReportInstanceEntity reportInstance = reportInstance("{");
 

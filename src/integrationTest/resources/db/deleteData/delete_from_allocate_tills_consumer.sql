@@ -8,4 +8,5 @@ DELETE FROM payments_in WHERE payment_in_id = 9999003432001;
 DELETE FROM suspense_item_number_index WHERE business_unit_id = 9432;
 DELETE FROM suspense_accounts WHERE suspense_account_id = 9999003432001;
 DELETE FROM tills WHERE till_id = 9999003432001;
+DELETE FROM control_totals WHERE business_unit_id = 9432;
 DELETE FROM business_units WHERE business_unit_id = 9432;

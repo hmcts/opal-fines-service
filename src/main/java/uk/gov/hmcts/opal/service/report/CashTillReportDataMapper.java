@@ -80,6 +80,11 @@ public class CashTillReportDataMapper {
         }
 
         long associatedRecordId = parseAssociatedRecordId(payment);
+        if (payment.getDestinationType() == DestinationType.S
+            && payment.getAssociatedRecordType() == AssociatedRecordType.SUSPENSE_ITEMS) {
+            return suspenseDetails(payment);
+        }
+
         return switch (associatedRecordType(payment)) {
             case DEFENDANT_ACCOUNTS -> requireAccountNumber(
                 defendantAccountNumbers.get(associatedRecordId),
