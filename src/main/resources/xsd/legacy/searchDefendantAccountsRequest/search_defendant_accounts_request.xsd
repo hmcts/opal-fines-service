@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="../common-objects/business_unit_ids.xsd"/>
+  <xsd:include schemaLocation="reference_number.xsd"/>
+  <xsd:include schemaLocation="defendant.xsd"/>
+  <xsd:element name="request">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element name="business_unit_ids" type="business_unit_ids" minOccurs="0" maxOccurs="1"/>
+        <xsd:element name="active_accounts_only" type="xsd:boolean" minOccurs="1" maxOccurs="1"/>
+        <xsd:choice>
+          <xsd:element name="reference_number" type="reference_number" minOccurs="1" maxOccurs="1"/>
+          <xsd:element name="defendant" type="defendant" minOccurs="1" maxOccurs="1" />
+        </xsd:choice>
+      </xsd:sequence>
+    </xsd:complexType>
+  </xsd:element>
+</xsd:schema>

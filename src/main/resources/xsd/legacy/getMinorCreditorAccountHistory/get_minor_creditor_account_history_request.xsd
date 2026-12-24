@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="../common-objects/item_types.xsd"/>
+
+  <xsd:element name="request">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element name="creditor_account_id" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+        <xsd:element name="from_date" type="xsd:date" minOccurs="0" maxOccurs="1"/>
+        <xsd:element name="to_date" type="xsd:date" minOccurs="0" maxOccurs="1"/>
+        <xsd:element name="item_types" type="item_types" minOccurs="0" maxOccurs="1"/>
+      </xsd:sequence>
+    </xsd:complexType>
+  </xsd:element>
+</xsd:schema>

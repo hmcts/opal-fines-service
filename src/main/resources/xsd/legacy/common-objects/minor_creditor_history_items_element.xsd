@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <xsd:include schemaLocation="amendment_type.xsd"/>
+  <xsd:include schemaLocation="creditor_transaction_details.xsd"/>
+  <xsd:include schemaLocation="monetary_value.xsd"/>
+  <xsd:include schemaLocation="posted_details.xsd"/>
+
+  <xsd:simpleType name="minor_creditor_history_item_type">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="Amendment"/>
+      <xsd:enumeration value="Financial"/>
+      <xsd:enumeration value="Note"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:complexType name="minor_creditor_history_items_element">
+    <xsd:sequence>
+      <xsd:element name="posted_details" type="posted_details" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="type" type="minor_creditor_history_item_type" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="details" type="minor_creditor_history_item_details" minOccurs="1" maxOccurs="1"/>
+      <xsd:element name="amount" type="monetary_negative_or_positive" minOccurs="0" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+
+  <xsd:complexType name="minor_creditor_history_item_details">
+    <xsd:all>
+      <xsd:element name="amendment_details" type="amendment_type" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="note_details" type="minor_creditor_note_details" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="creditor_transaction_details" type="creditor_transaction_details" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="attribute_name" type="xsd:string" minOccurs="0"/>
+      <xsd:element name="old_value" type="xsd:string" minOccurs="0"/>
+      <xsd:element name="new_value" type="xsd:string" minOccurs="0"/>
+      <xsd:element name="transaction_type" type="creditor_transaction_type_reference" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="payment_reference" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="status" type="creditor_transaction_status_reference" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="status_date" type="xsd:date" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="associated_record_type" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="associated_record_id" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="account_number" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="defendant_account_number" type="xsd:string" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="defendant_account_id" type="xsd:long" minOccurs="0" maxOccurs="1"/>
+      <xsd:element name="note_text" type="xsd:string" minOccurs="0"/>
+    </xsd:all>
+  </xsd:complexType>
+
+  <xsd:complexType name="minor_creditor_note_details">
+    <xsd:sequence>
+      <xsd:element name="note_text" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+    </xsd:sequence>
+  </xsd:complexType>
+</xsd:schema>
