@@ -63,6 +63,8 @@ import uk.gov.hmcts.opal.generated.model.IndividualDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.OrganisationDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PartyDetailsCommon;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
+import uk.gov.hmcts.opal.generated.model.PayByBacsCommon;
+import uk.gov.hmcts.opal.generated.model.PaymentHoldCommon;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
@@ -112,11 +114,9 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + (version + 1) + "\""))
-                .andExpect(jsonPath("$.creditor_account_id").value(607))
-                .andExpect(jsonPath("$.party_details.individual_details.surname").value("Updated"))
-                .andExpect(jsonPath("$.address.postcode").value("NW1 1AA"))
-                .andExpect(jsonPath("$.payment.account_name").value("Creditor Updated"))
-                .andExpect(jsonPath("$.payment.hold_payment").value(true));
+                .andExpect(content().json("""
+                    {"creditor_account_id":607}
+                    """, true));
 
             assertEquals(version + 2, currentVersion());
             assertTrue(amendments().size() > amendmentsBefore);
@@ -134,6 +134,89 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             assertNotNull(details.getCreatedAt());
         }
 
+        @Test
+        @JiraStory("PO-11891")
+        @JiraEpic("PO-11478")
+        void updateIndividual_paymentOmitted_preservesBankDetails() throws Exception {
+            final Map<String, Object> before = snapshot().account();
+            int version = currentVersion();
+            PatchMinorCreditorAccountRequest request = request(false);
+            request.setPayment(null);
+            request.setPayByBacs(null);
+
+            update(request, version).andExpect(status().isOk());
+
+            Map<String, Object> after = snapshot().account();
+            assertEquals(before.get("bank_sort_code"), after.get("bank_sort_code"));
+            assertEquals(before.get("bank_account_number"), after.get("bank_account_number"));
+            assertEquals(before.get("bank_account_name"), after.get("bank_account_name"));
+            assertEquals(before.get("bank_account_reference"), after.get("bank_account_reference"));
+            assertEquals(before.get("pay_by_bacs"), after.get("pay_by_bacs"));
+            assertEquals(true, after.get("hold_payout"));
+        }
+
+        @Test
+        @JiraStory("PO-11891")
+        @JiraEpic("PO-11478")
+        void updateIndividual_payByBacsOnlyFalse_updatesFlagAndPreservesBankDetails() throws Exception {
+            final Map<String, Object> before = snapshot().account();
+            PatchMinorCreditorAccountRequest request = request(false);
+            request.setPayment(null);
+            request.setPaymentHold(null);
+            request.setPayByBacs(new PayByBacsCommon().payByBacs(false));
+            int version = currentVersion();
+
+            update(request, version).andExpect(status().isOk());
+
+            Map<String, Object> after = snapshot().account();
+            assertEquals(before.get("bank_sort_code"), after.get("bank_sort_code"));
+            assertEquals(before.get("bank_account_number"), after.get("bank_account_number"));
+            assertEquals(before.get("bank_account_name"), after.get("bank_account_name"));
+            assertEquals(before.get("bank_account_reference"), after.get("bank_account_reference"));
+            assertEquals(false, after.get("pay_by_bacs"));
+        }
+
+        @Test
+        @JiraStory("PO-11891")
+        @JiraEpic("PO-11478")
+        void updateIndividual_paymentHoldOmitted_preservesExistingHold() throws Exception {
+            int version = currentVersion();
+            PatchMinorCreditorAccountRequest request = request(false);
+            request.setPaymentHold(null);
+
+            update(request, version).andExpect(status().isOk());
+
+            Map<String, Object> account = snapshot().account();
+            assertEquals(false, account.get("hold_payout"));
+            assertEquals("Creditor Updated", account.get("bank_account_name"));
+            assertEquals("112233", account.get("bank_sort_code"));
+            assertEquals("87654321", account.get("bank_account_number"));
+            assertEquals("MC-REF-01", account.get("bank_account_reference"));
+            assertEquals(false, account.get("pay_by_bacs"));
+        }
+
+        @Test
+        @JiraStory("PO-11891")
+        @JiraEpic("PO-11478")
+        void updateIndividual_paymentAndHoldOmitted_preservesBoth() throws Exception {
+            final Map<String, Object> before = snapshot().account();
+            PatchMinorCreditorAccountRequest request = request(false);
+            request.setPayment(null);
+            request.setPaymentHold(null);
+            request.setPayByBacs(null);
+            int version = currentVersion();
+
+            update(request, version).andExpect(status().isOk());
+
+            Map<String, Object> after = snapshot().account();
+            assertEquals(before.get("bank_sort_code"), after.get("bank_sort_code"));
+            assertEquals(before.get("bank_account_number"), after.get("bank_account_number"));
+            assertEquals(before.get("bank_account_name"), after.get("bank_account_name"));
+            assertEquals(before.get("bank_account_reference"), after.get("bank_account_reference"));
+            assertEquals(before.get("pay_by_bacs"), after.get("pay_by_bacs"));
+            assertEquals(before.get("hold_payout"), after.get("hold_payout"));
+        }
+
         @ParameterizedTest
         @ValueSource(booleans = {false, true})
         @JiraStory("PO-10765")
@@ -147,8 +230,9 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             update(request(true), version)
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ETAG, "\"" + (version + 1) + "\""))
-                .andExpect(jsonPath("$.party_details.organisation_flag").value(true))
-                .andExpect(jsonPath("$.payment.hold_payment").value(true));
+                .andExpect(content().json("""
+                    {"creditor_account_id":607}
+                    """, true));
 
             assertEquals(version + 2, currentVersion());
             verify(loggingService, never()).personalDataAccessLogAsync(any());
@@ -192,7 +276,7 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             Integer version = currentVersion();
             long accountId = 607L;
             switch (scenario) {
-                case "Validation" -> request.setPayment(null);
+                case "Validation" -> request = new PatchMinorCreditorAccountRequest();
                 case "Permission" -> userStateStub.setupWithNoPermissions();
                 case "Not found" -> accountId = 999999L;
                 case "Stale version" -> version++;
@@ -304,7 +388,9 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
                 .address(new AddressDetailsCommon().addressLine1("99 Updated Road").postcode("NW1 1AA"))
                 .payment(new CreditorAccountPaymentDetailsCommon()
                     .accountName("Creditor Updated").sortCode("112233").accountNumber("87654321")
-                    .accountReference("MC-REF-01").payByBacs(false).holdPayment(true));
+                    .accountReference("MC-REF-01"))
+                .payByBacs(new PayByBacsCommon().payByBacs(false))
+                .paymentHold(new PaymentHoldCommon().holdPayment(true));
         }
     }
 
@@ -594,6 +680,70 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
     }
 
     @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_bacsPaymentMissingBankDetails_returns422() throws Exception {
+        super.patchMinorCreditor_bacsPaymentMissingBankDetails_returns422();
+    }
+
+    @Test
+    @JiraStory("PO-11891")
+    @JiraEpic("PO-11478")
+    void patchMinorCreditor_clearingBankDetailsWhileBacsRemainsEnabled_returns422WithoutMutation()
+        throws Exception {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addPermissions(
+            MINOR_CREDITOR_BUSINESS_UNIT_ID,
+            FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR
+        );
+
+        CreditorAccountEntity accountBefore = creditorAccountRepository
+            .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+            .orElseThrow();
+        assertTrue(accountBefore.isPayByBacs());
+        String accountNameBefore = accountBefore.getBankAccountName();
+        String sortCodeBefore = accountBefore.getBankSortCode();
+        String accountNumberBefore = accountBefore.getBankAccountNumber();
+        String accountReferenceBefore = accountBefore.getBankAccountReference();
+        Long versionBefore = accountBefore.getVersionNumber();
+        assertAll(
+            () -> assertTrue(accountNameBefore != null && !accountNameBefore.isBlank()),
+            () -> assertTrue(sortCodeBefore != null && !sortCodeBefore.isBlank()),
+            () -> assertTrue(accountNumberBefore != null && !accountNumberBefore.isBlank()),
+            () -> assertTrue(accountReferenceBefore != null && !accountReferenceBefore.isBlank())
+        );
+
+        ResultActions result = mockMvc.perform(
+            patch(URL_BASE + "/" + INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken())
+                .header(HttpHeaders.IF_MATCH, "\"" + versionBefore + "\"")
+                .header("Business-Unit-Id", String.valueOf(MINOR_CREDITOR_BUSINESS_UNIT_ID))
+                .content("""
+                    {"payment":{}}
+                    """));
+
+        result
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE))
+            .andExpect(jsonPath("$.detail").value(
+                "When pay_by_bacs.pay_by_bacs is true, payment account details must be provided and non-blank"));
+
+        CreditorAccountEntity accountAfter = creditorAccountRepository
+            .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
+            .orElseThrow();
+        assertAll(
+            () -> assertEquals(accountNameBefore, accountAfter.getBankAccountName()),
+            () -> assertEquals(sortCodeBefore, accountAfter.getBankSortCode()),
+            () -> assertEquals(accountNumberBefore, accountAfter.getBankAccountNumber()),
+            () -> assertEquals(accountReferenceBefore, accountAfter.getBankAccountReference()),
+            () -> assertTrue(accountAfter.isPayByBacs()),
+            () -> assertEquals(versionBefore, accountAfter.getVersionNumber())
+        );
+    }
+
+    @Test
     @JiraStory("PO-11669")
     @JiraEpic("PO-11478")
     void patchMinorCreditor_holdOnlyWithPaymentHoldPermission_returns200() throws Exception {
@@ -607,11 +757,11 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
             .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
             .orElseThrow();
 
-        PartyEntity partyBefore = partyRepository
-            .findById(accountBefore.getMinorCreditorPartyId())
-            .orElseThrow();
-
         assertFalse(accountBefore.isHoldPayout());
+        accountBefore.setBankAccountName(null);
+        accountBefore = creditorAccountRepository.saveAndFlush(accountBefore);
+        assertTrue(accountBefore.isPayByBacs());
+        assertNull(accountBefore.getBankAccountName());
 
         String accountNameBefore = accountBefore.getBankAccountName();
         String sortCodeBefore = accountBefore.getBankSortCode();
@@ -620,36 +770,7 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
 
         PatchMinorCreditorAccountRequest request =
             new PatchMinorCreditorAccountRequest()
-                .partyDetails(
-                    new PartyDetailsCommon()
-                        .partyId(String.valueOf(partyBefore.getPartyId()))
-                        .organisationFlag(false)
-                        .individualDetails(
-                            new IndividualDetailsCommon()
-                                .title(partyBefore.getTitle())
-                                .forenames(partyBefore.getForenames())
-                                .surname(partyBefore.getSurname())
-                                .age(
-                                    partyBefore.getAge() == null
-                                        ? null
-                                        : partyBefore.getAge().toString()
-                                )
-                        )
-                )
-                .address(
-                    new AddressDetailsCommon()
-                        .addressLine1(partyBefore.getAddressLine1())
-                        .addressLine2(partyBefore.getAddressLine2())
-                        .addressLine3(partyBefore.getAddressLine3())
-                        .addressLine4(partyBefore.getAddressLine4())
-                        .addressLine5(partyBefore.getAddressLine5())
-                        .postcode(partyBefore.getPostcode())
-                )
-                .payment(
-                    new CreditorAccountPaymentDetailsCommon()
-                        .payByBacs(accountBefore.isPayByBacs())
-                        .holdPayment(true)
-                );
+                .paymentHold(new PaymentHoldCommon().holdPayment(true));
 
         ResultActions resultActions = mockMvc.perform(
             patch(URL_BASE + "/" + INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
@@ -669,10 +790,11 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
 
         resultActions
             .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ETAG, "\"" + (accountBefore.getVersionNumber() + 1) + "\""))
             .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.creditor_account_id")
-                .value(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID))
-            .andExpect(jsonPath("$.payment.hold_payment").value(true));
+            .andExpect(content().json("""
+                {"creditor_account_id":607}
+                """, true));
 
         CreditorAccountEntity accountAfter = creditorAccountRepository
             .findById(INDIVIDUAL_MINOR_CREDITOR_ACCOUNT_ID)
@@ -735,8 +857,8 @@ public class OpalMinorCreditorIntegrationTest extends MinorCreditorControllerInt
     @JiraStory("PO-1915")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-6206")
-    void patchMinorCreditor_missingPayload_returns400() throws Exception {
-        super.patchMinorCreditor_missingPayload_returns400();
+    void patchMinorCreditor_emptyRequest_returns400() throws Exception {
+        super.patchMinorCreditor_emptyRequest_returns400();
     }
 
     @Test

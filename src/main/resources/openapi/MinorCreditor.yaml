@@ -35,7 +35,7 @@ paths:
             ETag:
               description: Version of the minor creditor account. DB Mapping - creditor_accounts.version
               schema:
-                $ref: "./types.yaml#/components/schemas/BigInt"
+                type: string
           content:
             application/json:
               schema:
@@ -80,11 +80,10 @@ paths:
       tags:
         - Minor Creditor
       summary: Update Minor Creditor Account
-      description: The Update Minor Creditor Account will be used to update individual attributes of a Minor Creditor Account.
+      description: Updates individual attributes of a Minor Creditor Account. For the business unit supplied in Business-Unit-Id, party_details, address, payment, and pay_by_bacs require the Account Maintenance - Minor Creditor permission. payment_hold requires the Add and Remove Payment Hold permission. A request that includes sections from both groups requires both permissions.
       operationId: patchMinorCreditorAccount
       security:
-        - permissions:
-            - Account Maintenance - Minor Creditor (in the business unit supplied in Business-Unit-Id)
+        - bearerAuth: []
       parameters:
         - in: path
           name: id
@@ -106,15 +105,12 @@ paths:
             type: string
           required: true
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               additionalProperties: false
               type: object
-              required:
-                - party_details
-                - address
-                - payment
               properties:
                 party_details:
                   $ref: './common.yaml#/components/schemas/partyDetails'
@@ -122,6 +118,11 @@ paths:
                   $ref: './common.yaml#/components/schemas/addressDetails'
                 payment:
                   $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
+                pay_by_bacs:
+                  $ref: './common.yaml#/components/schemas/payByBacs'
+                  description: When pay_by_bacs is provided and true, full payment account details must be provided and non-blank in the same request
+                payment_hold:
+                  $ref: './common.yaml#/components/schemas/paymentHold'
       responses:
         '200':
           description: OK
@@ -133,9 +134,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/minorCreditorAccountResponse"
+                $ref: "#/components/schemas/minorCreditorAccountUpdateResponse"
         400:
           description: Bad request
+          content:
+            application/json+problem:
+              schema:
+                $ref: './common.yaml#/components/schemas/ProblemDetail'
+        422:
+          description: Unprocessable content
           content:
             application/json+problem:
               schema:
@@ -575,11 +582,24 @@ components:
           allOf:
             - $ref: './common.yaml#/components/schemas/creditorAccountPaymentDetails'
             - properties:
+                pay_by_bacs:
+                  type: boolean
+                  description: DB Mapping - creditor_accounts.pay_by_bacs
                 hold_payment:
                   type: boolean
                   description: DB Mapping - creditor_accounts.hold_payout
               required:
+                - pay_by_bacs
                 - hold_payment
+    minorCreditorAccountUpdateResponse:
+      title: Minor Creditor Account Update Response
+      additionalProperties: false
+      type: object
+      required:
+        - creditor_account_id
+      properties:
+        creditor_account_id:
+          $ref: "./types.yaml#/components/schemas/BigInt"
     MinorCreditorSearchRequest:
       title: Post Minor Creditor Accounts Search Request
       type: object

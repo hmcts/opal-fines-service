@@ -615,9 +615,6 @@ components:
     creditorAccountPaymentDetails:
       type: object
       additionalProperties: false
-      required:
-        - pay_by_bacs
-        - hold_payment
       properties:
         account_name:
           type: string
@@ -639,9 +636,21 @@ components:
           description: DB Mapping - creditor_accounts.bank_account_reference
           minLength: 1
           maxLength: 18
+    payByBacs:
+      type: object
+      additionalProperties: false
+      required:
+        - pay_by_bacs
+      properties:
         pay_by_bacs:
           type: boolean
           description: DB Mapping - creditor_accounts.pay_by_bacs
+    paymentHold:
+      type: object
+      additionalProperties: false
+      required:
+        - hold_payment
+      properties:
         hold_payment:
           type: boolean
           description: DB Mapping - creditor_accounts.hold_payout

@@ -19,6 +19,7 @@ import uk.gov.hmcts.opal.generated.model.GetMinorCreditorHistory200Response;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountAtAGlanceResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountHeaderSummaryResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountResponseMinorCreditor;
+import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountUpdateResponseMinorCreditor;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorAccountsSearchResponse;
 import uk.gov.hmcts.opal.generated.model.MinorCreditorSearchRequest;
 import uk.gov.hmcts.opal.generated.model.PatchMinorCreditorAccountRequest;
@@ -69,7 +70,7 @@ public class MinorCreditorApiController implements MinorCreditorApi {
 
     @Override
     @FeatureToggle(feature = RELEASE_1B, defaultValueProperty = RELEASE_1B_ENABLED_PROPERTY)
-    public ResponseEntity<MinorCreditorAccountResponseMinorCreditor> patchMinorCreditorAccount(
+    public ResponseEntity<MinorCreditorAccountUpdateResponseMinorCreditor> patchMinorCreditorAccount(
         Long id,
         String ifMatch,
         String businessUnitId,
@@ -82,7 +83,12 @@ public class MinorCreditorApiController implements MinorCreditorApi {
                 extractOptionalBigInteger(ifMatch).orElse(null),
                 businessUnitId);
 
-        return buildResponse(result);
+        MinorCreditorAccountUpdateResponseMinorCreditor response =
+            MinorCreditorAccountUpdateResponseMinorCreditor.builder()
+                .creditorAccountId(result.getCreditorAccountId())
+                .build();
+
+        return buildResponse(result, response);
     }
 
     @Override

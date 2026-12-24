@@ -174,8 +174,8 @@ public class LegacyMinorCreditorIntegrationTest extends MinorCreditorControllerI
     @JiraStory("PO-1915")
     @JiraEpic("PO-812")
     @JiraTestKey("PO-7601")
-    void patchMinorCreditor_missingPayload_returns400() throws Exception {
-        super.patchMinorCreditor_missingPayload_returns400();
+    void patchMinorCreditor_emptyRequest_returns400() throws Exception {
+        super.patchMinorCreditor_emptyRequest_returns400();
     }
 
     @Override
