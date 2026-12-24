@@ -63,6 +63,32 @@ class DraftAccountControllerGetIntegrationTest extends CommonDraftAccountControl
             .andExpect(jsonPath("$.status").value(503));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void getDraftAccountWithholdsPersonalDataOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        // The disabled case uses the application's unset default.
+        if (enabled) {
+            setPdplReleaseEnabled(true);
+        }
+        userStateStub.addPermissions((short) 65, FinesPermission.values());
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        ResultActions result = mockMvc.perform(get(URL_BASE + "/104")
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header("authorization", userStateStub.getBearerToken()));
+
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.account").doesNotExist());
+        } else {
+            result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.account").exists());
+        }
+    }
+
     @Test
     @DisplayName("Get Draft Account by ID [@PO-973, @PO-559]")
     @JiraStory("PO-973")

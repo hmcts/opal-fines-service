@@ -159,15 +159,13 @@ class DefendantAccountPartyPdplLoggingServiceTest {
             when(userState.getUserId()).thenReturn(123L);
             when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
-            boolean queued;
             try (MockedStatic<LogUtil> logUtil = mockStatic(LogUtil.class)) {
                 logUtil.when(LogUtil::getIpAddress).thenReturn("192.0.2.1");
-                queued = service.logAddedParentGuardian("98765", userState);
+                service.logAddedParentGuardianOrThrow("98765", userState);
             }
 
             PersonalDataProcessingLogDetails details = captureLogDetails(loggingService);
             assertAll(
-                () -> assertThat(queued).isTrue(),
                 () -> assertThat(details.getBusinessIdentifier()).isEqualTo("Add Parent/Guardian"),
                 () -> assertThat(details.getCategory()).isEqualTo(PersonalDataProcessingCategory.COLLECTION),
                 () -> assertCommonDetails(details)
@@ -175,7 +173,7 @@ class DefendantAccountPartyPdplLoggingServiceTest {
         }
 
         @Test
-        void whenQueueRejects_returnsFalse_sadPath() {
+        void whenQueueRejects_throwsPdplLoggingException() {
             LoggingService loggingService = mock(LoggingService.class);
             UserState userState = mock(UserState.class);
             DefendantAccountPartyPdplLoggingService service =
@@ -183,13 +181,12 @@ class DefendantAccountPartyPdplLoggingServiceTest {
             when(userState.getUserId()).thenReturn(123L);
             when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
 
-            boolean queued;
             try (MockedStatic<LogUtil> logUtil = mockStatic(LogUtil.class)) {
                 logUtil.when(LogUtil::getIpAddress).thenReturn("192.0.2.1");
-                queued = service.logAddedParentGuardian("98765", userState);
+                assertThrows(PdplLoggingException.class,
+                    () -> service.logAddedParentGuardianOrThrow("98765", userState));
             }
 
-            assertThat(queued).isFalse();
             verify(loggingService).personalDataAccessLogAsync(any());
         }
     }

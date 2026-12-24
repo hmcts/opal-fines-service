@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -36,6 +37,8 @@ import uk.gov.hmcts.opal.SchemaPaths;
 import uk.gov.hmcts.opal.common.user.authorisation.model.Domain;
 import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.dto.ToJsonString;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountEntity;
+import uk.gov.hmcts.opal.entity.draft.DraftAccountStatus;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingCategory;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
@@ -382,6 +385,45 @@ class DraftAccountControllerPatchIntegrationTest extends CommonDraftAccountContr
                 .content(requestBody))
             .andExpect(status().isForbidden());
 
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void updateDraftAccountRollsBackOnlyWhenPdplFlagIsEnabled(boolean enabled) throws Exception {
+        setPdplReleaseEnabled(enabled);
+        // Arrange
+        DraftAccountEntity before = copyDraftAccount(getDraftAccount(8L), DraftAccountStatus.SUBMITTED);
+        long draftAccountId = before.getDraftAccountId();
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        // Act
+        ResultActions result = mockMvc.perform(patch(URL_BASE + "/" + draftAccountId)
+            .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+            .header("authorization", userStateStub.getBearerToken())
+            .header("If-Match", before.getVersion().toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(validUpdateRequestBody("65", "Publishing Pending", "X")));
+
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(jsonPath("$.account").doesNotExist());
+        } else {
+            result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.draft_account_id").value(draftAccountId));
+        }
+
+        DraftAccountEntity after = getDraftAccount(draftAccountId);
+        if (enabled) {
+            assertEquals(before.getAccountStatus(), after.getAccountStatus());
+            assertEquals(before.getTimelineData(), after.getTimelineData());
+            assertEquals(before.getVersion(), after.getVersion());
+            assertEquals(before.getAccountId(), after.getAccountId());
+        } else {
+            assertEquals(DraftAccountStatus.PUBLISHED, after.getAccountStatus());
+        }
     }
 
     @Test

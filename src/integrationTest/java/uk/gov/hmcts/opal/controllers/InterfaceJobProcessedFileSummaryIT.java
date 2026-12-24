@@ -3,8 +3,10 @@ package uk.gov.hmcts.opal.controllers;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -18,6 +20,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.opal.controllers.shared.util.OpenApiContractAssertions.assertGet200JsonResponseMatchesBundledSpec;
 
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.ResultActions;
+import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -47,6 +53,7 @@ import uk.gov.hmcts.opal.entity.InterfaceJobProcessedFileSummaryEntity;
 import uk.gov.hmcts.opal.entity.InterfaceJobStatus;
 import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.TillStatusEnum;
+import uk.gov.hmcts.opal.exception.PdplLoggingException;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.gov.hmcts.opal.logging.integration.dto.PersonalDataProcessingLogDetails;
 import uk.gov.hmcts.opal.repository.InterfaceFileRepository;
@@ -54,6 +61,7 @@ import uk.gov.hmcts.opal.repository.InterfaceJobRepository;
 import uk.gov.hmcts.opal.repository.InterfaceJobsProcessedFileSummaryRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
 import uk.gov.hmcts.opal.service.UserStateService;
+import uk.gov.hmcts.opal.util.FeatureFlags;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
@@ -83,6 +91,9 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
 
     @MockitoBean
     private UserStateService userStateService;
+
+    @MockitoSpyBean
+    private FeatureToggleApi featureToggleApi;
 
     @MockitoBean
     private LoggingService loggingService;
@@ -184,6 +195,32 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
         assertEquals(before.getCreatedDate(), after.getCreatedDate());
         assertEquals(InterfaceJobStatus.COMPLETED,
             interfaceJobRepository.findById(INTERFACE_JOB_ID).orElseThrow().getStatus());
+        verify(loggingService).personalDataAccessLogAsync(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void ignoredSummaryLoggingRejectionFollowsPdplFlag(boolean enabled) throws Exception {
+        stubPermittedOpalUser();
+        doReturn(enabled).when(featureToggleApi).isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false);
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(false);
+
+        ResultActions result = mockMvc.perform(get(IGNORED_URL).accept(MediaType.APPLICATION_JSON));
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.file_name").doesNotExist())
+                .andExpect(mvcResult -> assertInstanceOf(PdplLoggingException.class,
+                    mvcResult.getResolvedException()));
+        } else {
+            result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.file_name").value("ignored-summary.dat"));
+        }
+
         verify(loggingService).personalDataAccessLogAsync(any());
     }
 
@@ -374,20 +411,31 @@ class InterfaceJobProcessedFileSummaryIT extends AbstractIntegrationTest {
         verify(loggingService, times(2)).personalDataAccessLogAsync(any());
     }
 
-    @Test
-    @DisplayName("PO-2576 PDPO INT.05 - logging failure does not change the successful response")
-    @JiraStory("PO-2576")
-    @JiraEpic("PO-2468")
-    void loggingFailureDoesNotChangeSuccessfulResponse() throws Exception {
-
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @JiraStory("PO-11857")
+    @JiraEpic("PO-2355")
+    void completedSummaryLoggingExceptionFollowsPdplFlag(boolean enabled) throws Exception {
         stubPermittedOpalUser();
-        when(loggingService.personalDataAccessLogAsync(any())).thenThrow(new RuntimeException("logging unavailable"));
+        doReturn(enabled).when(featureToggleApi).isFeatureEnabledWithPropertyValueDefault(
+            FeatureFlags.RELEASE_1A_1_3, FeatureFlags.RELEASE_1A_1_3_ENABLED_PROPERTY, false);
+        when(loggingService.personalDataAccessLogAsync(any()))
+            .thenThrow(new IllegalStateException("Logging unavailable"));
 
-        mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.file_name").value("processed-summary.dat"));
+        ResultActions result = mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON));
+        if (enabled) {
+            result.andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/pdpl-logging-unavailable"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.file_name").doesNotExist())
+                .andExpect(mvcResult -> assertInstanceOf(PdplLoggingException.class,
+                    mvcResult.getResolvedException()));
+        } else {
+            result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.file_name").value("processed-summary.dat"));
+        }
 
-        verify(loggingService, times(1)).personalDataAccessLogAsync(any());
+        verify(loggingService).personalDataAccessLogAsync(any());
     }
 
     @Test

@@ -2,6 +2,7 @@ package uk.gov.hmcts.opal.service.opal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
@@ -60,6 +61,21 @@ class DraftAccountPdplLoggingServiceTest {
         verify(loggingService).personalDataAccessLogAsync(any());
     }
 
+    @Test
+    void singleAccountLoggingPreservesOriginalExceptionWhenEnforcementIsDisabled() {
+        IllegalStateException queueFailure = new IllegalStateException("Queue unavailable");
+        when(loggingService.personalDataAccessLogAsync(any())).thenThrow(queueFailure);
+        DraftAccountPdplLoggingService service = serviceWithNow(OffsetDateTime.parse("2026-11-17T12:00:00Z"));
+        DraftAccountEntity entity = makeEntity(1L, "user", "{\"defendant_type\":\"adultOrYouthOnly\"}");
+        UserState userState = UserState.builder().userId(TEST_USER_ID).build();
+
+        assertSame(queueFailure, assertThrows(IllegalStateException.class,
+            () -> service.pdplForDraftAccount(entity, Action.GET, userState, false)));
+        assertSame(queueFailure, assertThrows(PdplLoggingException.class,
+            () -> service.pdplForDraftAccount(entity, Action.GET, userState, true)).getCause());
+        verify(loggingService, times(2)).personalDataAccessLogAsync(any());
+    }
+
     private DraftAccountEntity makeEntity(Long draftId, String submittedBy, String accountJson) {
         return DraftAccountEntity.builder()
             .draftAccountId(draftId)
@@ -85,7 +101,7 @@ class DraftAccountPdplLoggingServiceTest {
 
         try (MockedStatic<LogUtil> logUtilMock = Mockito.mockStatic(LogUtil.class)) {
             logUtilMock.when(LogUtil::getIpAddress).thenReturn(expectedIp);
-            svc.pdplForDraftAccount(entity, action, userState);
+            svc.pdplForDraftAccount(entity, action, userState, true);
         }
 
         ArgumentCaptor<PersonalDataProcessingLogDetails> captor =
