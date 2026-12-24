@@ -28,6 +28,18 @@
     <cve>CVE-2026-109461</cve>
   </suppress>
 
+  <suppress until="2027-01-25Z">
+    <notes><![CDATA[
+    Reviewed the 2026-12-24 Jenkins scan for PR-2622 against
+    https://github.com/advisories/GHSA-97jf-46m3-8953.
+    The Service Bus starter brings in azure-core-management. Jenkins matched this JAR
+    to the generic Azure SDK identifier. The advisory affects azure-security-keyvault-keys
+    before 4.10.6. The affected package is absent from the Fines runtime classpath.
+    ]]></notes>
+    <packageUrl>pkg:maven/com.azure/azure-core-management@1.20.0</packageUrl>
+    <cve>CVE-2026-33117</cve>
+  </suppress>
+
   <!--End of false positives section -->
 
   <!--Please add Temporary suppression here-->
