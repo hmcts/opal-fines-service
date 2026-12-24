@@ -11,11 +11,13 @@ import uk.gov.hmcts.opal.dto.PdplIdentifierType;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
 import uk.gov.hmcts.opal.entity.DestinationType;
 import uk.gov.hmcts.opal.entity.PaymentInEntity;
+import uk.gov.hmcts.opal.entity.SuspenseItemEntity;
 import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.MiscellaneousAccountRepository;
+import uk.gov.hmcts.opal.repository.SuspenseItemRepository;
 
 @Component
 @RequiredArgsConstructor
@@ -23,12 +25,16 @@ public class CashTillReportDataMapper {
 
     private final DefendantAccountRepository defendantAccountRepository;
     private final MiscellaneousAccountRepository miscellaneousAccountRepository;
+    private final SuspenseItemRepository suspenseItemRepository;
 
     public CashTillReportData map(boolean allocatedReport, TillEntity till, List<PaymentInEntity> payments) {
         Map<Long, String> defendantAccountNumbers = loadDefendantAccountNumbers(payments);
         Map<Long, String> miscellaneousAccountNumbers = loadMiscellaneousAccountNumbers(payments);
+        Map<Long, Long> courtFeeSuspenseItemNumbers =
+            allocatedReport ? loadCourtFeeSuspenseItemNumbers(payments) : Map.of();
         List<CashTillReportRow> rows = payments.stream()
-            .map(payment -> toReportRow(till, payment, defendantAccountNumbers, miscellaneousAccountNumbers))
+            .map(payment -> toReportRow(payment, defendantAccountNumbers, miscellaneousAccountNumbers,
+                allocatedReport, courtFeeSuspenseItemNumbers))
             .toList();
 
         return CashTillReportData.builder()
@@ -43,14 +49,19 @@ public class CashTillReportDataMapper {
             .build();
     }
 
-    private static CashTillReportRow toReportRow(TillEntity till,
-                                                 PaymentInEntity payment,
+    private static CashTillReportRow toReportRow(PaymentInEntity payment,
                                                  Map<Long, String> defendantAccountNumbers,
-                                                 Map<Long, String> miscellaneousAccountNumbers) {
+                                                 Map<Long, String> miscellaneousAccountNumbers,
+                                                 boolean allocatedReport,
+                                                 Map<Long, Long> courtFeeSuspenseItemNumbers) {
+        boolean allocatedCourtFee = allocatedReport && isAllocatedCourtFeeWithSuspenseLink(payment);
         return CashTillReportRow.builder()
             .paymentDateTime(payment.getPaymentDate())
-            .destinationType(CashTillDestinationType.fromPaymentDestinationType(payment.getDestinationType()))
-            .details(resolveDetails(payment, defendantAccountNumbers, miscellaneousAccountNumbers))
+            .destinationType(allocatedCourtFee ? CashTillDestinationType.SA
+                : CashTillDestinationType.fromPaymentDestinationType(payment.getDestinationType()))
+            .details(allocatedCourtFee
+                ? resolveCourtFeeDetails(payment, courtFeeSuspenseItemNumbers)
+                : resolveDetails(payment, defendantAccountNumbers, miscellaneousAccountNumbers))
             .autoPayment(payment.isAutoPayment())
             .paymentMethod(payment.getPaymentMethod() == null
                 ? null
@@ -80,6 +91,11 @@ public class CashTillReportDataMapper {
         }
 
         long associatedRecordId = parseAssociatedRecordId(payment);
+        if (payment.getDestinationType() == DestinationType.S
+            && payment.getAssociatedRecordType() == AssociatedRecordType.SUSPENSE_ITEMS) {
+            return suspenseDetails(payment);
+        }
+
         return switch (associatedRecordType(payment)) {
             case DEFENDANT_ACCOUNTS -> requireAccountNumber(
                 defendantAccountNumbers.get(associatedRecordId),
@@ -126,6 +142,15 @@ public class CashTillReportDataMapper {
         return accountNumber;
     }
 
+    private static String resolveCourtFeeDetails(PaymentInEntity payment, Map<Long, Long> suspenseItemNumbers) {
+        Long suspenseItemNumber = suspenseItemNumbers.get(parseAssociatedRecordId(payment));
+        if (suspenseItemNumber == null) {
+            throw new EntityNotFoundException("Cash Till payment " + payment.getPaymentInId()
+                + " references a missing suspense item");
+        }
+        return suspenseItemNumber.toString();
+    }
+
     private Map<Long, String> loadDefendantAccountNumbers(List<PaymentInEntity> payments) {
         List<Long> defendantAccountIds = payments.stream()
             .filter(payment -> payment.getAssociatedRecordType() == AssociatedRecordType.DEFENDANT_ACCOUNTS)
@@ -156,6 +181,27 @@ public class CashTillReportDataMapper {
             .collect(LinkedHashMap::new,
                 (map, account) -> map.put(account.getMiscellaneousAccountId(), account.getAccountNumber()),
                 LinkedHashMap::putAll);
+    }
+
+    private Map<Long, Long> loadCourtFeeSuspenseItemNumbers(List<PaymentInEntity> payments) {
+        List<Long> suspenseItemIds = payments.stream()
+            .filter(CashTillReportDataMapper::isAllocatedCourtFeeWithSuspenseLink)
+            .map(CashTillReportDataMapper::parseAssociatedRecordId)
+            .distinct()
+            .toList();
+        if (suspenseItemIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Long> suspenseItemNumbers = new LinkedHashMap<>();
+        for (SuspenseItemEntity item : suspenseItemRepository.findAllById(suspenseItemIds)) {
+            suspenseItemNumbers.put(item.getSuspenseItemId(), item.getSuspenseItemNumber());
+        }
+        return suspenseItemNumbers;
+    }
+
+    private static boolean isAllocatedCourtFeeWithSuspenseLink(PaymentInEntity payment) {
+        return payment.getDestinationType() == DestinationType.C && payment.isAllocated()
+            && payment.getAssociatedRecordType() == AssociatedRecordType.SUSPENSE_ITEMS;
     }
 
     private static List<ParticipantIdentifier> pdpoParticipants(List<PaymentInEntity> payments) {

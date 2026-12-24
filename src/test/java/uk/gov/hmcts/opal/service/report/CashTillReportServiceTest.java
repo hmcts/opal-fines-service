@@ -38,6 +38,7 @@ import uk.gov.hmcts.opal.entity.PaymentInEntity;
 import uk.gov.hmcts.opal.entity.PaymentMethod;
 import uk.gov.hmcts.opal.entity.ReportEntity;
 import uk.gov.hmcts.opal.entity.ReportInstanceEntity;
+import uk.gov.hmcts.opal.entity.SuspenseItemEntity;
 import uk.gov.hmcts.opal.entity.TillEntity;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
@@ -45,6 +46,7 @@ import uk.gov.hmcts.opal.logging.integration.dto.ParticipantIdentifier;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.MiscellaneousAccountRepository;
 import uk.gov.hmcts.opal.repository.PaymentInRepository;
+import uk.gov.hmcts.opal.repository.SuspenseItemRepository;
 import uk.gov.hmcts.opal.repository.TillRepository;
 
 class CashTillReportServiceTest {
@@ -60,9 +62,11 @@ class CashTillReportServiceTest {
     private final DefendantAccountRepository defendantAccountRepository = mock(DefendantAccountRepository.class);
     private final MiscellaneousAccountRepository miscellaneousAccountRepository =
         mock(MiscellaneousAccountRepository.class);
+    private final SuspenseItemRepository suspenseItemRepository = mock(SuspenseItemRepository.class);
     private final CashTillReportDataMapper reportDataMapper = new CashTillReportDataMapper(
         defendantAccountRepository,
-        miscellaneousAccountRepository);
+        miscellaneousAccountRepository,
+        suspenseItemRepository);
     private final PDFGenerationService pdfGenerationService = mock(PDFGenerationService.class);
     private final CashTillReportService service = new CashTillReportService(OBJECT_MAPPER,
         tillRepository,
@@ -169,6 +173,35 @@ class CashTillReportServiceTest {
     }
 
     @Test
+    void generateReportData_mapsAllocatedSuspensePayment() {
+        TillEntity till = till();
+        PaymentInEntity payment = PaymentInEntity.builder()
+            .paymentInId(1003L)
+            .paymentAmount(money("12.30"))
+            .paymentMethod(PaymentMethod.NC)
+            .destinationType(DestinationType.S)
+            .associatedRecordType(AssociatedRecordType.SUSPENSE_ITEMS)
+            .associatedRecordId("33")
+            .allocated(true)
+            .build();
+        ReportInstanceEntity reportInstance = reportInstance("""
+            {"till_id":321,"allocated_report":true}
+            """);
+
+        when(tillRepository.findById(321L)).thenReturn(Optional.of(till));
+        when(paymentInRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(payment));
+
+        CashTillReportData reportData = service.generateReportData(reportInstance);
+
+        assertThat(reportData.getRows()).singleElement().satisfies(row -> {
+            assertThat(row.getDestinationType()).isEqualTo(CashTillDestinationType.SA);
+            assertThat(row.getDetails()).isEqualTo("Suspense");
+            assertThat(row.getAllocated()).isTrue();
+        });
+        assertThat(reportData.getReportMetaData().getPdpoPartyIds()).isEmpty();
+    }
+
+    @Test
     void generateReportData_whenParametersCannotBeParsed_throwsException() {
         ReportInstanceEntity reportInstance = reportInstance("{");
 
@@ -257,22 +290,42 @@ class CashTillReportServiceTest {
     }
 
     @Test
-    void generateReportData_whenDestinationTypeIsUnsupported_throwsException() {
+    void generateReportData_whenPreAllocationReportContainsCourtFee_throwsException() {
         TillEntity till = till();
-        PaymentInEntity payment = defendantPayment();
-        payment.setDestinationType(DestinationType.C);
+        PaymentInEntity payment = allocatedCourtFeePayment();
         ReportInstanceEntity reportInstance = reportInstance("""
             {"till_id":321}
             """);
 
         when(tillRepository.findById(321L)).thenReturn(Optional.of(till));
         when(paymentInRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(payment));
-        when(defendantAccountRepository.findAllByDefendantAccountIdIn(List.of(11L)))
-            .thenReturn(List.of(defendantAccount()));
-
         assertThatThrownBy(() -> service.generateReportData(reportInstance))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("Unsupported Cash Till destination type: C");
+    }
+
+    @Test
+    void generateReportData_mapsAllocatedCourtFeeToSuspenseReference() {
+        ReportInstanceEntity reportInstance = reportInstance("""
+            {"till_id":321,"allocated_report":true}
+            """);
+        when(tillRepository.findById(321L)).thenReturn(Optional.of(till()));
+        when(paymentInRepository.findAll(anySpecification(), any(Sort.class)))
+            .thenReturn(List.of(allocatedCourtFeePayment()));
+        when(suspenseItemRepository.findAllById(List.of(33L))).thenReturn(List.of(SuspenseItemEntity.builder()
+            .suspenseItemId(33L)
+            .suspenseItemNumber(4401L)
+            .build()));
+
+        CashTillReportData data = service.generateReportData(reportInstance);
+
+        assertThat(data.getRows()).singleElement().satisfies(row -> {
+            assertThat(row.getDestinationType()).isEqualTo(CashTillDestinationType.SA);
+            assertThat(row.getDetails()).isEqualTo("4401");
+            assertThat(row.getAmount()).isEqualByComparingTo("12.30");
+            assertThat(row.getAllocated()).isTrue();
+        });
+        assertThat(data.getReportMetaData().getPdpoPartyIds()).isEmpty();
     }
 
     @Test
@@ -530,6 +583,18 @@ class CashTillReportServiceTest {
             .receipt(false)
             .autoPayment(true)
             .allocated(false)
+            .build();
+    }
+
+    private static PaymentInEntity allocatedCourtFeePayment() {
+        return PaymentInEntity.builder()
+            .paymentInId(1004L)
+            .paymentAmount(money("12.30"))
+            .paymentMethod(PaymentMethod.NC)
+            .destinationType(DestinationType.C)
+            .associatedRecordType(AssociatedRecordType.SUSPENSE_ITEMS)
+            .associatedRecordId("33")
+            .allocated(true)
             .build();
     }
 
