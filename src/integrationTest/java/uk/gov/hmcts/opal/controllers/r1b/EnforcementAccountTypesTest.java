@@ -44,7 +44,7 @@ public class EnforcementAccountTypesTest extends AbstractIntegrationTest {
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9391")
         void returnsAllEnforcementAccountTypes_200() throws Exception {
-            setupAuthorisedUser();
+            setupUserWithAdminPermissions();
             ResultActions result = mockMvc.perform(
                 get(URL)
                     .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -92,6 +92,22 @@ public class EnforcementAccountTypesTest extends AbstractIntegrationTest {
             result.andExpect(status().isForbidden());
         }
 
+        @Test
+        @DisplayName("PO-10675 – Forbidden without Auto Enforcement permission in admin business unit")
+        @JiraStory("PO-2434")
+        @JiraEpic("PO-2433")
+        @JiraTestKey("PO-9390")
+        void forbiddenWithoutAdminPermissions() throws Exception {
+            userStateStub.setupWithNoPermissions();
+            ResultActions result = mockMvc.perform(
+                get(URL)
+                    .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                    .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+            );
+
+            result.andExpect(status().isForbidden());
+        }
+
 
         @Test
         @DisplayName("PO-2434 - INT.04 & INT.06 – Deterministic and idempotent GET")
@@ -99,7 +115,7 @@ public class EnforcementAccountTypesTest extends AbstractIntegrationTest {
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9392")
         void deterministicAndIdempotentGET() throws Exception {
-            setupAuthorisedUser();
+            setupUserWithAdminPermissions();
             String responseBody1 = callGetAndReturnContentAsString();
             String responseBody2 = callGetAndReturnContentAsString();
             String responseBody3 = callGetAndReturnContentAsString();
@@ -129,7 +145,7 @@ public class EnforcementAccountTypesTest extends AbstractIntegrationTest {
         @JiraEpic("PO-2433")
         @JiraTestKey("PO-9393")
         void getAllEnforcementAccountTypes_FeatureOff_404() throws Exception {
-            setupAuthorisedUser();
+            setupUserWithAdminPermissions();
             ResultActions result = mockMvc.perform(
                 get(URL)
                     .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -140,7 +156,12 @@ public class EnforcementAccountTypesTest extends AbstractIntegrationTest {
         }
     }
 
-    private void setupAuthorisedUser() {
+    private void setupUserWithAdminPermissions() {
+        userStateStub.setupWithNoPermissions();
+        userStateStub.addAdminPermissions(FinesPermission.AUTO_ENFORCEMENT);
+    }
+
+    private void setupUserWithNonAdminPermissions() {
         userStateStub.setupWithNoPermissions();
         userStateStub.addPermissions((short) 1, FinesPermission.AUTO_ENFORCEMENT);
     }
