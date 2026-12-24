@@ -12,7 +12,7 @@ import uk.gov.hmcts.opal.entity.ProsecutorOpalEntity;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
-import uk.gov.hmcts.opal.repository.OffenceRepository;
+import uk.gov.hmcts.opal.repository.OffenceOpalRepository;
 import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.gov.hmcts.opal.util.JsonPathUtil;
@@ -29,7 +29,7 @@ public class OpalDraftAccountReferenceValidationService extends AbstractDraftAcc
         Set.of(OpalLocalJusticeAreaType.LJA, OpalLocalJusticeAreaType.CRWCRT);
 
     private final CourtLiteRepository courtLiteRepository;
-    private final OffenceRepository offenceRepository;
+    private final OffenceOpalRepository offenceRepository;
     private final ResultOpalRepository resultRepository;
     private final CreditorAccountRepository creditorAccountRepository;
     private final OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
@@ -55,8 +55,14 @@ public class OpalDraftAccountReferenceValidationService extends AbstractDraftAcc
     }
 
     @Override
-    OffenceRepository offenceRepository() {
-        return offenceRepository;
+    String offenceIdentifierField() {
+        return "cjs_code";
+    }
+
+    @Override
+    Optional<String> validateOffenceReference(String identifier, Short businessUnitId, String offenceDisplayPath) {
+        return offenceRepository.existsById(identifier) ? Optional.empty()
+            : Optional.of(offenceDisplayPath + ".cjs_code: offence cjs code " + identifier + DOES_NOT_EXIST);
     }
 
     @Override

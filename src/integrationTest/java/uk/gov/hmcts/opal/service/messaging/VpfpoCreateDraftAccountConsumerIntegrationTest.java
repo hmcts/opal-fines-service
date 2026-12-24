@@ -205,6 +205,7 @@ public class VpfpoCreateDraftAccountConsumerIntegrationTest extends AbstractInte
                 "offences": [{
                   "date_of_sentence": "2026-11-01",
                   "offence_id": 10322001,
+                  "cjs_code": "VQ10322001",
                   "impositions": [{"result_id": "VPFPI", "amount_imposed": 120.50, "amount_paid": 0}]
                 }],
                 "fp_ticket_detail": {"notice_number": "VPFPO-IT-NEW", "place_of_offence": "Example Road"},

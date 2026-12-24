@@ -594,6 +594,7 @@ VALUES
               "date_of_sentence": "2023-01-01",
               "imposing_court_id": 650000000160,
               "offence_id": 30000,
+              "cjs_code": "AA60005",
               "impositions": [
                 {
                   "result_id": "FO",
@@ -659,6 +660,7 @@ VALUES
               "date_of_sentence": "2024-11-21",
               "imposing_court_id": 650000000160,
               "offence_id": 30001,
+              "cjs_code": "AA60006",
               "impositions": [
                 {
                   "result_id": "FCOST",
@@ -702,6 +704,7 @@ VALUES
               "date_of_sentence": "2024-11-21",
               "imposing_court_id": 650000000160,
               "offence_id": 30002,
+              "cjs_code": "AA60008",
               "impositions": [
                 {
                   "result_id": "FCMP",
@@ -937,6 +940,7 @@ VALUES
                     "date_of_sentence": "2023-01-01",
                     "imposing_court_id": 650000000160,
                     "offence_id": 30000,
+                    "cjs_code": "AA60005",
                     "impositions": [
                         {
                             "result_id": "FO",
@@ -1002,6 +1006,7 @@ VALUES
                     "date_of_sentence": "2024-11-21",
                     "imposing_court_id": 650000000160,
                     "offence_id": 30001,
+                    "cjs_code": "AA60006",
                     "impositions": [
                         {
                             "result_id": "FCOST",
@@ -1045,6 +1050,7 @@ VALUES
                     "date_of_sentence": "2024-11-21",
                     "imposing_court_id": 650000000160,
                     "offence_id": 30002,
+                    "cjs_code": "AA60008",
                     "impositions": [
                         {
                             "result_id": "FCMP",
@@ -1296,6 +1302,7 @@ INSERT INTO draft_accounts (
                    "date_of_sentence": "2023-01-01",
                    "imposing_court_id": 650000000160,
                    "offence_id": 30000,
+                   "cjs_code": "AA60005",
                    "impositions": [
                      {
                        "result_id": "FO",
@@ -1361,6 +1368,7 @@ INSERT INTO draft_accounts (
                    "date_of_sentence": "2024-11-21",
                    "imposing_court_id": 650000000160,
                    "offence_id": 30001,
+                   "cjs_code": "AA60006",
                    "impositions": [
                      {
                        "result_id": "FCOST",
@@ -1404,6 +1412,7 @@ INSERT INTO draft_accounts (
                    "date_of_sentence": "2024-11-21",
                    "imposing_court_id": 650000000160,
                    "offence_id": 30002,
+                   "cjs_code": "AA60008",
                    "impositions": [
                      {
                        "result_id": "FCMP",

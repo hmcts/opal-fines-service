@@ -794,13 +794,13 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
     @Tag("ExtendedTest")
     @Test
-    @DisplayName("PO-5746: Replace draft account - Should return 400 for an invalid offence ID")
+    @DisplayName("PO-5746: Replace draft account - Should return 400 for an invalid offence CJS code")
     @JiraStory("PO-5746")
     @JiraEpic("PO-2220")
     @JiraTestKey("PO-11275")
-    void shouldReturn400WhenOffenceIdIsInvalid() throws Exception {
+    void shouldReturn400WhenOffenceCjsCodeIsInvalid() throws Exception {
         String request = validReplaceRequestBody(0L)
-            .replace("\"offence_id\": 35014", "\"offence_id\": 999998");
+            .replace("\"cjs_code\": \"CW96023\"", "\"cjs_code\": \"INVALID-CJS\"");
 
         mockMvc.perform(put(URL_BASE + "/5")
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -813,7 +813,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .andExpect(expectBadRequestWithoutStatus(
                 """
                 Draft account reference validation failed with 1 error(s):
-                 - account.offences[0].offence_id: offence id 999998 does not exist
+                 - account.offences[0].cjs_code: offence cjs code INVALID-CJS does not exist
                 """.stripIndent().stripTrailing(),
                 "https://hmcts.gov.uk/problems/invalid-reference-validation"
             ));
@@ -1098,6 +1098,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",
@@ -1177,6 +1178,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",
@@ -1218,7 +1220,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         return validReplaceRequestBody(version)
             .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"", "\"originator_id\": \"999995\"")
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999")
-            .replace("\"offence_id\": 35014", "\"offence_id\": 999998")
+            .replace("\"cjs_code\": \"CW96023\"", "\"cjs_code\": \"INVALID-CJS\"")
             .replace("\"imposing_court_id\": 260000000048", "\"imposing_court_id\": 999997")
             .replace("\"result_id\": \"FO\"", "\"result_id\": \"NOT-A-RESULT\"")
             .replace("\"major_creditor_id\": null", "\"major_creditor_id\": 999996");
@@ -1233,7 +1235,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         return """
             Draft account reference validation failed with 5 error(s):
              - account.enforcement_court_id: court id 999999 does not exist
-             - account.offences[0].offence_id: offence id 999998 does not exist
+             - account.offences[0].cjs_code: offence cjs code INVALID-CJS does not exist
              - $.offences[0].imposing_court_id: court id 999997 does not exist
              - $.offences[0].impositions[0].result_id: result id NOT-A-RESULT does not exist
              - $.originator_id: local justice area id 999995 does not exist
@@ -1331,6 +1333,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",
@@ -1394,6 +1397,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",
@@ -1458,6 +1462,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",
@@ -1514,6 +1519,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
                     "date_of_sentence": "2023-11-15",
                     "imposing_court_id": 260000000048,
                     "offence_id": 35014,
+                    "cjs_code": "CW96023",
                     "impositions": [
                       {
                         "result_id": "FO",

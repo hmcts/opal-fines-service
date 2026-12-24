@@ -101,14 +101,14 @@ public class ImpositionEntity {
     @Column(name = "paid_amount", precision = 18, scale = 2, nullable = false)
     private BigDecimal paidAmount;
 
-    @Column(name = "offence_id")
-    private Long offenceId;
-
     @Column(name = "offence_title", length = 120)
     private String offenceTitle;
 
     @Column(name = "offence_code", length = 10)
     private String offenceCode;
+
+    @Column(name = "cjs_code", length = 10)
+    private String cjsCode;
 
     @Column(name = "original_imposition_id")
     private Long originalImpositionId;

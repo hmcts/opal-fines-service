@@ -136,7 +136,6 @@ class OpalDefendantAccountImpositionsIntegrationTest extends AbstractIntegration
             .andExpect(jsonPath("$.impositions[0].paid_amount").value(25.00))
             .andExpect(jsonPath("$.impositions[0].balance").value(225.00))
             .andExpect(jsonPath("$.impositions[0].date_imposed").value("2026-04-16"))
-            .andExpect(jsonPath("$.impositions[0].offence.offence_id").value(5510))
             .andExpect(jsonPath("$.impositions[0].offence.cjs_code").value("IG5510"))
             .andExpect(jsonPath("$.impositions[0].offence.offence_title").value("Imposition Graph Offence"))
             .andExpect(jsonPath("$.impositions[0].imposed_by.court_id").value(551001))

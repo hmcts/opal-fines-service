@@ -67,6 +67,7 @@
       "date_of_sentence": "2020-01-01",
       "imposing_court_id": 770000000001,
       "offence_id": 43312,
+      "cjs_code": "CW96023",
       "impositions": [
         {
           "result_id": "FO",

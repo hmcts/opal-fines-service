@@ -102,6 +102,33 @@ public class LegacyDraftAccountReferenceValidationServiceTest {
     }
 
     @Test
+    void validateReferences_checksLegacyOffenceIdForBusinessUnit() {
+        when(offenceRepository.existsByOffenceIdAvailableToBusinessUnit(32767L, BUSINESS_UNIT_ID))
+            .thenReturn(true);
+
+        assertDoesNotThrow(() -> validationService.validateReferences(BUSINESS_UNIT_ID, """
+            {"offences":[{"offence_id":32767}]}
+            """));
+
+        verify(offenceRepository).existsByOffenceIdAvailableToBusinessUnit(32767L, BUSINESS_UNIT_ID);
+    }
+
+    @Test
+    void validateReferences_reportsUnknownLegacyOffenceId() {
+        when(offenceRepository.existsByOffenceIdAvailableToBusinessUnit(32767L, BUSINESS_UNIT_ID))
+            .thenReturn(false);
+
+        InvalidReferenceValidationException exception = assertThrows(InvalidReferenceValidationException.class,
+            () -> validationService.validateReferences(BUSINESS_UNIT_ID, """
+                {"offences":[{"offence_id":32767}]}
+                """));
+
+        assertTrue(exception.getMessage().contains(
+            "account.offences[0].offence_id: offence id 32767 does not exist"));
+        verify(offenceRepository).existsByOffenceIdAvailableToBusinessUnit(32767L, BUSINESS_UNIT_ID);
+    }
+
+    @Test
     void validateReferences_looksUpNumericKeyInLegacyRepositories() {
         LocalJusticeAreaLegacyEntity localJusticeArea = LocalJusticeAreaLegacyEntity.builder()
             .localJusticeAreaId((short) 9210)

@@ -20,10 +20,6 @@ ON CONFLICT (court_id) DO NOTHING;
 INSERT INTO offences_legacy (offence_id, cjs_code, business_unit_id, offence_title)
 VALUES (9202, 'TEST001', 78, 'Test Offence');
 
-INSERT INTO offences
-SELECT * FROM offences_legacy WHERE offence_id = 9202
-ON CONFLICT (offence_id) DO NOTHING;
-
 -- Add required result reference
 INSERT INTO results_legacy (result_id, result_title, result_type, active, imposition,
                      imposition_accruing, enforcement, enforcement_override,
@@ -142,10 +138,10 @@ VALUES (9104, 1001, '2023-11-04', '01000000A',
 INSERT INTO impositions (imposition_id, defendant_account_id, posted_date, posted_by,
                          posted_by_name,
                          result_id, imposing_court_id, imposed_date, imposed_amount, paid_amount,
-                         offence_id, creditor_account_id, unit_fine_adjusted, completed)
+                         creditor_account_id, unit_fine_adjusted, completed)
 VALUES (9105, 1001, '2023-11-03 16:05:10', '01000000A', 'User9100',
         'TSTRES', 9201, '2023-11-03 16:05:10', 700.00, 200.00,
-        9202, 9200, false, false);
+        9200, false, false);
 
 -- Insert allocations (Level 3 - references both imposition and defendant_transaction)
 INSERT INTO allocations (allocation_id, imposition_id, defendant_transaction_id,

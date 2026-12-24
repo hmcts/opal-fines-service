@@ -88,7 +88,7 @@ class DefendantAccountImpositionMapperTest {
         assertNull(mapped.getCreditor().getMinorCreditorOrganisationFlag());
         assertNull(mapped.getCreditor().getIndividualName());
         assertNull(mapped.getCreditor().getCompanyName());
-        assertEquals(5510L, mapped.getOffence().getOffenceId());
+        assertNull(mapped.getOffence().getOffenceId());
         assertEquals("IG5510", mapped.getOffence().getCjsCode());
         assertEquals("Imposition Graph Offence", mapped.getOffence().getOffenceTitle());
         assertEquals(551001L, mapped.getImposedBy().getCourtId());
@@ -264,7 +264,6 @@ class DefendantAccountImpositionMapperTest {
             LocalDateTime.of(2026, 4, 16, 9, 30),
             new BigDecimal("250.00"),
             null,
-            5510L,
             null,
             null,
             "IG5510",
@@ -303,7 +302,6 @@ class DefendantAccountImpositionMapperTest {
             null,
             null,
             new BigDecimal("25.00"),
-            5510L,
             " ",
             null,
             "\t",
@@ -358,7 +356,7 @@ class DefendantAccountImpositionMapperTest {
                 null, null, null, null,
                 null, null, null,
                 null, null, null, new BigDecimal("-50.00"),
-                new BigDecimal("10.00"), 5510L, " ", null,
+                new BigDecimal("10.00"), " ", null,
                 "\t", null, null, null, null);
 
         DefendantAccountImpositionCommon result = mapper.toImposition(impositionData);
@@ -373,7 +371,7 @@ class DefendantAccountImpositionMapperTest {
                 null, null, null, null,
                 null, null, null,
                 null, null, null, new BigDecimal("50.00"),
-                new BigDecimal("10.00"), 5510L, " ", null,
+                new BigDecimal("10.00"), " ", null,
                 "\t", null, null, null, null);
 
         DefendantAccountImpositionCommon result = mapper.toImposition(impositionData);
@@ -416,7 +414,6 @@ class DefendantAccountImpositionMapperTest {
             LocalDateTime.of(2026, 4, 16, 9, 30),
             new BigDecimal("250.00"),
             new BigDecimal("25.00"),
-            5510L,
             impositionOffenceCode,
             impositionOffenceTitle,
             "IG5510",

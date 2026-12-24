@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -29,7 +28,7 @@ import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.repository.CreditorAccountRepository;
 import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
-import uk.gov.hmcts.opal.repository.OffenceRepository;
+import uk.gov.hmcts.opal.repository.OffenceOpalRepository;
 import uk.gov.hmcts.opal.repository.OpalProsecutorRepository;
 import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 
@@ -44,7 +43,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
     private CourtLiteRepository courtLiteRepository;
 
     @Mock
-    private OffenceRepository offenceRepository;
+    private OffenceOpalRepository offenceRepository;
 
     @Mock
     private ResultOpalRepository resultRepository;
@@ -64,8 +63,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
     @BeforeEach
     void setUp() {
         lenient().when(courtLiteRepository.existsById(anyLong())).thenReturn(true);
-        lenient().when(offenceRepository.existsByOffenceIdAvailableToBusinessUnit(anyLong(), eq(BUSINESS_UNIT_ID)))
-            .thenReturn(true);
+        lenient().when(offenceRepository.existsById(anyString())).thenReturn(true);
     }
 
     @Test
@@ -76,12 +74,14 @@ class OpalDraftAccountReferenceValidationServiceTest {
         when(resultRepository.findById("NOENF")).thenReturn(Optional.of(activeEnforcementResult("NOENF")));
 
         assertDoesNotThrow(() -> service.validateReferences(BUSINESS_UNIT_ID, validAccountJson()));
+        verify(offenceRepository).existsById("CJS21");
+        verify(offenceRepository).existsById("CJS22");
         verifyNoInteractions(creditorAccountRepository);
     }
 
     @Test
     void validateReferences_whenOffenceDoesNotExist_shouldReportOffencePath() {
-        when(offenceRepository.existsByOffenceIdAvailableToBusinessUnit(999L, BUSINESS_UNIT_ID)).thenReturn(false);
+        when(offenceRepository.existsById("CJS999")).thenReturn(false);
 
         InvalidReferenceValidationException exception = assertThrows(
             InvalidReferenceValidationException.class,
@@ -91,7 +91,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
                     {
                       "offences": [
                         {
-                          "offence_id": 999
+                          "cjs_code": "CJS999"
                         }
                       ]
                     }
@@ -99,14 +99,14 @@ class OpalDraftAccountReferenceValidationServiceTest {
             )
         );
 
-        assertContains(exception.getMessage(), "account.offences[0].offence_id: offence id 999 does not exist");
-        verify(offenceRepository).existsByOffenceIdAvailableToBusinessUnit(999L, BUSINESS_UNIT_ID);
+        assertContains(exception.getMessage(), "account.offences[0].cjs_code: offence cjs code CJS999 does not exist");
+        verify(offenceRepository).existsById("CJS999");
     }
 
     @Test
     void validateReferences_whenMultipleOffencesAreInvalid_shouldReportEachOffencePath() {
-        when(offenceRepository.existsByOffenceIdAvailableToBusinessUnit(999L, BUSINESS_UNIT_ID)).thenReturn(false);
-        when(offenceRepository.existsByOffenceIdAvailableToBusinessUnit(998L, BUSINESS_UNIT_ID)).thenReturn(false);
+        when(offenceRepository.existsById("CJS999")).thenReturn(false);
+        when(offenceRepository.existsById("CJS998")).thenReturn(false);
 
         InvalidReferenceValidationException exception = assertThrows(
             InvalidReferenceValidationException.class,
@@ -116,10 +116,10 @@ class OpalDraftAccountReferenceValidationServiceTest {
                     {
                       "offences": [
                         {
-                          "offence_id": 999
+                          "cjs_code": "CJS999"
                         },
                         {
-                          "offence_id": 998
+                          "cjs_code": "CJS998"
                         }
                       ]
                     }
@@ -129,11 +129,11 @@ class OpalDraftAccountReferenceValidationServiceTest {
 
         String message = exception.getMessage();
         assertContains(message, "Draft account reference validation failed with 2 error(s):");
-        assertContains(message, "account.offences[0].offence_id: offence id 999 does not exist");
-        assertContains(message, "account.offences[1].offence_id: offence id 998 does not exist");
+        assertContains(message, "account.offences[0].cjs_code: offence cjs code CJS999 does not exist");
+        assertContains(message, "account.offences[1].cjs_code: offence cjs code CJS998 does not exist");
 
-        verify(offenceRepository).existsByOffenceIdAvailableToBusinessUnit(999L, BUSINESS_UNIT_ID);
-        verify(offenceRepository).existsByOffenceIdAvailableToBusinessUnit(998L, BUSINESS_UNIT_ID);
+        verify(offenceRepository).existsById("CJS999");
+        verify(offenceRepository).existsById("CJS998");
     }
 
     @Test
@@ -161,8 +161,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
     @Test
     void validateReferences_whenSomeReferencesAreMissing_shouldReportAllFailures() {
         when(courtLiteRepository.existsById(anyLong())).thenReturn(false);
-        when(offenceRepository.existsByOffenceIdAvailableToBusinessUnit(anyLong(), eq(BUSINESS_UNIT_ID)))
-            .thenReturn(false);
+        when(offenceRepository.existsById(anyString())).thenReturn(false);
         when(resultRepository.findById("FO")).thenReturn(Optional.empty());
         when(resultRepository.findById("FVS")).thenReturn(Optional.empty());
         when(resultRepository.findById("COLLO")).thenReturn(Optional.empty());
@@ -175,17 +174,17 @@ class OpalDraftAccountReferenceValidationServiceTest {
 
         String message = exception.getMessage();
         assertContains(message, "account.enforcement_court_id");
-        assertContains(message, "account.offences[0].offence_id");
+        assertContains(message, "account.offences[0].cjs_code");
         assertContains(message, "$.offences[0].imposing_court_id");
         assertContains(message, "$.offences[0].impositions[0].result_id");
-        assertContains(message, "account.offences[1].offence_id");
+        assertContains(message, "account.offences[1].cjs_code");
         assertContains(message, "$.offences[1].imposing_court_id");
         assertContains(message, "$.offences[1].impositions[0].result_id");
         assertContains(message, "$.payment_terms.enforcements[0].result_id");
         assertContains(message, "$.payment_terms.enforcements[1].result_id");
 
         verify(courtLiteRepository, times(3)).existsById(anyLong());
-        verify(offenceRepository, times(2)).existsByOffenceIdAvailableToBusinessUnit(anyLong(), eq(BUSINESS_UNIT_ID));
+        verify(offenceRepository, times(2)).existsById(anyString());
         verify(resultRepository, times(4)).findById(anyString());
         verifyNoInteractions(creditorAccountRepository);
     }
@@ -724,7 +723,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
               "enforcement_court_id": 11,
               "offences": [
                 {
-                  "offence_id": 21,
+                  "cjs_code": "CJS21",
                   "imposing_court_id": 31,
                   "impositions": [
                     {
@@ -734,7 +733,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
                   ]
                 },
                 {
-                  "offence_id": 22,
+                  "cjs_code": "CJS22",
                   "imposing_court_id": 32,
                   "impositions": [
                     {
@@ -768,7 +767,7 @@ class OpalDraftAccountReferenceValidationServiceTest {
               "enforcement_court_id": 11,
               "offences": [
                 {
-                  "offence_id": 21,
+                  "cjs_code": "CJS21",
                   "imposing_court_id": 31,
                   "impositions": [
                     {

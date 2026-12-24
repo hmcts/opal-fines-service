@@ -121,8 +121,11 @@ DELETE FROM enforcers WHERE business_unit_id = 9999;
 DELETE FROM prisons_legacy WHERE business_unit_id = 9999;
 
 -- Remove from offences referencing test BU
+DELETE FROM offences
+WHERE cjs_code IN (
+    SELECT cjs_code FROM offences_legacy WHERE business_unit_id = 9999
+);
 DELETE FROM offences_legacy WHERE business_unit_id = 9999;
-DELETE FROM offences WHERE business_unit_id = 9999;
 
 -- Remove from allocations referencing impositions of test creditor accounts
 DELETE FROM allocations WHERE imposition_id IN (

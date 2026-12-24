@@ -25,6 +25,9 @@ WHERE result_id = 'VPFPI';
 DELETE FROM offences_legacy
 WHERE offence_id = 10322001;
 
+DELETE FROM offences
+WHERE cjs_code = 'VQ10322001';
+
 DELETE FROM prosecutors
 WHERE prosecutor_code = '9213';
 

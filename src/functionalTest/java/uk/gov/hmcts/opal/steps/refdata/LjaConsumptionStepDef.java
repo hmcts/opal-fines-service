@@ -62,7 +62,7 @@ public class LjaConsumptionStepDef extends BaseStepDef {
         current().pending.put(current().lastMessage.id(), current().lastRecords.getFirst());
         Serenity.recordReportData().withTitle("LJA publication request").andContents(current().evidence());
         current().lastResponse = withoutCredentialLogging(authorisedJsonRequest()).body(current().lastMessage.body())
-            .post(getTestUrl() + "/testing-support/ref-data/topic");
+            .post(getTestUrl() + "/testing-support/ref-data/topic?triggerPull=true");
         if (current().lastResponse.statusCode() == 400) {
             current().pending.remove(current().lastMessage.id());
         }

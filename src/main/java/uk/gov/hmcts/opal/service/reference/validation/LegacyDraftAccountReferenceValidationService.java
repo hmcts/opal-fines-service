@@ -1,5 +1,7 @@
 package uk.gov.hmcts.opal.service.reference.validation;
 
+import static uk.gov.hmcts.opal.util.JsonPathUtil.safeReadLong;
+
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -38,8 +40,22 @@ public class LegacyDraftAccountReferenceValidationService extends AbstractDraftA
     }
 
     @Override
-    OffenceRepository offenceRepository() {
-        return offenceRepository;
+    String offenceIdentifierField() {
+        return "offence_id";
+    }
+
+    @Override
+    String readOffenceIdentifier(DocContext docContext, String offencePath) {
+        Long offenceId = safeReadLong(docContext, offencePath + "." + offenceIdentifierField());
+        return offenceId == null ? null : offenceId.toString();
+    }
+
+    @Override
+    Optional<String> validateOffenceReference(String identifier, Short businessUnitId, String offenceDisplayPath) {
+        Long offenceId = Long.valueOf(identifier);
+        boolean exists = offenceRepository.existsByOffenceIdAvailableToBusinessUnit(offenceId, businessUnitId);
+        return exists ? Optional.empty()
+            : Optional.of(offenceDisplayPath + ".offence_id: offence id " + identifier + " does not exist");
     }
 
     @Override

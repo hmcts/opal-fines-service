@@ -23,6 +23,9 @@ import uk.gov.hmcts.opal.repository.ResultOpalRepository;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 
+import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
+import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
+
 @ActiveProfiles("opal")
 @Transactional
 class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegrationTest {
@@ -142,15 +145,30 @@ class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegratio
     @JiraEpic("PO-5741")
     void aggregatesFailures() {
         String account = """
-            {"offences":[{"offence_id":999999999,"impositions":[{"result_id":"MISSING1"}]}],
+            {"offences":[{"cjs_code":"INVALID-CJS","impositions":[{"result_id":"MISSING1"}]}],
              "payment_terms":{"enforcements":[{"result_id":"MISSING2"}]}}
             """;
         InvalidReferenceValidationException ex = assertThrows(InvalidReferenceValidationException.class,
             () -> service().validateReferences((short) 920, account));
         assertTrue(ex.getMessage().contains("3 error(s)"), ex.getMessage());
-        assertTrue(ex.getMessage().contains("account.offences[0].offence_id"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("account.offences[0].cjs_code"), ex.getMessage());
         assertTrue(ex.getMessage().contains("$.offences[0].impositions[0].result_id"), ex.getMessage());
         assertTrue(ex.getMessage().contains("$.payment_terms.enforcements[0].result_id"), ex.getMessage());
+    }
+
+    @Test
+    @JiraStory("PO-11027")
+    @JiraEpic("PO-5741")
+    @Sql(scripts = "classpath:db/insertData/draft_account_offence_source_data.sql",
+        executionPhase = BEFORE_TEST_METHOD)
+    @Sql(scripts = "classpath:db/deleteData/draft_account_offence_source_data.sql",
+        executionPhase = AFTER_TEST_METHOD)
+    void validatesOffencesOnlyAgainstOpalReferenceData() {
+        assertDoesNotThrow(() -> service().validateReferences((short) 920,
+            "{\"offences\":[{\"cjs_code\":\"OPALONLY01\"}]}"));
+
+        assertFailure("{\"offences\":[{\"cjs_code\":\"LEGACY001\"}]}",
+            "account.offences[0].cjs_code: offence cjs code LEGACY001 does not exist");
     }
 
     private DraftAccountReferenceValidationService service() {
@@ -158,7 +176,8 @@ class OpalDraftAccountResultValidationIntegrationTest extends AbstractIntegratio
     }
 
     private String impositionAccount(String resultId, String extra) {
-        return "{\"offences\":[{\"impositions\":[{\"result_id\":\"" + resultId + "\"" + extra + "}]}]}";
+        return "{\"offences\":[{\"cjs_code\":\"CW96023\",\"impositions\":[{\"result_id\":\""
+            + resultId + "\"" + extra + "}]}]}";
     }
 
     private String enforcementAccount(String resultId) {
