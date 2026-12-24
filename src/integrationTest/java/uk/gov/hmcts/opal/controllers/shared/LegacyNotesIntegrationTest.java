@@ -1,19 +1,36 @@
 package uk.gov.hmcts.opal.controllers.shared;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.okXml;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.github.tomakehurst.wiremock.client.WireMock;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
+import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
+import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.logging.integration.service.LoggingService;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraEpic;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
@@ -42,6 +59,52 @@ public class LegacyNotesIntegrationTest extends NotesIntegrationTest {
     @JiraTestKey("PO-5957")
     void testSearchDefendantAccount_NoAccountsFound() throws Exception {
         super.legacyTestAddNote500Error(log);
+    }
+
+    @ParameterizedTest(name = "Legacy addNote error {0} returns HTTP {2}")
+    @CsvSource({
+        "-20013, Account not found, 404, entity-not-found",
+        "-20015, Account state has changed, 409, optimistic-locking"
+    })
+    @JiraStory("PO-11304")
+    @JiraEpic("PO-11917")
+    void mapsLegacyDefendantNoteErrors(String code, String message, int expectedStatus, String problemType)
+        throws Exception {
+        stubFor(WireMock.post(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo("addNote"))
+            .willReturn(okXml("""
+                <response>
+                  <error_response>
+                    <error_code>%s</error_code>
+                    <error_message>%s</error_message>
+                  </error_response>
+                </response>
+                """.formatted(code, message))));
+
+        AddNoteRequestNotes request = AddNoteRequestNotes.builder()
+            .activityNote(NoteCommon.builder()
+                .recordId("780000000001")
+                .recordType(NoteCommon.RecordTypeEnum.DEFENDANT_ACCOUNTS)
+                .noteType(NoteCommon.NoteTypeEnum.AA)
+                .noteText("Synthetic activity note")
+                .build())
+            .build();
+
+        mockMvc.perform(post(URL_BASE)
+                .with(userStateStub.getAuthenticaitonRequestPostProcessor())
+                .header(HttpHeaders.AUTHORIZATION, userStateStub.getBearerToken())
+                .header(HttpHeaders.IF_MATCH, OVER_LONG_VERSION_ETAG)
+                .header("Business-Unit-Id", 78)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().is(expectedStatus))
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(expectedStatus))
+            .andExpect(jsonPath("$.type").value("https://hmcts.gov.uk/problems/" + problemType));
+
+        verify(1, postRequestedFor(urlPathEqualTo("/opal"))
+            .withQueryParam("actionType", equalTo("addNote"))
+            .withRequestBody(matchingJsonPath("$.version", equalTo(OVER_LONG_VERSION))));
     }
 
     @Test
