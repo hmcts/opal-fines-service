@@ -2,6 +2,8 @@ package uk.gov.hmcts.opal.steps.defendantaccount;
 
 import static net.serenitybdd.rest.SerenityRest.lastResponse;
 import static net.serenitybdd.rest.SerenityRest.then;
+import static org.hamcrest.Matchers.equalTo;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -14,6 +16,7 @@ import io.cucumber.java.en.When;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.json.JSONException;
+import org.springframework.http.MediaType;
 import uk.gov.hmcts.opal.actions.defendantaccount.DefendantAccountEnforcementsActions;
 import uk.gov.hmcts.opal.assertions.CommonResponseAssertions;
 import uk.gov.hmcts.opal.steps.BaseStepDef;
@@ -27,6 +30,9 @@ import java.util.List;
  * Defines Cucumber steps for defendant-account enforcement scenarios.
  */
 public class DefendantAccountEnforcementsStepDef extends BaseStepDef {
+    // Use a BU 77 account ID within the 12-digit range accepted by Legacy.
+    private static final String NON_EXISTENT_ACCOUNT_ID = "770000999999";
+
     private final DefendantAccountEnforcementWorkflow workflow = new DefendantAccountEnforcementWorkflow();
     private final CommonResponseAssertions responseAssertions = new CommonResponseAssertions();
     private final DefendantAccountEnforcementsActions enforcementActions = new DefendantAccountEnforcementsActions();
@@ -94,9 +100,28 @@ public class DefendantAccountEnforcementsStepDef extends BaseStepDef {
      */
     @When("I request legacy enforcement status for defendant account {string}")
     public void requestLegacyEnforcementStatus(String defendantAccountId) {
-        authorisedJsonRequest()
-            .when()
-            .get(getTestUrl() + "/defendant-accounts/" + defendantAccountId + "/enforcement-status");
+        enforcementActions.getDefendantAccountEnforcementStatus(defendantAccountId);
+    }
+
+    /**
+     * Requests status for a well-formed account identifier outside the test data range.
+     */
+    @When("I request enforcement status for a non-existent defendant account")
+    public void requestUnknownDefendantEnforcementStatus() {
+        enforcementActions.getDefendantAccountEnforcementStatus(NON_EXISTENT_ACCOUNT_ID);
+    }
+
+    /**
+     * Verifies that account lookup produced the standard entity-not-found problem.
+     */
+    @Then("the enforcement status response is an entity not found problem")
+    public void assertEnforcementStatusNotFoundProblem() {
+        then()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE)
+            .body("status", equalTo(404))
+            .body("type", equalTo("https://hmcts.gov.uk/problems/entity-not-found"))
+            .body("title", equalTo("Entity Not Found"))
+            .body("detail", equalTo("The requested entity could not be found"));
     }
 
     /**
@@ -165,5 +190,20 @@ public class DefendantAccountEnforcementsStepDef extends BaseStepDef {
     public void createdDefendantAccountEnforcementStatusContains(DataTable dataTable) {
         Map<String, String> expectedData = dataTable.asMap(String.class, String.class);
         workflow.assertEnforcementStatusContains(expectedData);
+    }
+
+    /**
+     * Compares the result responses as name/value pairs because their order follows reference data.
+     *
+     * @param dataTable expected result responses with parameter_name and response columns.
+     */
+    @Then("the last enforcement action contains the following result responses in any order")
+    public void lastEnforcementActionContainsResultResponses(DataTable dataTable) {
+        List<Map<String, String>> expectedResponses = dataTable.asMaps(String.class, String.class);
+        List<Map<String, String>> actualResponses =
+            lastResponse().jsonPath().getList("last_enforcement_action.result_responses");
+        assertThat(actualResponses)
+            .as("Last enforcement action result responses")
+            .containsExactlyInAnyOrderElementsOf(expectedResponses);
     }
 }

@@ -1,0 +1,27 @@
+NOTICE:  === Cleanup data before p_insert_court_fees_received tests ===
+NOTICE:  Cleanup completed
+NOTICE:  === Setting up test data for p_insert_court_fees_received tests ===
+NOTICE:  Test data setup completed
+NOTICE:  === TEST 1: Test successful non-overpayment court_fees_received insert ===
+NOTICE:  TEST 1 PASSED
+NOTICE:  === TEST 2: An overpayment returns the ID of the inserted row ===
+NOTICE:  TEST 2 PASSED
+NOTICE:  === TEST 3: Test NULL business_unit_id raises P3205 ===
+NOTICE:  Error in p_insert_court_fees_received: P3205 - Business unit ID cannot be null
+NOTICE:  Expected error caught: P3205 - Business unit ID cannot be null
+NOTICE:  TEST 3 PASSED
+NOTICE:  === TEST 4: Test NULL overpayment raises P3206 ===
+NOTICE:  Error in p_insert_court_fees_received: P3206 - Overpayment cannot be null
+NOTICE:  Expected error caught: P3206 - Overpayment cannot be null
+NOTICE:  TEST 4 PASSED
+NOTICE:  === TEST 5: Test NULL number_of_items for non-overpayment raises P3207 ===
+NOTICE:  Error in p_insert_court_fees_received: P3207 - Number of items cannot be null
+NOTICE:  Expected error caught: P3207 - Number of items cannot be null
+NOTICE:  TEST 5 PASSED
+NOTICE:  === TEST 6: Test NULL number_of_items is allowed for overpayment ===
+NOTICE:  TEST 6 PASSED
+NOTICE:  === Cleanup data after p_insert_court_fees_received tests ===
+NOTICE:  Cleanup completed
+DO
+
+Query returned successfully in 93 msec.

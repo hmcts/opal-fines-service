@@ -124,6 +124,7 @@ launchdarkly:
     release-1a: ${RELEASE_1A_ENABLED:false}
     release-1b: ${RELEASE_1B_ENABLED:false}
     release-1b-1-1: ${RELEASE_1B_1_1_ENABLED:false}
+    release-1c: ${RELEASE_1C_ENABLED:false}
     release-1c-suspense: ${RELEASE_1C_SUSPENSE_ENABLED:false}
     release-1-b-1-2: ${RELEASE_1B_1_2_ENABLED:false}
     release-1c-write-off: ${RELEASE_1C_WRITE_OFF_ENABLED:false}
@@ -196,6 +197,10 @@ opal:
     service-bus:
       queue-name: ${SERVICEBUS_INTERFACE_FILE_QUEUE_NAME:banking-interfaces-preprocess-interface-file-fines}
       consumer-enabled: ${INTERFACE_FILE_CONSUMER_ENABLED:false}
+
+  payment-card-requests:
+    service-bus:
+      queue-name: ${SERVICEBUS_PAYMENT_CARD_REQUEST_QUEUE_NAME:defendant-account-payment-card-request-queue}
 
   ref-data:
     service-bus:

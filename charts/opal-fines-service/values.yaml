@@ -43,6 +43,8 @@ java:
           alias: SERVICEBUS_INTERFACE_JOBS_QUEUE_NAME
         - name: servicebus-allocate-tills-queue-name
           alias: SERVICEBUS_ALLOCATE_TILLS_QUEUE_NAME
+        - name: servicebus-defendant-account-payment-card-request-queue-name
+          alias: SERVICEBUS_PAYMENT_CARD_REQUEST_QUEUE_NAME
         - name: storage-connection-string
           alias: AZURE_STORAGE_CONNECTION_STRING
         - name: reports-storage-container-name
