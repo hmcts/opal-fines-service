@@ -5,6 +5,7 @@ import static uk.gov.hmcts.opal.util.VersionUtils.extractBigInteger;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.common.legacy.model.ErrorResponse;
@@ -16,6 +17,7 @@ import uk.gov.hmcts.opal.dto.RecordType;
 import uk.gov.hmcts.opal.dto.legacy.search.LegacyAddNoteRequest;
 import uk.gov.hmcts.opal.dto.legacy.search.LegacyAddNoteResponse;
 import uk.gov.hmcts.opal.dto.legacy.search.LegacyNote;
+import uk.gov.hmcts.opal.entity.defendantaccount.DefendantAccountEntity;
 import uk.gov.hmcts.opal.generated.model.AddNoteRequestNotes;
 import uk.gov.hmcts.opal.generated.model.NoteCommon;
 import uk.gov.hmcts.opal.service.iface.NotesServiceInterface;
@@ -27,6 +29,7 @@ public class LegacyNotesService implements NotesServiceInterface {
 
     private static final String ADD_NOTE = "addNote";
     private static final String ACCOUNT_NOT_FOUND_ERROR_CODE = "-20013";
+    private static final String VERSION_CONFLICT_ERROR_CODE = "-20015";
     private final GatewayService gatewayService;
 
     @Override
@@ -43,7 +46,7 @@ public class LegacyNotesService implements NotesServiceInterface {
             null
         );
 
-        validateGatewayResponse(response, legacyRequest.getActivityNote().getRecordType());
+        validateGatewayResponse(response, legacyRequest.getActivityNote());
 
         return request.getActivityNote().getRecordId();
     }
@@ -56,15 +59,19 @@ public class LegacyNotesService implements NotesServiceInterface {
                 businessUnitId, permission));
     }
 
-    private void validateGatewayResponse(GatewayService.Response<LegacyAddNoteResponse> response,
-                                         RecordType recordType) {
-
+    private void validateGatewayResponse(GatewayService.Response<LegacyAddNoteResponse> response, LegacyNote note) {
         LegacyAddNoteResponse entity = response.responseEntity;
         ErrorResponse error = entity == null ? null : entity.getErrorResponse();
         if (error != null) {
-            if (recordType == RecordType.DEFENDANT_ACCOUNTS
-                && ACCOUNT_NOT_FOUND_ERROR_CODE.equals(error.getErrorCode())) {
-                throw new EntityNotFoundException("Defendant account not found");
+            if (note.getRecordType() == RecordType.DEFENDANT_ACCOUNTS) {
+                String errorCode = error.getErrorCode();
+                if (ACCOUNT_NOT_FOUND_ERROR_CODE.equals(errorCode)) {
+                    throw new EntityNotFoundException("Defendant account not found");
+                }
+                if (VERSION_CONFLICT_ERROR_CODE.equals(errorCode)) {
+                    throw new ObjectOptimisticLockingFailureException(
+                        DefendantAccountEntity.class, note.getRecordId(), "Account state has changed", null);
+                }
             }
             log.error(":LegacyAddNote: Legacy Gateway error response: {}", error);
             throw new IllegalArgumentException(legacyFailureMessage(error));
