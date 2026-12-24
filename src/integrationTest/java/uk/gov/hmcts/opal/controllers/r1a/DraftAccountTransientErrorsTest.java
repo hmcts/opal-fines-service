@@ -163,7 +163,7 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
               "business_unit_id": 77,
               "account": {
               "account_type": "Fine",
-              "defendant_type": "Adult",
+              "defendant_type": "adultOrYouthOnly",
               "originator_name": "Police Force",
               "originator_id": "12345",
               "originator_type": "NEW",
@@ -238,10 +238,11 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
     }
 
     private static String validUpdateRequestBody() {
-        return "{\n"
-            + "    \"account_status\": \"Publishing Pending\",\n"
-            + "    \"business_unit_id\": 5\n"
-            + "}";
+        return """
+            {
+                "account_status": "Publishing Pending",
+                "business_unit_id": 5
+            }""";
     }
 
     private static String validTimelineDataJson() {
@@ -272,7 +273,7 @@ class DraftAccountTransientErrorsTest extends AbstractWebMvcIntegrationTest {
         return """
             {
               "account_type": "Fine",
-              "defendant_type": "Adult",
+              "defendant_type": "adultOrYouthOnly",
               "originator_name": "Police Force",
               "originator_id": "12345",
               "enforcement_court_id": 101,

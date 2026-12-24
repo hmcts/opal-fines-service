@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -211,7 +212,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         String request = validCreateRequestBody()
             .replace("\"originator_type\": \"NEW\",", "");
 
-        ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/" + 5)
+        mockMvc.perform(put(URL_BASE + "/" + 5)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
                 .header("authorization", userStateStub.getBearerToken())
                 .header("If-Match", "0")
@@ -230,7 +231,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         String request = validCreateRequestBody()
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"\"");
 
-        ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/" + 5)
+        mockMvc.perform(put(URL_BASE + "/" + 5)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
                 .header("authorization", userStateStub.getBearerToken())
                 .header("If-Match", "0")
@@ -249,7 +250,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         String request = validCreateRequestBody()
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"ABC\"");
 
-        ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/" + 5)
+        mockMvc.perform(put(URL_BASE + "/" + 5)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
                 .header("authorization", userStateStub.getBearerToken())
                 .header("If-Match", "0")
@@ -311,7 +312,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
         assertEquals(5, logs.size());
 
-        PersonalDataProcessingLogDetails l0 = logs.get(0);
+        PersonalDataProcessingLogDetails l0 = logs.getFirst();
         assertEquals("Get Draft Account - Defendant", l0.getBusinessIdentifier());
         assertEquals(PersonalDataProcessingCategory.CONSULTATION, l0.getCategory());
         assertEquals("500000000", l0.getCreatedBy().getIdentifier());
@@ -319,8 +320,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("127.0.0.1", l0.getIpAddress());
         assertNull(l0.getRecipient());
         assertEquals(1, l0.getIndividuals().size());
-        assertEquals("5", l0.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l0.getIndividuals().get(0).getType());
+        assertEquals("5", l0.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l0.getIndividuals().getFirst().getType());
         assertNotNull(l0.getCreatedAt());
 
         PersonalDataProcessingLogDetails l1 = logs.get(1);
@@ -331,8 +332,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("127.0.0.1", l1.getIpAddress());
         assertNull(l1.getRecipient());
         assertEquals(1, l1.getIndividuals().size());
-        assertEquals("5", l1.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l1.getIndividuals().get(0).getType());
+        assertEquals("5", l1.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l1.getIndividuals().getFirst().getType());
         assertNotNull(l1.getCreatedAt());
 
         PersonalDataProcessingLogDetails l2 = logs.get(2);
@@ -343,8 +344,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("192.168.1.100", l2.getIpAddress());
         assertNull(l2.getRecipient());
         assertEquals(1, l2.getIndividuals().size());
-        assertEquals("5", l2.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l2.getIndividuals().get(0).getType());
+        assertEquals("5", l2.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l2.getIndividuals().getFirst().getType());
         assertNotNull(l2.getCreatedAt());
 
         PersonalDataProcessingLogDetails l3 = logs.get(3);
@@ -355,8 +356,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("192.168.1.100", l3.getIpAddress());
         assertNull(l3.getRecipient());
         assertEquals(1, l3.getIndividuals().size());
-        assertEquals("5", l3.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l3.getIndividuals().get(0).getType());
+        assertEquals("5", l3.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l3.getIndividuals().getFirst().getType());
         assertNotNull(l3.getCreatedAt());
 
         PersonalDataProcessingLogDetails l4 = logs.get(4);
@@ -367,8 +368,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("192.168.1.100", l4.getIpAddress());
         assertNull(l4.getRecipient());
         assertEquals(1, l4.getIndividuals().size());
-        assertEquals("5", l4.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l4.getIndividuals().get(0).getType());
+        assertEquals("5", l4.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l4.getIndividuals().getFirst().getType());
         assertNotNull(l4.getCreatedAt());
     }
 
@@ -383,6 +384,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
 
         String ifMatch = getIfMatchForDraftAccount(5L);
+        clearInvocations(loggingService);
         ResultActions resultActions = mockMvc.perform(put(URL_BASE + "/5")
             .with(userStateStub.getAuthenticaitonRequestPostProcessor())
             .header("authorization", userStateStub.getBearerToken())
@@ -443,7 +445,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
         assertEquals(3, logs.size());
 
-        PersonalDataProcessingLogDetails l0 = logs.get(0);
+        PersonalDataProcessingLogDetails l0 = logs.getFirst();
         assertEquals("Get Draft Account - Defendant", l0.getBusinessIdentifier());
         assertEquals(PersonalDataProcessingCategory.CONSULTATION, l0.getCategory());
         assertEquals("500000000", l0.getCreatedBy().getIdentifier());
@@ -451,8 +453,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("127.0.0.1", l0.getIpAddress());
         assertNull(l0.getRecipient());
         assertEquals(1, l0.getIndividuals().size());
-        assertEquals("5", l0.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l0.getIndividuals().get(0).getType());
+        assertEquals("5", l0.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l0.getIndividuals().getFirst().getType());
         assertNotNull(l0.getCreatedAt());
 
         PersonalDataProcessingLogDetails l1 = logs.get(1);
@@ -463,8 +465,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("192.168.1.100", l1.getIpAddress());
         assertNull(l1.getRecipient());
         assertEquals(1, l1.getIndividuals().size());
-        assertEquals("5", l1.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l1.getIndividuals().get(0).getType());
+        assertEquals("5", l1.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l1.getIndividuals().getFirst().getType());
         assertNotNull(l1.getCreatedAt());
 
         PersonalDataProcessingLogDetails l2 = logs.get(2);
@@ -475,8 +477,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("192.168.1.100", l2.getIpAddress());
         assertNull(l2.getRecipient());
         assertEquals(1, l2.getIndividuals().size());
-        assertEquals("5", l2.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l2.getIndividuals().get(0).getType());
+        assertEquals("5", l2.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, l2.getIndividuals().getFirst().getType());
         assertNotNull(l2.getCreatedAt());
 
     }
@@ -511,7 +513,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
 
         assertEquals(3, logs.size());
 
-        PersonalDataProcessingLogDetails first = logs.get(0);
+        PersonalDataProcessingLogDetails first = logs.getFirst();
         assertEquals("Get Draft Account - Defendant", first.getBusinessIdentifier());
         assertEquals(PersonalDataProcessingCategory.CONSULTATION, first.getCategory());
         assertEquals("500000000", first.getCreatedBy().getIdentifier());
@@ -519,8 +521,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("127.0.0.1", first.getIpAddress());
         assertNull(first.getRecipient());
         assertEquals(1, first.getIndividuals().size());
-        assertEquals("5", first.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, first.getIndividuals().get(0).getType());
+        assertEquals("5", first.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, first.getIndividuals().getFirst().getType());
         assertNotNull(first.getCreatedAt());
 
         PersonalDataProcessingLogDetails second = logs.get(1);
@@ -531,8 +533,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("192.168.1.100", second.getIpAddress());
         assertNull(second.getRecipient());
         assertEquals(1, second.getIndividuals().size());
-        assertEquals("5", second.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, second.getIndividuals().get(0).getType());
+        assertEquals("5", second.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, second.getIndividuals().getFirst().getType());
         assertNotNull(second.getCreatedAt());
 
         PersonalDataProcessingLogDetails third = logs.get(2);
@@ -543,8 +545,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         assertEquals("192.168.1.100", third.getIpAddress());
         assertNull(third.getRecipient());
         assertEquals(1, third.getIndividuals().size());
-        assertEquals("5", third.getIndividuals().get(0).getIdentifier());
-        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, third.getIndividuals().get(0).getType());
+        assertEquals("5", third.getIndividuals().getFirst().getIdentifier());
+        assertEquals(PdplIdentifierType.DRAFT_ACCOUNT, third.getIndividuals().getFirst().getType());
         assertNotNull(third.getCreatedAt());
 
     }
@@ -1038,7 +1040,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
     @JiraEpic("PO-2220")
     @JiraTestKey("PO-5870")
     void testReplaceDraftAccount_trap403Response_noPermission() throws Exception {
-        Long draftAccountId = 241L;
+        long draftAccountId = 241L;
         userStateStub.setupWithNoPermissions();
         mockMvc.perform(put(URL_BASE + "/" + draftAccountId)
                 .with(userStateStub.getAuthenticaitonRequestPostProcessor())
@@ -1056,7 +1058,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
               "business_unit_id": 78,
               "account": {
                 "account_type": "Fine",
-                "defendant_type": "Adult",
+                "defendant_type": "adultOrYouthOnly",
                 "originator_name": "Police Force",
                 "originator_id": "12345",
                 "originator_type": "NEW",
@@ -1209,12 +1211,12 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             }""".formatted(VALID_FINE_ORIGINATOR_NAME, VALID_FINE_ORIGINATOR_ID, version);
     }
 
-    private static String nonImpositionResultReplaceRequestBody(Long version) {
+    private static String nonImpositionResultReplaceRequestBody(@SuppressWarnings("SameParameterValue") Long version) {
         return validReplaceRequestBody(version)
             .replace("\"result_id\": \"FO\"", "\"result_id\": \"COLLO\"");
     }
 
-    private static String invalidReferenceReplaceRequestBody(Long version) {
+    private static String invalidReferenceReplaceRequestBody(@SuppressWarnings("SameParameterValue") Long version) {
         return validReplaceRequestBody(version)
             .replace("\"originator_id\": \"" + VALID_FINE_ORIGINATOR_ID + "\"", "\"originator_id\": \"999995\"")
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999")
@@ -1224,7 +1226,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             .replace("\"major_creditor_id\": null", "\"major_creditor_id\": 999996");
     }
 
-    private static String invalidEnforcementCourtReplaceRequestBody(Long version) {
+    private static String invalidEnforcementCourtReplaceRequestBody(
+        @SuppressWarnings("SameParameterValue") Long version) {
         return validReplaceRequestBody(version)
             .replace("\"enforcement_court_id\": 260000000048", "\"enforcement_court_id\": 999999");
     }
@@ -1251,13 +1254,18 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         return validReplaceRequestBody(version).replace("\"result_id\": \"FO\"", "\"result_id\": \"" + resultId + "\"");
     }
 
-    private static String replaceRequestForResultAndMajor(Long version, String resultId, long majorCreditorId) {
+    @SuppressWarnings("SameParameterValue")
+    private static String replaceRequestForResultAndMajor(Long version,
+        String resultId,
+        long majorCreditorId) {
         return replaceRequestForResult(version, resultId)
             .replace("\"major_creditor_id\": null", "\"major_creditor_id\": " + majorCreditorId);
     }
 
-    private static String expectedMajorCreditorRuleErrorMessage(long majorCreditorId, short businessUnitId,
-                                                                String ruleLabel) {
+    @SuppressWarnings("SameParameterValue")
+    private static String expectedMajorCreditorRuleErrorMessage(long majorCreditorId,
+        short businessUnitId,
+        String ruleLabel) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].major_creditor_id: major creditor id %s is not valid for "
@@ -1265,7 +1273,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         ).formatted(majorCreditorId, businessUnitId, ruleLabel);
     }
 
-    private static String expectedMissingMinorCreditorErrorMessage(String ruleLabel) {
+    private static String expectedMissingMinorCreditorErrorMessage(
+        @SuppressWarnings("SameParameterValue") String ruleLabel) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].minor_creditor: a minor creditor or valid major creditor id "
@@ -1273,7 +1282,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
         ).formatted(ruleLabel);
     }
 
-    private static String expectedMissingCentralFundErrorMessage(short businessUnitId) {
+    private static String expectedMissingCentralFundErrorMessage(
+        @SuppressWarnings("SameParameterValue") short businessUnitId) {
         return (
             "Draft account reference validation failed with 1 error(s):\n"
                 + " - $.offences[0].impositions[0].major_creditor_id: no central fund creditor account exists "
@@ -1295,7 +1305,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             """.stripIndent().stripTrailing();
     }
 
-    private static String validReplaceRequestBodyForPdpl(Long version) {
+    private static String validReplaceRequestBodyForPdpl(@SuppressWarnings("SameParameterValue") Long version) {
         return """
             {
               "business_unit_id": 78,
@@ -1366,7 +1376,7 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             """.formatted(VALID_FINE_ORIGINATOR_NAME, VALID_FINE_ORIGINATOR_ID, version);
     }
 
-    private static String validReplaceRequestBodyDefendantOnly(Long version) {
+    private static String validReplaceRequestBodyDefendantOnly(@SuppressWarnings("SameParameterValue") Long version) {
         return """
             {
               "business_unit_id": 78,
@@ -1422,7 +1432,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             """.formatted(VALID_FINE_ORIGINATOR_NAME, VALID_FINE_ORIGINATOR_ID, version);
     }
 
-    private static String validReplaceRequestBodyParentGuardianOnly(Long version) {
+    private static String validReplaceRequestBodyParentGuardianOnly(
+        @SuppressWarnings("SameParameterValue") Long version) {
         return """
             {
               "business_unit_id": 78,
@@ -1486,7 +1497,8 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             """.formatted(VALID_FINE_ORIGINATOR_NAME, VALID_FINE_ORIGINATOR_ID, version);
     }
 
-    private static String validReplaceRequestBodyMinorCreditorOnly(Long version) {
+    private static String validReplaceRequestBodyMinorCreditorOnly(
+        @SuppressWarnings("SameParameterValue") Long version) {
         return """
             {
               "business_unit_id": 78,
@@ -1549,8 +1561,12 @@ class DraftAccountControllerPutIntegrationTest extends CommonDraftAccountControl
             """.formatted(VALID_FINE_ORIGINATOR_NAME, VALID_FINE_ORIGINATOR_ID, version);
     }
 
-    private static String replaceRequestBody(Long version, String accountType, String originatorType, long originatorId,
-                                             String originatorName) {
+    @SuppressWarnings("SameParameterValue")
+    private static String replaceRequestBody(Long version,
+        String accountType,
+        String originatorType,
+        long originatorId,
+        String originatorName) {
         return validReplaceRequestBody(version)
             .replace("\"account_type\": \"Fine\"", "\"account_type\": \"" + accountType + "\"")
             .replace("\"originator_type\": \"NEW\"", "\"originator_type\": \"" + originatorType + "\"")
