@@ -16,13 +16,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.annotation.Rollback;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
 import uk.gov.hmcts.opal.dto.ToJsonString;
 import uk.gov.hmcts.opal.entity.debtordetail.Language;
@@ -34,6 +37,8 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
 import uk.hmcts.zephyr.automation.junit5.annotations.JiraTestKey;
 
 @Slf4j(topic = "opal.DefendantPartyPostIntegrationTest")
+@Transactional
+@Rollback
 class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegrationTest {
 
     private static final long ACCOUNT_ID = 24010L;
@@ -43,6 +48,12 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
 
     @MockitoBean
     private LoggingService loggingService;
+
+    @BeforeEach
+    void startWithNoPartyAssociations() {
+        defendantAccountPartiesRepository.deleteByDefendantAccount_DefendantAccountId(ACCOUNT_ID);
+        defendantAccountPartiesRepository.flush();
+    }
 
     private String validCommonFields() {
         return """
@@ -503,6 +514,7 @@ class DefendantPartyPostIntegrationTest extends AbstractOpalDefendantsIntegratio
     @JiraEpic("PO-1970")
     @JiraTestKey("PO-6054")
     void post_twoSequentialParties_eachBumpsVersion() throws Exception {
+        when(loggingService.personalDataAccessLogAsync(any())).thenReturn(true);
         Integer versionBefore = versionFor(ACCOUNT_ID);
 
         for (int i = 1; i <= 2; i++) {

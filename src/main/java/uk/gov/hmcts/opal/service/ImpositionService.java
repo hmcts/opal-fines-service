@@ -125,4 +125,9 @@ public class ImpositionService {
             .map(Map.Entry::getValue)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
+
+    public ImpositionEntity getImpositionById(Long impositionId) {
+        return impositionRepository.findById(impositionId)
+            .orElseThrow(() -> new IllegalArgumentException("Imposition not found for id: " + impositionId));
+    }
 }
