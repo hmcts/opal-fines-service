@@ -96,7 +96,8 @@ class LegacyDefendantsSearchIntegrationTest extends AbstractIntegrationTest {
             .andExpect(jsonPath("$.count").value(1))
             .andExpect(jsonPath("defendant_accounts[0].defendant_account_id").value("77"))
             .andExpect(jsonPath("defendant_accounts[0].account_number").value("100A"))
-            .andExpect(jsonPath("$.defendant_accounts[0].business_unit_id").value("78"));
+            .andExpect(jsonPath("$.defendant_accounts[0].business_unit_id").isNumber())
+            .andExpect(jsonPath("$.defendant_accounts[0].business_unit_id").value(78));
 
         ArgumentCaptor<PersonalDataProcessingLogDetails> captor =
             ArgumentCaptor.forClass(PersonalDataProcessingLogDetails.class);
