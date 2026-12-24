@@ -23,7 +23,8 @@ class FinesPermissionTest {
         "ACCOUNT_MAINTENANCE_MINOR_CREDITOR, 20, Account Maintenance - Minor Creditor",
         "MANAGE_ALTERNATE_PAYMENT_REFERENCES, 24, Manage Alternate Payment References",
         "VIEW_SUSPENSE_ITEMS, 25, View Suspense Items",
-        "MANAGE_SUSPENSE_ITEMS, 26, Manage Suspense Items"
+        "MANAGE_SUSPENSE_ITEMS, 26, Manage Suspense Items",
+        "REVERSE_PAYMENT_REPORT, 28, Reversed Payments Report"
     })
     void permission_hasExpectedMetadataAndMapping(FinesPermission permission, long id, String description) {
         Permission commonPermission = permission.toCommonPermission();
