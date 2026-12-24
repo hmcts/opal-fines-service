@@ -11,12 +11,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import uk.gov.hmcts.opal.legacyrolemapping.dto.MappingFileProcessingResultDto;
 import uk.gov.hmcts.opal.legacyrolemapping.dto.ParsedUserMappingDto;
 
 @Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
 public class UserRoleMappingParserService {
 
