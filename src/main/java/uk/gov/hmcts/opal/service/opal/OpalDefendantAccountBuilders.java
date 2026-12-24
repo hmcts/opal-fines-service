@@ -10,10 +10,12 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.openapitools.jackson.nullable.JsonNullable;
@@ -826,10 +828,16 @@ public class OpalDefendantAccountBuilders {
 
     static List<ResultResponsesCommon> buildResultResponses(
         String resultParameters, JsonNode responses) {
-
-        return convertStringToStreamOfJsonNodes(resultParameters) // resultParameters is a String of Json
+        LinkedHashSet<String> parameterNames = convertStringToStreamOfJsonNodes(resultParameters)
             .map(OpalDefendantAccountBuilders::getNameTextValueAsString) // Just need the 'name' value from each node
             .flatMap(Optional::stream) // A stream of response 'keys' (i.e. 'name' values) for this enforcement
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (responses != null && responses.isObject()) {
+            responses.properties().forEach(entry -> parameterNames.add(entry.getKey()));
+        }
+
+        return parameterNames.stream()
             .map(key -> ResultResponsesCommon.builder()
                 .parameterName(key)
                 .response(getTextValueFromJsonNode(responses, key).orElse(null)) // 'Lookup' the response
