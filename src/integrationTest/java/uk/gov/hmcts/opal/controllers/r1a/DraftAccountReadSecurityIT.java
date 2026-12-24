@@ -22,10 +22,7 @@ import uk.hmcts.zephyr.automation.junit5.annotations.JiraStory;
  * The functional tests check the deployed API returns 401. Valid list requests in shared staging
  * can produce audit records containing a draft ID from another scenario.
  */
-@TestPropertySource(properties = {
-    "launchdarkly.default-flag-values.release-1a=true",
-    "launchdarkly.default-flag-values.is-legacy-mode=false"
-})
+@TestPropertySource(properties = "launchdarkly.default-flag-values.is-legacy-mode=false")
 @DisplayName("Draft account read security and PDPO logging")
 class DraftAccountReadSecurityIT extends AbstractIntegrationWithSecurityTest {
 

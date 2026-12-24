@@ -15,13 +15,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import uk.gov.hmcts.opal.authorisation.model.FinesPermission;
-import uk.gov.hmcts.opal.common.launchdarkly.FeatureToggle;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceData;
 import uk.gov.hmcts.opal.dto.reference.BusinessUnitReferenceDataResults;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.service.UserStateService;
 import uk.gov.hmcts.opal.service.opal.BusinessUnitService;
-import uk.gov.hmcts.opal.util.FeatureFlags;
 
 
 @RestController
@@ -41,7 +39,6 @@ public class BusinessUnitController {
 
     @GetMapping(value = "/{businessUnitId}")
     @Operation(summary = "Returns the BusinessUnit for the given businessUnitId.")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<BusinessUnitEntity> getBusinessUnitById(@PathVariable Short businessUnitId) {
 
         log.debug(":GET:getBusinessUnitById: businessUnitId: {}", businessUnitId);
@@ -53,7 +50,6 @@ public class BusinessUnitController {
 
     @GetMapping
     @Operation(summary = "Returns Business Units as reference data with an optional filter applied")
-    @FeatureToggle(feature = FeatureFlags.RELEASE_1A, defaultValueProperty = FeatureFlags.RELEASE_1A_ENABLED_PROPERTY)
     public ResponseEntity<BusinessUnitReferenceDataResults> getBusinessUnitRefData(
         @RequestParam("q") Optional<String> filter, @RequestParam Optional<FinesPermission> permission) {
 

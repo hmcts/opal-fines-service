@@ -8,7 +8,8 @@ class FeatureFlagsTest {
 
     @Test
     void defaultValueProperty_returnsCorrectPropertyKey() {
-        assertEquals("launchdarkly.default-flag-values.release-1a", FeatureFlags.defaultValueProperty("release-1a"));
+        assertEquals("launchdarkly.default-flag-values.example-feature",
+            FeatureFlags.defaultValueProperty("example-feature"));
     }
 
     @Test
