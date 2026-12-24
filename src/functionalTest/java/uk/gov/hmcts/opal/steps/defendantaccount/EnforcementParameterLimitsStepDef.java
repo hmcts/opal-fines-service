@@ -143,9 +143,10 @@ public class EnforcementParameterLimitsStepDef extends BaseStepDef {
         }
         // Legacy exposes the reason and enforcer as action fields even when result_responses is absent.
         actual.putIfAbsent("reason", response.jsonPath().getString("last_enforcement_action.reason"));
-        String enforcerId = response.jsonPath().getString("last_enforcement_action.enforcer.enforcer_id");
-        if (enforcerId != null) {
-            actual.putIfAbsent("enforcer", enforcerId);
+        String enforcer = response.jsonPath().getString("last_enforcement_action.enforcer."
+            + (legacyMode ? "enforcer_id" : "enforcer_code"));
+        if (enforcer != null) {
+            actual.putIfAbsent("enforcer", enforcer);
         }
         for (Map.Entry<String, String> entry : submittedResponses.entrySet()) {
             if (!actual.containsKey(entry.getKey())) {

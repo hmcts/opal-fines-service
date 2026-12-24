@@ -49,7 +49,8 @@ import uk.gov.hmcts.opal.dto.history.DefendantAccountHistoryResponse;
 import uk.gov.hmcts.opal.dto.search.AccountSearchDto;
 import uk.gov.hmcts.opal.dto.search.DefendantAccountSearchResultsDto;
 import uk.gov.hmcts.opal.entity.AssociatedRecordType;
-import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
+import uk.gov.hmcts.opal.entity.OpalEnforcerEntity;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.entity.OpalLocalJusticeAreaEntity;
 import uk.gov.hmcts.opal.entity.PartyEntity;
 import uk.gov.hmcts.opal.entity.court.CourtLegacyEntity;
@@ -78,7 +79,7 @@ import uk.gov.hmcts.opal.repository.CourtLiteRepository;
 import uk.gov.hmcts.opal.repository.DebtorDetailRepository;
 import uk.gov.hmcts.opal.repository.DefendantAccountRepository;
 import uk.gov.hmcts.opal.repository.EnforcementRepository;
-import uk.gov.hmcts.opal.repository.EnforcerRepository;
+import uk.gov.hmcts.opal.repository.OpalEnforcerRepository;
 import uk.gov.hmcts.opal.repository.FixedPenaltyOffenceRepository;
 import uk.gov.hmcts.opal.repository.OpalLocalJusticeAreaRepository;
 import uk.gov.hmcts.opal.repository.NoteRepository;
@@ -123,7 +124,7 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
 
     private final OpalLocalJusticeAreaRepository opalLocalJusticeAreaRepository;
 
-    private final EnforcerRepository enforcerRepository;
+    private final OpalEnforcerRepository enforcerRepository;
 
     private final FixedPenaltyOffenceRepository fixedPenaltyOffenceRepository;
 
@@ -335,6 +336,8 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
 
         VersionUtils.verifyIfMatch(entity, request.getVersion(), defendantAccountId, "updateDefendantAccount");
 
+        validateEnforcerOverride(request.getPayload().getEnforcementOverride());
+
         if (defendantAccountControlValidator.isProtectedUpdate(request, entity)) {
             defendantAccountControlValidator.validateCanUpdateProtectedFields(entity);
         }
@@ -455,8 +458,7 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
             buildEnforcementOverride(defendantEntity),
             buildEnforcementAction(recentEnforcement,
                 recentEnforcement != null && recentEnforcement.getEnforcerCode() != null
-                    ? enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId(
-                        recentEnforcement.getEnforcerCode(), defendantEntity.getBusinessUnit().getBusinessUnitId())
+                    ? enforcerRepository.findById(recentEnforcement.getEnforcerCode())
                         .orElse(null)
                     : null));
     }
@@ -511,10 +513,22 @@ public class OpalDefendantAccountService implements DefendantAccountServiceInter
         return Optional.ofNullable(resultId).flatMap(resultRepository::findById).orElse(null);
     }
 
-    private EnforcerLegacyEntity fetchEnforcerEntity(DefendantAccountEntity entity) {
+    private void validateEnforcerOverride(EnforcementOverrideDefendantAccount override) {
+        if (override == null || override.getEnforcer() == null) {
+            return;
+        }
+        if (override.getEnforcer().getEnforcerId() != null || override.getEnforcer().getEnforcerCode() == null) {
+            throw new InvalidReferenceValidationException("Opal enforcement overrides require enforcer_code, not "
+                + "enforcer_id");
+        }
+        if (!enforcerRepository.existsById(override.getEnforcer().getEnforcerCode())) {
+            throw new InvalidReferenceValidationException("Unknown enforcement override enforcer_code");
+        }
+    }
+
+    private OpalEnforcerEntity fetchEnforcerEntity(DefendantAccountEntity entity) {
         return Optional.ofNullable(entity.getEnforcementOverrideEnforcerCode())
-            .flatMap(code -> enforcerRepository.findByEnforcerCodeAndBusinessUnit_businessUnitId(
-                code, entity.getBusinessUnit().getBusinessUnitId()))
+            .flatMap(enforcerRepository::findById)
             .orElse(null);
     }
 

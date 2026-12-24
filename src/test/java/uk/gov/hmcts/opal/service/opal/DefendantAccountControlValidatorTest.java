@@ -117,6 +117,19 @@ class DefendantAccountControlValidatorTest {
     }
 
     @Test
+    void isProtectedUpdate_returnsTrueWhenOnlyEnforcerCodeChanges() {
+        DefendantAccountEntity account = DefendantAccountEntity.builder()
+            .enforcementOverrideEnforcerCode((short) 21).build();
+        UpdateDefendantAccountRequest request = UpdateDefendantAccountRequest.builder()
+            .payload(UpdateDefendantAccountRequestPayload.builder()
+                .enforcementOverride(EnforcementOverrideDefendantAccount.builder()
+                    .enforcer(EnforcerDefendantAccount.builder().enforcerCode((short) 22).build()).build())
+                .build()).build();
+
+        assertTrue(validator.isProtectedUpdate(request, account));
+    }
+
+    @Test
     void isProtectedUpdate_returnsFalseWhenProtectedFieldIsUnchanged() {
         DefendantAccountEntity account = DefendantAccountEntity.builder()
             .enforcingCourt(CourtLegacyEntity.builder().courtId(100L).build())
@@ -127,7 +140,7 @@ class DefendantAccountControlValidatorTest {
         UpdateDefendantAccountRequest request = UpdateDefendantAccountRequest.builder()
             .payload(UpdateDefendantAccountRequestPayload.builder()
                 .enforcementOverride(EnforcementOverrideDefendantAccount.builder()
-                    .enforcer(EnforcerDefendantAccount.builder().enforcerId(21L).build())
+                    .enforcer(EnforcerDefendantAccount.builder().enforcerCode((short) 21).build())
                     .build())
                 .collectionOrder(CollectionOrderCommon.builder()
                     .collectionOrderFlag(true)

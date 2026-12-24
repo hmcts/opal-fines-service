@@ -7,14 +7,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import uk.gov.hmcts.opal.dto.reference.EnforcerReferenceDataResults;
-import uk.gov.hmcts.opal.dto.search.EnforcerSearchDto;
-import uk.gov.hmcts.opal.entity.EnforcerLegacyEntity;
-import uk.gov.hmcts.opal.entity.projection.EnforcerReferenceData;
-import uk.gov.hmcts.opal.service.opal.EnforcerService;
+import uk.gov.hmcts.opal.generated.model.EnforcersReferenceDataResponse;
+import uk.gov.hmcts.opal.generated.model.EnforcersSearchCriteria;
+import uk.gov.hmcts.opal.generated.model.EnforcersObject;
+import uk.gov.hmcts.opal.generated.model.EnforcersSummary;
+import uk.gov.hmcts.opal.service.proxy.EnforcerServiceProxy;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,7 +25,7 @@ import static org.mockito.Mockito.when;
 class EnforcerControllerTest {
 
     @Mock
-    private EnforcerService enforcerService;
+    private EnforcerServiceProxy enforcerService;
 
     @InjectMocks
     private EnforcerController enforcerController;
@@ -34,12 +33,12 @@ class EnforcerControllerTest {
     @Test
     void testGetEnforcer_Success() {
         // Arrange
-        EnforcerLegacyEntity entity = EnforcerLegacyEntity.builder().build();
+        EnforcersObject entity = EnforcersObject.builder().build();
 
         when(enforcerService.getEnforcerById(any(Long.class))).thenReturn(entity);
 
         // Act
-        ResponseEntity<EnforcerLegacyEntity> response = enforcerController.getEnforcerById(1L);
+        ResponseEntity<EnforcersObject> response = enforcerController.getEnforcerById(1L);
 
         // Assert
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -50,14 +49,14 @@ class EnforcerControllerTest {
     @Test
     void testSearchEnforcers_Success() {
         // Arrange
-        EnforcerLegacyEntity entity = EnforcerLegacyEntity.builder().build();
-        List<EnforcerLegacyEntity> enforcerList = List.of(entity);
+        EnforcersObject entity = EnforcersObject.builder().build();
+        List<EnforcersObject> enforcerList = List.of(entity);
 
         when(enforcerService.searchEnforcers(any())).thenReturn(enforcerList);
 
         // Act
-        EnforcerSearchDto searchDto = EnforcerSearchDto.builder().build();
-        ResponseEntity<List<EnforcerLegacyEntity>> response = enforcerController.postEnforcersSearch(searchDto);
+        EnforcersSearchCriteria searchDto = EnforcersSearchCriteria.builder().build();
+        ResponseEntity<List<EnforcersObject>> response = enforcerController.postEnforcersSearch(searchDto);
 
         // Assert
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -68,20 +67,21 @@ class EnforcerControllerTest {
     @Test
     void testGetEnforcersRefData_Success() {
         // Arrange
-        EnforcerReferenceData refData = new EnforcerReferenceData(1L, (short)2,
-                                                                  "Enforcers Ltd", "Enforcers Wales Ltd");
-        List<EnforcerReferenceData> refDataList = List.of(refData);
+        EnforcersSummary refData = EnforcersSummary.builder().enforcerId(1L).enforcerCode((short) 2)
+            .name("Enforcers Ltd").nameCy("Enforcers Wales Ltd").build();
+        List<EnforcersSummary> refDataList = List.of(refData);
 
-        when(enforcerService.getReferenceData(any())).thenReturn(refDataList);
+        var data = EnforcersReferenceDataResponse.builder().count(1).refData(refDataList).build();
+        when(enforcerService.getReferenceData(any())).thenReturn(data);
 
         // Act
-        Optional<String> filter = Optional.empty();
-        ResponseEntity<EnforcerReferenceDataResults> response = enforcerController
+        String filter = "Enforcers";
+        ResponseEntity<EnforcersReferenceDataResponse> response = enforcerController
             .getEnforcersRefData(filter);
 
         // Assert
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        EnforcerReferenceDataResults refDataResults = response.getBody();
+        EnforcersReferenceDataResponse refDataResults = response.getBody();
         assertEquals(1, refDataResults.getCount());
         assertEquals(refDataList, refDataResults.getRefData());
         verify(enforcerService, times(1)).getReferenceData(any());

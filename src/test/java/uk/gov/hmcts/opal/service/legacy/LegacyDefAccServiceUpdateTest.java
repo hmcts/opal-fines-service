@@ -14,6 +14,10 @@ import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.opal.service.legacy.LegacyDefendantAccountService.PATCH_DEFENDANT_ACCOUNT;
 
 import java.math.BigInteger;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
+import uk.gov.hmcts.opal.generated.model.EnforcerDefendantAccount;
+import uk.gov.hmcts.opal.generated.model.EnforcementOverrideDefendantAccount;
+import static org.mockito.Mockito.verifyNoInteractions;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +33,20 @@ import uk.gov.hmcts.opal.generated.model.CommentsAndNotesCommon;
 import uk.gov.hmcts.opal.generated.model.UpdateDefendantAccountRequestPayload;
 
 class LegacyDefAccServiceUpdateTest extends AbstractLegacyDefAccServiceTest {
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({",21", "55,21", ","})
+    void updateRejectsOpalOrMissingEnforcerIdentifiers(Long id, Short code) {
+        var request = UpdateDefendantAccountRequest.builder()
+            .payload(UpdateDefendantAccountRequestPayload.builder()
+                .enforcementOverride(EnforcementOverrideDefendantAccount.builder()
+                    .enforcer(EnforcerDefendantAccount.builder().enforcerId(id).enforcerCode(code).build()).build())
+                .build()).build();
+
+        assertThrows(InvalidReferenceValidationException.class,
+            () -> legacyDefendantAccountService.updateDefendantAccount(77L, "78", request, "tester", "Test User"));
+        verifyNoInteractions(updateDefendantAccountRequestMapper, gatewayService);
+    }
 
     @Test
     void testUpdateDefendantAccount_happyPath_buildsLegacyRequest_callsGateway_andMapsResponse() {

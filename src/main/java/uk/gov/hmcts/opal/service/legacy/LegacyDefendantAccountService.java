@@ -75,6 +75,7 @@ import uk.gov.hmcts.opal.generated.model.AddressDetailsCommonStrict;
 import uk.gov.hmcts.opal.generated.model.AtAGlanceResponseDefendantAccount;
 import uk.gov.hmcts.opal.generated.model.BusinessUnitSummaryCommon;
 import uk.gov.hmcts.opal.generated.model.CommentsAndNotesCommonStrict;
+import uk.gov.hmcts.opal.exception.InvalidReferenceValidationException;
 import uk.gov.hmcts.opal.generated.model.EnforcementOverrideCommonStrict;
 import uk.gov.hmcts.opal.generated.model.EnforcementOverrideResultReferenceCommonStrict;
 import uk.gov.hmcts.opal.generated.model.EnforcementStatusSummaryCommonStrict;
@@ -848,7 +849,7 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
     }
 
     private LastEnforcementActionCommonStrict toLastEnforcementAction(
-        uk.gov.hmcts.opal.dto.common.LastEnforcementAction src) {
+        uk.gov.hmcts.opal.dto.legacy.common.LastEnforcementAction src) {
         if (src == null) {
             return null;
         }
@@ -860,7 +861,7 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
     }
 
     private EnforcementOverrideCommonStrict toEnforcementOverride(
-        uk.gov.hmcts.opal.dto.common.EnforcementOverride src) {
+        uk.gov.hmcts.opal.dto.legacy.common.EnforcementOverride src) {
         if (src == null) {
             return null;
         }
@@ -869,8 +870,9 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
             .enforcementOverrideResult(src.getEnforcementOverrideResult() == null
                 ? JsonNullable.undefined()
                 : JsonNullable.of(EnforcementOverrideResultReferenceCommonStrict.builder()
-                    .enforcementOverrideResultId(src.getEnforcementOverrideResult().getEnforcementOverrideId())
-                    .enforcementOverrideResultTitle(src.getEnforcementOverrideResult().getEnforcementOverrideTitle())
+                    .enforcementOverrideResultId(src.getEnforcementOverrideResult().getEnforcementOverrideResultId())
+                    .enforcementOverrideResultTitle(
+                        src.getEnforcementOverrideResult().getEnforcementOverrideResultName())
                     .build()))
             .enforcer(src.getEnforcer() == null ? JsonNullable.undefined()
                 : JsonNullable.of(EnforcerReferenceCommonStrict.builder()
@@ -905,6 +907,13 @@ public class LegacyDefendantAccountService implements DefendantAccountServiceInt
         @NonNull UpdateDefendantAccountRequest request, String postedBy, String postedByName) {
 
         log.info("Legacy :updateDefendantAccount: id: {}", defendantAccountId);
+
+        var override = request.getPayload().getEnforcementOverride();
+        if (override != null && override.getEnforcer() != null
+            && (override.getEnforcer().getEnforcerId() == null || override.getEnforcer().getEnforcerCode() != null)) {
+            throw new InvalidReferenceValidationException("Legacy enforcement overrides require enforcer_id, not "
+                + "enforcer_code");
+        }
 
         // build legacy request object with mapped fields from UpdateDefendantAccountRequest
         // pass 'version' into the mapper/to-legacy request builder

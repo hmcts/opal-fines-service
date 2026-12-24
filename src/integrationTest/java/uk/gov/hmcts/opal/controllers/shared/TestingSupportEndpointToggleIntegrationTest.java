@@ -71,12 +71,6 @@ public class TestingSupportEndpointToggleIntegrationTest extends AbstractFeature
             args("POST /api/print/process-pending-jobs",
                 withAuth(post("/api/print/process-pending-jobs"))),
 
-            // EnforcerController
-            args("GET /enforcers/{id}", withAuth(get("/enforcers/1"))),
-            args("POST /enforcers/search", withAuthAndJson(post("/enforcers/search")
-                .content("{}"))),
-            args("GET /enforcers", withAuth(get("/enforcers"))),
-
             // AmendmentController
             args("GET /amendments/{id}", withAuth(get("/amendments/1"))),
             args("POST /amendments/search", withAuthAndJson(post("/amendments/search")

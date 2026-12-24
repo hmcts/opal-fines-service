@@ -23,11 +23,11 @@ Feature: Defendant Account Enforcements
     When I apply the following enforcement override to the created defendant account
       | business_unit_id               | 77           |
       | enforcement_override_result_id | FWEC         |
-      | enforcer_id                    | 770000000001 |
+      | enforcer_code                  | 1            |
 
     Then the created defendant account enforcement status contains the following data
       | enforcement_override.enforcement_override_result.enforcement_override_result_id | FWEC         |
-      | enforcement_override.enforcer.enforcer_id                                       | 770000000001 |
+      | enforcement_override.enforcer.enforcer_code                                     | 1            |
 
   @ExcludeFromDemoNightlyAsNotLegacy
   @R1BDrop1 @cleanUpData @JIRA-STORY:PO-10811 @JIRA-STORY:PO-10826 @JIRA-EPIC:PO-978

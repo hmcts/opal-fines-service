@@ -87,7 +87,7 @@ abstract class DefendantEnforcementIntegrationTest extends AbstractIntegrationTe
     protected static final List<EnforcementResultResponseDefendantAccount> scriptedFullResponses = List.of(
         new EnforcementResultResponseDefendantAccount().parameterName("reason").response("test reason"),
         new EnforcementResultResponseDefendantAccount().parameterName("jail_days").response("14"),
-        new EnforcementResultResponseDefendantAccount().parameterName("enforcer_id").response("780000000021"),
+        new EnforcementResultResponseDefendantAccount().parameterName("enforcer_code").response("21"),
         new EnforcementResultResponseDefendantAccount().parameterName("earliest_release_date")
             .response("2026-05-01T00:00:00")
     );
