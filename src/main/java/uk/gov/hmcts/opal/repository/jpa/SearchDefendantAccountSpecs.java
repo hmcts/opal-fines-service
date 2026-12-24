@@ -150,9 +150,6 @@ public abstract class SearchDefendantAccountSpecs<E extends SearchDefendantAccou
         boolean exactForenames = Boolean.TRUE.equals(defendant.getExactMatchForenames());
         boolean exactSurname = Boolean.TRUE.equals(defendant.getExactMatchSurname());
 
-        log.debug(":matchPersonNamesAndAliases: forenames: {}, exact: {}, surname: {}, exact: {}",
-            forenames, exactForenames, surname, exactSurname);
-
         return (root, query, cb) -> {
 
             Predicate personNamesPredicate = matchPersonNamesPredicate(

@@ -119,7 +119,7 @@ public class DraftAccountController {
         @RequestBody AddDraftAccountRequestDto dto) {
         rejectTimelineDataIfSupplied(dto.getTimelineData());
 
-        log.debug(":POST:postDraftAccount: creating a new draft account entity: \n{}", dto.toPrettyJson());
+        log.debug(":POST:postDraftAccount: creating a new draft account entity");
 
         return buildCreatedResponse(draftAccountService.submitDraftAccount(dto));
     }
@@ -137,7 +137,7 @@ public class DraftAccountController {
         @RequestHeader(value = "If-Match") String ifMatch) {
         rejectTimelineDataIfSupplied(dto.getTimelineData());
 
-        log.debug(":PUT:putDraftAccount: replacing draft account '{}' with: \n{}", draftAccountId, dto.toPrettyJson());
+        log.debug(":PUT:putDraftAccount: replacing draft account '{}'", draftAccountId);
 
         return buildResponse(draftAccountService.replaceDraftAccount(draftAccountId, dto, ifMatch));
     }

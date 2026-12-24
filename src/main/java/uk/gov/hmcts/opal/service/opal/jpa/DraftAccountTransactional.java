@@ -149,7 +149,6 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
         BusinessUnitEntity businessUnit = businessUnitRepository.getReferenceById(
             dto.getBusinessUnitId());
         String snapshot = createInitialSnapshot(dto, created, businessUnit, submittedBy, submittedByName);
-        log.debug(":submitDraftAccount: dto: \n{}", dto.toPrettyJson());
 
         return draftAccountRepository.save(
             toEntity(dto, created, businessUnit, snapshot, submittedBy, submittedByName));
@@ -192,8 +191,6 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
             )
         );
 
-        log.debug(":replaceDraftAccount: Replacing draft account with ID: {} and new snapshot: \n{}",
-                  draftAccountId, newSnapshot);
         return draftAccountRepository.save(existingAccount);
 
     }
@@ -204,8 +201,6 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
                                                  UserState userState, String validatedBy, String validatedByName) {
         DraftAccountEntity existingAccount = getDraftAccount(draftAccountId);
         verifyIfMatch(existingAccount, updateVersion, draftAccountId, "updateDraftAccount");
-
-        log.info(":updateDraftAccount: existing account: {}", existingAccount);
 
         if (!featureToggleApi.isFeatureEnabled(FeatureFlags.RELEASE_1C_BANKING_INTERFACES)
             && !(existingAccount.getBusinessUnit().getBusinessUnitId().equals(dto.getBusinessUnitId()))) {
@@ -285,10 +280,9 @@ public class DraftAccountTransactional implements DraftAccountTransactionalProxy
     @Transactional
     public DraftAccountEntity publishDefendantAccount(DraftAccountEntity publishEntity) {
         Map<String, Object> outputs = publishAccountStoredProc(publishEntity);
-        String accountNumber = outputs.getOrDefault(DEF_ACC_NO, "<null>").toString();
-        Long accountId = Long.parseLong(outputs.getOrDefault(DEF_ACC_ID, "0").toString());
-        log.debug(":publishDefendantAccount: \n\nPublished,  account number: {}, account id: {}\n\n",
-            accountNumber, accountId);
+        final String accountNumber = outputs.getOrDefault(DEF_ACC_NO, "<null>").toString();
+        final Long accountId = Long.parseLong(outputs.getOrDefault(DEF_ACC_ID, "0").toString());
+        log.debug(":publishDefendantAccount: \n\nPublished, account id: {}\n\n", accountId);
 
         Long draftAccountId = publishEntity.getDraftAccountId();
         DraftAccountEntity dbDraftAccount = this.getDraftAccount(draftAccountId);

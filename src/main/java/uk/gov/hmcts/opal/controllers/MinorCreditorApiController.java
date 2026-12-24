@@ -89,7 +89,6 @@ public class MinorCreditorApiController implements MinorCreditorApi {
     @FeatureToggle(feature = RELEASE_1B, defaultValueProperty = RELEASE_1B_ENABLED_PROPERTY)
     public ResponseEntity<MinorCreditorAccountsSearchResponse> postMinorCreditorSearch(
         MinorCreditorSearchRequest minorCreditorSearchRequest) {
-        log.debug(":POST:postMinorCreditorSearch: query: \n{}", minorCreditorSearchRequest);
 
         MinorCreditorAccountsSearchResponse response = minorCreditorService
             .searchMinorCreditors(minorCreditorSearchRequest);
