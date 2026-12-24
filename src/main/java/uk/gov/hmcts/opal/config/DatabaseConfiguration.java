@@ -1,5 +1,6 @@
 package uk.gov.hmcts.opal.config;
 
+import com.zaxxer.hikari.HikariDataSource;
 import java.util.List;
 import javax.sql.DataSource;
 import org.hibernate.boot.Metadata;
@@ -13,6 +14,7 @@ import org.hibernate.type.descriptor.java.ArrayJavaType;
 import org.hibernate.type.descriptor.java.LongJavaType;
 import org.hibernate.type.descriptor.jdbc.ArrayJdbcType;
 import org.hibernate.type.descriptor.jdbc.BigIntJdbcType;
+import org.postgresql.PGProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
@@ -55,7 +57,11 @@ public class DatabaseConfiguration {
     @Primary
     @Bean
     public DataSource dataSource() {
-        return dataSourceProperties().initializeDataSourceBuilder().build();
+        HikariDataSource dataSource = dataSourceProperties().initializeDataSourceBuilder()
+            .type(HikariDataSource.class).build();
+        // PostgreSQL error details can contain the full row, including personal data.
+        dataSource.addDataSourceProperty(PGProperty.LOG_SERVER_ERROR_DETAIL.getName(), "false");
+        return dataSource;
     }
 
     @Bean

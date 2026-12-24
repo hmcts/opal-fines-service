@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Immutable;
+import uk.gov.hmcts.opal.util.Versioned;
 
 @Getter
 @Entity
@@ -18,7 +19,7 @@ import org.hibernate.annotations.Immutable;
 @Immutable
 @SuperBuilder
 @NoArgsConstructor
-public class SuspenseItemSummaryEntity {
+public class SuspenseItemSummaryEntity implements Versioned {
 
     @Id
     @Column(name = "suspense_item_id")
@@ -45,4 +46,8 @@ public class SuspenseItemSummaryEntity {
     @Column(name = "version_number")
     private Long versionNumber;
 
+    @Override
+    public BigInteger getVersion() {
+        return BigInteger.valueOf(versionNumber == null ? SuspenseItemEntity.DEFAULT_VERSION : versionNumber);
+    }
 }

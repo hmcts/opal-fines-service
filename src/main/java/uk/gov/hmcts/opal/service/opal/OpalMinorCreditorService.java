@@ -214,6 +214,7 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public MinorCreditorAccountHeaderSummaryResponse getHeaderSummary(Long minorCreditorAccountId) {
         log.debug(":getHeaderSummary (Opal): minorCreditorAccountId={}", minorCreditorAccountId);
 
@@ -230,7 +231,12 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
                 .orElseThrow(() -> new EntityNotFoundException(
                     "Minor creditor party not found: " + partyId
                 ));
-        return headerSummaryMapper.toResponse(entity, partyEntity);
+        MinorCreditorAccountHeaderSummaryResponse response = headerSummaryMapper.toResponse(entity, partyEntity);
+        if (entity.isRepayment()) {
+            creditorTransactionRepository.findRepaymentCreditAmount(minorCreditorAccountId)
+                .ifPresent(response.getFinancials()::setPaidOut);
+        }
+        return response;
     }
 
     @Override

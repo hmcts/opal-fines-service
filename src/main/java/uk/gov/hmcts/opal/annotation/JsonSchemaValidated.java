@@ -8,5 +8,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface JsonSchemaValidated {
-    String schemaPath(); // path in resources
+    String schemaPath(); // Relative to jsonSchemas, or a classpath location with an optional schema fragment.
+
+    /** Use generic validation errors for request bodies containing sensitive data. */
+    boolean sensitiveRequest() default false;
 }

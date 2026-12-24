@@ -40,7 +40,11 @@ public class JsonSchemaValidationAdvice extends RequestBodyAdviceAdapter {
         if (annotation != null) {
             String schemaPath = annotation.schemaPath();
             rejectTimelineDataForDraftAccountRequests(body, schemaPath);
-            jsonSchemaValidationService.validateOrError(body, schemaPath);
+            if (annotation.sensitiveRequest()) {
+                jsonSchemaValidationService.validateSensitiveRequest(body, schemaPath);
+            } else {
+                jsonSchemaValidationService.validateOrError(body, schemaPath);
+            }
         }
 
         return new HttpInputMessage() {

@@ -1,7 +1,6 @@
 package uk.gov.hmcts.opal.service.opal;
 
 import jakarta.persistence.EntityNotFoundException;
-import java.math.BigInteger;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,11 +55,9 @@ public class OpalSuspenseAccountsHistoryService implements SuspenseAccountsHisto
                 .map(historyMapper::toSuspenseTransaction)
                 .toList();
 
-        Long versionNumber = item.getVersionNumber();
-
         return SuspenseItemHistoryCommonStrict
             .builder()
-            .version(BigInteger.valueOf(versionNumber == null ? 0 : versionNumber))
+            .version(item.getVersion())
             .businessUnitId(businessUnitId.intValue())
             .suspenseItemId(itemId)
             .suspenseNotes(notes)
