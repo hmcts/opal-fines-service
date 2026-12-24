@@ -48,6 +48,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.opal.AbstractIntegrationWithSecurityTest;
 import uk.gov.hmcts.opal.common.launchdarkly.service.FeatureToggleApi;
 import uk.gov.hmcts.opal.common.user.authorisation.client.service.UserStateClientService;
@@ -77,6 +78,7 @@ class SuspenseRepaymentIntegrationTest extends AbstractIntegrationWithSecurityTe
     private static final long NO_FEE_ITEM_ID = 9_990_001_058_402L;
     private static final long ORIGINAL_RECEIPT_ID = 9_997_001_058_401L;
     private static final String NOTE = "Synthetic PO-10584 repayment note";
+    private static final String ORGANISATION_NAME = "Synthetic PO10584 Organisation";
     private static final String CHEQUE_REQUEST = """
         {
           "amount": 75.00,
@@ -176,6 +178,33 @@ class SuspenseRepaymentIntegrationTest extends AbstractIntegrationWithSecurityTe
     @Test
     @JiraStory("PO-10584")
     @JiraEpic("PO-2997")
+    @DisplayName("Repays the full suspense balance, removes court-fee receipts and increments the version")
+    void repaysFullBalanceAndRemovesCourtFeeReceipts() throws Exception {
+        JsonNode response = result(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1",
+            CHEQUE_REQUEST.replace("75.00", "250.00")), 2);
+
+        assertThat(response.has("court_fee_received_id")).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT COALESCE(SUM(amount), 0) FROM suspense_transactions WHERE suspense_item_id = ?
+            """, BigDecimal.class, COURT_FEE_ITEM_ID)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM court_fees_received WHERE business_unit_id = ?", Integer.class, BUSINESS_UNIT_ID))
+            .isZero();
+        assertThat(version(COURT_FEE_ITEM_ID)).isEqualTo(2L);
+
+        long repaymentId = response.required("suspense_transaction_id").longValue();
+        Map<String, Object> controlTotal = jdbcTemplate.queryForMap(
+            "SELECT * FROM control_totals WHERE control_total_id = ?",
+            response.required("control_total_id").longValue());
+        assertThat(controlTotal).containsEntry("item_number", 82)
+            .containsEntry("associated_record_type", "suspense_transactions")
+            .containsEntry("associated_record_id", Long.toString(repaymentId))
+            .containsEntry("amount", new BigDecimal("-250.00"));
+    }
+
+    @Test
+    @JiraStory("PO-10584")
+    @JiraEpic("PO-2997")
     @DisplayName("Keeps the same overpayment receipt while a remainder exists, then deletes it at zero remainder")
     void keepsAndDeletesExistingOverpaymentReceipt() throws Exception {
         JsonNode first = result(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1", CHEQUE_REQUEST), 2);
@@ -265,6 +294,50 @@ class SuspenseRepaymentIntegrationTest extends AbstractIntegrationWithSecurityTe
             .header(BUSINESS_UNIT_HEADER, BUSINESS_UNIT_ID)));
         assertBadRequest(mockMvc.perform(authenticatedRequest(COURT_FEE_ITEM_ID, CHEQUE_REQUEST)
             .header(HttpHeaders.IF_MATCH, "1")));
+    }
+
+    @Test
+    @JiraStory("PO-10584")
+    @JiraEpic("PO-2997")
+    @DisplayName("Rejects missing individual surname, organisation name and note")
+    void rejectsMissingMandatoryNamesAndNote() throws Exception {
+        assertBadRequest(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1",
+            withoutField(CHEQUE_REQUEST, "party_details", "individual_details", "surname")));
+        assertBadRequest(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1",
+            withoutField(BACS_REQUEST, "party_details", "organisation_details", "organisation_name")));
+        assertBadRequest(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1", withoutField(CHEQUE_REQUEST, "note_text")));
+    }
+
+    @Test
+    @JiraStory("PO-10584")
+    @JiraEpic("PO-2997")
+    @DisplayName("Accepts a note at the 1000-character limit")
+    void acceptsMaximumLengthNote() throws Exception {
+        String note = "N".repeat(1000);
+        JsonNode response = result(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1",
+            CHEQUE_REQUEST.replace(NOTE, note)), 2);
+
+        assertThat(jdbcTemplate.queryForObject("SELECT LENGTH(note_text) FROM notes WHERE note_id = ?",
+            Integer.class, response.required("note_id").longValue())).isEqualTo(1000);
+    }
+
+    @Test
+    @JiraStory("PO-10584")
+    @JiraEpic("PO-2997")
+    @DisplayName("Rejects a note over the 1000-character limit")
+    void rejectsNoteOverMaximumLength() throws Exception {
+        assertBadRequest(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1",
+            CHEQUE_REQUEST.replace(NOTE, "N".repeat(1001))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"account_name", "sort_code", "account_number", "account_reference"})
+    @JiraStory("PO-10584")
+    @JiraEpic("PO-2997")
+    @DisplayName("Rejects BACS requests with each required bank field missing")
+    void rejectsBacsWhenRequiredBankFieldIsMissing(String field) throws Exception {
+        assertBadRequest(repay(COURT_FEE_ITEM_ID, BUSINESS_UNIT_ID, "1",
+            withoutField(BACS_REQUEST, "payment", field)));
     }
 
     @ParameterizedTest
@@ -481,6 +554,16 @@ class SuspenseRepaymentIntegrationTest extends AbstractIntegrationWithSecurityTe
             .header("X-User-IP", "203.0.113.21").content(body);
     }
 
+    private String withoutField(String body, String... path) throws Exception {
+        ObjectNode request = (ObjectNode) objectMapper.readTree(body);
+        ObjectNode parent = request;
+        for (int i = 0; i < path.length - 1; i++) {
+            parent = (ObjectNode) parent.path(path[i]);
+        }
+        parent.remove(path[path.length - 1]);
+        return objectMapper.writeValueAsString(request);
+    }
+
     private MockHttpServletRequestBuilder authenticatedRequest(long itemId, String body) {
         return request(itemId, body)
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken);
@@ -513,6 +596,8 @@ class SuspenseRepaymentIntegrationTest extends AbstractIntegrationWithSecurityTe
         }
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM parties WHERE surname = 'PO10584'",
             Integer.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM parties WHERE organisation_name = ?",
+            Integer.class, ORGANISATION_NAME)).isZero();
         assertThat(jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM creditor_transactions WHERE posted_by = 'L032759JG'", Integer.class)).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notes WHERE note_text = ?", Integer.class, NOTE))
