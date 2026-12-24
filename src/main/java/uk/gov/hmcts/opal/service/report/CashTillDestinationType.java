@@ -25,9 +25,14 @@ public enum CashTillDestinationType {
     }
 
     public static CashTillDestinationType fromPaymentDestinationType(DestinationType value) {
+        if (value == null) {
+            throw new IllegalArgumentException("Unsupported Cash Till destination type: null");
+        }
+
         return switch (value) {
             case F -> FA;
             case S -> SA;
+            case C -> SA;
             default -> throw new IllegalArgumentException("Unsupported Cash Till destination type: " + value);
         };
     }
