@@ -91,6 +91,66 @@ java:
       tag: '17.5.0'
 hmcts-redis:
   enabled: false
+ant-csv-file-generation:
+  enabled: false
+  kind: CronJob
+  image: 'hmctsprod.azurecr.io/opal/fines-service:latest'
+  schedule: '0 4 * * 1'
+  command: [ "java", "-jar", "/opt/app/opal-fines-service.jar" ]
+  concurrencyPolicy: Forbid
+  args:
+    - AutomatedTask:AntCsvFileGenerationJob
+  aadIdentityName: opal
+  keyVaults:
+    opal:
+      secrets:
+        - name: app-insights-connection-string
+          alias: app-insights-connection-string
+        - name: launch-darkly-sdk-key
+          alias: LAUNCH_DARKLY_SDK_KEY
+        - name: fines-service-POSTGRES-HOST
+          alias: OPAL_FINES_DB_HOST
+        - name: fines-service-POSTGRES-PASS
+          alias: OPAL_FINES_DB_PASSWORD
+        - name: fines-service-POSTGRES-PORT
+          alias: OPAL_FINES_DB_PORT
+        - name: fines-service-POSTGRES-USER
+          alias: OPAL_FINES_DB_USERNAME
+        - name: fines-service-POSTGRES-DATABASE
+          alias: OPAL_FINES_DB_NAME
+        - name: AzureADTenantId
+          alias: AAD_TENANT_ID
+        - name: AzureADClientId
+          alias: AAD_CLIENT_ID
+        - name: AzureADClientSecret
+          alias: AAD_CLIENT_SECRET
+        - name: servicebus-connection-string
+          alias: SERVICEBUS_CONNECTION_STRING
+        - name: servicebus-shared-access-key
+          alias: SERVICEBUS_SHARED_ACCESS_KEY
+        - name: managed-redis-connection-string
+          alias: REDIS_CONNECTION_STRING
+        - name: opal-system-user-client-id
+          alias: OPAL_SYSTEM_USER_CLIENT_ID
+        - name: opal-system-user-client-secret
+          alias: OPAL_SYSTEM_USER_CLIENT_SECRET
+  environment:
+    RUN_DB_MIGRATION_ON_STARTUP: true
+    OPAL_FRONTEND_URL: https://opal-frontend.{{ .Values.global.environment }}.apps.hmcts.net
+    TESTING_SUPPORT_ENDPOINTS_ENABLED: false
+    LAUNCH_DARKLY_ENABLED: true
+    OPAL_REDIS_ENABLED: true
+    OPAL_USER_SERVICE_API_URL: https://opal-user-service.{{ .Values.global.environment }}.platform.hmcts.net
+    OPAL_FILE_HANDLER_SERVICE_API_URL: https://opal-file-handler-service.{{ ternary `staging` .Values.global.environment (eq .Values.global.environment `stg`) }}.platform.hmcts.net
+    INTERFACE_FILE_CONSUMER_ENABLED: false
+    REPORT_CONSUMER_ENABLED: false
+    INTERFACE_JOBS_CONSUMER_ENABLED: false
+    REFDATA_CONSUMER_ENABLED: false
+    FLYWAY_LOCATIONS: classpath:db/migration/ddl,classpath:db/migration/data/allEnvs
+    SERVICEBUS_LOGGING_PDPL_PROTOCOL: amqps
+    SERVICEBUS_PROTOCOL: amqps
+    SERVICEBUS_FULLY_QUALIFIED_NAMESPACE: opal-sb-{{ .Values.global.environment }}.servicebus.windows.net
+
 opal-frontend:
   enabled: false
 opal-user-service:
