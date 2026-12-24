@@ -1,0 +1,84 @@
+Timing is on.
+psql:p_update_imposition_balance_unit_tests_v2.sql:34: NOTICE:  === Cleanup data before tests ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:34: NOTICE:  Data cleanup before tests completed
+DO
+Time: 2.624 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:105: NOTICE:  === TEST 1: Valid write off updates paid_amount and preserves completed = FALSE when resultant balance is non-zero ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:105: INFO:  p_update_imposition_balance: pi_imposition_id = 999921, pi_write_off_amount = 30.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:105: NOTICE:  TEST 1 PASSED
+DO
+Time: 2.062 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:176: NOTICE:  === TEST 2: Valid write off updates paid_amount and sets completed = TRUE when resultant balance is zero ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:176: INFO:  p_update_imposition_balance: pi_imposition_id = 999922, pi_write_off_amount = 80.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:176: NOTICE:  TEST 2 PASSED
+DO
+Time: 0.746 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:247: NOTICE:  === TEST 3: ETL behaviour preserves completed = NULL when resultant balance is non-zero ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:247: INFO:  p_update_imposition_balance: pi_imposition_id = 999923, pi_write_off_amount = 30.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:247: NOTICE:  TEST 3 PASSED
+DO
+Time: 0.591 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:318: NOTICE:  === TEST 4: ETL behaviour sets completed = TRUE when resultant balance is zero ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:318: INFO:  p_update_imposition_balance: pi_imposition_id = 999924, pi_write_off_amount = 80.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:318: NOTICE:  TEST 4 PASSED
+DO
+Time: 0.532 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:340: NOTICE:  === TEST 5: Null imposition_id raises P3101 ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:340: INFO:  p_update_imposition_balance: pi_imposition_id = <NULL>, pi_write_off_amount = 10.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:340: NOTICE:  Error in p_update_imposition_balance: P3101 - Imposition ID cannot be null
+psql:p_update_imposition_balance_unit_tests_v2.sql:340: NOTICE:  Expected error caught: P3101 - Imposition ID cannot be null
+psql:p_update_imposition_balance_unit_tests_v2.sql:340: NOTICE:  TEST 5 PASSED
+DO
+Time: 0.156 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:362: NOTICE:  === TEST 6: Null write_off_amount raises P3102 ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:362: INFO:  p_update_imposition_balance: pi_imposition_id = 999925, pi_write_off_amount = <NULL>
+psql:p_update_imposition_balance_unit_tests_v2.sql:362: NOTICE:  Error in p_update_imposition_balance: P3102 - Write off amount cannot be null
+psql:p_update_imposition_balance_unit_tests_v2.sql:362: NOTICE:  Expected error caught: P3102 - Write off amount cannot be null
+psql:p_update_imposition_balance_unit_tests_v2.sql:362: NOTICE:  TEST 6 PASSED
+DO
+Time: 0.251 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:384: NOTICE:  === TEST 7: Non-positive write_off_amount raises P3103 ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:384: INFO:  p_update_imposition_balance: pi_imposition_id = 999926, pi_write_off_amount = 0.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:384: NOTICE:  Error in p_update_imposition_balance: P3103 - Write off amount must be greater than zero
+psql:p_update_imposition_balance_unit_tests_v2.sql:384: NOTICE:  Expected error caught: P3103 - Write off amount must be greater than zero
+psql:p_update_imposition_balance_unit_tests_v2.sql:384: NOTICE:  TEST 7 PASSED
+DO
+Time: 0.182 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:406: NOTICE:  === TEST 8: Unknown imposition_id raises P3104 ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:406: INFO:  p_update_imposition_balance: pi_imposition_id = 999927, pi_write_off_amount = 10.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:406: NOTICE:  Error in p_update_imposition_balance: P3104 - Imposition 999927 not found
+psql:p_update_imposition_balance_unit_tests_v2.sql:406: NOTICE:  Expected error caught: P3104 - Imposition 999927 not found
+psql:p_update_imposition_balance_unit_tests_v2.sql:406: NOTICE:  TEST 8 PASSED
+DO
+Time: 0.156 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:484: NOTICE:  === TEST 9: Completed imposition raises P3105 ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:484: INFO:  p_update_imposition_balance: pi_imposition_id = 999929, pi_write_off_amount = 10.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:484: NOTICE:  Error in p_update_imposition_balance: P3105 - Imposition 999929 is already completed
+psql:p_update_imposition_balance_unit_tests_v2.sql:484: NOTICE:  Expected error caught: P3105 - Imposition 999929 is already completed
+psql:p_update_imposition_balance_unit_tests_v2.sql:484: NOTICE:  TEST 9 PASSED
+DO
+Time: 0.776 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:562: NOTICE:  === TEST 10: write_off_amount exceeding outstanding balance raises P3106 and does not update the row ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:562: INFO:  p_update_imposition_balance: pi_imposition_id = 999930, pi_write_off_amount = 81.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:562: NOTICE:  Error in p_update_imposition_balance: P3106 - Write off amount 81.00 exceeds outstanding balance for imposition 999930
+psql:p_update_imposition_balance_unit_tests_v2.sql:562: NOTICE:  Expected error caught: P3106 - Write off amount 81.00 exceeds outstanding balance for imposition 999930
+psql:p_update_imposition_balance_unit_tests_v2.sql:562: NOTICE:  TEST 10 PASSED
+DO
+Time: 0.619 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  === TEST 11: Write off against a zero balance raises P3106 and leaves the row unchanged ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: INFO:  p_update_imposition_balance: pi_imposition_id = 999931, pi_write_off_amount = 10.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  Error in p_update_imposition_balance: P3106 - Write off amount 10.00 exceeds outstanding balance for imposition 999931
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  Expected error caught: P3106 - Write off amount 10.00 exceeds outstanding balance for imposition 999931
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  TEST 11 PASSED
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  === TEST 12: Write off against a credit balance raises P3106 and leaves the row unchanged ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: INFO:  p_update_imposition_balance: pi_imposition_id = 999932, pi_write_off_amount = 10.00
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  Error in p_update_imposition_balance: P3106 - Write off amount 10.00 exceeds outstanding balance for imposition 999932
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  Expected error caught: P3106 - Write off amount 10.00 exceeds outstanding balance for imposition 999932
+psql:p_update_imposition_balance_unit_tests_v2.sql:646: NOTICE:  TEST 12 PASSED
+DO
+Time: 0.962 ms
+psql:p_update_imposition_balance_unit_tests_v2.sql:660: NOTICE:  === Cleanup data after tests ===
+psql:p_update_imposition_balance_unit_tests_v2.sql:660: NOTICE:  Data cleanup after tests completed
+DO
+Time: 13.128 ms
+Timing is off.
