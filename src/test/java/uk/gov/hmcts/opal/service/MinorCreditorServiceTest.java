@@ -1124,14 +1124,14 @@ class MinorCreditorServiceTest {
 
     @Test
     void updateMinorCreditorAccount_enablingBacsRequiresCompleteResultingPaymentDetails() {
-        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
-            .payByBacs(new PayByBacsCommon().payByBacs(true));
         UserState userState = UserStateUtil.permissionUser((short) 10,
             FinesPermission.ACCOUNT_MAINTENANCE_MINOR_CREDITOR);
         MinorCreditorAccountResponse currentAccount = currentMinorCreditorAccount(false);
         currentAccount.getPayment().setAccountNumber(null);
         when(userStateService.getUserStateV1FromSecurityContext()).thenReturn(userState);
         when(minorCreditorSearchProxy.getMinorCreditorAccount(1L)).thenReturn(currentAccount);
+        PatchMinorCreditorAccountRequest request = new PatchMinorCreditorAccountRequest()
+            .payByBacs(new PayByBacsCommon().payByBacs(true));
 
         assertThrows(UnprocessableException.class,
             () -> minorCreditorService.updateMinorCreditorAccount(1L, request, BigInteger.ONE, "10"));
