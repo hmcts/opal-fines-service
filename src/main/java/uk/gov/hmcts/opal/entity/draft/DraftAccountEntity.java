@@ -30,10 +30,8 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.StoredProcedureParameter;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-import java.math.BigInteger;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -44,7 +42,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import uk.gov.hmcts.opal.entity.businessunit.BusinessUnitEntity;
 import uk.gov.hmcts.opal.entity.converter.DraftAccountTypeConverter;
-import uk.gov.hmcts.opal.util.Versioned;
+import uk.gov.hmcts.opal.util.VersionedLong;
 
 @Entity
 @Table(name = "draft_accounts")
@@ -63,7 +61,7 @@ import uk.gov.hmcts.opal.util.Versioned;
     @StoredProcedureParameter(mode = ParameterMode.OUT, name = DEF_ACC_ID, type = Long.class),
     @StoredProcedureParameter(mode = ParameterMode.OUT, name = DOCUMENT_INSTANCE_IDS, type = Long[].class)
 })
-public class DraftAccountEntity implements Versioned {
+public class DraftAccountEntity implements VersionedLong {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "draft_account_id_seq_generator")
@@ -158,11 +156,6 @@ public class DraftAccountEntity implements Versioned {
     @Column(name = "version_number")
     @Version
     private Long versionNumber;
-
-    @Override
-    public BigInteger getVersion() {
-        return Optional.ofNullable(versionNumber).map(BigInteger::valueOf).orElse(null);
-    }
 
     public void changeStatus(DraftAccountStatus newStatus, Clock clock) {
         // accountStatus is nullable in the db, but this is incorrect. New draft accounts are SUBMITTED, and while

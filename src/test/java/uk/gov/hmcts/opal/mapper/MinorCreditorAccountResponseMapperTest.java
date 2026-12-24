@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,7 @@ class MinorCreditorAccountResponseMapperTest {
         CreditorAccountEntity account = CreditorAccountEntity.builder()
             .creditorAccountId(101L)
             .creditorAccountType(CreditorAccountType.MN)
+            .versionNumber(Long.MAX_VALUE)
             .repayment(true)
             .bankAccountName("A NAME")
             .bankSortCode("112233")
@@ -88,7 +90,7 @@ class MinorCreditorAccountResponseMapperTest {
         assertEquals("REF", mapped.getPayment().getAccountReference());
         assertEquals(true, mapped.getPayment().getPayByBacs());
         assertEquals(false, mapped.getPayment().getHoldPayment());
-        assertNull(mapped.getVersion());
+        assertEquals(BigInteger.valueOf(Long.MAX_VALUE), mapped.getVersion());
     }
 
     @Test

@@ -155,6 +155,7 @@ class OpalMinorCreditorServiceUpdateTest {
             .thenAnswer(invocation -> invocation.getArgument(0));
         MinorCreditorAccountResponse mappedResponse = new MinorCreditorAccountResponse();
         mappedResponse.setCreditorAccountId(accountId);
+        mappedResponse.setVersion(BigInteger.valueOf(5L));
         mappedResponse.setPayment(new MinorCreditorAccountResponseMinorCreditorPayment().holdPayment(true));
         when(minorCreditorAccountResponseMapper.toMinorCreditorAccountResponse(account, party))
             .thenReturn(mappedResponse);

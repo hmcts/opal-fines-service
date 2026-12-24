@@ -116,9 +116,7 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
             .orElseThrow(() -> new EntityNotFoundException(
                 "Party not found for minor creditor account: " + creditorAccount.getCreditorAccountId()));
 
-        MinorCreditorAccountResponse response = responseMapper.toMinorCreditorAccountResponse(creditorAccount, party);
-        response.setVersion(creditorAccount.getVersion());
-        return response;
+        return responseMapper.toMinorCreditorAccountResponse(creditorAccount, party);
     }
 
     @Override
@@ -203,14 +201,7 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
                 "Party not found: " + minorCreditorEntity.getPartyId()
             ));
 
-        MinorCreditorAccountAtAGlanceResponse response =
-            atAGlanceResponseMapper.toDto(minorCreditorEntity, partyEntity);
-
-        if (minorCreditorEntity.getVersionNumber() != null) {
-            response.setVersion(BigInteger.valueOf(minorCreditorEntity.getVersionNumber()));
-        }
-
-        return response;
+        return atAGlanceResponseMapper.toDto(minorCreditorEntity, partyEntity);
     }
 
     @Override
@@ -253,7 +244,7 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
             .isMinorCreditor()) {
             throw new EntityNotFoundException("Account is not a minor creditor account: " + minorCreditorAccountId);
         }
-        if (creditorAccount.getVersion() == null) {
+        if (creditorAccount.getVersionNumber() == null) {
             throw new ResourceConflictException("CreditorAccount", minorCreditorAccountId,
                 "Current account version is missing", null);
         }
@@ -294,7 +285,6 @@ public class OpalMinorCreditorService implements MinorCreditorServiceInterface {
         );
 
         MinorCreditorAccountResponse response = responseMapper.toMinorCreditorAccountResponse(creditorAccount, party);
-        response.setVersion(creditorAccount.getVersion());
         if (!party.isOrganisation()) {
             pdplLoggingService.logUpdate(minorCreditorAccountId, userStateService.getUserStateV1FromSecurityContext());
         }

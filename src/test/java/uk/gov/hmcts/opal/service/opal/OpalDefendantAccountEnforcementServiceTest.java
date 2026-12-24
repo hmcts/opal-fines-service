@@ -262,6 +262,23 @@ class OpalDefendantAccountEnforcementServiceTest {
     }
 
     @Test
+    void addEnforcement_whenIfMatchWouldWrapToCurrentVersion_rejectsBeforeProcedure() {
+        mockAuthorisedUser();
+        mockDefendantAccount();
+
+        AddEnforcementRequestDefendantAccount request = AddEnforcementRequestDefendantAccount.builder()
+            .resultId(EnforcementResultIdCommonStrict.ABDC)
+            .enforcementResultResponses(Collections.emptyList())
+            .build();
+
+        assertThrows(NumberFormatException.class, () -> service.addEnforcement(
+            DEFENDANT_ACCOUNT_ID, BUSINESS_UNIT_ID, BUSINESS_UNIT_USER_ID, "\"18446744073709551623\"", request));
+
+        verifyNoInteractions(enforcementRepositoryService, defendantAccountPaymentTermsService);
+        verify(defendantAccountRepositoryService, never()).refresh(ArgumentMatchers.any(DefendantAccountEntity.class));
+    }
+
+    @Test
     void toResultResponsesMap_whenResponsesNull_returnsEmptyMap() throws Exception {
         Map<String, String> result = invokeToResultResponsesMap(null);
 
@@ -965,7 +982,7 @@ class OpalDefendantAccountEnforcementServiceTest {
             anyLong()
         )).thenReturn(ENFORCEMENT_ID);
 
-        when(defendant.getVersion()).thenReturn(VersionUtils.extractBigInteger(IF_MATCH));
+        when(defendant.getVersionNumber()).thenReturn(8L, 9L);
 
         EnforcementPaymentTermsCommonStrict paymentTerms = new EnforcementPaymentTermsCommonStrict()
             .daysInDefault(7)
@@ -1015,14 +1032,14 @@ class OpalDefendantAccountEnforcementServiceTest {
             eq(VersionUtils.extractBigInteger(IF_MATCH).longValue())
         );
 
-        assertCommonResponse(response);
+        assertCommonResponse(response, BigInteger.valueOf(9L));
 
         verify(defendantAccountPaymentTermsService).addPaymentTermsPreservingLastEnforcement(
             eq(DEFENDANT_ACCOUNT_ID),
             eq(BUSINESS_UNIT_ID.toString()),
             eq(BUSINESS_UNIT_USER_ID),
             eq(USER_NAME),
-            eq(IF_MATCH),
+            eq("8"),
             ArgumentMatchers.any(AddPaymentTermsRequestDefendantAccount.class)
         );
     }
@@ -1383,8 +1400,12 @@ class OpalDefendantAccountEnforcementServiceTest {
     }
 
     private void assertCommonResponse(AddEnforcementResponseDefendantAccount response) {
+        assertCommonResponse(response, BigInteger.ZERO);
+    }
+
+    private void assertCommonResponse(AddEnforcementResponseDefendantAccount response, BigInteger expectedVersion) {
         assertEquals(String.valueOf(DEFENDANT_ACCOUNT_ID), response.getDefendantAccountId());
-        assertEquals(BigInteger.ZERO, response.getVersion());
+        assertEquals(expectedVersion, response.getVersion());
         assertEquals(String.valueOf(ENFORCEMENT_ID), response.getEnforcementId());
         verify(defendantAccountRepositoryService).refresh(ArgumentMatchers.any(DefendantAccountEntity.class));
     }
